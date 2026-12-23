@@ -39,11 +39,13 @@ function byRows(R, { k, mw, mh, lh, max }, { fill = false, align = 'c', cap = 2.
   let Z = len.map(l => Math.min(max, room_ / l));
   const lo = Math.min(...Z);
   Z = Z.map(z => (fill ? Math.min(z, lo * cap) : lo));
-  const tot = Z.reduce((a, z) => a + z * lh, 0),
+  /* 一行里有放大的字，这一行就要高一点，不然会压到上下两行。汉字占满格子，要让得更多 */
+  const up = R.map(r => lh * Math.max(1, ...r.map(w => sizeOf(w) * (cx ? 0.97 : 0.86)))),
+    tot = Z.reduce((a, z, j) => a + z * up[j], 0),
     f = Math.min(1, mh / tot);
   Z = Z.map(z => z * f);
   const z = Math.max(...Z),
-    h = Z.reduce((a, q) => a + q * lh, 0),
+    h = Z.reduce((a, q, j) => a + q * up[j], 0),
     big = Math.max(...len.map((l, j) => l * Z[j])),
     items = [];
   let y = -h / 2;
@@ -67,10 +69,10 @@ function byRows(R, { k, mw, mh, lh, max }, { fill = false, align = 'c', cap = 2.
     r.forEach((q, i) => {
       const u = W[j][i] * s;
       if (i && q.sp) x += sp * s;
-      items.push({ w: q, x: x + u / 2, y: y + (s * lh) / 2, q: u, c: cx, m: s / z, row: j });
+      items.push({ w: q, x: x + u / 2, y: y + (s * up[j]) / 2, q: u, c: cx, m: s / z, row: j });
       x += u;
     });
-    y += s * lh;
+    y += s * up[j];
   });
   return { z, h, items };
 }

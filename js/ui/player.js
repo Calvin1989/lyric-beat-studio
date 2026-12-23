@@ -7,11 +7,13 @@ $('stage').prepend(cv, ghost);
 const sk = $('sk'),
   k2 = sk.getContext('2d');
 let lastOn = -2,
-  skDrag = null;
+  skDrag = null,
+  clipOn = false; /* 播放条上要不要画出选好的那一段：导出页才有，做封面时不用 */
+bus.on('kind', k => (clipOn = !!k && k !== 'cover'));
 /* 停在一句上时，画出整句都出来的样子，不然只看到第一个词 */
 function still(t) {
   const s = !playing && sel >= 0 && show.find(q => q.i === sel);
-  return s && (held === 'text' || Math.abs(t - s.t) < 0.01) ? Math.max(s.t, Math.min(s.end - 0.16, lastOf(s.W).t + 1.3)) : t;
+  return s && (held === 'text' || Math.abs(t - s.t) < 0.01) ? goodAt(s) : t;
 }
 bus.on('paint', () => {
   if (busy) return;
@@ -94,7 +96,7 @@ function drawSeek(t) {
         k2.arc(X_(s.t), y + b + 6, 3, 0, 7);
         k2.fill();
       }
-  if (stepNo === 4 && S.clip) {
+  if (clipOn && S.clip) {
     const a = X_(S.clip.a),
       z = X_(S.clip.b);
     k2.fillStyle = '#ffcf3f';
@@ -118,7 +120,7 @@ sk.onpointerdown = e => {
   sk.setPointerCapture(e.pointerId);
   const t = skT(e),
     near_ = (10 / sk.clientWidth) * dur;
-  if (stepNo === 4 && S.clip) {
+  if (clipOn && S.clip) {
     const c = S.clip,
       k = Math.abs(t - c.a) < near_ ? 'a' : Math.abs(t - c.b) < near_ ? 'b' : t > c.a && t < c.b ? 'm' : '';
     if (k) {

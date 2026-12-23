@@ -80,10 +80,10 @@ function tween(ms, fn, end) {
   go();
   return () => (on = false);
 }
-/* 选项条上的底色滑到新选的那一格 */
+/* 选项条上的底色滑到新选的那一格。没有选中的就收起来 */
 for (const s of document.querySelectorAll('.seg,#ltabs')) {
   const put = () => {
-    const b = [...s.children].find(b => b.getAttribute('aria-pressed') === 'true' || b.getAttribute('aria-selected') === 'true');
+    const b = [...s.children].find(b => b.matches('[aria-pressed=true],[aria-selected=true],[aria-current]'));
     if (!b || !b.offsetWidth) {
       s.classList.remove('slid');
       return;
@@ -92,7 +92,11 @@ for (const s of document.querySelectorAll('.seg,#ltabs')) {
     s.style.setProperty('--tw', b.offsetWidth + 'px');
     requestAnimationFrame(() => s.classList.add('slid'));
   };
-  new MutationObserver(put).observe(s, { subtree: true, attributes: true, attributeFilter: ['aria-pressed', 'aria-selected'] });
+  new MutationObserver(put).observe(s, {
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['aria-pressed', 'aria-selected', 'aria-current']
+  });
   new ResizeObserver(put).observe(s);
 }
 bus.on('refresh', () => melt());

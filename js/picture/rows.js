@@ -85,7 +85,8 @@ function rowText(L, c, x, y, mw, left, at) {
 /* 没有歌词的地方已经有跳动的图形了，滚动的歌词让一让 */
 function rollShown(t) {
   if (!show.length) return 0;
-  let a = clamp((t - show[0].t + 0.15) / 0.4);
+  /* 不要片头、前奏也没有图形时，一开始就把歌词摆出来 */
+  let a = S.card === 'off' && S.gap === 'off' ? 1 : clamp((t - show[0].t + 0.15) / 0.4);
   const G = GAPS.find(q => t >= q.a && t < q.b);
   if (G && G.kind !== 'intro' && S.gap !== 'off')
     a *= Math.max(clamp(1 - (t - G.a) / 0.4), G.kind === 'mid' ? clamp((t - G.b + 0.5) / 0.4) : 0);
@@ -97,18 +98,21 @@ function roll(t) {
   const W = cv.width,
     H = cv.height,
     left = S.mode === 'left',
+    scene_ = lineAt(t) || show[0],
+    own = !mediaOf(scene_) && SCENES[scene_.st],
+    rm = !pen.clear && own && own.room ? own.room() : { x: 0.5, y: W > H ? 0.48 : 0.43, mw: W > H ? 0.8 : 0.86, sp: 0.24 },
     k = S.ink.s,
-    z = (W > H ? H * 0.088 : W * 0.084) * k,
-    mw = Math.min(W * (W > H ? 0.8 : 0.86), W * 0.94),
-    x = W / 2,
-    y0 = H * (W > H ? 0.48 : 0.43),
+    z = (W > H ? H * (rm.mw < 0.6 ? 0.068 : 0.088) : W * 0.084) * k,
+    mw = W * rm.mw,
+    x = W * rm.x,
+    y0 = H * rm.y,
     gap = z * 0.62;
-  if (!pen.clear && !keyed(lineAt(t) || show[0])) {
+  if (!pen.clear && !keyed(scene_) && !(own && own.dark)) {
     g.fillStyle = `rgba(8,6,10,${0.6 * a})`;
     g.fillRect(0, 0, W, H);
   }
   /* 每一句中心在整张长卷上的位置，字没变就不用重算 */
-  const id = ['ROLL', S.mode, W, H, k, S.trS, fontKey(), show.length].join('|');
+  const id = ['ROLL', S.mode, W, H, k, rm.mw, S.trS, fontKey(), show.length].join('|');
   let R = cache.get(id);
   if (!R) {
     let y = 0;
@@ -152,7 +156,7 @@ function roll(t) {
       on = u(j) * (1 - u(j + 1)),
       /* 靠近下面的进度条、频谱就淡掉，不叠在上面 */
       foot = cy + (d + c.h / 2) * p.s,
-      dim = clamp(1 - (far_ - H * 0.24) / (H * 0.24)) * 0.36 * (low ? clamp((low - foot) / z + 0.4) : 1),
+      dim = clamp(1 - (far_ - H * rm.sp) / (H * rm.sp)) * 0.36 * (low ? clamp((low - foot) / z + 0.4) : 1),
       s = 0.9 + 0.1 * on,
       col = rowInk(L);
     if (dim + on <= 0.01) continue;

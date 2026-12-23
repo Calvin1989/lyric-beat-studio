@@ -38,6 +38,8 @@ function cleanProject(d) {
   R.cut = Object.hasOwn(CUTS, d.cut || '') ? d.cut : '';
   R.voice = Object.hasOwn(VOICE, d.voice || '') ? d.voice : 'soft';
   R.seal = str(d.seal, 8);
+  R.name = str(d.name, 60);
+  R.tpl = TEMPLATES.some(t => t.id === d.tpl) ? d.tpl : '';
   R.mode = Object.hasOwn(MODES, d.mode || '') ? d.mode || '' : '';
   R.spec = Object.hasOwn(SPECS, d.spec || '') ? d.spec || '' : '';
   R.bar = Object.hasOwn(BARS, d.bar || '') ? d.bar || '' : '';

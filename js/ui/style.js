@@ -1,5 +1,5 @@
-/* 第 3 步：选样子。先选改哪里（整首、这一段、这一句），再点想要的，马上放给你看 */
-let ltab = 'fx',
+/* 设计画面。先选改哪里（整首、这一段、这一句），再点想要的，马上放给你看 */
+let ltab = 'tpl',
   emAt = -1;
 for (const b of $('scope').children)
   b.onclick = () => {
@@ -18,6 +18,7 @@ for (const b of $('ltabs').children)
       way = L.indexOf(b) > L.findIndex(q => q.dataset.t === ltab) ? 1 : -1;
     ltab = b.dataset.t;
     styleForm();
+    bus.emit('tab');
     $('look').scrollTop = 0;
     enter($('p-' + ltab), { x: way * 18, ms: 240 });
   };
@@ -166,7 +167,7 @@ $('shuffle').onclick = () => {
 function styleForm() {
   if (stepNo !== 3 || !show.length) return;
   const bar = $('look').querySelector('.scope');
-  bar.hidden = ltab === 'col' || ltab === 'more' || (ltab === 'fx' && rowsOn());
+  bar.hidden = !['fx', 'bg'].includes(ltab) || (ltab === 'fx' && rowsOn());
   setAimOn(!bar.hidden);
   const i = hereI(),
     x = S.lines[i],

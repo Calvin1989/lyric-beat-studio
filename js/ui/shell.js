@@ -1,4 +1,5 @@
-/* 外壳：四个步骤、提示、菜单、撤销按钮。每一步的内容在各自的文件里 */
+/* 外壳：换页面、提示、菜单、撤销按钮。每一页的内容在各自的文件里。
+   stepNo：1 开始页，2 校对歌词，3 设计画面，4 导出 */
 let toastT = 0,
   stepNo = 1;
 bus.on('say', (s, stay) => {
@@ -14,7 +15,7 @@ bus.on('say', (s, stay) => {
   toastT = setTimeout(() => (e.hidden = true), stay ? 9000 : 5000);
 });
 const ready = () => !!buf && show.length > 0;
-/* 换步骤。前面的没做完，后面的点不动 */
+/* 换页面。歌和歌词没齐，后面的点不动 */
 function goStep(n) {
   if (n === 1 && S.demo) {
     bus.emit('leave');
@@ -43,16 +44,19 @@ function goStep(n) {
   if (n === old) change();
   else {
     glideView(change);
-    arrive(n, n > old ? 1 : -1);
+    arrive(n, old);
   }
   requestAnimationFrame(paint);
 }
-/* 换到这一步时，新面板从前进或后退的方向进来 */
-function arrive(n, way) {
-  if (n === 1) enter(document.querySelector('.card'), { x: -28 });
-  else if (n === 2) enter($('left'), { x: -way * 28 });
-  else enter($(n === 3 ? 'look' : 'exp'), { x: 28 });
-  if (n === 3) enter($('secs'), { y: 18, delay: 60 });
+/* 工作台三页共用一个版面，换的只有左边的面板，预览不动 */
+function arrive(n, old) {
+  if (n === 1) {
+    enter(document.querySelector('.card'), { y: 14 });
+    return;
+  }
+  const way = old === 1 ? -1 : n > old ? 1 : -1;
+  enter($(['left', 'look', 'exp'][n - 2]).firstElementChild, { x: way * 18, ms: 240 });
+  if (old === 1) enter($('secs'), { y: 18, delay: 60 });
 }
 /* 细调：时间轴和数字，平时收着 */
 let fineOn = false;
@@ -73,19 +77,19 @@ function fine(on) {
   enter($('time'), { y: 24 });
 }
 $('fineBtn').onclick = () => fine(!fineOn);
-$('toExp').onclick = () => goStep(4);
+const navs = document.querySelectorAll('header [data-s]');
 bus.on('state', () => {
-  for (const b of $('steps').querySelectorAll('button')) {
+  for (const b of navs) {
     const n = +b.dataset.s;
-    if (n === stepNo) b.setAttribute('aria-current', 'step');
+    if (n === stepNo) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
-    b.classList.toggle('done', n < stepNo);
     b.disabled = busy || (n > 1 && (!buf || !S.lines.length)) || (n > 2 && (!ready() || working));
   }
   $('app').classList.toggle('busy', busy);
+  $('app').classList.toggle('none', !buf || !S.lines.length);
 });
-for (const b of $('steps').querySelectorAll('button'))
-  b.onclick = () => b.getAttribute('aria-current') || goStep(+b.dataset.s); /* 点现在这一步什么也不做，正在填的东西不会没 */
+for (const b of navs)
+  b.onclick = () => b.getAttribute('aria-current') || goStep(+b.dataset.s); /* 点现在这一页什么也不做，正在填的东西不会没 */
 bus.on('history', () => {
   $('undo').disabled = hi <= 0;
   $('redo').disabled = hi >= hist.length - 1;
@@ -105,8 +109,7 @@ for (const [b, m] of [
   ['tapBtn', 'mTap'],
   ['optBtn', 'mOpt'],
   ['prjBtn', 'mPrj'],
-  ['ratBtn', 'mRat'],
-  ['styBtn', 'mSty']
+  ['ratBtn', 'mRat']
 ])
   $(m).addEventListener('toggle', e => {
     if (e.newState !== 'open') return;
@@ -116,56 +119,3 @@ for (const [b, m] of [
     $(m).style.top = (q.top - z.height - 6 > 8 ? q.top - z.height - 6 : q.bottom + 6) + 'px';
   });
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close();
-/* 会换掉当前内容的操作：先把手上的收进“我的项目”，收好了直接换；浏览器存不下才问 */
-let onNew = null;
-async function confirmNew(title_, go, fn) {
-  await leaveDemo();
-  const typed = !!$('lyr').value.trim(),
-    mine = !S.demo && buf && S.lines.length;
-  if (mine && (await park())) {
-    fn();
-    say('刚才那首收进了“项目”里的“我的项目”。', 1);
-    return;
-  }
-  if (!mine && !dirty() && !typed) {
-    fn();
-    return;
-  }
-  $('nT').textContent = title_;
-  $('newGo').textContent = go;
-  onNew = fn;
-  $('dNew').showModal();
-}
-const askOpen = f => confirmNew('打开另一个项目？', '打开并替换', () => openProject(f));
-$('newBtn').onclick = () => {
-  $('mPrj').hidePopover();
-  if (busy) return;
-  confirmNew('新建项目？', '清空并新建', () => {
-    fresh();
-    $('lyr').value = '';
-    goStep(1);
-  });
-};
-$('newGo').onclick = () => {
-  $('dNew').close();
-  const f = onNew;
-  onNew = null;
-  f && f();
-};
-$('nSave').onclick = async () => {
-  $('dNew').close();
-  await saveProject();
-};
-$('prjSave').onclick = () => {
-  $('mPrj').hidePopover();
-  saveProject();
-};
-$('prjOpen').onclick = () => {
-  $('mPrj').hidePopover();
-  $('fPrj').click();
-};
-$('fPrj').onchange = e => {
-  const f = e.target.files[0];
-  e.target.value = '';
-  if (f) askOpen(f);
-};

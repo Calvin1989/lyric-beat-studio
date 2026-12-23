@@ -1,4 +1,6 @@
-/* 选样子时，预览下面一排小卡片，一段一张，画的就是这段成片的样子。点哪张就改哪段 */
+/* 预览下面一排小卡片，一段一张，画的就是这段成片的样子。点哪张就跳到哪段；在“设计画面”里，点了就只改那段 */
+/* 细调和跟着点的时候要地方，先收起来 */
+const cardsOn = () => stepNo > 1 && !fineOn && !tap;
 let cardT = 0,
   cardNo = 0;
 const big_ = mk('canvas');
@@ -15,7 +17,7 @@ function secCards() {
         const q = show.find(s => s.sec === +b.dataset.sec);
         if (!q) return;
         stop();
-        setScope('sec');
+        if (stepNo === 3 && $('look').dataset.t !== 'tpl') setScope('sec');
         select(q.i);
         reform();
       };
@@ -53,7 +55,7 @@ const cardKey = (s, v) =>
     ]),
   later = window.requestIdleCallback ? fn => requestIdleCallback(fn, { timeout: 300 }) : fn => setTimeout(fn, 30);
 function drawCards(no, i) {
-  if (no !== cardNo || stepNo !== 3 || busy) return;
+  if (no !== cardNo || !cardsOn() || busy) return;
   const b = $('secs').children[i];
   if (!b) return;
   const L = show.filter(s => s.sec === +b.dataset.sec),
@@ -68,7 +70,7 @@ function drawCards(no, i) {
     return;
   }
   sizeCanvas(v, big_);
-  onCanvas(big_, () => frame(Math.max(s.t, Math.min(s.end - 0.16, lastOf(s.W).t + 1.3))));
+  onCanvas(big_, () => frame(goodAt(s)));
   c.height = 136;
   c.width = Math.round((136 * big_.width) / big_.height);
   c.getContext('2d').drawImage(big_, 0, 0, c.width, c.height);
@@ -78,7 +80,9 @@ function drawCards(no, i) {
 }
 function markCard() {
   if (!show.length) return;
-  const x = S.lines[hereI()];
+  /* 导出页没有“选中哪句”，跟着播放的位置走 */
+  const q = stepNo === 4 && lineAt(now()),
+    x = S.lines[q ? q.i : hereI()];
   for (const b of $('secs').children) {
     const on = x && +b.dataset.sec === x.sec;
     if (on && b.getAttribute('aria-pressed') !== 'true') {
@@ -89,16 +93,13 @@ function markCard() {
     press(b, on);
   }
 }
-bus.on('step edited', () => {
-  if (stepNo === 3) secCards();
-});
-bus.on('look', () => {
-  if (stepNo === 3) secCards();
+bus.on('step edited look fine tapping', () => {
+  if (cardsOn()) secCards();
 });
 bus.on('select line aim', () => {
-  if (stepNo === 3) markCard();
+  if (cardsOn()) markCard();
 });
 bus.on('fonts', () => {
   for (const b of $('secs').children) delete b.dataset.k;
-  if (stepNo === 3) secCards();
+  if (cardsOn()) secCards();
 });

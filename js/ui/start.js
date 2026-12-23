@@ -1,4 +1,4 @@
-/* 第 1 步：放歌、贴歌词 */
+/* 开始页：放歌、贴歌词 */
 /* 还没点“开始”的歌词草稿：切到别的步骤、刷新网页都还在。跟着歌走，换了歌就不拿出来 */
 const DRAFT = 'lyric-draft';
 const draftOf = () => {
@@ -29,7 +29,12 @@ function startForm() {
   const t = $('lyr').value.trim(),
     same = has && S.lines.length && t === lyricText().trim() && !missedLines();
   $('go').disabled = !has || !t;
-  $('go').textContent = same ? '继续' : has && S.lines.length ? '更新歌词' : '开始对节拍';
+  $('go').textContent = same ? '继续' : has && S.lines.length ? '更新歌词' : '开始';
+  const old = has && S.lines.length;
+  $('stT').textContent = old ? '歌曲和歌词' : '做一个歌词视频';
+  $('stP').textContent = old
+    ? '在这里换歌、改歌词。没改到的句子，时间都不会动。'
+    : '放进一首歌和它的歌词，它会自动对好每个字的时间。';
   $('filmF').hidden = !has || !S.film || !!S.lines.length;
   $('go').classList.toggle('ready', has && !!t);
 }
@@ -133,7 +138,7 @@ $('demoBtn').onclick = async () => {
   goStep(3);
   start(0);
 };
-/* 退出示例：回到自己的歌，没有就回到空的第 1 步 */
+/* 退出示例：回到自己的歌，没有就回到空的开始页 */
 async function quitDemo() {
   if (busy) return;
   await leaveDemo();

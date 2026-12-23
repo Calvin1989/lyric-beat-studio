@@ -28,7 +28,7 @@ for (const e of [$('safe'), $('rSafe')]) {
     S.safe = e.value;
     safeView();
     commit();
-    if (S.safe) say('红色的地方会被按钮和文案挡住，把歌词拖开就行。' + (stepNo === 4 ? '回到第 3 步可以拖。' : ''), 1);
+    if (S.safe) say('红色的地方会被按钮和文案挡住，把歌词拖开就行。' + (stepNo === 4 ? '去“设计画面”里拖。' : ''), 1);
   };
 }
 new ResizeObserver(safeView).observe($('stage'));

@@ -1,4 +1,4 @@
-/* 改一句歌词的字和译文。回车存下，Esc 不改了。第 2 步的列表和第 3 步都用它。改字时，没改的词时间不变 */
+/* 改一句歌词的字和译文。回车存下，Esc 不改了。“校对歌词”和“设计画面”都用它。改字时，没改的词时间不变 */
 function textEditor(x, end) {
   const was = JSON.stringify(x);
   const a = mk('textarea'),

@@ -1,4 +1,4 @@
-/* 十三种画面。每种写明：名字、字体、情绪（正数适合热闹的段落，负数适合安静的）、更适合哪些词；zh_ 只给中文歌自动用，pair 是配好的一键花样。
+/* 十三种画面。每种写明：名字、字体、情绪（正数适合热闹的段落，负数适合安静的）、更适合哪些词；zh_ 只给中文歌自动用，own 只有人选了才用，dark 底色够深、滚动歌词不用再压暗，room 滚动歌词摆在哪一块，pair 是配好的一键花样。
    想加一种，照着写一个对象放进 SCENES 就会出现在界面里 */
 const PAL = [
   ['#ff6b35', '#1d2a6d'],
@@ -1109,5 +1109,160 @@ const SCENES = [
       flood(key);
       lyric(L, t, b, KEY_TEXT(L));
     }
-  }))
+  })),
+  {
+    /* 安静的底：深色上几团很柔的光慢慢飘。给滚动歌词和底部字幕用 */
+    n: '柔光',
+    own: true,
+    dark: true,
+    font: 1,
+    draw(L, t, b) {
+      const W = cv.width,
+        H = cv.height,
+        M = Math.max(W, H);
+      g.fillStyle = grad(0, H, '#1a1c2e', '#12131f');
+      g.fillRect(0, 0, W, H);
+      [
+        ['#5b4a9c', 0.22, 0.3, 0.62, 0.11],
+        ['#2d6a8f', 0.8, 0.62, 0.58, 0.083],
+        ['#9c5270', 0.62, 0.14, 0.44, 0.067]
+      ].forEach(([c, x, y, r, v], i) => {
+        const X = W * (x + 0.09 * Math.sin(t * v * 2 + i * 2)),
+          Y = H * (y + 0.1 * Math.cos(t * v * 1.6 + i)),
+          R = M * r * (1 + 0.02 * b.p),
+          q = g.createRadialGradient(X, Y, 0, X, Y, R);
+        q.addColorStop(0, tint(c + 'a6'));
+        q.addColorStop(0.5, tint(c + '3d'));
+        q.addColorStop(1, tint(c + '00'));
+        g.fillStyle = q;
+        g.fillRect(0, 0, W, H);
+      });
+      lyric(L, t, b, {
+        id: 'soft',
+        k: 1,
+        y: H * 0.5,
+        mw: W * 0.84,
+        mh: H * (W > H ? 0.6 : 0.46),
+        lh: 1.08,
+        max: 260,
+        kind: 'rise',
+        col: '#ffffff',
+        hi: '#ffe2a8',
+        tc: '#d9dcf0',
+        ic: { a: '#ffd76a', b: '#ffffff', c: '#e4572e' }
+      });
+    }
+  },
+  {
+    /* 唱片转着放歌。滚动歌词在唱片旁边，一句一屏时在唱片下面 */
+    n: '黑胶唱片',
+    own: true,
+    dark: true,
+    font: 1,
+    ty: 0.84,
+    room: () => (cv.width > cv.height ? { x: 0.715, y: 0.5, mw: 0.46, sp: 0.24 } : { x: 0.5, y: 0.7, mw: 0.84, sp: 0.1 }),
+    draw(L, t, b) {
+      const W = cv.width,
+        H = cv.height,
+        wide = W > H,
+        side = S.mode === 'roll' || S.mode === 'left',
+        m = Math.min(W, H),
+        X = W * (wide && side ? 0.25 : 0.5),
+        Y = H * (wide ? (side ? 0.5 : 0.39) : 0.31),
+        R = m * (wide ? (side ? 0.36 : 0.29) : W === H ? 0.23 : 0.34);
+      g.fillStyle = grad(0, H, '#3a2f38', '#191519');
+      g.fillRect(0, 0, W, H);
+      const q = g.createRadialGradient(X, Y, R * 0.5, X, Y, R * 2.3);
+      q.addColorStop(0, tint('#c9855a59'));
+      q.addColorStop(1, tint('#c9855a00'));
+      g.fillStyle = q;
+      g.fillRect(0, 0, W, H);
+      record(X, Y, R, t);
+      const at = wide ? (side ? null : 0.83) : 0.7,
+        text = {
+          id: 'disc',
+          k: 1,
+          y: H * (at || 0.5),
+          mw: W * (side && wide ? 0.42 : 0.86),
+          mh: H * (wide ? (side ? 0.5 : 0.24) : 0.26),
+          lh: 1.06,
+          max: m * 0.13,
+          kind: 'rise',
+          col: '#fff6ea',
+          hi: '#ffc98f',
+          tc: '#e8d3bd',
+          ic: { a: '#ffc98f', b: '#ffffff', c: '#e4572e' }
+        };
+      g.save();
+      if (side && wide) g.translate(W * 0.215, 0);
+      lyric(L, t, b, text);
+      g.restore();
+    }
+  }
 ];
+/* 一张转着的唱片和唱针。标签上写歌名和歌手 */
+function record(X, Y, R, t) {
+  g.save();
+  g.translate(X, Y);
+  g.fillStyle = '#00000059';
+  disc(R * 0.03, R * 0.06, R * 1.02);
+  g.fillStyle = '#141315';
+  disc(0, 0, R);
+  g.lineWidth = Math.max(1, R * 0.004);
+  for (let i = 0; i < 26; i++) {
+    g.strokeStyle = i % 6 === 5 ? '#00000099' : '#ffffff0f';
+    g.beginPath();
+    g.arc(0, 0, R * (0.42 + i * 0.0216), 0, 7);
+    g.stroke();
+  }
+  /* 灯照在纹路上的反光是不跟着转的 */
+  for (const a of [-0.75, 2.39]) {
+    const c = g.createConicGradient(a - 0.42, 0, 0);
+    c.addColorStop(0, '#ffffff00');
+    c.addColorStop(0.067, '#ffffff2e');
+    c.addColorStop(0.134, '#ffffff00');
+    g.fillStyle = c;
+    disc(0, 0, R * 0.985);
+  }
+  g.rotate(t * 1.75);
+  g.fillStyle = '#d9663f';
+  disc(0, 0, R * 0.37);
+  g.strokeStyle = '#f3c79b';
+  g.lineWidth = R * 0.008;
+  g.beginPath();
+  g.arc(0, 0, R * 0.335, 0, 7);
+  g.stroke();
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillStyle = '#fff3e2';
+  const put = (s, y, z, w) => {
+    if (!s) return;
+    g.font = trFont(z);
+    const k = g.measureText(s).width;
+    if (k > w) g.font = trFont((z * w) / k);
+    g.fillText(s, 0, y);
+  };
+  put(S.ttl, -R * 0.13, R * 0.085, R * 0.56);
+  put(S.sub, R * 0.15, R * 0.055, R * 0.5);
+  g.fillStyle = '#191519';
+  disc(0, 0, R * 0.03);
+  g.restore();
+  /* 唱针 */
+  g.save();
+  g.translate(X + R * 1.08, Y - R * 0.86);
+  g.rotate(0.42 + 0.004 * Math.sin(t * 9));
+  g.lineCap = 'round';
+  g.strokeStyle = '#d8d2cc';
+  g.lineWidth = R * 0.028;
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.lineTo(0, R * 0.92);
+  g.stroke();
+  g.fillStyle = '#efe9e2';
+  g.fillRect(-R * 0.034, R * 0.9, R * 0.068, R * 0.15);
+  g.fillStyle = '#7d7671';
+  disc(0, 0, R * 0.085);
+  g.fillStyle = '#d8d2cc';
+  disc(0, 0, R * 0.045);
+  g.restore();
+}

@@ -16,7 +16,7 @@
 | `js/picture/media.js` | 自己的照片和视频，从放进来到清掉都在这里 |
 | `js/picture/rows.js` | 多行滚动、靠左滚动、底部字幕。背景照常画，歌词由它统一写上去 |
 | `js/picture/extras.js` | 频谱、进度条、水印 |
-| `js/picture/export.js`、`mov.js` | 导出 MP4；导出只有字的透明 MOV |
+| `js/picture/export.js`、`mov.js`、`clip.js` | 导出 MP4；导出只有字的透明 MOV；只要一段时选哪一段 |
 | `js/picture/reel.js` | 导出时按顺序读背景视频的每一帧。只认普通的 MP4、MOV，别的格式由 `media.js` 换回一帧一帧跳着取的办法 |
 | `js/song/` | 读歌词、找节拍、自动分段、对齐、改时间、改歌词。`merge.js` 在改歌词后保住没改的句子，`subs.js` 生成字幕文件，`vocals.js` 管“只听人声” |
 | `js/picture/` | 画面。`frame.js` 画一帧，`text.js` 画一句歌词，`word.js` 画一个词，`pen.js` 是画布和画笔 |
@@ -31,9 +31,11 @@
 | `js/picture/gaps.js` | 前奏、间奏、片尾的画面 |
 | `js/picture/combos.js` | 一键花样，把上面三样配成一套 |
 | `js/picture/scenes.js`、`motifs.js`、`theme.js` | 背景、小图案、配色 |
+| `js/picture/templates.js` | 整套模板，以及把一套样子穿到项目上的 `dressUp` |
+| `js/picture/peek.js` | 看一眼别的样子：换好、画一帧、再换回来，模板的小图用它 |
 | `js/flow/` | 放歌、示例、项目。`pack.js` 收好和打开一个项目，存成文件（`project.js`）和“我的项目”（`shelf.js`）都用它；`clean.js` 检查别人给的项目文件 |
 | `sw.js`、`js/core/offline.js` | 在线版把页面和识别模型存进浏览器，断网也能用。换了 `engine/` 或 `lib/` 里的文件，要把 `sw.js` 里 `BIG` 的编号加一，不然用过的人还是旧的 |
-| `js/ui/` | 每一步的界面各一个文件：`start` 放歌，`list` 和 `tap` 对节拍，`style`（花样和背景）、`colors`、`more`、`mode`、`extras`、`photos`、`myfont`、`sections`、`mystyle` 选样子，其中“现在改的是整首、哪一段还是哪一句”只由 `aim` 决定，会动的小样在 `tiles`，`ratio`、`safe` 画幅和参考线，`export` 导出，`shelf` 我的项目，`vocals` 只听人声；细调在 `line` 和 `timeline`；`pick` 管选中了哪句 |
+| `js/ui/` | 界面。`shell` 管换页，页号：1 开始页，2 校对歌词，3 设计画面，4 导出。开始页：`start`、`shelf`。校对：`list`、`tap`、`vocals`，细调在 `line` 和 `timeline`。设计：`templates` 和 `mystyle`（模板页）、`style`（文字和背景）、`mode`、`colors`、`myfont`、`photos`、`extras`、`more`，其中“现在改的是整首、哪一段还是哪一句”只由 `aim` 决定，会动的小样在 `tiles`。导出：`export`、`range`（导出多长）、`tryout`（先导 5 秒）、`cover`。都用得到的：`project` 项目菜单，`sections` 每段的小图，`player`、`ratio`、`safe`，`pick` 管选中了哪句 |
 | `engine/` | 语音识别模型和运行库，不用改。`zh` 开头的是中文，只在歌词里有中文时才载入 |
 | `lib/mp4-muxer.js` | 生成 MP4 文件的库 |
 | `lib/strokes.js` | 9534 个汉字的笔顺，歌词里有中文才载入 |
@@ -41,3 +43,7 @@
 | `THIRD_PARTY.md`、`licenses/` | 第三方内容清单和授权原文 |
 
 想加一种花样，照着 `motions.js`、`looks.js`、`layouts.js` 里任意一条写一条新的，界面里会自动出现。
+
+想加一套模板，在 `templates.js` 里照着写一条：`set` 写整首歌的设置，`ver`、`cho` 写主歌和副歌用哪种花样配哪张背景。背景按名字写，小图会自己画出来。
+
+想加一种背景，写在 `scenes.js` 的最后面。旧项目里背景记的是第几个，插在中间会乱。

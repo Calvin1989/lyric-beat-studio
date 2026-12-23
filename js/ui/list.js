@@ -1,4 +1,4 @@
-/* 第 2 步：歌词列表和引导。选中的一句下面直接出现能做的事 */
+/* 校对歌词：列表和引导。选中的一句下面直接出现能做的事 */
 function reveal(e) {
   const l = $('list'),
     a = e.offsetTop - l.offsetTop,
@@ -153,6 +153,7 @@ function guide() {
       $('gP').textContent = p;
       A.hidden = !a;
       B.hidden = !b;
+      A.className = a && a !== next ? 'main' : '';
       if (a) {
         A.textContent = a[0];
         A.onclick = a[1];
@@ -162,9 +163,9 @@ function guide() {
         B.onclick = b[1];
       }
     },
-    next = ['下一步：选样子', () => goStep(3)];
+    next = ['去设计画面', () => goStep(3)];
   if (working) set('正在听这首歌', '会听出每个词唱在哪一秒，大约一两分钟。');
-  else if (S.demo) set('这是示例', '点一句歌词可以听。放自己的歌，回到第 1 步。', next);
+  else if (S.demo) set('这是示例', '点一句歌词可以听。想放自己的歌，点右上角的“退出示例”。', next);
   else if (un && !canHear())
     set(
       '这首歌要你跟着点',
@@ -197,7 +198,7 @@ function guide() {
   else if (S.est && canHear())
     set('每句的时间有了', '句子里每个字唱在哪是估的。想让字也踩准，就让它听一遍人声。', next, ['对准每个字', () => autoAlign()]);
   else
-    set('时间都对好了', '从头听一遍，哪句不对就点哪句。', next, [
+    set('时间都对好了', '从头听一遍，哪句不对就点哪句。都对了就去设计画面。', next, [
       playing ? '暂停' : '从头听',
       () => {
         playing ? stop() : start(0);

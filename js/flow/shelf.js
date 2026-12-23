@@ -49,11 +49,8 @@ function mk_(v) {
   if (v) sizeCanvas(v, c);
   return c;
 }
-/* 把手上的项目收进架子。没有内容、或者收好了，返回真；存不下返回假 */
-async function park() {
-  if (S.demo || !buf || !S.lines.length) return true;
-  cancelRun();
-  stop();
+/* 把手上的项目存一份到架子上。存不下返回假 */
+async function stow() {
   try {
     const P = await packUp();
     if (!P.song) return false;
@@ -64,7 +61,7 @@ async function park() {
         voc: v && v.file === S.file ? v : null,
         id: 'p' + Date.now().toString(36),
         at: Date.now(),
-        name: S.ttl || S.file || '没有名字',
+        name: nameOf(S),
         n: S.lines.length,
         pic: snapshot()
       })
@@ -75,6 +72,28 @@ async function park() {
     console.warn(e);
     return false;
   }
+}
+/* 换别的歌之前，先把手上的收好。没有内容、或者收好了，返回真 */
+async function park() {
+  if (S.demo || !buf || !S.lines.length) return true;
+  cancelRun();
+  stop();
+  return stow();
+}
+/* 复制一份：现在的样子收进架子，手上接着改的变成副本。撤销记录从副本重新开始，不会退回到原来那份上 */
+async function copyProject() {
+  const was = nameOf(S),
+    m = was.match(/^(.*?) 副本(?: (\d+))?$/),
+    root = m ? m[1] : was,
+    N = [was, ...(await shelfList()).map(p => p.name)];
+  if (!(await stow())) return false;
+  let n = 1,
+    name = root + ' 副本';
+  while (N.includes(name)) name = `${root} 副本 ${++n}`;
+  S.name = name;
+  forgetSteps();
+  commit();
+  return true;
 }
 async function takeDown(id) {
   await leaveDemo();

@@ -36,28 +36,6 @@ select {
   border-color: #6d727c;
 }
 
-/* 四步：走过的那一段连线从左往右填满 */
-#steps i {
-  position: relative;
-}
-#steps i::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: #7fb8a0;
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform var(--slow) var(--ease);
-}
-#steps .done + i::after {
-  transform: none;
-}
-#steps b {
-  transition:
-    background-color var(--mid),
-    color var(--mid);
-}
-
 /* 选项条：底色滑过去 */
 .seg {
   position: relative;
@@ -94,7 +72,7 @@ select {
     transform var(--mid) var(--ease),
     width var(--mid) var(--ease);
 }
-.seg.slid [aria-pressed='true'] {
+.seg.slid :is([aria-pressed='true'], [aria-selected='true'], [aria-current]) {
   background: transparent;
 }
 #ltabs.slid [aria-selected='true'] {
@@ -258,19 +236,6 @@ progress::-webkit-progress-value {
 }
 progress::-moz-progress-bar {
   background: var(--hot);
-}
-
-/* 第 3 步底下固定的“下一步” */
-.next {
-  position: sticky;
-  bottom: -16px;
-  z-index: 3;
-  margin: 18px -16px -16px;
-  padding: 12px 16px 16px;
-  background: linear-gradient(transparent, var(--panel) 18px);
-}
-.next button {
-  width: 100%;
 }
 
 @media (max-width: 1020px) {

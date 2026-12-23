@@ -1,4 +1,4 @@
-/* 启动：有上次没做完的就接着做，没有就从第 1 步开始 */
+/* 启动：有上次没做完的就接着做，没有就停在开始页 */
 bus.on('opened', () => goStep(S.lines.length ? 2 : 1));
 /* 上次停在哪一步、哪一句、放到几秒 */
 const AT = 'lyric-at',
@@ -13,7 +13,7 @@ function goBack() {
     a = JSON.parse(mem(AT));
   } catch (e) {}
   if (!a || a.f !== S.file) a = { s: 2, i: -1, p: 0 };
-  /* 有改了还没更新的歌词，就停在第 1 步让人看见 */
+  /* 有改了还没更新的歌词，就停在开始页让人看见 */
   goStep(a.s === 1 && draftOf() ? 1 : clamp(a.s, 2, 4));
   if (S.lines[a.i]) select(a.i, false);
   cue(clamp(a.p || 0, 0, dur));

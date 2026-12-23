@@ -202,7 +202,7 @@ progress {
   flex: 1;
   padding: 3px 10px;
 }
-.seg [aria-pressed="true"] {
+.seg :is([aria-pressed="true"], [aria-selected="true"], [aria-current]) {
   background: var(--softer);
   color: var(--ink);
 }
@@ -232,7 +232,7 @@ details + details {
   margin-top: 4px;
 }
 
-/* 四步，各有各的版面 */
+/* 开始页自己一个版面；校对、设计、导出共用一个工作台：左边面板，中间预览，换页时预览不动 */
 .app {
   height: 100vh;
   height: 100dvh;
@@ -262,47 +262,41 @@ header {
 #saved {
   white-space: nowrap;
 }
-#steps {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+#home {
+  padding: 4px 8px 4px 4px;
+  gap: 9px;
+  font-weight: 700;
+  color: var(--ink);
 }
-#steps i {
-  width: 26px;
-  height: 1px;
-  background: #4a4e58;
+#home[aria-current] {
+  cursor: default;
+}
+#home[aria-current]:hover {
+  background: transparent;
+}
+#prjBtn #prjN {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#prjBtn i {
+  font-style: normal;
+  color: var(--dim);
 }
 #steps button {
-  background: transparent;
-  color: var(--dim);
-  padding: 4px 10px;
-  gap: 8px;
+  min-width: 104px;
 }
-#steps b {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
+#toExp {
+  margin-left: 6px;
+}
+#toExp[aria-current] {
   background: var(--softer);
-  color: var(--dim);
-  display: grid;
-  place-items: center;
-  font-size: 12px;
-}
-#steps .done {
   color: var(--ink);
 }
-#steps .done b {
-  background: #4a5a52;
-  color: #bfe3d1;
-}
-#steps [aria-current] {
-  color: var(--ink);
-  font-weight: 700;
-  opacity: 1;
-}
-#steps [aria-current] b {
-  background: var(--ink);
-  color: #17181b;
+/* 还没放歌时，顶上只留名字，不摆点不动的按钮 */
+.none :is(#steps, #toExp),
+[data-step="1"].none #prjBtn i {
+  visibility: hidden;
 }
 #start {
   grid-area: mid;
@@ -315,7 +309,7 @@ header {
   gap: 14px;
 }
 #left {
-  grid-area: left;
+  grid-area: panel;
   display: none;
 }
 main {
@@ -337,41 +331,39 @@ main {
 [data-step="1"] :is(#undo, #redo, #saved) {
   visibility: hidden;
 }
-[data-step="2"] {
-  grid-template-areas: "top top" "left mid" "time time";
+.app:not([data-step="1"]) {
+  grid-template-areas: "top top" "panel mid" "time time";
   grid-template-columns: 380px minmax(0, 1fr);
-}
-[data-step="2"] #left {
-  display: flex;
 }
 .app:not([data-step="1"]) main {
   display: flex;
 }
-[data-step="2"].fine {
-  grid-template-areas: "top top top" "left mid props" "time time time";
-  grid-template-columns: 330px minmax(0, 1fr) 290px;
+.app.fine {
+  grid-template-areas: "top top top" "panel mid props" "time time time";
+  grid-template-columns: 380px minmax(0, 1fr) 280px;
 }
 .fine :is(#time, #props) {
   display: block;
 }
-[data-step="3"] {
-  grid-template-areas: "top top" "mid look";
-  grid-template-columns: minmax(0, 1fr) 400px;
+[data-step="2"] #left {
+  display: flex;
 }
-[data-step="3"] #look {
-  display: block;
-}
-[data-step="4"] {
-  grid-template-areas: "top top" "mid exp";
-  grid-template-columns: minmax(0, 1fr) 380px;
-}
+[data-step="3"] #look,
 [data-step="4"] #exp {
   display: block;
 }
-.app:not([data-step="2"]) #fineBtn {
+.app:not([data-step="2"]) :is(#fineBtn, #voxBtn) {
   display: none;
 }
-.busy :is(header, .trans, #look) {
+@media (max-width: 1280px) {
+  .app:not([data-step="1"]) {
+    grid-template-columns: 350px minmax(0, 1fr);
+  }
+  .app.fine {
+    grid-template-columns: 350px minmax(0, 1fr) 270px;
+  }
+}
+.busy :is(header, .trans, #secs, #eForm) {
   pointer-events: none;
   opacity: 0.5;
 }
@@ -391,14 +383,14 @@ aside {
   grid-area: props;
 }
 #look {
-  grid-area: look;
+  grid-area: panel;
   padding-top: 0;
 }
 #exp {
-  grid-area: exp;
+  grid-area: panel;
 }
 
-/* 第 1 步 */
+/* 开始页 */
 .card {
   margin-top: auto;
   width: min(620px, 100%);
@@ -487,7 +479,7 @@ body.drop .card {
   flex-wrap: nowrap;
 }
 
-/* 第 2 步 */
+/* 校对歌词 */
 #left {
   flex-direction: column;
 }
@@ -726,6 +718,8 @@ main {
   width: 60px;
 }
 #play {
+  background: var(--ink);
+  color: #17181b;
   min-width: 58px;
   min-height: 40px;
   border-radius: 99px;
@@ -844,7 +838,7 @@ main {
   min-height: 22px;
   color: var(--dim);
 }
-.tapping :is(.trans, #left, #steps) {
+.tapping :is(.trans, #left, header) {
   pointer-events: none;
   opacity: 0.35;
 }
@@ -985,7 +979,7 @@ main {
   margin: 4px 8px;
 }
 
-/* 第 3 步 */
+/* 设计画面 */
 #look {
   display: none;
 }
@@ -1025,6 +1019,7 @@ main {
 .pane {
   display: none;
 }
+[data-t="tpl"] #p-tpl,
 [data-t="fx"] #p-fx,
 [data-t="bg"] #p-bg,
 [data-t="col"] #p-col,
@@ -1213,7 +1208,7 @@ main {
   display: block;
 }
 
-/* 第 4 步 */
+/* 导出 */
 .opt {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1255,18 +1250,71 @@ main {
   width: 34px;
   height: 34px;
 }
+#eRatio {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
 #eRatio button {
   justify-content: flex-end;
-  min-height: 112px;
+  min-height: 82px;
+  padding: 8px 4px;
+  font-size: 13px;
 }
-#clipF {
+#eRatio small {
+  display: none;
+}
+#eRatio i {
+  zoom: 0.72;
+}
+#eNote {
   margin-top: 12px;
 }
-#clipF p {
-  margin-top: 8px;
+#eForm h3 {
+  margin: 18px 0 8px;
 }
-#expGo {
-  margin: 22px 0 14px;
+#etabs button {
+  flex: 1 1 auto;
+  padding: 3px 6px;
+}
+#clipF {
+  margin-top: 10px;
+}
+#clipF > label {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: center;
+  margin-bottom: 8px;
+}
+#clipF > label span {
+  color: var(--dim);
+}
+#clipF p,
+#clenF {
+  margin-top: 12px;
+}
+#clipF select {
+  text-overflow: ellipsis;
+}
+#clenF .seg {
+  flex: 1;
+}
+#clipLen {
+  font-weight: 400;
+}
+#goF {
+  flex-wrap: nowrap;
+  margin-top: 18px;
+}
+#goF button {
+  flex: 1;
+  min-height: 46px;
+  padding: 6px 10px;
+}
+#goF .main {
+  flex: 1.3;
+}
+#aud {
+  margin: 14px 0 0;
 }
 #expMsg {
   margin: 10px 0;
@@ -1306,57 +1354,58 @@ dd {
   margin: 0;
   color: var(--dim);
 }
-#dCov {
-  width: min(820px, 94vw);
-}
-.cov {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 22px;
-}
-.cwrap {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+/* 封面预览：盖住平时的画面 */
+#covV {
+  position: absolute;
+  inset: 0;
+  padding: 16px;
   background: #0e0f11;
-  border-radius: 10px;
-  height: min(66vh, 560px);
+}
+#covV > div {
+  position: relative;
+  height: 100%;
 }
 #cprev {
-  max-width: 100%;
-  max-height: 100%;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
   display: block;
 }
 #csafe {
   position: absolute;
+  inset: 12.5% 0;
+  margin: auto;
   aspect-ratio: 3/4;
-  height: 75%;
   border: 1.5px dashed #ffffffb0;
   pointer-events: none;
+}
+#dTry {
+  width: min(640px, 94vw);
+}
+#tryV {
+  display: block;
+  width: 100%;
+  max-height: 56vh;
+  background: #000;
+  border-radius: 10px;
+  margin-bottom: 12px;
 }
 
 /* 窄窗口：预览在上，这一步要用的在下 */
 @media (max-width: 1020px) {
   .app:not([data-step="1"]),
-  [data-step="2"].fine {
+  .app.fine {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 52px minmax(220px, 46fr) auto minmax(180px, 54fr);
   }
-  [data-step="2"] {
-    grid-template-areas: "top" "mid" "time" "left";
+  .app:not([data-step="1"]) {
+    grid-template-areas: "top" "mid" "time" "panel";
   }
-  [data-step="2"].fine {
+  .app.fine {
     grid-template-areas: "top" "mid" "time" "props";
   }
   .fine #left {
     display: none;
-  }
-  [data-step="3"] {
-    grid-template-areas: "top" "mid" "time" "look";
-  }
-  [data-step="4"] {
-    grid-template-areas: "top" "mid" "time" "exp";
   }
   #saved {
     display: none;
@@ -1377,9 +1426,6 @@ dd {
   #guide p {
     margin: 2px 0 10px;
   }
-  #steps i {
-    width: 12px;
-  }
   .grid2 {
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   }
@@ -1394,8 +1440,7 @@ dd {
     padding: 0 6px;
     justify-content: space-between;
   }
-  h1,
-  #steps i,
+  #home span,
   .v,
   #full,
   #rate {
@@ -1414,15 +1459,12 @@ dd {
   #goNote:empty {
     display: none;
   }
-  #steps {
-    gap: 0;
-  }
   #steps button {
-    padding: 4px 6px;
-    gap: 4px;
+    min-width: 0;
+    padding: 3px 8px;
   }
-  #steps button:not([aria-current]) span {
-    display: none;
+  #prjBtn #prjN {
+    max-width: 60px;
   }
   .hl,
   .hr {
@@ -1450,12 +1492,6 @@ dd {
   }
   #tbar span {
     display: none;
-  }
-  .cov {
-    grid-template-columns: 1fr;
-  }
-  .cwrap {
-    height: 44vh;
   }
 }
 
@@ -1489,12 +1525,6 @@ dd {
 #expChk span {
   flex: 1;
 }
-#expChk + #expGo {
-  margin-top: 14px;
-}
-.cov .dim {
-  margin-top: 14px;
-}
 
 /* 每一段的小卡片 */
 #secs {
@@ -1506,7 +1536,7 @@ dd {
   scrollbar-width: thin;
   scrollbar-color: #4a4e58 var(--panel);
 }
-[data-step="3"] #secs {
+.app:not([data-step="1"], .fine, .tapping) #secs:not(:empty) {
   display: flex;
 }
 .seccard {
@@ -1540,15 +1570,6 @@ dd {
   content: " 副歌";
   color: #c9a94f;
 }
-.app:not([data-step="3"]) #styBtn {
-  display: none;
-}
-#mSty {
-  width: 330px;
-}
-#mSty:popover-open {
-  display: block;
-}
 #styL > div {
   display: flex;
   align-items: center;
@@ -1573,17 +1594,51 @@ dd {
 #styL u {
   flex: 1;
 }
-#mSty .row {
+#styF {
   flex-wrap: nowrap;
-  margin-top: 6px;
+  margin: 8px 0;
 }
-#mSty .row button {
-  width: auto;
-  text-align: center;
-  background: var(--hot);
+/* 整套模板的小图：跟着画幅变高矮 */
+#tpls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 12px 0 4px;
 }
-#mSty p {
-  margin: 8px 4px 2px;
+.tpl canvas {
+  aspect-ratio: auto;
+  height: auto;
+  min-height: 60px;
+  background: #0e0f11;
+}
+.tpl span {
+  display: block;
+  padding: 0 4px;
+}
+.tpl small {
+  display: block;
+  color: var(--dim);
+  font-size: 12px;
+}
+#tpls[data-r="v"],
+#tpls[data-r="p"] {
+  grid-template-columns: repeat(3, 1fr);
+}
+#tpls:is([data-r="v"], [data-r="p"]) small {
+  display: none;
+}
+.tile.mod {
+  border-color: #6d727c;
+}
+.tile.mod::after {
+  content: "改过";
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  background: #17181be0;
+  border-radius: 5px;
+  font-size: 11px;
+  padding: 0 6px;
 }
 .note {
   background: #3a2c22;
@@ -1788,10 +1843,6 @@ dd {
   border-width: 3.5px;
   border-radius: 7px;
 }
-.app:not([data-step="3"]) #ratBtn,
-.app:not([data-step="2"]) #voxBtn {
-  display: none;
-}
 #voxBtn[aria-pressed="true"],
 #tapVox[aria-pressed="true"] {
   background: #35463e;
@@ -1861,4 +1912,69 @@ dd {
 }
 #logoI {
   margin-bottom: 4px;
+}
+/* 最近的项目 */
+#recent {
+  width: min(620px, 100%);
+  margin-bottom: auto;
+}
+#recent h3 {
+  margin: 10px 0;
+}
+#start:has(#recent:not([hidden])) > p {
+  margin-bottom: 0;
+}
+#start:has(#recent:not([hidden])) #lyr {
+  height: min(25vh, 290px);
+}
+#recL {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+#recL button {
+  display: block;
+  text-align: left;
+  padding: 0 0 8px;
+  background: var(--panel);
+  border-radius: 10px;
+  overflow: hidden;
+}
+#recL button:hover {
+  background: var(--soft);
+}
+#recL i {
+  display: block;
+  aspect-ratio: 16/9;
+  background: #0e0f11 center/contain no-repeat;
+}
+#recL :is(b, small) {
+  display: block;
+  padding: 0 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#recL b {
+  margin-top: 6px;
+  font-weight: 500;
+}
+#recL small {
+  color: var(--dim);
+}
+#mPrj {
+  width: 290px;
+}
+#mPrj .f {
+  margin: 4px 8px 8px;
+}
+@media (max-width: 640px) {
+  #recL {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+/* 手机上只留菜单箭头，名字在菜单里看 */
+@media (max-width: 480px) {
+  #prjN {
+    display: none;
+  }
 }

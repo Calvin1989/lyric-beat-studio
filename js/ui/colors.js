@@ -1,4 +1,4 @@
-/* 第 3 步的“颜色字体”：整套配色、英文字体、中文字体。对整首歌生效 */
+/* “设计画面”的“颜色”：整套配色、英文字体、中文字体。对整首歌生效 */
 $('themes').innerHTML = THEMES.map(
   T =>
     `<button class="tile" data-v="${T.id}"><i class="sw">${(T.ramp || ['#1d2a6d', '#e2452f', '#ff6b35', '#ffcf3f', '#f6e7cf']).map(c => `<u style="background:${c}"></u>`).join('')}</i><span>${T.n}</span></button>`

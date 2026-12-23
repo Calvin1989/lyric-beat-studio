@@ -1,7 +1,7 @@
 /* 导出：逐帧编码 MP4；浏览器不支持时改为实时录制 */
 let quit = false;
 const setQuit = v => (quit = v);
-const fileName = x => ((S.ttl || '歌词视频').replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || '歌词视频') + x;
+const fileName = x => ((S.name || S.ttl || '歌词视频').replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || '歌词视频') + x;
 async function vcfg(w, h, FPS) {
   if (!window.VideoEncoder || !window.AudioEncoder || !window.Mp4Muxer) return null;
   let v = null,
@@ -203,27 +203,4 @@ function dimEnd(left) {
     g.fillRect(0, 0, cv.width, cv.height);
     g.restore();
   }
-}
-/* 自动挑高潮：优先副歌里声音最大的一次，从一句的开头起，在一句的结尾收 */
-function pickClip(len) {
-  if (!show.length) return null;
-  const secs = [...new Set(show.map(x => x.sec))].map(id => show.filter(x => x.sec === id)),
-    e = s => {
-      let v = 0,
-        n = 0;
-      for (let i = (s[0].t * 100) | 0; i < Math.min(peaks.length, (s[0].t + len) * 100); i += 5) {
-        v += peaks[i];
-        n++;
-      }
-      return n ? v / n : 0;
-    },
-    C = secs.filter(s => s[0].cho),
-    L = (C.length ? C : secs).filter(s => s[0].t + len * 0.6 < dur),
-    b = (L.length ? L : secs).sort((p, q) => e(q) - e(p))[0],
-    a = Math.max(0, b[0].t - 0.45);
-  const z = show
-    .filter(x => x.t >= b[0].t && x.W[x.W.length - 1].t + 0.7 <= a + len)
-    .map(x => Math.min(x.end, a + len))
-    .pop();
-  return { a, b: Math.min(dur, z && z - a >= Math.min(12, len * 0.7) ? z : a + len) };
 }

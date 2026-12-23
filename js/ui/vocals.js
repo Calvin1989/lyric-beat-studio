@@ -1,4 +1,4 @@
-/* 第 2 步的“只听人声”。时间轴旁和跟着点里各有一个按钮，是同一个开关 */
+/* “校对歌词”里的“只听人声”。时间轴旁和跟着点里各有一个按钮，是同一个开关 */
 let voxBusy = false;
 async function soloVoice() {
   if (solo) {
@@ -28,7 +28,7 @@ function voxForm() {
 }
 $('voxBtn').onclick = $('tapVox').onclick = soloVoice;
 bus.on('solo state', voxForm);
-/* 离开第 2 步就换回原来的歌，免得以为声音坏了 */
+/* 离开“校对歌词”就换回原来的歌，免得以为声音坏了 */
 bus.on('step', n => {
   if (n !== 2) setSolo(null);
 });

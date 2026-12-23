@@ -32,8 +32,9 @@ const ZH = [
   ],
   zhOf = () => ZH[S.zh || 0] || ZH[0];
 const zhCss = {};
-function needZh() {
-  for (const z of new Set([ZH[0], zhOf()]))
+/* k 是另外还想用的一款，缩略图提前要字体时用 */
+function needZh(k) {
+  for (const z of new Set([ZH[0], zhOf(), ZH[k] || ZH[0]]))
     if (!zhCss[z.css])
       zhCss[z.css] = new Promise(ok => {
         const l = document.createElement('link');
