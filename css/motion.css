@@ -1,0 +1,293 @@
+/* 界面动效的样式，和 js/ui/motion.js 是一套。想整体调快或调慢，改下面三个时间 */
+:root {
+  --fast: 0.13s;
+  --mid: 0.24s;
+  --slow: 0.38s;
+  --ease: cubic-bezier(0.22, 0.8, 0.24, 1);
+  interpolate-size: allow-keywords;
+}
+
+/* 按钮：移上去变亮，按下去陷一点 */
+button {
+  transition:
+    background-color var(--fast),
+    border-color var(--fast),
+    color var(--fast),
+    opacity var(--mid),
+    transform var(--mid) var(--ease);
+}
+button:active:not(:disabled) {
+  transform: scale(0.965);
+  transition-duration: 0.05s;
+}
+:is(.tile, .seccard, .opt button, #ltabs button, #tapPad, .drop):active:not(:disabled) {
+  transform: scale(0.985);
+}
+#ltabs button:active,
+.seg button:active {
+  transform: none;
+}
+input,
+textarea,
+select {
+  transition: border-color var(--fast);
+}
+:is(input[type='text'], input[type='number'], textarea, select):focus {
+  border-color: #6d727c;
+}
+
+/* 四步：走过的那一段连线从左往右填满 */
+#steps i {
+  position: relative;
+}
+#steps i::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #7fb8a0;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--slow) var(--ease);
+}
+#steps .done + i::after {
+  transform: none;
+}
+#steps b {
+  transition:
+    background-color var(--mid),
+    color var(--mid);
+}
+
+/* 选项条：底色滑过去 */
+.seg {
+  position: relative;
+}
+.seg button,
+#ltabs button {
+  position: relative;
+  z-index: 1;
+}
+.seg::before,
+#ltabs::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  width: var(--tw, 0);
+  transform: translateX(var(--tx, 0));
+  opacity: 0;
+  pointer-events: none;
+}
+.seg::before {
+  top: 3px;
+  bottom: 3px;
+  background: var(--softer);
+  border-radius: 7px;
+}
+#ltabs::before {
+  bottom: 0;
+  height: 3px;
+  background: var(--ink);
+}
+:is(.seg, #ltabs).slid::before {
+  opacity: 1;
+  transition:
+    transform var(--mid) var(--ease),
+    width var(--mid) var(--ease);
+}
+.seg.slid [aria-pressed='true'] {
+  background: transparent;
+}
+#ltabs.slid [aria-selected='true'] {
+  border-color: transparent;
+}
+
+/* 提示、菜单、对话框、跟着点：淡入，也淡出 */
+#toast,
+.menu,
+dialog,
+dialog::backdrop,
+#tapbox {
+  transition:
+    opacity var(--mid),
+    transform var(--mid) var(--ease),
+    display var(--mid) allow-discrete,
+    overlay var(--mid) allow-discrete;
+}
+:is(#toast, #tapbox)[hidden],
+.menu:not(:popover-open),
+dialog:not([open]),
+dialog:not([open])::backdrop {
+  opacity: 0;
+  pointer-events: none;
+}
+#toast[hidden] {
+  transform: translateX(-50%) translateY(10px);
+}
+.menu:not(:popover-open) {
+  transform: translateY(6px) scale(0.98);
+}
+dialog:not([open]) {
+  transform: translateY(10px) scale(0.985);
+}
+#tapbox[hidden] {
+  transform: scale(0.985);
+}
+@starting-style {
+  :is(#toast, #tapbox):not([hidden]),
+  .menu:popover-open,
+  dialog[open],
+  dialog[open]::backdrop {
+    opacity: 0;
+  }
+  #toast:not([hidden]) {
+    transform: translateX(-50%) translateY(10px);
+  }
+  .menu:popover-open {
+    transform: translateY(6px) scale(0.98);
+  }
+  dialog[open] {
+    transform: translateY(10px) scale(0.985);
+  }
+  #tapbox:not([hidden]) {
+    transform: scale(0.985);
+  }
+}
+
+/* 折叠的内容慢慢展开，箭头原地转 */
+summary::before {
+  width: 16px;
+  height: 16px;
+  margin-right: 2px;
+  line-height: 13px;
+  text-align: center;
+  transition: transform var(--mid) var(--ease);
+}
+details[open] > summary::before {
+  transform: rotate(90deg);
+}
+details::details-content {
+  height: 0;
+  opacity: 0;
+  overflow: clip;
+  transition:
+    height var(--mid) var(--ease),
+    opacity var(--mid),
+    content-visibility var(--mid) allow-discrete;
+}
+details[open]::details-content {
+  height: auto;
+  opacity: 1;
+}
+
+/* 歌词列表：选中的一句展开，离开的一句收起 */
+#list li {
+  gap: 0 10px;
+  transition:
+    background-color var(--mid),
+    border-color var(--mid);
+}
+#list li.cho::before {
+  margin-bottom: 8px;
+}
+#list :is(time, .x > span) {
+  transition: color var(--mid);
+}
+.fold {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows var(--mid) var(--ease),
+    opacity var(--mid);
+}
+.fold > * {
+  overflow: hidden;
+  min-height: 0;
+  padding: 10px 2px 2px;
+  margin: 0 -2px;
+}
+.fold.off {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+.fold.off > * {
+  padding-block: 0;
+}
+@starting-style {
+  .fold:not(.flat) {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+/* 预览：旧画面叠在上面化开 */
+#ghost {
+  position: absolute;
+  inset: 16px;
+  width: calc(100% - 32px);
+  height: calc(100% - 32px);
+  object-fit: contain;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 小样和卡片画好了再淡入，不闪黑块 */
+:is(.tile, .seccard) canvas {
+  opacity: 0;
+  transition: opacity var(--mid);
+}
+:is(.tile, .seccard) canvas.ok {
+  opacity: 1;
+}
+
+/* 进度条平滑往前走 */
+progress {
+  appearance: none;
+  border: 0;
+  border-radius: 99px;
+  overflow: hidden;
+  background: var(--field);
+}
+progress::-webkit-progress-bar {
+  background: var(--field);
+}
+progress::-webkit-progress-value {
+  background: var(--hot);
+  border-radius: 99px;
+  transition: width 0.4s linear;
+}
+progress::-moz-progress-bar {
+  background: var(--hot);
+}
+
+/* 第 3 步底下固定的“下一步” */
+.next {
+  position: sticky;
+  bottom: -16px;
+  z-index: 3;
+  margin: 18px -16px -16px;
+  padding: 12px 16px 16px;
+  background: linear-gradient(transparent, var(--panel) 18px);
+}
+.next button {
+  width: 100%;
+}
+
+@media (max-width: 1020px) {
+  #ghost {
+    inset: 8px;
+    width: calc(100% - 16px);
+    height: calc(100% - 16px);
+  }
+}
+/* 系统里关掉了动画的，全部直接到位 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::backdrop,
+  details::details-content {
+    transition: none !important;
+    animation: none !important;
+  }
+}

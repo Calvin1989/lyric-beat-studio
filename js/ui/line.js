@@ -1,0 +1,238 @@
+/* 细调面板：选中一句里的每个词，时间精确到 0.05 秒 */
+function lineForm() {
+  const x = cur(),
+    s = live_(),
+    f = document.activeElement;
+  $('noLine').hidden = !!x;
+  $('pLine').hidden = !x;
+  $('zl').disabled = !s;
+  for (const b of ['splitL', 'joinL', 'addL', 'delL'])
+    $(b).disabled = !x || (b === 'splitL' && !s) || (b === 'joinL' && sel >= S.lines.length - 1);
+  $('ripple').checked = !!S.ripple;
+  $('preview').checked = S.preview !== false;
+  $('snap').checked = S.snap;
+  $('ear').checked = S.ear !== false;
+  $('off').value = S.off;
+  $('offv').textContent = (+S.off).toFixed(2) + ' 秒';
+  $('tapBtn').disabled = $('alignAll').disabled = $('alignMine').disabled = working || !S.lines.length || S.demo;
+  if (!x) return;
+  if (s && selW >= s.W.length) setWord(-1);
+  const w = selW >= 0 && s ? s.W[selW] : null;
+  $('tName').textContent = w ? w.w : '整句';
+  if (f !== $('ls')) $('ls').value = s ? stamp(w ? w.t : s.t) : '未定';
+  if (f !== $('le')) $('le').value = s ? stamp(s.end) : '';
+  $('eRow').hidden = !!w || !s;
+  for (const b of ['nb', 'nf', 'hear']) $(b).disabled = !s;
+  $('redo1').disabled = working || S.demo || !known(x.text);
+  $('tapOne').disabled = working || S.demo || !s;
+  $('fix').checked = !!x.fix;
+  $('loop').checked = loopSel;
+  const c = $('chips');
+  c.textContent = '';
+  [['整句', -1], ...(s ? s.W : []).map((q, k) => [q.w, k])].forEach(([t, k]) => {
+    const b = mk('button', '', t);
+    press(b, k === selW);
+    b.onclick = () => {
+      pickWord(k);
+      if (s) seek(k < 0 ? s.t + 0.001 : live_().W[k].t + 0.001);
+    };
+    c.append(b);
+  });
+  const tw = twins();
+  $('same').hidden = !tw.length || !s;
+  $('same').textContent = `把这句的节奏用到另外 ${tw.length} 句相同的歌词`;
+}
+bus.on('edited select state fine word', lineForm);
+bus.on('note', t => ($('push').textContent = t));
+bus.on('select', (i, { moved }) => {
+  if (!moved) return;
+  nudge = null;
+  $('push').textContent = '';
+});
+/* 连续点“+”“−”时，每次都从第一下之前的样子算起，所以点回来能完全复原 */
+let nudge = null,
+  earT = 0;
+bus.on('push', r => {
+  const a = [];
+  if (r.p > 0.004) a.push(`前一句的结尾让了 ${r.p.toFixed(2)} 秒`);
+  if (r.n > 0.004) a.push(`后一句的开头让了 ${r.n.toFixed(2)} 秒`);
+  $('push').textContent = a.join('，');
+});
+function shiftLine(d, end) {
+  const s = live_();
+  if (!s || working) return;
+  if (playing) stop();
+  const key = [sel, selW, !!end, !!S.ripple].join();
+  if (!nudge || nudge.key !== key || nudge.at !== hist[hi])
+    nudge = { key, acc: 0, n: 0, B: shot(sel), R: S.ripple && selW < 0 && !end ? rippleShot(sel) : null };
+  const N = nudge,
+    B = N.B;
+  N.acc += d;
+  const val = q => (end ? q.end : selW >= 0 ? q.W[selW].t : q.t),
+    was = end ? B.s.end : selW >= 0 ? B.s.W[selW] : B.s.t;
+  if (end) endTo(B, B.s.end + N.acc);
+  else if (selW >= 0) wordTo(B, selW, was + N.acc);
+  else if (N.R) rippleTo(N.R, B, N.acc);
+  else moveTo(B, N.acc);
+  const note = $('push').textContent;
+  after(N.n++ > 0);
+  $('push').textContent = note;
+  const now_ = val(live_()),
+    off = was + N.acc - now_;
+  if (Math.abs(off) > 0.02) {
+    N.acc = now_ - was;
+    $('push').textContent = '到头了，前后已经没有空间。' + (note ? note + '。' : '');
+  }
+  if (selW >= 0 && !end) pinWord(sel, selW);
+  N.at = hist[hi];
+  if (end || selW < 0) {
+    clearTimeout(earT);
+    if (end)
+      earT = setTimeout(
+        () =>
+          settleDrag(sel, 'r', 0).then(ok => {
+            if (ok) {
+              nudge = null;
+              $('push').textContent = '中间的词已经重新听过，贴回人声了。';
+            }
+          }),
+        350
+      );
+  }
+  seek((end ? Math.max(s.t, now_ - 0.6) : now_) + 0.001);
+  previewLine(end);
+}
+const readTime = v => {
+  const m = v
+    .trim()
+    .replace('：', ':')
+    .match(/^(?:(\d+):)?(\d+(?:\.\d+)?)$/);
+  return m ? (+m[1] || 0) * 60 + +m[2] : null;
+};
+function typeTime(id, end) {
+  $(id).onfocus = () => $(id).select();
+  $(id).onkeydown = e => {
+    if (e.key === 'Enter') $(id).blur();
+  };
+  $(id).onchange = () => {
+    const t = readTime($(id).value),
+      s = live_();
+    $(id).blur();
+    if (t == null || !s) {
+      say('时间写成 41.25 或 0:41.25 这样。');
+      lineForm();
+      return;
+    }
+    shiftLine(t - (end ? s.end : selW >= 0 ? s.W[selW].t : s.t), end);
+  };
+}
+typeTime('ls', false);
+typeTime('le', true);
+holdBtn('eb', () => shiftLine(-0.05, true));
+holdBtn('ef', () => shiftLine(0.05, true));
+$('hereE').onclick = () => {
+  const s = live_();
+  if (s) shiftLine(now() - s.end, true);
+};
+holdBtn('nb', () => shiftLine(-0.05));
+holdBtn('nf', () => shiftLine(0.05));
+$('loop').onchange = e => {
+  setLoop(e.target.checked);
+  if (loopSel) {
+    const s = live_();
+    if (s) start(Math.max(0, s.t - 0.4));
+  }
+};
+$('here').onclick = () => {
+  const s = live_(),
+    t = now();
+  if (s) shiftLine(t - (selW >= 0 ? s.W[selW].t : s.t));
+  else {
+    Object.assign(cur(), { t: t - S.off, wt: null, fix: true });
+    settle(false);
+    after();
+  }
+};
+$('hear').onclick = () => hearLine();
+$('tapOne').onclick = () => tapOne();
+$('redo1').onclick = () => {
+  stop();
+  cur().fix = false;
+  autoAlign([sel, sel]);
+};
+$('fix').onchange = e => {
+  cur().fix = e.target.checked;
+  if (e.target.checked) cur().weak = false;
+  after();
+};
+$('same').onclick = () => {
+  const n = copyRhythm();
+  after();
+  say(`已经用到另外 ${n} 句，它们的开始时间没有变。`);
+};
+$('off').oninput = e => {
+  S.off = +e.target.value;
+  build();
+  lineForm();
+  paint();
+};
+$('off').onchange = () => {
+  bus.emit('times');
+  commit();
+};
+for (const k of ['ripple', 'preview', 'ear', 'snap'])
+  $(k).onchange = e => {
+    S[k] = e.target.checked;
+    if (k === 'preview' && !S.preview) hush();
+    commit();
+  };
+/* 工具条 */
+$('splitL').onclick = () => {
+  const m = splitLine(selW);
+  if (m) {
+    say(m);
+    return;
+  }
+  setWord(-1);
+  after();
+};
+$('joinL').onclick = () => {
+  setWord(-1);
+  joinLine();
+  after();
+};
+$('delL').onclick = () => {
+  if (!cur()) return;
+  dropLine();
+  setWord(-1);
+  after();
+};
+$('addL').onclick = () => {
+  const m = addLine();
+  if (m) {
+    say(m);
+    return;
+  }
+  setWord(-1);
+  setEditing(sel);
+  after();
+};
+$('alignAll').onclick = () => {
+  $('mTap').hidePopover();
+  stop();
+  if (canHear()) autoAlign();
+  else say('自动对齐只会中文和英文歌，请用“逐句打点”。', 1);
+};
+$('alignMine').onclick = () => {
+  $('mTap').hidePopover();
+  stop();
+  relistenEdited();
+};
+$('tapLine').onclick = () => {
+  $('mTap').hidePopover();
+  beginTap(false);
+};
+$('tapWord').onclick = () => {
+  $('mTap').hidePopover();
+  beginTap(true);
+};

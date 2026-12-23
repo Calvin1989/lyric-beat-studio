@@ -1,0 +1,157 @@
+/* 播放器 */
+let ac,
+  vol,
+  buf = null,
+  src = null,
+  playing = false,
+  c0 = 0,
+  p0 = 0,
+  pos = 0,
+  dur = 1,
+  rate = 1,
+  loopSel = false,
+  stopAt = null,
+  backTo = 0;
+const AC = () => {
+  if (!ac) {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    vol = ac.createGain();
+    vol.connect(ac.destination);
+  }
+  return ac;
+};
+/* 原速用声音缓冲播放，最准；变速改用播放器元素，这样快放、慢放都不会变调 */
+let mel = null,
+  melFor = null,
+  viaMel = false;
+function wavBlob(b) {
+  const n = b.length,
+    L = b.getChannelData(0),
+    R = b.numberOfChannels > 1 ? b.getChannelData(1) : L,
+    o = new DataView(new ArrayBuffer(44)),
+    d = new Int16Array(n * 2),
+    w = (p, t) => [...t].forEach((c, i) => o.setUint8(p + i, c.charCodeAt(0)));
+  for (let i = 0; i < n; i++) {
+    d[i * 2] = clamp(L[i], -1, 1) * 32767;
+    d[i * 2 + 1] = clamp(R[i], -1, 1) * 32767;
+  }
+  w(0, 'RIFF');
+  o.setUint32(4, 36 + n * 4, true);
+  w(8, 'WAVEfmt ');
+  o.setUint32(16, 16, true);
+  o.setUint16(20, 1, true);
+  o.setUint16(22, 2, true);
+  o.setUint32(24, b.sampleRate, true);
+  o.setUint32(28, b.sampleRate * 4, true);
+  o.setUint16(32, 4, true);
+  o.setUint16(34, 16, true);
+  w(36, 'data');
+  o.setUint32(40, n * 4, true);
+  return new Blob([o.buffer, d.buffer], { type: 'audio/wav' });
+}
+const now = () =>
+  !playing
+    ? pos
+    : clamp(viaMel ? mel.currentTime : p0 + Math.max(0, ac.currentTime - c0 - (ac.outputLatency || ac.baseLatency || 0)), 0, dur);
+function stop() {
+  if (playing) pos = now();
+  if (src) {
+    src.onended = null;
+    try {
+      src.stop();
+    } catch (e) {}
+    src = null;
+  }
+  if (mel) {
+    mel.onended = null;
+    mel.pause();
+  }
+  playing = false;
+  bus.emit('play');
+}
+/* until 给了就只播到那里，然后回到 home（用来试听一句） */
+let startNo = 0;
+async function start(p = pos, until = null, home = 0) {
+  if (!buf || busy) return;
+  const me = ++startNo,
+    c = AC();
+  if (c.state !== 'running') await c.resume();
+  if (me !== startNo) return;
+  stop();
+  stopAt = until;
+  backTo = home;
+  pos = p0 = p >= dur - 0.05 ? 0 : Math.max(0, p);
+  const done = () => {
+    stop();
+    pos = 0;
+    bus.emit('ended');
+    paint();
+  };
+  viaMel = rate !== 1;
+  if (viaMel) {
+    if (melFor !== buf) {
+      if (mel) URL.revokeObjectURL(mel.src);
+      mel = new Audio(URL.createObjectURL(wavBlob(buf)));
+      mel.preservesPitch = true;
+      c.createMediaElementSource(mel).connect(vol);
+      melFor = buf;
+    }
+    mel.currentTime = pos;
+    mel.playbackRate = rate;
+    try {
+      await mel.play();
+    } catch (e) {
+      return;
+    }
+    if (me !== startNo) return;
+    mel.onended = done;
+  } else {
+    src = c.createBufferSource();
+    src.buffer = buf;
+    src.connect(vol);
+    src.start(0, pos);
+    c0 = c.currentTime;
+    src.onended = done;
+  }
+  playing = true;
+  bus.emit('play');
+  requestAnimationFrame(tickPlay);
+}
+function tickPlay() {
+  if (!playing) return;
+  if (stopAt != null && now() >= stopAt) {
+    stop();
+    pos = backTo;
+    stopAt = null;
+    paint();
+    return;
+  }
+  if (loopSel && sel >= 0 && !tap) {
+    const x = show.find(s => s.i === sel);
+    if (x && now() > x.end + 0.15) {
+      start(Math.max(0, x.t - 0.4));
+      return;
+    }
+  }
+  paint();
+  requestAnimationFrame(tickPlay);
+}
+function seek(t) {
+  t = clamp(t, 0, dur);
+  if (playing && stopAt != null) stop();
+  if (playing) start(t);
+  else {
+    pos = t;
+    paint();
+  }
+}
+/* 换歌。b 为空表示没有歌 */
+function putSong(b) {
+  stop();
+  buf = b;
+  dur = b ? b.duration : 1;
+  pos = 0;
+}
+const cue = t => (pos = t) /* 只挪播放头，不出声 */,
+  setRate = v => (rate = v),
+  setLoop = v => (loopSel = v);

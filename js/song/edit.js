@@ -1,0 +1,176 @@
+/* 改歌词内容：拆开、合并、加、删、改字、分段。只改数据，改完由 ui 调 after() 统一刷新 */
+const cur = () => S.lines[sel],
+  live_ = () => show.find(q => q.i === sel);
+const twins = () => {
+  const x = cur(),
+    k = x && keyOf(x.text);
+  return x ? show.filter(q => q.i !== sel && keyOf(S.lines[q.i].text) === k && q.W.length === toks(x.text).length) : [];
+};
+/* 复制一句的样子（画面、花样、位置）给新的一句 */
+const LOOKS_OF = ['sec', 'pick', 'style', 'bg', 'bgy', 'cho', 'who', 'fx', 'cb', 'mo', 'lk', 'ly'],
+  styleOf = x => {
+    const o = {};
+    for (const k of LOOKS_OF) if (x[k] != null) o[k] = x[k];
+    if (x.pos) o.pos = JSON.parse(JSON.stringify(x.pos));
+    return o;
+  };
+function splitLine(k) {
+  const s = live_(),
+    t = now();
+  if (k <= 0) k = s.W.findIndex(w => w.t > t + 0.01);
+  if (k <= 0) return '先把播放头停在要拆开的两个词之间，或点选后半句的第一个词。';
+  const x = cur(),
+    T = toks(x.text),
+    txt_ = a => a.map((w, i) => (i && w.sp ? ' ' : '') + w.w).join(''),
+    y = {
+      ...styleOf(x),
+      text: txt_(T.slice(k)),
+      tr: '',
+      t: s.W[k].t - S.off,
+      wt: s.W.slice(k).map(w => w.t - S.off),
+      e: x.e,
+      fix: true
+    },
+    em_ = x.em || {};
+  delete x.pin;
+  x.em = {};
+  y.em = {};
+  for (const q in em_)
+    if (+q < k) x.em[q] = em_[q];
+    else y.em[q - k] = em_[q];
+  x.text = txt_(T.slice(0, k));
+  x.wt = s.W.slice(0, k).map(w => w.t - S.off);
+  x.e = null;
+  delete x.ai;
+  mark(x);
+  S.lines.splice(sel + 1, 0, y);
+  build();
+  bus.emit('settled');
+}
+function joinLine() {
+  const x = cur(),
+    y = S.lines[sel + 1],
+    a = live_(),
+    b = show.find(q => q.i === sel + 1);
+  if (!y) return;
+  const cjk = isC(x.text.slice(-1)) && isC(y.text[0]);
+  delete x.pin;
+  if (y.em) {
+    x.em = { ...x.em };
+    const n0 = toks(x.text).length;
+    for (const q in y.em) x.em[+q + n0] = y.em[q];
+  }
+  if (a && b) {
+    x.wt = [...a.W, ...b.W].map(w => w.t - S.off);
+    x.e = y.e ?? null;
+  } else x.wt = null;
+  x.text += (cjk ? '' : ' ') + y.text;
+  x.tr = [x.tr, y.tr].filter(Boolean).join(' ');
+  delete x.ai;
+  mark(x);
+  S.lines.splice(sel + 1, 1);
+  if (!x.wt || x.wt.length !== toks(x.text).length) {
+    x.wt = null;
+    settle(false);
+  }
+  build();
+  bus.emit('settled');
+}
+function addLine() {
+  const s = live_(),
+    nx = s && show[show.indexOf(s) + 1],
+    lo = s ? lastOf(s.W).t + 0.3 : now(),
+    hi_ = nx ? nx.t : dur;
+  if (hi_ - lo < 0.5) return '这两句之间没有空位了，先把后面的句子往后移一点。';
+  const x = {
+    ...styleOf(cur()),
+    text: '新的一句',
+    tr: '',
+    ai: '',
+    fix: true,
+    t: Math.min(lo + (hi_ - lo) * 0.3, lo + 1) - S.off
+  };
+  x.wt = toks(x.text).map((_, k, a) => x.t + k * Math.min(0.25, (hi_ - S.off - x.t - 0.1) / a.length));
+  setSel(sel + 1);
+  S.lines.splice(sel, 0, x);
+}
+function dropLine() {
+  S.lines.splice(sel, 1);
+  setSel(Math.min(sel, S.lines.length - 1));
+}
+/* 打字时以刚开始编辑的那一刻为准来保留时间，中途删改不会把时间越弄越乱 */
+let editBase = null;
+const thaw = () => (editBase = null);
+function freeze() {
+  const s = live_();
+  editBase = s
+    ? {
+        i: sel,
+        em: cur().em,
+        pin: cur().pin,
+        T: s.W.map(w => ({ w: w.w })),
+        W: s.W.map(w => w.t - S.off),
+        cap: room(s).hi - S.off - 0.1
+      }
+    : null;
+}
+function setText(v) {
+  const x = cur();
+  if (!x || !v.trim()) return false;
+  if (!editBase || editBase.i !== sel) freeze();
+  x.text = v;
+  if (editBase) {
+    const T = toks(v);
+    x.em = moveEm(editBase.T, editBase.em, T);
+    x.pin = moveEm(editBase.T, editBase.pin, T);
+    x.wt = retime(editBase.T, editBase.W, T, editBase.cap);
+    x.t = x.wt[0];
+  }
+  delete x.ai;
+  build();
+  return true;
+}
+/* 从选中的这句开始新的一段，或者并回上一段 */
+function setBreak(on) {
+  const old = cur().sec,
+    p = S.lines[sel - 1],
+    d = on ? 1 : p.sec - old;
+  for (let i = sel; i < S.lines.length; i++) {
+    const x = S.lines[i];
+    if (x.sec === old) {
+      if (on) {
+        delete x.pick;
+        delete x.fx;
+      } else {
+        for (const k of ['pick', 'bg', 'bgy', 'cho', 'style', 'fx', 'cb', 'mo', 'lk', 'ly'])
+          if (p[k] != null) x[k] = p[k];
+          else delete x[k];
+      }
+    }
+    x.sec += d;
+  }
+  build();
+  bus.emit('settled');
+}
+/* 把这句的节奏用到歌词相同的句子上 */
+function copyRhythm() {
+  const a = live_(),
+    tw = twins();
+  for (const q of tw) {
+    const L = S.lines[q.i],
+      r = room(q),
+      span = lastOf(a.W).t - a.t,
+      k = span > 0 ? Math.min(1, (r.hi - 0.12 - q.t) / span) : 1;
+    L.t = q.t - S.off;
+    L.wt = a.W.map(w => q.t + (w.t - a.t) * k - S.off);
+    L.e = null;
+    mark(L);
+  }
+  return tw.length;
+}
+/* 改完任何东西都走这里：重新排时间、通知界面、记一步撤销。merge 为真时和上一步算作一步 */
+const after = merge => {
+  build();
+  bus.emit('edited');
+  commit(merge);
+};

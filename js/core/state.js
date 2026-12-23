@@ -1,0 +1,66 @@
+/* 项目数据。lines 里每句：text 原文，tr 译文，t 开始时间，wt 每个词的时间，e 手动指定的结束时间，sec 第几段，style 单独指定的画面 */
+const blank = () => ({
+  lines: [],
+  text: '',
+  ttl: '',
+  sub: '',
+  gap: '',
+  endt: '谢谢收听',
+  style: 'auto',
+  ratio: 'h',
+  snap: false,
+  ear: true,
+  off: 0,
+  ripple: false,
+  preview: true,
+  seed: 0,
+  fseed: 0,
+  theme: '',
+  font: null,
+  zh: 0,
+  boost: 'mid',
+  blend: true,
+  cut: '',
+  burst: true,
+  voice: 'soft',
+  seal: '',
+  dim: 0.45,
+  clip: null,
+  who: [
+    { n: '第一人', c: '#3d8bff' },
+    { n: '第二人', c: '#ff5c93' },
+    { n: '合唱', c: '#ffb01f' }
+  ],
+  bpm: null,
+  shift: 0,
+  icons: true,
+  moves: true,
+  file: '',
+  demo: false
+});
+/* 旧项目没有这些花样，打开后保持原来的样子，不替人改 */
+const oldLook = d => {
+  if (!d.lines || !d.lines.length || 'blend' in d) return d;
+  return {
+    ...d,
+    blend: false,
+    cut: 'basic',
+    burst: false,
+    voice: 'off',
+    lines: d.lines.map(x => (x && x.bg ? { ...x, pan: 'push' } : x))
+  };
+};
+let S = blank(),
+  sel = -1,
+  show = [],
+  busy = false,
+  tap = null,
+  working = false;
+/* sel 选中的句子；show 排好时间、正在显示的句子；busy 正在导出；working 正在识别；tap 正在跟着点 */
+/* 换掉上面这些值一律走这里。别的文件只能读，不能直接改，出了问题只用查这一处 */
+const setState = s => (S = s),
+  setSel = i => (sel = i),
+  setShow = a => (show = a),
+  setBusy = v => (busy = v),
+  setTap = v => (tap = v),
+  setWorking = v => (working = v);

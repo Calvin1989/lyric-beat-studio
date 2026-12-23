@@ -1,0 +1,6 @@
+* text=auto eol=lf
+engine/*.js -text -diff linguist-vendored
+lib/*.js -text -diff linguist-vendored
+css/zh-*.css -text -diff linguist-vendored
+css/fonts.css -text -diff linguist-vendored
+licenses/** -text linguist-documentation

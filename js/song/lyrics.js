@@ -1,0 +1,437 @@
+/* 歌词：读取 LRC / SRT / 纯文本，整理中英对照，算出每个词出现的时间 */
+const cj = '\\u3040-\\u30ff\\u3400-\\u9fff\\uac00-\\ud7af';
+const TOK = new RegExp(`[${cj}][，。！？、：；”』」）]*|[^\\s${cj}]+`, 'g');
+/* 中文一个字一个字地唱，但换行不能把词拆开：gl 表示这个字和前一个字是同一个词 */
+const SEG = window.Intl && Intl.Segmenter ? new Intl.Segmenter('zh', { granularity: 'word' }) : null,
+  segMemo = new Map();
+function cutsOf(s) {
+  let c = segMemo.get(s);
+  if (!c) {
+    c = new Set();
+    if (SEG) for (const q of SEG.segment(s)) c.add(q.index);
+    if (segMemo.size > 900) segMemo.clear();
+    segMemo.set(s, c);
+  }
+  return c;
+}
+function toks(s) {
+  const r = [],
+    c = SEG && isC(s) ? cutsOf(s) : null;
+  let m;
+  TOK.lastIndex = 0;
+  while ((m = TOK.exec(s))) {
+    const o = { w: m[0], sp: m.index > 0 && /\s/.test(s[m.index - 1]) };
+    if (c && m.index && !o.sp && isC(m[0]) && !c.has(m.index)) o.gl = 1;
+    r.push(o);
+  }
+  return r;
+}
+const sec = m => m.split(':').reduce((a, b) => a * 60 + parseFloat(b.replace(',', '.')), 0);
+const CREDIT =
+  /^(作?词|作?曲|编曲|制作人?|监制|录音|混音|母带|和声|吉他|贝斯|鼓|键盘|弦乐|出品|发行|翻译|原唱|歌手|演唱|专辑|版权|OP|SP|ISRC|(lyrics|composed|written|produced|arranged|mixed|mastered|recorded|engineered|vocals?|guitars?|drums?|bass|keyboards?|programmed|programming|producers?|publish\w*)( |\b))[^:：]{0,24}([:：]|\bby\b)/i;
+/* 竖着写不带标点 */
+const hasWord = s => /[\p{L}\p{N}]/u.test(s);
+const noPunct = s => s.replace(/[^\p{L}\p{N}]/gu, '') || s;
+const cjn = s => (s.match(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/g) || []).length,
+  lat = s => (s.match(/[a-z]/gi) || []).length;
+/* 英文句后面跟的中文，是译文还是混唱？大多数英文句后面都有一句中文，而且中文句不比英文句多多少，才当成译文 */
+function tidy(L) {
+  const en = x => x && lat(x.text) > 3 && !cjn(x.text),
+    zh = x => x && cjn(x.text) && lat(x.text) <= cjn(x.text),
+    E = L.filter(en).length,
+    Z = L.filter(zh).length,
+    pair = L.filter((x, i) => en(x) && zh(L[i + 1])).length,
+    twin = L.filter((x, i) => en(x) && zh(L[i + 1]) && x.t != null && Math.abs(L[i + 1].t - x.t) < 0.05).length,
+    has = E > 0 && ((pair >= E * 0.6 && Z <= E * 1.25 + 3) || twin >= E * 0.5),
+    R = [];
+  L.forEach((x, i) => {
+    if (CREDIT.test(x.text) || /未经.*(许可|授权)|翻唱.*翻录|^纯音乐/.test(x.text)) return;
+    const p = R[R.length - 1];
+    if (has && p && !p.tr && cjn(x.text) && lat(x.text) <= cjn(x.text) && !cjn(p.text) && (x.t == null || x.t - p.t < 0.05)) {
+      p.tr = x.text;
+      return;
+    }
+    if (i === 0 && /^.{1,60}\s[-–—]\s.{1,60}$/.test(x.text)) {
+      const [a, b] = x.text.split(/\s[-–—]\s/);
+      const n = s => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+      if (!S.ttl || n(S.ttl).includes(n(a)) || n(S.ttl).includes(n(b)) || (L[1] && CREDIT.test(L[1].text))) {
+        head = x.text;
+        return;
+      }
+    }
+    R.push(x);
+  });
+  return R;
+}
+let head = '';
+/* 歌词里写了“男：”“女：”“合：”的，自动记成对唱，并去掉这几个字 */
+const WHO = [
+  /^[（(【\[]?\s*(男声?|Male|Boy)\s*[）)】\]]?\s*[:：]\s*/i,
+  /^[（(【\[]?\s*(女声?|Female|Girl)\s*[）)】\]]?\s*[:：]\s*/i,
+  /^[（(【\[]?\s*(合唱?|齐|All|Both)\s*[）)】\]]?\s*[:：]\s*/i
+];
+function singers(L) {
+  let now_ = null;
+  const R = [];
+  for (const x of L) {
+    for (let i = 0; i < 3; i++)
+      if (WHO[i].test(x.text)) {
+        now_ = i;
+        x.text = x.text.replace(WHO[i], '');
+      }
+    if (!x.text.trim()) continue;
+    if (now_ != null) x.who = now_;
+    x.tr = WHO.reduce((s, r) => s.replace(r, ''), x.tr || '');
+    R.push(x);
+  }
+  return R;
+}
+const parse = t => {
+  head = '';
+  return singers(tidy(parse0(t.replace(/\\n/g, '\n').replace(/\\(['"’])/g, '$1'))));
+};
+function parse0(txt) {
+  txt = txt.replace(/\r/g, '').replace(/^\ufeff/, '');
+  const L = [];
+  const split = s => {
+    const [a, ...b] = s.split(/\s*[|｜]\s*/);
+    return { text: a.trim(), tr: b.join(' ').trim() };
+  };
+  if (/-->/.test(txt)) {
+    let sc = 0,
+      pe = 0;
+    for (const b of txt.split(/\n\s*\n/)) {
+      const q = b.split('\n'),
+        i = q.findIndex(x => x.includes('-->'));
+      if (i < 0) continue;
+      const [a, e] = q[i].split('-->').map(x => sec(x.trim().split(/\s/)[0])),
+        body = q
+          .slice(i + 1)
+          .map(x => x.replace(/<[^>]*>/g, '').trim())
+          .filter(Boolean);
+      if (!body.length) continue;
+      const o = split(body[0]);
+      if (a - pe > 5 && L.length) sc++;
+      pe = e;
+      L.push({ ...o, tr: o.tr || body.slice(1).join(' '), t: a, end: e, sec: sc });
+    }
+    return L;
+  }
+  if (/\[\d+:\d+/.test(txt)) {
+    let of = 0;
+    const m = txt.match(/\[offset:\s*([-+]?\d+)/i);
+    if (m) of = -m[1] / 1000;
+    const R = [];
+    for (const q of txt.split('\n')) {
+      const ts = [...q.matchAll(/\[(\d+:\d+(?:[.:]\d+)?)\]/g)].map(x => sec(x[1].replace(/^(\d+:\d+):/, '$1.')));
+      if (!ts.length) continue;
+      const raw = q.replace(/\[[^\]]*\]/g, '').trim(),
+        wt = [];
+      let clean = raw;
+      if (/<\d+:\d+/.test(raw)) {
+        clean = '';
+        for (const p of raw.matchAll(/<(\d+:\d+(?:\.\d+)?)>([^<]*)/g)) {
+          const n = toks(p[2]).length;
+          for (let i = 0; i < n; i++) wt.push(i ? null : sec(p[1]));
+          clean += p[2];
+        }
+        clean = clean.trim();
+      }
+      for (const t of ts)
+        R.push({
+          t: Math.max(0, t + of),
+          ...split(clean),
+          wt: wt.length ? wt.map(x => (x == null ? null : x + of + (t - ts[0]))) : null
+        });
+    }
+    R.sort((a, b) => a.t - b.t);
+    let sc = 0;
+    for (const r of R) {
+      const p = L[L.length - 1];
+      if (!r.text) {
+        if (p) {
+          p.end = r.t;
+          sc = p.sec + 1;
+        }
+        continue;
+      }
+      if (p && Math.abs(p.t - r.t) < 0.02) {
+        p.tr = p.tr || r.text;
+        continue;
+      }
+      if (p && r.t - p.t > 9 && sc === p.sec) sc++;
+      L.push({ ...r, sec: sc });
+    }
+    return L;
+  }
+  let sc = 0,
+    gap = false;
+  for (const q of txt.split('\n')) {
+    const s = q.trim();
+    if (!s || /^[\[【(（][^\]】)）]*[\]】)）]$/.test(s)) {
+      gap = true;
+      continue;
+    }
+    if (gap && L.length) sc++;
+    gap = false;
+    L.push({ ...split(s), t: null, sec: sc });
+  }
+  return L;
+}
+const syl = w =>
+  /^[\u3040-\u9fff\uac00-\ud7af]/.test(w)
+    ? 1
+    : Math.max(
+        1,
+        (
+          w
+            .toLowerCase()
+            .replace(/e\b/, '')
+            .match(/[aeiouy]+/g) || []
+        ).length
+      );
+function near(a, t, r) {
+  if (!a.length) return t;
+  let lo = 0,
+    hi = a.length;
+  while (lo < hi) {
+    const m = (lo + hi) >> 1;
+    a[m] < t ? (lo = m + 1) : (hi = m);
+  }
+  let b = t,
+    d = r;
+  for (const i of [lo - 1, lo])
+    if (a[i] != null && Math.abs(a[i] - t) <= d) {
+      d = Math.abs(a[i] - t);
+      b = a[i];
+    }
+  return b;
+}
+/* 约定：对齐完成后，每一句都存着自己每个词的准确时间，互不推算。
+   build() 只照着画，不改任何时间；settle() 把推算和吸附的结果写死，只在对齐、导入、打点之后调用一次 */
+function build(snap = false, from = 0, to = 1e9) {
+  const T = S.lines
+    .map((x, i) => ({ x, i }))
+    .filter(o => o.x.t != null)
+    .sort((a, b) => a.x.t - b.x.t);
+  setShow(
+    T.map((o, n) => {
+      const x = o.x,
+        sn = (t, r) => (snap && !x.fix && o.i >= from && o.i <= to ? near(onsets, t, r) : t),
+        t = Math.max(0, sn(x.t + S.off, 0.1)),
+        nx = T[n + 1] ? T[n + 1].x.t + S.off : dur;
+      const W = toks(x.text),
+        sum = W.reduce((a, w) => a + syl(w.w), 0),
+        lim = Math.max(0.3, Math.min(nx, x.end != null ? x.end + S.off : 1e9) - t);
+      const len = Math.min(lim * 0.86, sum * 0.3 + 0.2);
+      let c = 0,
+        p = t - 0.1;
+      W.forEach((w, k) => {
+        let q = t + (len * c) / Math.max(1, sum);
+        c += syl(w.w);
+        const h = x.wt && x.wt[k] != null;
+        if (h) q = x.wt[k] + S.off;
+        w.t = k ? Math.max(p + 0.07, sn(q, h ? 0.06 : 0.09)) : t;
+        p = w.t;
+      });
+      const end =
+        x.e != null
+          ? Math.min(nx, Math.max(p + 0.1, x.e + S.off))
+          : Math.min(nx, Math.max(p + 2.6, x.end != null ? x.end + S.off : 0));
+      return { t, end, W, tr: x.tr, sec: x.sec, i: o.i, n };
+    })
+  );
+  bus.emit('built');
+}
+function settle(snap, from = 0, to = 1e9) {
+  build(snap, from, to);
+  /* 前一句的尾词不能压到后一句的开头：压到了就把尾词稍微往前收 */
+  for (let n = 0; n < show.length - 1; n++) {
+    const s = show[n],
+      nx = show[n + 1].t;
+    if (s.i < from || s.i > to) continue;
+    for (let k = s.W.length - 1, m = nx - 0.12; k > 0; k--, m -= 0.07) {
+      if (s.W[k].t <= m) break;
+      s.W[k].t = Math.max(s.t + 0.02 * k, m);
+    }
+  }
+  for (const s of show) {
+    const L = S.lines[s.i];
+    if ((s.i < from || s.i > to) && L.wt && L.wt.length === s.W.length) continue;
+    L.t = s.t - S.off;
+    L.wt = s.W.map(w => w.t - S.off);
+  }
+  S.baked = true;
+  bus.emit('settled');
+  build();
+}
+/* 改文字后，重点词跟着原来的词走 */
+function moveEm(oldT, em, newT) {
+  if (!em) return em;
+  const r = {};
+  let p = 0;
+  Object.keys(em)
+    .map(Number)
+    .sort((a, b) => a - b)
+    .forEach(k => {
+      const w = oldT[k] && keyOf(oldT[k].w);
+      let j = newT.findIndex((t, i) => i >= p && keyOf(t.w) === w);
+      if (j < 0 && newT.length === oldT.length) j = k;
+      if (j >= 0) {
+        r[j] = em[k];
+        p = j + 1;
+      }
+    });
+  return r;
+}
+/* 改文字时保住时间：没改的词原样不动，新加的词插在前后两个词中间 */
+function retime(oldT, oldW, newT, cap) {
+  const n = oldT.length,
+    m = newT.length,
+    A = oldT.map(w => keyOf(w.w)),
+    B = newT.map(w => keyOf(w.w)),
+    M = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--)
+    for (let j = m - 1; j >= 0; j--) M[i][j] = A[i] === B[j] ? M[i + 1][j + 1] + 1 : Math.max(M[i + 1][j], M[i][j + 1]);
+  const r = Array(m).fill(null);
+  for (let i = 0, j = 0; i < n && j < m;)
+    if (A[i] === B[j]) r[j++] = oldW[i++];
+    else M[i + 1][j] >= M[i][j + 1] ? i++ : j++;
+  if (n === m)
+    for (let k = 0; k < m; k++)
+      if (
+        r[k] == null &&
+        (!k || r[k - 1] == null || oldW[k] > r[k - 1]) &&
+        (r.slice(k + 1).find(t => t != null) ?? 1e9) > oldW[k]
+      )
+        r[k] = oldW[k];
+  if (r[0] == null) r[0] = oldW[0];
+  for (let k = 1; k < m; k++) {
+    if (r[k] != null && r[k] > r[k - 1]) continue;
+    let e = k + 1;
+    while (e < m && (r[e] == null || r[e] <= r[k - 1])) e++;
+    const a = r[k - 1],
+      b = e < m ? r[e] : Math.max(a + 0.08 * (e - k), Math.min(cap, Math.max(oldW[n - 1] + 0.3, a + 0.28 * (e - k))));
+    for (let q = k; q < e; q++) r[q] = a + ((b - a) * (q - k + 1)) / (e - k + (e < m ? 1 : 0));
+    k = e - 1;
+  }
+  return r;
+}
+
+/* lyrics and title that the song file itself carries (ID3, FLAC, MP4) */
+function tags(ab) {
+  const d = new DataView(ab),
+    u = new Uint8Array(ab),
+    o = {},
+    str = (a, b) => String.fromCharCode(...u.subarray(a, b)),
+    utf = x => new TextDecoder().decode(x);
+  try {
+    if (str(0, 3) === 'ID3') {
+      const v = u[3],
+        ss = p => (u[p] << 21) | (u[p + 1] << 14) | (u[p + 2] << 7) | u[p + 3],
+        end = Math.min(u.length, 10 + ss(6));
+      let p = 10;
+      const dec = (e, x) =>
+        e === 0
+          ? (() => {
+              try {
+                return new TextDecoder('utf-8', { fatal: true }).decode(x);
+              } catch (_) {
+                try {
+                  return new TextDecoder('gb18030', { fatal: true }).decode(x);
+                } catch (_) {
+                  return new TextDecoder('latin1').decode(x);
+                }
+              }
+            })()
+          : e === 3
+            ? utf(x)
+            : new TextDecoder(e === 2 || (x[0] === 0xfe && x[1] === 0xff) ? 'utf-16be' : 'utf-16le').decode(x);
+      const cut = (e, a, b) => {
+        if (e === 1 || e === 2) {
+          for (let q = a; q < b - 1; q += 2) if (!u[q] && !u[q + 1]) return q + 2;
+        } else for (let q = a; q < b; q++) if (!u[q]) return q + 1;
+        return a;
+      };
+      while (p + 10 < end) {
+        const h = v === 2 ? 6 : 10,
+          id = str(p, p + (v === 2 ? 3 : 4)),
+          z = v === 2 ? (u[p + 3] << 16) | (u[p + 4] << 8) | u[p + 5] : v === 4 ? ss(p + 4) : d.getUint32(p + 4);
+        if (!/^[A-Z0-9]{3,4}$/.test(id) || z <= 0) break;
+        const a = p + h,
+          b = Math.min(end, a + z),
+          e = u[a];
+        if (/^(TIT2|TT2)$/.test(id)) o.title = dec(e, u.subarray(a + 1, b));
+        if (/^(TPE1|TP1)$/.test(id)) o.artist = dec(e, u.subarray(a + 1, b));
+        if (/^(USLT|ULT)$/.test(id)) o.lyrics = dec(e, u.subarray(cut(e, a + 4, b), b));
+        if (id === 'SYLT' && u[a + 4] === 2) {
+          let q = cut(e, a + 6, b),
+            L = [];
+          while (q < b - 4) {
+            const c = cut(e, q, b);
+            if (c === q) break;
+            L.push([d.getUint32(c) / 1000, dec(e, u.subarray(q, c))]);
+            q = c + 4;
+          }
+          let t = '';
+          for (const [a_, x] of L) {
+            const w = x.replace(/\0|\ufeff/g, '');
+            t += (!t || /^\n/.test(w) ? '\n[' + stamp(a_) + ']' : '') + '<' + stamp(a_) + '>' + w.replace(/\n/g, '');
+          }
+          if (L.length > 3) o.lyrics = t;
+        }
+        p = b;
+      }
+    } else if (str(0, 4) === 'fLaC') {
+      let p = 4,
+        last = 0;
+      while (!last && p + 4 < u.length) {
+        last = u[p] >> 7;
+        const t = u[p] & 127,
+          z = (u[p + 1] << 16) | (u[p + 2] << 8) | u[p + 3];
+        p += 4;
+        if (t === 4) {
+          let q = p + 4 + d.getUint32(p, true);
+          for (let n = d.getUint32(q, true), i = ((q += 4), 0); i < n; i++) {
+            const l = d.getUint32(q, true),
+              x = utf(u.subarray(q + 4, q + 4 + l)),
+              k = x.indexOf('='),
+              K = x.slice(0, k).toUpperCase(),
+              V = x.slice(k + 1);
+            q += 4 + l;
+            if (K === 'TITLE') o.title = V;
+            if (K === 'ARTIST') o.artist = V;
+            if (/^(LYRICS|UNSYNCEDLYRICS|SYNCEDLYRICS)$/.test(K)) o.lyrics = V;
+          }
+        }
+        p += z;
+      }
+    } else if (str(4, 8) === 'ftyp') {
+      const walk = (a, b, path) => {
+        while (a + 8 <= b) {
+          const z = d.getUint32(a) || b - a,
+            k = str(a + 4, a + 8);
+          if (z < 8) break;
+          if (/^(moov|udta|ilst)$/.test(k)) walk(a + 8, Math.min(b, a + z));
+          else if (k === 'meta') walk(a + 12, Math.min(b, a + z));
+          else if (/^\xa9(lyr|nam|ART)$/.test(k)) {
+            const V = utf(u.subarray(a + 24, a + z));
+            o[{ lyr: 'lyrics', nam: 'title', ART: 'artist' }[k.slice(1)]] = V;
+          }
+          a += z;
+        }
+      };
+      walk(0, u.length);
+    }
+  } catch (e) {}
+  for (const k in o) o[k] = o[k].replace(/\0|\ufeff/g, '').trim();
+  return o;
+}
+async function readText(f) {
+  const b = await f.arrayBuffer();
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(b);
+  } catch (_) {
+    return new TextDecoder('gb18030').decode(b);
+  }
+}

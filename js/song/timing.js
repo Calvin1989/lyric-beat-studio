@@ -1,0 +1,149 @@
+/* 改时间的算法：移动一句、改头尾、挪一个词。只改数据，不碰页面 */
+/* 第 t 秒唱到哪一句 */
+const lineAt = t => {
+  let x = null;
+  for (const s of show) {
+    if (s.t > t) break;
+    x = s;
+  }
+  return x;
+};
+/* 一句能活动的范围：不压到前一句的最后一个词，也不越过后一句的开头 */
+function room(s) {
+  const n = show.indexOf(s),
+    p = show[n - 1],
+    q = show[n + 1];
+  return { lo: Math.min(s.t, p ? p.W[p.W.length - 1].t + 0.12 : 0), hi: Math.max(s.W[s.W.length - 1].t + 0.12, q ? q.t : dur) };
+}
+const mark = L => {
+  L.weak = false;
+  L.fix = true;
+};
+/* 记下这一句和前后两句现在的样子。之后每一步都从这份记录算起，拖回来就能完全复原 */
+function shot(i) {
+  const n = show.findIndex(q => q.i === i);
+  if (n < 0) return null;
+  const f = q =>
+    q && {
+      i: q.i,
+      t: q.t,
+      end: q.end,
+      W: q.W.map(w => w.t),
+      e: S.lines[q.i].e,
+      raw: [S.lines[q.i].t, S.lines[q.i].wt && S.lines[q.i].wt.slice()]
+    };
+  return { s: f(show[n]), p: f(show[n - 1]), n: f(show[n + 1]) };
+}
+/* 放好这一句。碰到旁边的句子时，只把旁边那句靠近的一头挤一点，它远的一头不动；没碰到就完全不碰它 */
+function place(B, W, E) {
+  const { s, p, n } = B,
+    o = S.off,
+    L = S.lines[s.i],
+    N = W.length,
+    g1 = 0.1,
+    lo = p ? p.t + 0.09 * p.W.length + g1 : 0,
+    hi = n ? (n.W.length > 1 ? lastOf(n.W) - 0.09 * (n.W.length - 1) : Math.max(n.t, n.end - 0.4)) - g1 : dur - 0.1;
+  W = W.slice();
+  for (let k = 0; k < N; k++) W[k] = Math.max(W[k], lo + 0.07 * k, k ? W[k - 1] + 0.07 : 0);
+  for (let k = N - 1; k >= 0; k--) W[k] = Math.min(W[k], hi - 0.07 * (N - 1 - k), k < N - 1 ? W[k + 1] - 0.07 : 1e9);
+  if (E != null) E = clamp(E, lastOf(W) + 0.1, n ? hi + g1 : dur);
+  L.t = W[0] - o;
+  L.wt = W.map(w => w - o);
+  L.e = E == null ? null : E - o;
+  mark(L);
+  const r = { p: 0, n: 0 };
+  if (p) {
+    const P = S.lines[p.i],
+      z = lastOf(p.W);
+    P.t = p.raw[0];
+    P.wt = p.raw[1] && p.raw[1].slice();
+    if (p.W.length > 1 && z > W[0] - g1) {
+      const f = (W[0] - g1 - p.t) / (z - p.t);
+      P.wt = p.W.map(w => p.t + (w - p.t) * f - o);
+      r.p = z - (W[0] - g1);
+    }
+  }
+  if (n) {
+    const Q = S.lines[n.i],
+      need = Math.max(lastOf(W) + g1, E ?? 0),
+      z = lastOf(n.W);
+    Q.t = n.raw[0];
+    Q.wt = n.raw[1] && n.raw[1].slice();
+    if (n.t < need - 1e-6) {
+      const f = n.W.length > 1 ? (z - need) / (z - n.t) : 0;
+      Q.wt = n.W.map(w => (n.W.length > 1 ? need + (w - n.t) * f : need) - o);
+      Q.t = need - o;
+      r.n = need - n.t;
+    }
+  }
+  bus.emit('push', r);
+  return r;
+}
+/* 移动整句 */
+function moveTo(B, d) {
+  place(
+    B,
+    B.s.W.map(w => w + d),
+    B.s.e == null ? null : B.s.end + d
+  );
+}
+/* 改结束时间：句尾留白够就只动留白，不够时整句的词跟着变紧或放慢 */
+function endTo(B, E) {
+  const { t, W, end } = B.s,
+    z = lastOf(W),
+    tail = end - z,
+    keep = Math.min(tail, 0.3);
+  E = Math.max(E, t + 0.1 * W.length + 0.1);
+  let y = z;
+  if (E < z + keep) y = E - keep;
+  else if (tail <= 0.6 && E > end) y = E - tail;
+  const f = z > t ? Math.max(0.07 * W.length, y - t) / (z - t) : 1;
+  place(
+    B,
+    W.map(w => t + (w - t) * f),
+    E
+  );
+}
+/* 改开始时间：只动第一个词；碰到后面的词时，后面的词才跟着收紧 */
+function startTo(B, t) {
+  const { W, end, e } = B.s,
+    z = lastOf(W);
+  t = Math.min(t, W.length > 1 ? z - 0.08 * (W.length - 1) : end - 0.15);
+  const R = W.length > 1 && t > W[1] - 0.1 ? W.map(w => t + ((w - W[0]) * (z - t)) / (z - W[0])) : [t, ...W.slice(1)];
+  place(B, R, e == null ? null : end);
+}
+/* 移动一个词：碰到相邻的词就推着它走 */
+function wordTo(B, k, t) {
+  const W = B.s.W.slice();
+  W[k] = t;
+  for (let j = k + 1; j < W.length; j++) W[j] = Math.max(W[j], W[j - 1] + 0.07);
+  for (let j = k - 1; j >= 0; j--) W[j] = Math.min(W[j], W[j + 1] - 0.07);
+  place(B, W, B.s.e == null ? null : Math.max(B.s.end, lastOf(W) + 0.1));
+}
+/* “后面的句子一起移动”：这一句和之后所有句子平移同样的距离 */
+function rippleShot(i) {
+  return show.slice(show.findIndex(q => q.i === i)).map(q => ({ i: q.i, t: q.t, wt: q.W.map(w => w.t), e: S.lines[q.i].e }));
+}
+function rippleTo(R, B, d) {
+  const lo = B.p ? lastOf(B.p.W) + 0.1 : 0,
+    z = lastOf(R);
+  d = clamp(d, Math.min(0, lo - R[0].t), Math.max(0, dur - 0.2 - lastOf(z.wt)));
+  R.forEach((b, k) => {
+    const L = S.lines[b.i];
+    L.t = b.t + d - S.off;
+    L.wt = b.wt.map(w => w + d - S.off);
+    L.e = b.e == null ? null : b.e + d;
+    if (!k) mark(L);
+  });
+  bus.emit('push', { p: 0, n: 0 });
+}
+/* 单独拖过的词记下来，之后重新听这句时不动它 */
+function pinWord(i, k) {
+  const L = S.lines[i];
+  if (L) {
+    L.pin = { ...(L.pin || {}), [k]: 1 };
+    commit(true);
+  }
+}
+/* 没听清的句子 */
+const weakLines = () => show.filter(s => S.lines[s.i].weak).map(s => s.i);
