@@ -9,6 +9,15 @@ const ALIGNER_SRC =
       mem = null;
     const M = {}; /* M.en、M.zh：各自的 ses 模型、tokens 词表、ids 词表反查 */
     const post = (type, data) => self.postMessage({ type, ...data });
+    /* 听歌是一小段一小段算的，每算完一段看一眼：hold 先停着等，halt 不要了 */
+    let hold = false,
+      halt = false;
+    const rest = ms => new Promise(r => setTimeout(r, ms));
+    async function breathe() {
+      await rest(0);
+      while (hold && !halt) await rest(80);
+      if (halt) throw Error('stopped');
+    }
     const mel = (() => {
       const L = Math.log(6.4),
         hz = m => (m < 15 ? (m * 200) / 3 : 1000 * Math.exp(((m - 15) * L) / 27)),
@@ -184,6 +193,7 @@ const ALIGNER_SRC =
           }
         }
         on((c + 1) / total);
+        await breathe();
       }
       for (let i = 0; i < y.length; i++) y[i] /= Math.max(nw[i], 1e-6);
       /* 44.1kHz -> 16kHz：加窗 sinc 低通 */
@@ -280,6 +290,7 @@ const ALIGNER_SRC =
             if ((b + t + 1) * V <= out.length) out.set(y.data.subarray(t * V, (t + 1) * V), (b + t) * V);
         }
         on((c + 1) / total);
+        await breathe();
         if (st + CH >= n) break;
       }
       return { lp: out, T: Math.floor(n / 4) };
@@ -313,6 +324,7 @@ const ALIGNER_SRC =
           b = st / 4;
         for (let t = a0; t < T; t++) if ((b + t + 1) * V <= out.length) out.set(y.data.subarray(t * V, (t + 1) * V), (b + t) * V);
         on((c + 1) / total);
+        await breathe();
         if (st + CH >= n) break;
       }
       return { lp: out, T: Math.floor(n / 4) };
@@ -496,6 +508,7 @@ const ALIGNER_SRC =
     }
     const KEEP = { en: 0.15, zh: 0.5 }; /* 原曲占多少，其余看分离出来的人声 */
     async function hearSong(d) {
+      halt = false;
       const Ls = d.langs.split('+'),
         P = (s, a, b) => v => post('progress', { s, v: a + (b - a) * v }),
         two = Ls.length > 1,
@@ -546,6 +559,11 @@ const ALIGNER_SRC =
     }
     self.onmessage = async e => {
       const d = e.data;
+      if (d.type === 'hold' || d.type === 'go' || d.type === 'stop') {
+        hold = d.type === 'hold';
+        if (d.type === 'stop') halt = true;
+        return;
+      }
       try {
         if (d.type === 'init') {
           M.en = { tokens: d.tokens, ids: new Map(d.tokens.map((t, i) => [t, i])) };
@@ -564,6 +582,9 @@ const ALIGNER_SRC =
         } else if (d.type === 'recall') {
           mem = { key: d.key, langs: d.langs, lp: new Uint8Array(d.lp), T: d.T, ...layout(d.langs) };
           post('ready');
+        } else if (d.type === 'hear') {
+          await hearSong(d);
+          post('done', { keep: d.keep ? mem.lp.slice() : null, T: mem.T });
         } else {
           if (d.x) await hearSong(d);
           if (!mem || mem.key !== d.key || !d.langs.split('+').every(l => mem.langs.includes(l))) {
@@ -572,7 +593,6 @@ const ALIGNER_SRC =
           }
           const V = mem.V;
           post('done', {
-            keep: d.keep ? mem.lp.slice() : null,
             langs: mem.langs,
             T: mem.T,
             r: d.jobs.map(({ words, a, b, prior, sg }) => {

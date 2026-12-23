@@ -150,9 +150,8 @@ $('subF').innerHTML = Object.entries(SUBS)
   .map(([k, f]) => `<option value="${k}">${f.n}</option>`)
   .join('');
 $('subGo').onclick = async () => {
-  const f = SUBS[$('subF').value];
-  $('expMsg').textContent = await saveFile(
-    fileName(hosted ? f.ext.replace('.', '_').toUpperCase() + '.txt' : f.ext),
-    f.make(cv.width, cv.height)
-  );
+  const f = SUBS[$('subF').value],
+    clip = useClip && S.clip /* 选了“只要高潮”，字幕也只要那一段 */,
+    ext = hosted ? f.ext.replace('.', '_').toUpperCase() + '.txt' : f.ext;
+  $('expMsg').textContent = await saveFile(fileName((clip ? ' 片段' : '') + ext), f.make(subLines(clip), cv.width, cv.height));
 };

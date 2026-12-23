@@ -5,25 +5,34 @@ const clockOf = (t, n) => {
     p = (x, k = 2) => String(x).padStart(k, '0');
   return { h: p(Math.floor(v / u / 3600)), m: p(Math.floor(v / u / 60) % 60), s: p(Math.floor(v / u) % 60), f: p(v % u, n) };
 };
-/* 每句：开始、结束、词、译文 */
-const subLines = () =>
-  show.map(x => ({ t: x.t, end: Math.max(x.t + 0.3, x.end), W: x.W, text: S.lines[x.i].text, tr: S.lines[x.i].tr || '' }));
+/* 每句：开始、结束、词、译文。给了 clip 就只要这一段，时间从 0 算起，和导出的片段对得上 */
+const subLines = clip => {
+  const a = clip ? clip.a : 0,
+    b = clip ? clip.b : Infinity;
+  return show
+    .filter(x => x.end > a + 0.05 && x.t < b - 0.05)
+    .map(x => ({
+      t: Math.max(0, x.t - a),
+      end: Math.max(Math.max(0, x.t - a) + 0.3, Math.min(x.end, b) - a),
+      W: x.W.map(w => ({ ...w, t: Math.max(0, w.t - a) })),
+      text: S.lines[x.i].text,
+      tr: S.lines[x.i].tr || ''
+    }));
+};
 const SUBS = {
   srt: {
     n: 'SRT 字幕，剪映、B 站、YouTube 都能导入',
     ext: '.srt',
-    make: () => {
+    make: L => {
       const c = t => (({ h, m, s, f }) => `${h}:${m}:${s},${f}`)(clockOf(t, 3));
-      return subLines()
-        .map((x, i) => `${i + 1}\n${c(x.t)} --> ${c(x.end)}\n${x.text}${x.tr ? '\n' + x.tr : ''}\n`)
-        .join('\n');
+      return L.map((x, i) => `${i + 1}\n${c(x.t)} --> ${c(x.end)}\n${x.text}${x.tr ? '\n' + x.tr : ''}\n`).join('\n');
     }
   },
   ass: {
     n: 'ASS 字幕，逐字变色',
     ext: '.ass',
     /* w、h 是视频的尺寸，字号和位置按它来 */
-    make: (w_, h_) => {
+    make: (L, w_, h_) => {
       const c = t => (({ h, m, s, f }) => `${+h}:${m}:${s}.${f}`)(clockOf(t, 2)),
         safe = s => s.replace(/[{}]/g, '').replace(/\\/g, '/').replace(/\n/g, ' '),
         cs = t => Math.round(t * 100),
@@ -52,7 +61,7 @@ const SUBS = {
         '',
         '[Events]',
         'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text',
-        ...subLines().map(
+        ...L.map(
           x =>
             `Dialogue: 0,${c(x.t)},${c(x.end)},Lyric,,0,0,0,,${body(x)}${x.tr ? `\\N{\\r\\fs${Math.round(z * 0.6)}\\1c&HFFFFFF&}${safe(x.tr)}` : ''}`
         ),
@@ -63,20 +72,15 @@ const SUBS = {
   lrc: {
     n: 'LRC 歌词，一句一个时间',
     ext: '.lrc',
-    make: () =>
-      subLines()
-        .map(x => `[${stamp(x.t)}]${x.text}${x.tr ? `\n[${stamp(x.t)}]${x.tr}` : ''}`)
-        .join('\n')
+    make: L => L.map(x => `[${stamp(x.t)}]${x.text}${x.tr ? `\n[${stamp(x.t)}]${x.tr}` : ''}`).join('\n')
   },
   wlrc: {
     n: 'LRC 歌词，每个词都有时间',
     ext: '.lrc',
-    make: () =>
-      subLines()
-        .map(
-          x =>
-            `[${stamp(x.t)}]${x.W.map(q => (q.sp ? ' ' : '') + '<' + stamp(q.t) + '>' + q.w).join('')}${x.tr ? `\n[${stamp(x.t)}]${x.tr}` : ''}`
-        )
-        .join('\n')
+    make: L =>
+      L.map(
+        x =>
+          `[${stamp(x.t)}]${x.W.map(q => (q.sp ? ' ' : '') + '<' + stamp(q.t) + '>' + q.w).join('')}${x.tr ? `\n[${stamp(x.t)}]${x.tr}` : ''}`
+      ).join('\n')
   }
 };

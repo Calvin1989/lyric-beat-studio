@@ -115,8 +115,18 @@ function engine(langs) {
 }
 let songKey = 0,
   heard = 0;
+/* 正在听的这一遍。点了取消先停在原地：还是这首歌就接着听，不用从头来；换了歌、换了语言就彻底不要 */
+let hearing = null;
+const tell = type => hearing && hearing.w && hearing.w.postMessage({ type });
+function dropHearing() {
+  if (!hearing) return;
+  hearing.dead = true;
+  tell('stop');
+  hearing = null;
+}
 /* 换了歌，之前听的结果作废 */
 function forgetHeard() {
+  dropHearing();
   songKey++;
   heard = 0;
 }
@@ -124,6 +134,44 @@ function forgetHeard() {
 function cancelRun() {
   runNo++;
   setWorking(false);
+  if (!hearing) return;
+  hearing.held = true;
+  hearing.on = null;
+  tell('hold');
+}
+/* 把整首歌听一遍，结果留在后台线程里，也存进浏览器 */
+function hearAll(w, langs, on) {
+  const k = songKey;
+  if (hearing) {
+    hearing.on = on;
+    hearing.held = false;
+    tell('go');
+    return hearing.p;
+  }
+  const h = (hearing = { langs, on, held: false, dead: false, w: null });
+  h.p = (async () => {
+    try {
+      const c = await cutAudio(0, dur),
+        name = S.file;
+      while (h.held && !h.dead) await new Promise(r => setTimeout(r, 80));
+      await turn;
+      if (h.dead) throw Error('stopped');
+      h.w = w;
+      const q = await ask(
+        w,
+        { type: 'hear', key: k, keep: !S.demo, langs, ...c },
+        [c.x.buffer, c.L.buffer, c.R.buffer],
+        (v, s) => h.on && h.on(v, s)
+      );
+      if (h.dead) throw Error('stopped');
+      heard = k;
+      if (q.keep) keepFile('heard', { file: name, dur, langs, T: q.T, lp: new Blob([q.keep]) });
+    } finally {
+      if (hearing === h) hearing = null;
+    }
+  })();
+  h.p.catch(() => {});
+  return h.p;
 }
 /* 取一段声音交给后台线程：16kHz 单声道给识别用，44.1kHz 双声道给人声分离用 */
 async function cutAudio(a, b) {
@@ -154,8 +202,11 @@ async function recall(w) {
   return true;
 }
 /* 按 jobs 对词。already 为真时只用已经听过的结果，没有就返回 null，绝不让人等 */
-async function listen(jobs, { already = false, near: near_ = false, on } = {}) {
+async function listen(jobs, { already = false, near: near_ = false, on, alive = () => true } = {}) {
   const langs = langsOf();
+  if (already && hearing) return null;
+  /* 停在半路的那一遍，这次用不上就让开，别挡着后面的请求 */
+  if (hearing && (near_ || !langs.split('+').every(l => hearing.langs.includes(l)))) dropHearing();
   let w = await helper(langs);
   const k = songKey;
   if (await recall(w)) {
@@ -182,12 +233,10 @@ async function listen(jobs, { already = false, near: near_ = false, on } = {}) {
       );
     return q.r && q.r.map(r => r && { st: r.st.map(t => (t == null ? null : t + a)), sc: r.sc });
   }
-  const c = await cutAudio(0, dur),
-    q = await ask(w, { type: 'align', key: k, keep: !S.demo, langs, ...c, jobs }, [c.x.buffer, c.L.buffer, c.R.buffer], on);
-  if (k === songKey) {
-    heard = k;
-    if (q.keep) keepFile('heard', { file: S.file, dur, langs, T: q.T, lp: new Blob([q.keep]) });
-  }
+  /* 载入模型的时候已经点了取消，就不用听了 */
+  if (!alive()) throw Error('stopped');
+  await hearAll(w, langs, on);
+  const q = await ask(w, { type: 'align', key: k, jobs, langs }, []);
   return q.r;
 }
 const wordsOf = L => toks(L.text).map(t => t.w) /* 得分低于这条线就算没听清。中文模型给分的松紧不一样，单独定 */,
@@ -275,7 +324,7 @@ async function autoAlign(only, some, join) {
   try {
     const r = await listen(
       spans.map(q => ({ words: L.slice(q.i, q.j + 1).flatMap(wordsOf), a: q.a, b: q.b })),
-      { near: !!only, on: (v, n) => me === runNo && job(n, 0.3 + 0.7 * v) }
+      { near: !!only, alive: () => me === runNo, on: (v, n) => me === runNo && job(n, 0.3 + 0.7 * v) }
     );
     if (me !== runNo || L !== S.lines || b0 !== buf) return;
     if (!r || r.every(x => !x)) throw Error('empty');

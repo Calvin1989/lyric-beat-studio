@@ -14,6 +14,7 @@
 | `css/motion.css`、`js/ui/motion.js` | 界面动画。想整体调快调慢，改 `motion.css` 开头的三个时间 |
 | `js/core/` | 数据、播放器、撤销和自动保存、存文件。存在浏览器里的歌和照片只由 `keep.js` 读写，`awake.js` 在识别和导出时不让电脑睡着 |
 | `js/picture/media.js` | 自己的照片和视频，从放进来到清掉都在这里 |
+| `js/picture/reel.js` | 导出时按顺序读背景视频的每一帧。只认普通的 MP4、MOV，别的格式由 `media.js` 换回一帧一帧跳着取的办法 |
 | `js/song/` | 读歌词、找节拍、自动分段、对齐、改时间、改歌词。`merge.js` 在改歌词后保住没改的句子，`subs.js` 生成字幕文件 |
 | `js/picture/` | 画面。`frame.js` 画一帧，`text.js` 画一句歌词，`word.js` 画一个词，`pen.js` 是画布和画笔 |
 | `js/picture/motions.js` | 字怎么出场，24 种 |

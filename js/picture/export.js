@@ -118,7 +118,7 @@ async function offline(c, FPS, on, a, z) {
     for (let i = 0; i < N; i++) {
       if (quit) throw { quit: 1 };
       if (err) throw err;
-      await mediaAt(a + i / FPS);
+      await mediaAt(a + i / FPS, true);
       frame(a + i / FPS);
       if (part) dimEnd(len - i / FPS);
       const f = new VideoFrame(cv, { timestamp: Math.round((i / FPS) * 1e6), duration: Math.round(1e6 / FPS) });
@@ -134,6 +134,7 @@ async function offline(c, FPS, on, a, z) {
     mux.finalize();
     return sink.done();
   } finally {
+    closeReels();
     for (const x of [V, A]) if (x.state !== 'closed') x.close();
   }
 }

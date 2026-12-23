@@ -1,6 +1,6 @@
 /* 照片怎么动。draw(m, W, H, o)：m 当前这张，o.all 这一段的全部照片，o.p 段落进行到几成，o.dir 第几种走法，o.fy 保留哪一部分，
    o.b 拍子，o.k 换到第几张，o.a 换过来多少秒。per 是几拍换一张 */
-const pic = m => m.v || m.b;
+const pic = m => m.now || m.v || m.b; /* now 是导出时解出来的那一帧 */
 /* 铺满一个框，fx fy 是焦点，z 是放大倍数 */
 function crop(m, x, y, w, h, fx, fy, z = 1) {
   const k = Math.max(w / m.w, h / m.h) * z,

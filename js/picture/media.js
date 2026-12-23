@@ -17,7 +17,7 @@ async function addMedia(id, file) {
     v.onseeked = () => {
       if (!playing && !busy) paint();
     };
-    MEDIA[id] = { v, w: v.videoWidth, h: v.videoHeight, name: file.name };
+    MEDIA[id] = { v, w: v.videoWidth, h: v.videoHeight, name: file.name, file };
   } else {
     let b = await createImageBitmap(file);
     const k = Math.min(1, 2600 / Math.max(b.width, b.height));
@@ -39,6 +39,7 @@ function dropMedia(id) {
   const m = MEDIA[id];
   if (!m) return;
   delete MEDIA[id];
+  closeReel(m);
   if (m.b) m.b.close();
   if (m.v) {
     m.v.onseeked = null;
@@ -97,14 +98,30 @@ function syncMedia(x, t) {
     if (off > 0.05 && !v.seeking) v.currentTime = w;
   }
 }
-/* 导出时逐帧定位，保证视频背景和声音严格对齐 */
-async function mediaAt(t) {
+function closeReel(m) {
+  if (m.reel) m.reel.close();
+  m.reel = m.now = null;
+}
+const closeReels = () => Object.values(MEDIA).forEach(closeReel);
+/* 准备好第 t 秒的视频画面，保证和声音严格对齐。
+   seq 为真表示一帧一帧往下要（导出），用 reel.js 顺着解；解不了的，和只要一帧的（封面），让播放器跳过去 */
+async function mediaAt(t, seq) {
   const x = lineAt(t) || show[0],
     m = mediaOf(x, t);
   if (!m || !m.v) return;
   const v = m.v,
     w = Math.min(loopT(m, x, t), v.duration - 0.02);
   if (!v.paused) v.pause();
+  if (seq && !m.slow)
+    try {
+      m.reel = m.reel || (await openReel(m.file, m.w, m.h));
+      m.now = await m.reel.at(w);
+      return;
+    } catch (e) {
+      console.warn(e);
+      closeReel(m);
+      m.slow = true;
+    }
   if (Math.abs(v.currentTime - w) < 0.004) return;
   await new Promise(ok => {
     const f = () => {

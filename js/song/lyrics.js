@@ -123,10 +123,19 @@ function parse0(txt) {
     if (m) of = -m[1] / 1000;
     const R = [];
     for (const q of txt.split('\n')) {
-      const ts = [...q.matchAll(/\[(\d+:\d+(?:[.:]\d+)?)\]/g)].map(x => sec(x[1].replace(/^(\d+:\d+):/, '$1.')));
+      /* 行首可以有好几个时间，表示这句要重复唱；字中间的时间是下一个词的，写成 [ ] 或 < > 都有 */
+      const lead = q.match(/^\s*(?:\[[^\]]*\]\s*)*/)[0],
+        T_ = s => sec(s.replace(/^(\d+:\d+):/, '$1.')),
+        ts = [...lead.matchAll(/\[(\d+:\d+(?:[.:]\d+)?)\]/g)].map(x => T_(x[1]));
       if (!ts.length) continue;
-      const raw = q.replace(/\[[^\]]*\]/g, '').trim(),
-        wt = [];
+      let raw = q
+        .slice(lead.length)
+        .replace(/\[(\d+:\d+(?:[.:]\d+)?)\]/g, (_, s) => `<${s.replace(/^(\d+:\d+):/, '$1.')}>`)
+        .replace(/\[[^\]]*\]/g, '')
+        .trim();
+      const wt = [];
+      /* 第一个词前面常常不写时间，它就是这一行开始的时间 */
+      if (/<\d+:\d+/.test(raw) && !/^<\d+:\d+/.test(raw)) raw = `<${stamp(ts[0])}>` + raw;
       let clean = raw;
       if (/<\d+:\d+/.test(raw)) {
         clean = '';
