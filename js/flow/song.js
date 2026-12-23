@@ -63,11 +63,17 @@ async function loadSong(f) {
 }
 /* 用歌曲自带的画面当背景 */
 const FILM_BG = () => ({ bg: S.film, pan: 'still' });
+const sameLines = (L, M) => L.length === M.length && L.every((x, i) => x.text === M[i].text && (x.tr || '') === (M[i].tr || ''));
+/* 旧版会漏掉没写时间的行。贴的那份里还有、现在的句子里没有，就是当时漏掉的 */
+const missedLines = () => {
+  if (!S.text || !S.lines.length) return 0;
+  const L = parse(S.text),
+    T = L.filter(x => x.t != null);
+  return T.length < L.length && sameLines(T, S.lines) ? L.length - T.length : 0;
+};
 /* 现在的歌词写成一整篇文字：原来贴的那份还对得上就用原来的，在别处改过就照现在的句子重新写 */
 function lyricText() {
-  const same = L =>
-    L.length === S.lines.length && L.every((x, i) => x.text === S.lines[i].text && (x.tr || '') === (S.lines[i].tr || ''));
-  if (S.text && (!S.lines.length || same(parse(S.text)))) return S.text;
+  if (S.text && (!S.lines.length || sameLines(parse(S.text), S.lines) || missedLines())) return S.text;
   return S.lines.map((x, i) => (i && x.sec !== S.lines[i - 1].sec ? '\n' : '') + x.text + (x.tr ? ' | ' + x.tr : '')).join('\n');
 }
 /* 放歌词并开始对。返回 'none' 没读到，'timed' 歌词自带时间，'auto' 开始自动对齐，'tap' 这种语言要自己打点；
@@ -111,6 +117,8 @@ function loadLyrics(text, film) {
   setSel(-1);
   if (!S.ttl && head) S.ttl = head.split(/\s[-–—]\s/)[0];
   const timed = L.some(x => x.t != null);
+  /* 多数歌词文件只写了每句的时间，句子里每个字的时间是按长短估的 */
+  S.est = L.some(x => x.t != null && !x.wt && toks(x.text).length > 1);
   if (timed) {
     if (tooLong(L)) splitSections(L);
     settle(false);
@@ -144,10 +152,18 @@ function fresh() {
   bus.emit('saved', '');
   refresh();
 }
+/* 看示例。示例不会写进浏览器，所以自己的歌和歌词都还在，退出时原样拿回来 */
 async function openDemo() {
+  const was = buf;
   say('正在准备示例……', 1);
   const d = await makeDemo();
-  if (buf) return false;
+  if (buf !== was || busy) {
+    say('');
+    return false;
+  }
+  cancelRun();
+  job('');
+  closeSong();
   setState({ ...blank(), demo: true, lines: d.lines, ttl: '把歌放进来', sub: '歌词会一个词一个词踩上节拍' });
   setSel(-1);
   forgetSteps();
@@ -158,6 +174,12 @@ async function openDemo() {
   bus.emit('saved', '示例不会保存');
   say('');
   return true;
+}
+async function leaveDemo() {
+  if (!S.demo) return;
+  closeSong();
+  bus.emit('saved', '');
+  await restore();
 }
 const dirty = () => !S.demo && (buf || S.lines.length);
 /* 旧项目没有的自动选择（副歌、画面、花样）补上并记住，以后改歌词不会牵动别的句子 */

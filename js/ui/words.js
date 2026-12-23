@@ -1,5 +1,6 @@
-/* 改一句歌词的字和译文。第 2 步的列表和第 3 步都用它。改字时，没改的词时间不变 */
+/* 改一句歌词的字和译文。回车存下，Esc 不改了。第 2 步的列表和第 3 步都用它。改字时，没改的词时间不变 */
 function textEditor(x, end) {
+  const was = JSON.stringify(x);
   const a = mk('textarea'),
     z = mk('input'),
     d = mk('div', 'edit'),
@@ -27,11 +28,22 @@ function textEditor(x, end) {
     bus.emit('settled');
     after();
   };
+  /* 不改了：字、译文、每个字的时间都放回打开时的样子 */
+  const drop = () => {
+    for (const k in x) delete x[k];
+    Object.assign(x, JSON.parse(was));
+    end();
+    thaw();
+    build();
+    bus.emit('edited');
+  };
   a.onkeydown = z.onkeydown = e => {
-    if (e.key === 'Enter' || e.key === 'Escape') {
-      e.preventDefault();
-      done();
-    }
+    /* 输入法正在选词，回车和 Esc 是给输入法的 */
+    if (e.isComposing || e.keyCode === 229) return;
+    if (e.key !== 'Enter' && e.key !== 'Escape') return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.key === 'Enter' ? done() : drop();
   };
   b.onclick = e => {
     e.stopPropagation();

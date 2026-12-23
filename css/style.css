@@ -1461,14 +1461,36 @@ dd {
 
 .scope {
   position: sticky;
-  top: 0;
-  z-index: 3;
+  top: 45px;
+  z-index: 1;
   background: var(--panel);
-  margin: 0 -16px;
-  padding: 16px 16px 0;
+  margin: 0 -16px 14px;
+  padding: 0 16px 8px;
 }
-.scope:not([hidden]) + #ltabs {
-  top: 82px;
+#modeF {
+  margin-bottom: 18px;
+}
+#modeF h3 {
+  margin: 0 0 9px;
+}
+#modeF .modes,
+#modeF p {
+  margin-bottom: 0;
+}
+#modeF p {
+  margin-top: 10px;
+}
+#expChk {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0 0;
+}
+#expChk span {
+  flex: 1;
+}
+#expChk + #expGo {
+  margin-top: 14px;
 }
 .cov .dim {
   margin-top: 14px;

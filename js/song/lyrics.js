@@ -103,7 +103,13 @@ function parse0(txt) {
     for (const b of txt.split(/\n\s*\n/)) {
       const q = b.split('\n'),
         i = q.findIndex(x => x.includes('-->'));
-      if (i < 0) continue;
+      if (i < 0) {
+        /* 一条字幕中间空了一行，后半截没有时间，接回上一条 */
+        const p = lastOf(L),
+          more = q.map(x => x.trim()).filter(x => x && !/^\d+$/.test(x) && !/^(WEBVTT|NOTE|STYLE)/.test(x));
+        if (p && more.length) p.tr = [p.tr, ...more].filter(Boolean).join(' ');
+        continue;
+      }
       const [a, e] = q[i].split('-->').map(x => sec(x.trim().split(/\s/)[0])),
         body = q
           .slice(i + 1)
@@ -113,7 +119,8 @@ function parse0(txt) {
       const o = split(body[0]);
       if (a - pe > 5 && L.length) sc++;
       pe = e;
-      L.push({ ...o, tr: o.tr || body.slice(1).join(' '), t: a, end: e, sec: sc });
+      /* 字幕自己写了几秒结束，就照着来 */
+      L.push({ ...o, tr: o.tr || body.slice(1).join(' '), t: a, e: e > a ? e : null, sec: sc });
     }
     return L;
   }
@@ -121,13 +128,20 @@ function parse0(txt) {
     let of = 0;
     const m = txt.match(/\[offset:\s*([-+]?\d+)/i);
     if (m) of = -m[1] / 1000;
-    const R = [];
+    const R = [],
+      top = [];
+    let at = null;
     for (const q of txt.split('\n')) {
       /* 行首可以有好几个时间，表示这句要重复唱；字中间的时间是下一个词的，写成 [ ] 或 < > 都有 */
       const lead = q.match(/^\s*(?:\[[^\]]*\]\s*)*/)[0],
         T_ = s => sec(s.replace(/^(\d+:\d+):/, '$1.')),
         ts = [...lead.matchAll(/\[(\d+:\d+(?:[.:]\d+)?)\]/g)].map(x => T_(x[1]));
-      if (!ts.length) continue;
+      if (!ts.length) {
+        /* 有的行忘了写时间：不丢掉，记在前一句后面，等着补时间。[ar:歌手] 这类说明不算 */
+        const s = q.trim();
+        if (s && !/^[\[【(（][^\]】)）]*[\]】)）]$/.test(s)) (at ? at.after : top).push(s);
+        continue;
+      }
       let raw = q
         .slice(lead.length)
         .replace(/\[(\d+:\d+(?:[.:]\d+)?)\]/g, (_, s) => `<${s.replace(/^(\d+:\d+):/, '$1.')}>`)
@@ -148,28 +162,44 @@ function parse0(txt) {
       }
       for (const t of ts)
         R.push({
+          after: [],
           t: Math.max(0, t + of),
           ...split(clean),
           wt: wt.length ? wt.map(x => (x == null ? null : x + of + (t - ts[0]))) : null
         });
+      at = R[R.length - ts.length];
     }
     R.sort((a, b) => a.t - b.t);
     let sc = 0;
+    const loose = (A, sec) => {
+      for (const s of A) {
+        const p = lastOf(L);
+        /* 上一句是外文、这一行是中文（或者反过来），多半是译文 */
+        if (p && p.t != null && !p.tr && !!cjn(p.text) !== !!cjn(s) && (cjn(s) || lat(s) > 3)) p.tr = s;
+        else L.push({ ...split(s), t: null, sec });
+      }
+    };
+    loose(top, 0);
     for (const r of R) {
-      const p = L[L.length - 1];
+      const p = L.findLast(x => x.t != null),
+        { after, ...x } = r;
       if (!r.text) {
         if (p) {
-          p.end = r.t;
+          /* 空的一行表示上一句到这里结束 */
+          p.e = r.t > p.t ? r.t : null;
           sc = p.sec + 1;
         }
+        loose(after, sc);
         continue;
       }
       if (p && Math.abs(p.t - r.t) < 0.02) {
         p.tr = p.tr || r.text;
+        loose(after, sc);
         continue;
       }
       if (p && r.t - p.t > 9 && sc === p.sec) sc++;
-      L.push({ ...r, sec: sc });
+      L.push({ ...x, sec: sc });
+      loose(after, sc);
     }
     return L;
   }
@@ -231,7 +261,7 @@ function build(snap = false, from = 0, to = 1e9) {
         nx = T[n + 1] ? T[n + 1].x.t + S.off : dur;
       const W = toks(x.text),
         sum = W.reduce((a, w) => a + syl(w.w), 0),
-        lim = Math.max(0.3, Math.min(nx, x.end != null ? x.end + S.off : 1e9) - t);
+        lim = Math.max(0.3, Math.min(nx, x.e != null ? x.e + S.off : x.end != null ? x.end + S.off : 1e9) - t);
       const len = Math.min(lim * 0.86, sum * 0.3 + 0.2);
       let c = 0,
         p = t - 0.1;

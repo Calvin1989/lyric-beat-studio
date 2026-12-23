@@ -14,6 +14,7 @@ for (const k in MODES) {
     if (S.mode === k) return;
     melt();
     S.mode = k;
+    if (k) setScope('all');
     cache.clear();
     after();
     bus.emit('look');

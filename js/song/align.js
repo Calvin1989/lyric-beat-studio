@@ -333,6 +333,7 @@ async function autoAlign(only, some, join) {
     if (me !== runNo || L !== S.lines || b0 !== buf) return;
     if (!r || r.every(x => !x)) throw Error('empty');
     spans.forEach((q, k) => r[k] && writeBack(L, q.i, q.j, r[k], q.a, q.b));
+    if (!only && !some) S.est = false;
     if (!only && !some && new Set(L.map(l => l.sec)).size < 2) splitSections(L);
     setWorking(false);
     if (only) settle(false, only[0], only[1]);

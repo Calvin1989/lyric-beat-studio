@@ -1,4 +1,18 @@
 /* 第 1 步：放歌、贴歌词 */
+/* 还没点“开始”的歌词草稿：切到别的步骤、刷新网页都还在。跟着歌走，换了歌就不拿出来 */
+const DRAFT = 'lyric-draft';
+const draftOf = () => {
+    try {
+      const d = JSON.parse(mem(DRAFT));
+      return d && d.f === S.file ? d.t : '';
+    } catch (e) {
+      return '';
+    }
+  },
+  keepDraft = () => {
+    const t = $('lyr').value;
+    if (!S.demo) mem(DRAFT, t.trim() && t.trim() !== lyricText().trim() ? JSON.stringify({ f: S.file, t }) : null);
+  };
 let opening = false;
 const setOpening = v => (opening = v);
 function startForm() {
@@ -13,7 +27,7 @@ function startForm() {
         : '也可以直接拖进来。MP3、FLAC、WAV、M4A 都行';
   $('pickSong').classList.toggle('ok', has);
   const t = $('lyr').value.trim(),
-    same = has && S.lines.length && t === lyricText().trim();
+    same = has && S.lines.length && t === lyricText().trim() && !missedLines();
   $('go').disabled = !has || !t;
   $('go').textContent = same ? '继续' : has && S.lines.length ? '更新歌词' : '开始对节拍';
   $('filmF').hidden = !has || !S.film || !!S.lines.length;
@@ -22,8 +36,11 @@ function startForm() {
 bus.on('state', startForm);
 bus.on('step', n => {
   if (n === 1) {
-    $('lyr').value = S.demo ? '' : lyricText();
-    $('goNote').textContent = '';
+    const d = S.demo ? '' : draftOf(),
+      m = d ? 0 : missedLines();
+    $('lyr').value = S.demo ? '' : d || lyricText();
+    $('goNote').textContent =
+      d && S.lines.length ? '这是上次改了还没更新的歌词。' : m ? `有 ${m} 行没写时间，以前漏掉了。点“更新歌词”补上。` : '';
     startForm();
   }
 });
@@ -39,6 +56,7 @@ async function openSong(f, lyr) {
   const typed = $('lyr').value.trim() ? $('lyr').value : '';
   $('lyr').value = r.again ? lyricText() : lyr || typed || r.lyrics;
   if (!r.again) S.text = '';
+  keepDraft();
   if (r.again) {
     goStep(2);
     say('接着上次的进度，时间点都还在。');
@@ -54,7 +72,8 @@ async function openSong(f, lyr) {
 function begin() {
   const t = $('lyr').value;
   if (!buf || !t.trim()) return;
-  if (S.lines.length && t.trim() === lyricText().trim()) {
+  mem(DRAFT, null);
+  if (S.lines.length && t.trim() === lyricText().trim() && !missedLines()) {
     goStep(2);
     return;
   }
@@ -67,13 +86,15 @@ function begin() {
   if (r === 'kept') say('歌词更新了，每一句的时间都没有动。');
   if (r === 'guess') say('没改的句子都没有动。改过的标了橙色圆点，跟着点一遍就好。');
   if (r === 'timed') {
-    say(`读到 ${S.lines.length} 句，歌词自带时间，已经对上。`);
-    start(0);
+    const un = S.lines.length - show.length;
+    say(`读到 ${S.lines.length} 句，时间用的是歌词里写的${un ? `，其中 ${un} 句没写时间` : ''}。`);
+    if (!un) start(0);
   }
   refreshState();
 }
 async function pick(fs) {
   fs = [...fs];
+  await leaveDemo();
   const z = fs.find(f => /\.zip$/i.test(f.name));
   if (z) {
     askOpen(z);
@@ -84,7 +105,6 @@ async function pick(fs) {
     a = fs.find(f => !isT(f)),
     x = t ? await readText(t) : '',
     go = () => {
-      if (S.demo) closeSong();
       if (a) openSong(a, x);
       else if (t) {
         if (stepNo !== 1) goStep(1);
@@ -93,7 +113,7 @@ async function pick(fs) {
         if (buf) begin();
       }
     };
-  if (a && !S.demo && buf && S.lines.length) confirmNew('换一首歌？', '换掉', go);
+  if (a && buf && S.lines.length) confirmNew('换一首歌？', '换掉', go);
   else go();
 }
 $('pickSong').onclick = () => $('fSong').click();
@@ -102,13 +122,26 @@ $('go').onclick = begin;
 $('lyr').oninput = () => {
   $('goNote').textContent = '';
   startForm();
+  keepDraft();
 };
 $('demoBtn').onclick = async () => {
-  if (await openDemo()) {
-    goStep(3);
-    start(0);
-  }
+  keepDraft();
+  $('demoBtn').disabled = true;
+  const ok = await openDemo().catch(() => false);
+  $('demoBtn').disabled = false;
+  if (!ok) return;
+  goStep(3);
+  start(0);
 };
+/* 退出示例：回到自己的歌，没有就回到空的第 1 步 */
+async function quitDemo() {
+  if (busy) return;
+  await leaveDemo();
+  goStep(1);
+}
+$('demoX').onclick = quitDemo;
+bus.on('leave', quitDemo);
+bus.on('state', () => ($('demoX').hidden = !S.demo));
 $('fSong').onchange = $('fLyr').onchange = e => {
   const f = [...e.target.files];
   e.target.value = '';

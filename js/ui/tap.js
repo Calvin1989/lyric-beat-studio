@@ -1,14 +1,6 @@
 /* 跟着点。两种用法：
    one 一句一句来：慢放 → 你按空格 → 自动贴准人声 → 立刻放给你听 → 对了就下一句
    all 从头点到尾：给自动识别不了的歌用 */
-const mem = (k, v) => {
-  try {
-    if (v === undefined) return localStorage.getItem(k);
-    localStorage.setItem(k, v);
-  } catch (e) {
-    return null;
-  }
-};
 let tapSpeed = +mem('lyric-tap-rate') || 0.75,
   lag = +(mem('lyric-tap-lag') ?? 0.06); /* lag：你平时比歌声慢多少秒，会自己学 */
 const tapUI = on => {

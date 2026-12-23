@@ -16,6 +16,10 @@ bus.on('say', (s, stay) => {
 const ready = () => !!buf && show.length > 0;
 /* 换步骤。前面的没做完，后面的点不动 */
 function goStep(n) {
+  if (n === 1 && S.demo) {
+    bus.emit('leave');
+    return;
+  }
   if (busy || (n > 1 && (!buf || !S.lines.length)) || (n > 2 && !ready())) return;
   if (tap) bus.emit('ended');
   const old = stepNo;
@@ -80,12 +84,20 @@ bus.on('state', () => {
   }
   $('app').classList.toggle('busy', busy);
 });
-for (const b of $('steps').querySelectorAll('button')) b.onclick = () => goStep(+b.dataset.s);
+for (const b of $('steps').querySelectorAll('button'))
+  b.onclick = () => b.getAttribute('aria-current') || goStep(+b.dataset.s); /* 点现在这一步什么也不做，正在填的东西不会没 */
 bus.on('history', () => {
   $('undo').disabled = hi <= 0;
   $('redo').disabled = hi >= hist.length - 1;
 });
 bus.on('saved', t => ($('saved').textContent = t));
+bus.on('unkept', id => {
+  persist();
+  say(
+    `浏览器的空间不够，${id === 'song' ? '这首歌' : '有照片或视频'}没存下来，关掉网页就要重新选。可以点“项目”里的“保存成文件”。`,
+    1
+  );
+});
 $('undo').onclick = () => travel(-1);
 $('redo').onclick = () => travel(1);
 /* 小菜单贴着按钮打开 */
@@ -107,6 +119,7 @@ for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.c
 /* 会换掉当前内容的操作：先把手上的收进“我的项目”，收好了直接换；浏览器存不下才问 */
 let onNew = null;
 async function confirmNew(title_, go, fn) {
+  await leaveDemo();
   const typed = !!$('lyr').value.trim(),
     mine = !S.demo && buf && S.lines.length;
   if (mine && (await park())) {

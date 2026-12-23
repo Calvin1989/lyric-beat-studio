@@ -11,8 +11,13 @@ function expForm() {
   $('clipLen').textContent = S.clip
     ? `${fmt(S.clip.a)} 到 ${fmt(S.clip.b)}，${Math.round(S.clip.b - S.clip.a)} 秒`
     : '自动挑一段';
-  const un = S.lines.length - show.length;
-  if (un && !$('expMsg').textContent) $('expMsg').textContent = `还有 ${un} 句没有时间，不会出现在视频里。`;
+  /* 导出前看一眼：漏掉的、没把握的先说清楚 */
+  const un = S.lines.length - show.length,
+    wk = weakLines().length;
+  $('expChk').hidden = !un && !wk;
+  $('expChk').firstChild.textContent =
+    (un ? `有 ${un} 句没有时间，不会出现在视频和字幕里。` : '') + (wk ? `有 ${wk} 句没听清，时间可能不准。` : '');
+  $('subTrF').hidden = !S.lines.some(x => x.tr);
   paint();
 }
 const redoExp = () => {
@@ -47,6 +52,11 @@ bus.on('step', n => {
 });
 /* 换了画幅，之前做好的那份就不对了 */
 bus.on('ratio', () => stepNo === 4 && redoExp());
+$('expChk').lastChild.onclick = () => {
+  const i = S.lines.findIndex(x => x.t == null || x.weak);
+  goStep(2);
+  if (i >= 0) select(i);
+};
 const setClip = () => {
   S.clip = pickClip(clen);
   commit();
@@ -114,6 +124,7 @@ async function exportNow(clear) {
     else f = await live(FPS, on, a, b);
     made = { b: f, n: fileName((useClip ? ' 片段' : '') + (clear ? ' 透明.mov' : /webm/.test(f.type) ? '.webm' : '.mp4')) };
     $('expSave').hidden = false;
+    $('expSave').textContent = hosted ? '保存视频' : '再下载一次';
     const z = `视频做好了，${Math.max(1, Math.round(f.size / 1048576))} MB。${clear ? '拖到剪辑软件里原视频的上面一层就行。' : aud === 'aac' ? '声音是 AAC，手机和剪辑软件都能放。' : ''}`;
     $('expMsg').textContent = z + (hosted ? '点“保存视频”存到电脑。' : await saveFile(made.n, f));
   } catch (e) {
@@ -141,5 +152,8 @@ $('subGo').onclick = async () => {
   const f = SUBS[$('subF').value],
     clip = useClip && S.clip /* 选了“只要高潮”，字幕也只要那一段 */,
     ext = hosted ? f.ext.replace('.', '_').toUpperCase() + '.txt' : f.ext;
-  $('expMsg').textContent = await saveFile(fileName((clip ? ' 片段' : '') + ext), f.make(subLines(clip), cv.width, cv.height));
+  $('expMsg').textContent = await saveFile(
+    fileName((clip ? ' 片段' : '') + ext),
+    f.make(subLines(clip, $('subTr').checked), cv.width, cv.height)
+  );
 };

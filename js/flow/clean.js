@@ -23,7 +23,7 @@ function cleanProject(d) {
   R.trS = num(d.trS, 0.6, 1.8, 1);
   R.own = d.own && id(d.own.id) ? { id: d.own.id, n: str(d.own.n, 60) || '自己的字体' } : null;
   R.film = id(d.film) || '';
-  for (const k of ['snap', 'ripple', 'preview', 'icons', 'moves', 'baked', 'ear', 'blend', 'burst'])
+  for (const k of ['snap', 'ripple', 'preview', 'icons', 'moves', 'baked', 'est', 'ear', 'blend', 'burst'])
     if (typeof d[k] === 'boolean') R[k] = d[k];
   R.off = num(d.off, -1, 1, 0);
   R.seed = num(d.seed, 0, 1e6, 0);

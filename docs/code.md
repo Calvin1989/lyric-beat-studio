@@ -33,7 +33,7 @@
 | `js/picture/scenes.js`、`motifs.js`、`theme.js` | 背景、小图案、配色 |
 | `js/flow/` | 放歌、示例、项目。`pack.js` 收好和打开一个项目，存成文件（`project.js`）和“我的项目”（`shelf.js`）都用它；`clean.js` 检查别人给的项目文件 |
 | `sw.js`、`js/core/offline.js` | 在线版把页面和识别模型存进浏览器，断网也能用。换了 `engine/` 或 `lib/` 里的文件，要把 `sw.js` 里 `BIG` 的编号加一，不然用过的人还是旧的 |
-| `js/ui/` | 每一步的界面各一个文件：`start` 放歌，`list` 和 `tap` 对节拍，`style`、`mode`、`extras`、`photos`、`myfont`、`sections`、`mystyle` 选样子，`ratio`、`safe` 画幅和参考线，`export` 导出，`shelf` 我的项目，`vocals` 只听人声；细调在 `line` 和 `timeline`；`pick` 管选中了哪句 |
+| `js/ui/` | 每一步的界面各一个文件：`start` 放歌，`list` 和 `tap` 对节拍，`style`（花样和背景）、`colors`、`more`、`mode`、`extras`、`photos`、`myfont`、`sections`、`mystyle` 选样子，其中“现在改的是整首、哪一段还是哪一句”只由 `aim` 决定，会动的小样在 `tiles`，`ratio`、`safe` 画幅和参考线，`export` 导出，`shelf` 我的项目，`vocals` 只听人声；细调在 `line` 和 `timeline`；`pick` 管选中了哪句 |
 | `engine/` | 语音识别模型和运行库，不用改。`zh` 开头的是中文，只在歌词里有中文时才载入 |
 | `lib/mp4-muxer.js` | 生成 MP4 文件的库 |
 | `lib/strokes.js` | 9534 个汉字的笔顺，歌词里有中文才载入 |

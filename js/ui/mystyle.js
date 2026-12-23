@@ -139,7 +139,7 @@ const saveStyle = () => {
 };
 $('styS').onclick = saveStyle;
 $('styN').onkeydown = e => {
-  if (e.key === 'Enter') {
+  if (e.key === 'Enter' && !e.isComposing) {
     e.preventDefault();
     saveStyle();
   }

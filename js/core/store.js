@@ -28,11 +28,20 @@ function persist() {
   if (S.demo) return;
   try {
     localStorage.setItem(KEY, JSON.stringify(S));
-    bus.emit('saved', '已自动保存');
+    bus.emit('saved', !unkept.size ? '已自动保存' : unkept.has('song') ? '歌词已保存，歌没存下' : '歌词已保存，照片没存下');
   } catch (e) {
     bus.emit('saved', '无法自动保存');
   }
 }
+/* 记在浏览器里的小事，比如打点的速度、上次做到哪。不给 v 是读，v 为 null 是删 */
+const mem = (k, v) => {
+  try {
+    if (v === undefined) return localStorage.getItem(k);
+    if (v === null) localStorage.removeItem(k);
+    else localStorage.setItem(k, v);
+  } catch (e) {}
+  return null;
+};
 /* 换了项目，之前的撤销记录就不能再用 */
 function forgetSteps() {
   hist = [];

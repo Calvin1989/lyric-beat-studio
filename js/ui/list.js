@@ -175,15 +175,17 @@ function guide() {
   else if (un)
     set(
       `还有 ${un} 句没有时间`,
-      '跟着歌点一遍，或者重新自动对一次。',
+      un < S.lines.length ? '列表里写着“未定”的就是。让它只听这几句，别的不动。' : '跟着歌点一遍，或者重新自动对一次。',
+      un < S.lines.length
+        ? ['自动补上', () => autoAlign(null, new Set(S.lines.flatMap((x, i) => (x.t == null ? [i] : []))))]
+        : ['自动对时间', () => autoAlign()],
       [
         '跟着点',
         () => {
           setSel(S.lines.findIndex(x => x.t == null));
           beginTap(false);
         }
-      ],
-      ['重新自动对', () => autoAlign()]
+      ]
     );
   else if (n)
     set(
@@ -192,6 +194,8 @@ function guide() {
       ['一句一句处理', () => tapOne(weakLines())],
       next
     );
+  else if (S.est && canHear())
+    set('每句的时间有了', '句子里每个字唱在哪是估的。想让字也踩准，就让它听一遍人声。', next, ['对准每个字', () => autoAlign()]);
   else
     set('时间都对好了', '从头听一遍，哪句不对就点哪句。', next, [
       playing ? '暂停' : '从头听',

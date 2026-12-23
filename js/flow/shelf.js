@@ -77,6 +77,7 @@ async function park() {
   }
 }
 async function takeDown(id) {
+  await leaveDemo();
   const P = await shelfDb('readonly', s => s.get(id)).catch(() => null);
   if (!P) return false;
   if (!(await park())) return false;

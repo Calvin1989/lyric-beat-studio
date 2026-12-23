@@ -17,7 +17,7 @@ function secCards() {
         stop();
         setScope('sec');
         select(q.i);
-        styleForm();
+        reform();
       };
       box_.append(b);
     }
@@ -95,7 +95,7 @@ bus.on('step edited', () => {
 bus.on('look', () => {
   if (stepNo === 3) secCards();
 });
-bus.on('select line', () => {
+bus.on('select line aim', () => {
   if (stepNo === 3) markCard();
 });
 bus.on('fonts', () => {
