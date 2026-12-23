@@ -43,6 +43,7 @@ const cardKey = (s, v) =>
       S.trS,
       S.moves,
       S.who,
+      [S.mode, S.ink, S.spec, S.bar, S.deco, S.logo, !!MEDIA[S.logo.img]],
       v,
       S.lines[s.i],
       s.st,

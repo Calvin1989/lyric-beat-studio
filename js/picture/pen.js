@@ -5,6 +5,8 @@ let cv = document.createElement('canvas'),
 const pen = { big: 1, beat: { i: 0, p: 0, x: 0, d: 1 }, shade: 0, accent: ['#ffcf3f', '#2a0f1c'], box: null };
 /* mix：这个画面想让字怎么融进来（blend.js）；later：要等前景画完再画的东西；spot：刚画的这句歌词摆在哪 */
 Object.assign(pen, { mix: null, later: null, spot: null });
+/* rim：这一遍只画描边；clear：背景透明，只画字；bare：不画水印这些（做封面时） */
+Object.assign(pen, { rim: null, clear: false, bare: false });
 /* 只接管视频画布这一个对象的颜色设置，让整套配色（theme.js）有机会换掉它 */
 const swapColor = { fn: v => v };
 function hookTint(ctx) {
@@ -39,7 +41,7 @@ function onCanvas(c, fn, beat) {
     Object.assign(pen, old);
   }
 }
-/* 画面尺寸。想加一种画幅，在这里加一行，再到 index.html 第 4 步加一个按钮 */
+/* 画面尺寸。想加一种画幅，在这里加一行，再到 ui/ratio.js 的 RATIOS 加一行名字 */
 const SIZES = { h: [1920, 1080], v: [1080, 1920], p: [1080, 1440], s: [1080, 1080] };
 function sizeCanvas(v, c = cv) {
   [c.width, c.height] = SIZES[v] || SIZES.h;

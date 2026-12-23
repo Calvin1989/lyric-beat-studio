@@ -14,6 +14,7 @@ async function drawCover() {
   cv.height = h;
   cache.clear();
   pen.big = 1;
+  pen.bare = true;
   const b = (pen.beat = { ...beatAt(t), p: 0.4 }),
     x = lineAt(t) || show[0];
   g.globalAlpha = 1;
@@ -76,6 +77,7 @@ async function drawCover() {
   P.width = w;
   P.height = h;
   P.getContext('2d').drawImage(cv, 0, 0);
+  pen.bare = false;
   cv.width = w0;
   cv.height = h0;
   cache.clear();

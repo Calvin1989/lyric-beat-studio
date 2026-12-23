@@ -209,6 +209,7 @@ bus.on('job', (s, v) => {
 });
 $('jobX').onclick = () => {
   cancelRun();
+  stopVocals();
   job('');
   refreshState();
   say('已取消。');

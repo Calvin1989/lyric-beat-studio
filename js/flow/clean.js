@@ -1,0 +1,103 @@
+/* 文件可能被改过或来自别人，只取认识的内容，并检查类型和范围 */
+function cleanProject(d) {
+  if (d && Array.isArray(d.lines)) d = oldLook(d);
+  if (!d || !Array.isArray(d.lines)) throw Error('project');
+  const B = blank(),
+    str = (v, n = 400) => (typeof v === 'string' ? v.slice(0, n) : ''),
+    num = (v, a, b, f = null) => (typeof v === 'number' && isFinite(v) ? clamp(v, a, b) : f),
+    idx = (v, n) => (Number.isInteger(v) && v >= 0 && v < n ? v : null),
+    col = v => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : ''),
+    id = v => (typeof v === 'string' && /^m[\w]{4,30}$/.test(v) ? v : undefined),
+    R = { ...B };
+  R.text = str(d.text, 2e5);
+  R.ttl = str(d.ttl, 120);
+  R.sub = str(d.sub, 160);
+  R.endt = typeof d.endt === 'string' ? str(d.endt, 60) : R.endt;
+  R.card = Object.hasOwn(CARDS, d.card || '') ? d.card : B.card;
+  R.gap = d.gap === 'off' || Object.hasOwn(ARTS, d.gap || '') ? d.gap : '';
+  R.file = str(d.file, 300);
+  R.style = 'auto';
+  R.ratio = Object.hasOwn(SIZES, d.ratio || '') ? d.ratio : 'h';
+  R.safe = Object.hasOwn(SAFE, d.safe || '') ? d.safe : '';
+  R.trOn = d.trOn !== false;
+  R.trS = num(d.trS, 0.6, 1.8, 1);
+  R.own = d.own && id(d.own.id) ? { id: d.own.id, n: str(d.own.n, 60) || '自己的字体' } : null;
+  R.film = id(d.film) || '';
+  for (const k of ['snap', 'ripple', 'preview', 'icons', 'moves', 'baked', 'ear', 'blend', 'burst'])
+    if (typeof d[k] === 'boolean') R[k] = d[k];
+  R.off = num(d.off, -1, 1, 0);
+  R.seed = num(d.seed, 0, 1e6, 0);
+  R.fseed = num(d.fseed, 0, 1e6, 0);
+  R.dim = num(d.dim, 0, 0.85, 0.45);
+  R.bpm = num(d.bpm, 40, 220);
+  R.shift = d.shift ? 1 : 0;
+  R.theme = THEMES.some(t => t.id === d.theme) ? d.theme : '';
+  R.font = idx(d.font, F.length);
+  R.zh = idx(d.zh, ZH.length) || 0;
+  R.boost = ['off', 'soft', 'mid', 'hard'].includes(d.boost) ? d.boost : 'mid';
+  R.cut = Object.hasOwn(CUTS, d.cut || '') ? d.cut : '';
+  R.voice = Object.hasOwn(VOICE, d.voice || '') ? d.voice : 'soft';
+  R.seal = str(d.seal, 8);
+  R.mode = Object.hasOwn(MODES, d.mode || '') ? d.mode || '' : '';
+  R.spec = Object.hasOwn(SPECS, d.spec || '') ? d.spec || '' : '';
+  R.bar = Object.hasOwn(BARS, d.bar || '') ? d.bar || '' : '';
+  R.deco = col(d.deco) || B.deco;
+  const k_ = d.ink || {},
+    l_ = d.logo || {};
+  R.ink = { c: col(k_.c), o: col(k_.o), w: num(k_.w, 0.02, 0.16, B.ink.w), s: num(k_.s, 0.5, 1.5, 1) };
+  R.logo = {
+    t: str(l_.t, 40),
+    img: id(l_.img) || '',
+    at: Object.hasOwn(SPOTS, l_.at || '') ? l_.at : 'rt',
+    o: num(l_.o, 0.15, 1, B.logo.o),
+    s: num(l_.s, 0.5, 2.5, 1)
+  };
+  if (d.clip && num(d.clip.a, 0, 1e5) != null && num(d.clip.b, 0, 1e5) > d.clip.a) R.clip = { a: d.clip.a, b: d.clip.b };
+  if (Array.isArray(d.who))
+    R.who = B.who.map((w, i) => ({ n: str(d.who[i]?.n, 20) || w.n, c: /^#[0-9a-f]{6}$/i.test(d.who[i]?.c) ? d.who[i].c : w.c }));
+  const pos_ = p => {
+    const o = {};
+    /* 后面带 2、3 的是滚动和底部字幕各自的位置 */
+    for (const r of Object.keys(SIZES).flatMap(r => [r, r + '2', r + '3']))
+      if (p && p[r]) o[r] = { x: num(p[r].x, -1, 1, 0), y: num(p[r].y, -1, 1, 0), s: num(p[r].s, 0.3, 2.5, 1) };
+    return Object.keys(o).length ? o : undefined;
+  };
+  R.lines = d.lines
+    .slice(0, 3000)
+    .filter(x => x && typeof x.text === 'string' && x.text.trim())
+    .map(x => {
+      const o = { text: str(x.text), tr: str(x.tr), sec: num(x.sec, 0, 1e5, 0), t: num(x.t, -2, 1e5) },
+        n = toks(o.text).length;
+      if (Array.isArray(x.wt) && x.wt.length === n && x.wt.every(t => num(t, -2, 1e5) != null)) o.wt = x.wt.slice();
+      for (const k of ['e', 'end']) if (num(x[k], 0, 1e5) != null) o[k] = x[k];
+      for (const k of ['cho', 'fix', 'weak']) if (typeof x[k] === 'boolean') o[k] = x[k];
+      for (const k of ['pick', 'style']) if (idx(x[k], SCENES.length) != null) o[k] = x[k];
+      if (x.ai === '' || (typeof x.ai === 'string' && Object.hasOwn(ICON, x.ai))) o.ai = x.ai;
+      if (x.icon === 'none' || (typeof x.icon === 'string' && Object.hasOwn(ICON, x.icon))) o.icon = x.icon;
+      if (x.pin && typeof x.pin === 'object') {
+        o.pin = {};
+        for (const k in x.pin) if (+k < n) o.pin[+k] = 1;
+      }
+      for (const [k, T] of [
+        ['mo', MOTIONS],
+        ['lk', LOOKS],
+        ['ly', LAYOUTS]
+      ])
+        if (typeof x[k] === 'string' && Object.hasOwn(T, x[k])) o[k] = x[k];
+      for (const k of ['fx', 'cb']) if (comboOf(x[k])) o[k] = x[k];
+      if (id(x.bg)) {
+        o.bg = x.bg;
+        if (['top', 'mid', 'low'].includes(x.bgy)) o.bgy = x.bgy;
+        if (Array.isArray(x.bgs)) o.bgs = x.bgs.filter(id).slice(0, 40);
+        if (Object.hasOwn(PANS, x.pan || '')) o.pan = x.pan;
+      }
+      if (idx(x.who, 3) != null) o.who = x.who;
+      if (x.pos) o.pos = pos_(x.pos);
+      if (x.em && typeof x.em === 'object') {
+        o.em = {};
+        for (const k in x.em) if (+k < n && ['big', 'line', 'glow', 'box'].includes(x.em[k])) o.em[+k] = x.em[k];
+      }
+      return o;
+    });
+  return R;
+}

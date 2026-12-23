@@ -12,6 +12,25 @@ const grad = (y0, y1, ...c) => {
   c.forEach((x, i) => s.addColorStop(i / (c.length - 1), tint(x)));
   return s;
 };
+/* 纯色底和透明底上的字 */
+function KEY_TEXT(L) {
+  const W = cv.width,
+    H = cv.height;
+  return {
+    id: 'key',
+    k: 0,
+    y: H * (L && L.tr ? 0.47 : 0.5),
+    mw: W * 0.86,
+    mh: H * (W > H ? 0.62 : 0.46),
+    lh: 1.06,
+    max: 300,
+    kind: 'pop',
+    col: '#ffffff',
+    hi: '#ffd76a',
+    tc: '#ffffff',
+    ic: { a: '#ffd76a', b: '#ffffff', c: '#e4572e' }
+  };
+}
 const SCENES = [
   {
     n: '撞色大字',
@@ -1088,20 +1107,7 @@ const SCENES = [
       const W = cv.width,
         H = cv.height;
       flood(key);
-      lyric(L, t, b, {
-        id: 'key',
-        k: 0,
-        y: H * (L && L.tr ? 0.47 : 0.5),
-        mw: W * 0.86,
-        mh: H * (W > H ? 0.62 : 0.46),
-        lh: 1.06,
-        max: 300,
-        kind: 'pop',
-        col: '#ffffff',
-        hi: '#ffd76a',
-        tc: '#ffffff',
-        ic: { a: '#ffd76a', b: '#ffffff', c: '#e4572e' }
-      });
+      lyric(L, t, b, KEY_TEXT(L));
     }
   }))
 ];

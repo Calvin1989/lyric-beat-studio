@@ -54,7 +54,8 @@ function word(o, k, z, t, X, Y, f, col, n = 0, d = 0.4, pre = 0) {
     gx = q => q.x * zz + (q.x * zz + o.q / 2) * st,
     gy = i => (st ? Math.sin(t * 13 - i * 0.8) * zz * 0.035 * Math.min(1, st * 4) : 0);
   const draw = (s, w, sd, c = col) => {
-      if (!L) emWord(s, zz, e, w);
+      if (pen.rim) rimWord(s, zz, w, L);
+      else if (!L) emWord(s, zz, e, w);
       else L.paint(s, zz, c, w, { a: Math.max(0, a), n: sd });
     },
     whole = c => {
@@ -76,7 +77,7 @@ function word(o, k, z, t, X, Y, f, col, n = 0, d = 0.4, pre = 0) {
       g.restore();
     };
   /* 还没唱到的字只画淡淡的底，不带描边和立体，免得半透明叠在一起发脏 */
-  const dimWord = () => face(txt, col);
+  const dimWord = () => (pen.rim ? rimWord(txt, zz, o.q, L) : face(txt, col));
   if (a < 0) {
     g.globalAlpha *= pre || 0.2;
     dimWord();
@@ -131,7 +132,7 @@ function word(o, k, z, t, X, Y, f, col, n = 0, d = 0.4, pre = 0) {
       g.save();
       g.translate(gx(q), gy(i));
       put(m, () => draw(m.ch || q.ch, q.w * zz, seed + i * 5));
-      if (m.bar) {
+      if (m.bar && !pen.rim) {
         g.fillStyle = col;
         g.fillRect(q.w * zz * 0.5 + zz * 0.05, -zz * 0.4, zz * 0.07, zz * 0.8);
       }

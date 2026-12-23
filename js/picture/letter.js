@@ -53,17 +53,19 @@ function writeLetter(L, t, G, q) {
     z = G.z,
     k = fk(q.k),
     duo = voice(L, q.col),
-    col = duo ? duo[0] : q.col,
+    col = duo ? duo[0] : inkOf(L) || q.col,
+    /* 字写在格子里，放大也只能到格子边 */
+    m = clamp(S.ink.s, 0.5, 1.18),
     at = p =>
       p.I.map(o => ({
         w: o.w,
         s: noPunct(o.w.w),
         x: G.x0 + G.w - (p.c + o.k + 0.5) * G.cw,
         y: G.y0 + z * 0.2 + (o.r + o.n / 2) * z * 1.06,
-        q: isC(o.w.w) ? z * [...noPunct(o.w.w)].length : o.n * z,
+        q: (isC(o.w.w) ? z * [...noPunct(o.w.w)].length : o.n * z) * m,
         c: isC(o.w.w),
         r: isC(o.w.w) ? 0 : Math.PI / 2,
-        m: 1
+        m
       }));
   if (!me) return false;
   pen.shade = 0;
@@ -73,7 +75,11 @@ function writeLetter(L, t, G, q) {
     if (p.pg !== me.pg || p.i >= L.i || p.s.t > L.t) continue;
     g.save();
     g.globalAlpha *= 0.42;
-    for (const o of at(p)) word(o, k, z, 1e6, 0, 0, { mo: 'pop', lk: f.lk }, col, 0, 1);
+    for (const rim of rimOf() ? [rimOf(), null] : [null])
+      for (const o of at(p)) {
+        pen.rim = rim;
+        word(o, k, z, 1e6, 0, 0, { mo: 'pop', lk: f.lk }, col, 0, 1);
+      }
     g.restore();
   }
   const I = at(me),
@@ -85,23 +91,35 @@ function writeLetter(L, t, G, q) {
     cy = (y0 + y1) / 2,
     J = I.map(o => ({ ...o, x: o.x - cx, y: o.y - cy }));
   spotAt(L, { items: J, z }, cx, cy, q.k, col, '');
-  withPos(L, cx, cy, { x: x0 - cx, y: y0 - cy, w: x1 - x0, h: y1 - y0 }, () => {
-    J.forEach((o, i) => {
-      const nx = L.W[i + 1];
-      word(o, k, z, t, cx, cy, f, col, i, Math.max(0.08, Math.min(1.2, (nx ? nx.t : L.end - 0.1) - o.w.t)));
-    });
-    const e = lastOf(L.W).t,
-      r = z * 0.36;
-    if (L.fin && t > e) {
-      const o = lastOf(J);
-      signSeal(
-        cx + o.x,
-        Math.min(cy + o.y + (o.r ? o.q : z) / 2 + r * 1.5, G.y0 + G.h - r * 1.3),
-        r,
-        t - e - Math.min(0.5, Math.max(0.1, (L.end - e) * 0.35))
-      );
-    }
-  });
+  pen.spot.pos.s /= sizeUp(L);
+  withPos(
+    L,
+    cx,
+    cy,
+    { x: x0 - cx, y: y0 - cy, w: x1 - x0, h: y1 - y0 },
+    () => {
+      const one = (o, i) => {
+        const nx = L.W[i + 1];
+        word(o, k, z, t, cx, cy, f, col, i, Math.max(0.08, Math.min(1.2, (nx ? nx.t : L.end - 0.1) - o.w.t)));
+      };
+      pen.rim = rimOf();
+      if (pen.rim) J.forEach(one);
+      pen.rim = null;
+      J.forEach(one);
+      const e = lastOf(L.W).t,
+        r = z * 0.36;
+      if (L.fin && t > e) {
+        const o = lastOf(J);
+        signSeal(
+          cx + o.x,
+          Math.min(cy + o.y + (o.r ? o.q : z) / 2 + r * 1.5, G.y0 + G.h - r * 1.3),
+          r,
+          t - e - Math.min(0.5, Math.max(0.1, (L.end - e) * 0.35))
+        );
+      }
+    },
+    1
+  );
   if (L.tr) tr(L, cv.width > cv.height ? cv.height * 0.945 : G.y0 + G.h + 48, q.tc, cv.width * 0.8);
   return true;
 }

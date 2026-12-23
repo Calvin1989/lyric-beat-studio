@@ -1,0 +1,12 @@
+{
+  "name": "歌词卡点台",
+  "short_name": "歌词卡点台",
+  "description": "放一首歌、贴上歌词，自动对好每个字的时间，做成卡点歌词视频。",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#17181b",
+  "theme_color": "#212328",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

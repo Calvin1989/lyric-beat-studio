@@ -7,8 +7,10 @@ function words_(c, L, k, t, X, Y, f, colOf) {
         : null,
     I = c.items,
     F_ = pen.mix;
+  const own = inkOf(L);
+  if (own) colOf = () => own;
   if (F_ && F_.back) F_.back(c, L, t, X, Y, colOf, c.z);
-  I.forEach((o, i) => {
+  const one = (o, i) => {
     const n = L.W.indexOf(o.w),
       nx = L.W[n + 1],
       d = Math.min(1.2, (nx ? nx.t : L.end - 0.1) - o.w.t),
@@ -32,9 +34,20 @@ function words_(c, L, k, t, X, Y, f, colOf) {
     if (F_ && F_.from && t >= o.w.t && !o.w.snap) y += (1 - out((t - o.w.t) / F_.ms)) * F_.from(y + o.y);
     word(o, k, c.z, t, x, y, f, colOf(i, n), n, Math.max(0.08, d), pre);
     g.restore();
-  });
+  };
+  /* 描边先整句画一遍垫在下面，字再盖上来，后一个字的边不会压到前一个字 */
+  if (S.lines[L.i]) pen.rim = rimOf();
+  if (pen.rim) I.forEach(one);
+  pen.rim = null;
+  I.forEach(one);
   if (F_ && F_.over) F_.over(c, L, t, X, Y, colOf, c.z);
 }
+/* 自己定的字色。这一句分了是谁唱的，就按人分色 */
+const inkOf = L => {
+    const x = S.lines[L.i];
+    return S.ink.c && x && (x.who == null || !S.who[x.who]) ? S.ink.c + 'ff' : '';
+  },
+  rimOf = () => (S.ink.o ? { c: S.ink.o + 'ff', w: S.ink.w * 2 } : null);
 /* 记下这句歌词摆在哪，给副歌的碎片用 */
 function spotAt(L, c, x, y, k, col, ly) {
   const D = LAYOUTS[ly] && LAYOUTS[ly].dyn;
@@ -44,9 +57,9 @@ function spotAt(L, c, x, y, k, col, ly) {
         const v = D(o, o.w.t + 0.31);
         return v ? { ...o, x: o.x + (v.x || 0), y: o.y + (v.y || 0), m: (o.m || 1) * (v.s || 1) } : o;
       });
-  pen.spot = { items, z: c.z, x: 0, y: 0, k, col, ac: pen.accent[0], pos: { x: 0, y: 0, s: 1 } };
+  pen.spot = { items, z: c.z, x: 0, y: 0, k, col: inkOf(L) || col, ac: pen.accent[0], pos: { x: 0, y: 0, s: 1 } };
   const p = posOf(L);
-  Object.assign(pen.spot, { x, y, pos: { x: p.x, y: p.y, s: p.s } });
+  Object.assign(pen.spot, { x, y, pos: { x: p.x, y: p.y, s: p.s * sizeUp(L) } });
 }
 /* 太长的一句分成几屏，像翻页一样接着出。优先在停顿长、有标点的地方断开 */
 const pageMemo = new WeakMap(),
@@ -112,11 +125,13 @@ function lyric(L, t, b, q) {
     return;
   }
   L = pageAt(L, t);
-  const f = fxOf(L, q.kind);
+  const f = fxOf(L, q.kind),
+    up = sizeUp(L);
   q = {
     ...q,
     mh: q.mh * (1 + (pen.big - 1) * 0.9),
-    mw: Math.min(cv.width * 0.93, q.mw * (1 + (pen.big - 1) * 0.4)),
+    /* 字放大时，一行能用的宽度就按比例收窄，放大后才不会出画面 */
+    mw: Math.min(cv.width * 0.93, q.mw * (1 + (pen.big - 1) * 0.4)) / Math.max(1, up),
     max: (q.max || 300) * pen.big
   };
   pen.shade = q.shade || 0;
@@ -135,7 +150,7 @@ function lyric(L, t, b, q) {
     r = fix ? q.spot[L.n % q.spot.length] : 0;
   let ih = pop && !fix && f.ly !== 'column' ? Math.min(H * (W > H ? 0.23 : 0.13), q.mh * 0.42) : 0;
   const lay = () =>
-      arrange(f.ly, (q.id ?? q.k) + '|' + L.i + '|' + (L.pg || 0) + '|' + (ih ? 1 : 0), L.W, {
+      arrange(f.ly, (q.id ?? q.k) + '|' + L.i + '|' + (L.pg || 0) + '|' + (ih ? 1 : 0) + '|' + up, L.W, {
         k: q.k,
         mw: q.mw,
         mh: q.mh - ih,
@@ -227,6 +242,8 @@ function voice(L, col) {
 }
 function tr(L, y, col, mw, halo) {
   if (!L.tr) return;
+  const rim = S.lines[L.i] && rimOf();
+  col = inkOf(L) || col;
   let z = (cv.height > cv.width ? 50 : 46) * (S.trS || 1);
   g.font = trFont(z);
   const w = g.measureText(L.tr).width;
@@ -236,10 +253,10 @@ function tr(L, y, col, mw, halo) {
   }
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  if (halo) {
+  if (rim || halo) {
     g.lineJoin = 'round';
-    g.lineWidth = 14;
-    g.strokeStyle = halo;
+    g.lineWidth = rim ? z * rim.w * 1.2 : 14;
+    g.strokeStyle = rim ? rim.c : halo;
     g.strokeText(L.tr, cv.width / 2, y);
   }
   g.fillStyle = col;

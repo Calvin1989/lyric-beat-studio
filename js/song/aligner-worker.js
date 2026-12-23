@@ -507,6 +507,8 @@ const ALIGNER_SRC =
           : { V: z + e, blk: 0, en: z };
     }
     const KEEP = { en: 0.15, zh: 0.5 }; /* 原曲占多少，其余看分离出来的人声 */
+    /* 分出来的人声留一份，压成 16 位，给“只听人声”用 */
+    const small = x => Int16Array.from(x, v => Math.max(-1, Math.min(1, v)) * 32767);
     async function hearSong(d) {
       halt = false;
       const Ls = d.langs.split('+'),
@@ -542,6 +544,7 @@ const ALIGNER_SRC =
       });
       if (two) for (let t = 0; t < T; t++) q[t * Y.V] = Math.min(255, Math.round(-8 * Math.log(bp[t] + 1e-14)));
       mem = { key: d.key, langs: d.langs, lp: q, T, ...Y };
+      return v;
     }
     /* 模型是压缩后的文字，在这里解开，页面不会卡 */
     async function unpack(parts) {
@@ -583,8 +586,11 @@ const ALIGNER_SRC =
           mem = { key: d.key, langs: d.langs, lp: new Uint8Array(d.lp), T: d.T, ...layout(d.langs) };
           post('ready');
         } else if (d.type === 'hear') {
-          await hearSong(d);
-          post('done', { keep: d.keep ? mem.lp.slice() : null, T: mem.T });
+          const v = await hearSong(d);
+          post('done', { keep: d.keep ? mem.lp.slice() : null, T: mem.T, voc: small(v) });
+        } else if (d.type === 'vocals') {
+          halt = false;
+          post('done', { voc: small(await vocals(d.L, d.R, v => post('progress', { s: '正在分离人声', v }))) });
         } else {
           if (d.x) await hearSong(d);
           if (!mem || mem.key !== d.key || !d.langs.split('+').every(l => mem.langs.includes(l))) {

@@ -1,0 +1,220 @@
+/* 歌词的另外几种放法。平时一句一屏、花样很多；这里是像播放器那样多行滚动，和放在画面底部的字幕。
+   背景照常画，只是不让背景自己写歌词，最后由这里统一写上去 */
+const MODES = { '': '一句一屏', roll: '多行滚动', left: '靠左滚动', sub: '底部字幕' };
+const rowsOn = () => !!S.mode;
+const ROW_FONT = 1; /* 几种字体来回换会显得乱，所以整首歌用同一款 */
+const ease = p => ((p = clamp(p)), p * p * (3 - 2 * p));
+/* 这一句用什么颜色：有人唱的按人分色，其次是自己定的颜色 */
+const rowInk = L => {
+  const w = voice(L, '#ffffff');
+  return w ? w[0] : inkOf(L) || '#ffffff';
+};
+/* 一句话排成几行，字号固定，放不下就换行 */
+function rowBox(L, z, mw, left) {
+  const id = ['ROW', L.i, L.pg || 0, z | 0, mw | 0, left ? 1 : 0, cv.width, fontKey(), S.trS].join('|');
+  let c = cache.get(id);
+  if (c) return c;
+  /* 唱得响就变大是一句一屏的花样，这里字要一样大 */
+  const f = fit(
+      id + 'f',
+      L.W.map(w => ({ ...w, v: 1 })),
+      ROW_FONT,
+      mw,
+      1e6,
+      1.2,
+      z
+    ),
+    lo = new Map();
+  if (left) for (const o of f.items) lo.set(o.y, Math.min(lo.get(o.y) ?? 1e9, o.x - o.q / 2));
+  const tz = L.tr ? z * 0.5 * (S.trS || 1) : 0;
+  c = {
+    z: f.z,
+    items: left ? f.items.map(o => ({ ...o, x: o.x - lo.get(o.y) - mw / 2 })) : f.items,
+    w: Math.max(...f.items.map(o => o.x + o.q / 2)) - Math.min(...f.items.map(o => o.x - o.q / 2)),
+    lh: f.h,
+    tz,
+    h: f.h + (tz ? tz * 1.45 : 0)
+  };
+  cache.set(id, c);
+  return c;
+}
+/* 写一句。at(w) 返回这个词的透明度、放大多少、颜色 */
+function rowText(L, c, x, y, mw, left, at) {
+  const k = fk(ROW_FONT),
+    y0 = y - c.h / 2 + c.lh / 2,
+    put = rim =>
+      c.items.forEach(o => {
+        const v = at(o.w);
+        if (v.a <= 0) return;
+        const z = c.z * sizeOf(o.w);
+        g.save();
+        g.globalAlpha *= v.a;
+        g.translate(x + o.x, y0 + o.y);
+        if (v.s && v.s !== 1) g.scale(v.s, v.s);
+        g.font = font(k, z, o.c);
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        if (rim) edge(o.w.w, z * rim.w, rim.c);
+        else face(o.w.w, o.w.em && o.w.em !== 'big' ? '#ffd76a' : v.c);
+        g.restore();
+      }),
+    rim = rimOf() || (S.mode === 'sub' ? { c: '#000000d9', w: 0.13 } : null);
+  if (rim) put(rim);
+  put(null);
+  if (!c.tz) return;
+  let tz = c.tz;
+  g.save();
+  g.globalAlpha *= at(c.items[0].w).tr ?? 0.8;
+  g.font = trFont(tz);
+  const w = g.measureText(L.tr).width;
+  if (w > mw) g.font = trFont((tz *= mw / w));
+  g.textAlign = left ? 'left' : 'center';
+  g.textBaseline = 'middle';
+  const X = left ? x - mw / 2 : x,
+    Y = y0 + c.lh / 2 + c.tz * 0.85;
+  if (rim) {
+    g.lineJoin = 'round';
+    g.lineWidth = tz * 0.16;
+    g.strokeStyle = rim.c;
+    g.strokeText(L.tr, X, Y);
+  }
+  g.fillStyle = inkOf(L) || '#ffffff';
+  g.fillText(L.tr, X, Y);
+  g.restore();
+}
+/* 没有歌词的地方已经有跳动的图形了，滚动的歌词让一让 */
+function rollShown(t) {
+  if (!show.length) return 0;
+  let a = clamp((t - show[0].t + 0.15) / 0.4);
+  const G = GAPS.find(q => t >= q.a && t < q.b);
+  if (G && G.kind !== 'intro' && S.gap !== 'off')
+    a *= Math.max(clamp(1 - (t - G.a) / 0.4), G.kind === 'mid' ? clamp((t - G.b + 0.5) / 0.4) : 0);
+  return a;
+}
+function roll(t) {
+  const a = rollShown(t);
+  if (a <= 0.01) return;
+  const W = cv.width,
+    H = cv.height,
+    left = S.mode === 'left',
+    k = S.ink.s,
+    z = (W > H ? H * 0.088 : W * 0.084) * k,
+    mw = Math.min(W * (W > H ? 0.8 : 0.86), W * 0.94),
+    x = W / 2,
+    y0 = H * (W > H ? 0.48 : 0.43),
+    gap = z * 0.62;
+  if (!pen.clear && !keyed(lineAt(t) || show[0])) {
+    g.fillStyle = `rgba(8,6,10,${0.6 * a})`;
+    g.fillRect(0, 0, W, H);
+  }
+  /* 每一句中心在整张长卷上的位置，字没变就不用重算 */
+  const id = ['ROLL', S.mode, W, H, k, S.trS, fontKey(), show.length].join('|');
+  let R = cache.get(id);
+  if (!R) {
+    let y = 0;
+    R = show.map(L => {
+      const c = rowBox(L, z, mw, left),
+        r = { c, y: y + c.h / 2 };
+      y += c.h + gap;
+      return r;
+    });
+    cache.set(id, R);
+  }
+  /* u(j)：滚到第 j 句滚了几成。快到这一句时提前动，开口时刚好到位 */
+  const u = j => {
+    if (j <= 0) return 1;
+    if (j >= show.length) return 0;
+    const L = show[j],
+      lead = Math.min(0.38, Math.max(0.08, (L.t - lastOf(show[j - 1].W).t) * 0.6));
+    return ease((t - L.t + lead) / (lead + 0.1));
+  };
+  let i = 0;
+  while (i < show.length - 1 && show[i + 1].t <= t) i++;
+  let at = R[Math.max(0, i - 1)].y;
+  for (const j of [i, i + 1]) if (j > 0 && j < R.length) at += (R[j].y - R[j - 1].y) * u(j);
+  const p0 = posOf(show[Math.max(0, i - 1)]),
+    p1 = posOf(show[i]),
+    f = u(i),
+    p = { x: p0.x + (p1.x - p0.x) * f, y: p0.y + (p1.y - p0.y) * f, s: p0.s + (p1.s - p0.s) * f },
+    cx = x + p.x * W,
+    cy = y0 + p.y * H;
+  const low = S.bar || S.spec === 'bars' || S.spec === 'wave' ? floorOf() : 0;
+  g.save();
+  g.globalAlpha *= a;
+  g.translate(cx, cy);
+  g.scale(p.s, p.s);
+  for (let j = 0; j < R.length; j++) {
+    const { c, y } = R[j],
+      d = y - at,
+      far_ = Math.abs(d * p.s);
+    if (far_ - c.h > H * 0.62) continue;
+    const L = show[j],
+      on = u(j) * (1 - u(j + 1)),
+      /* 靠近下面的进度条、频谱就淡掉，不叠在上面 */
+      foot = cy + (d + c.h / 2) * p.s,
+      dim = clamp(1 - (far_ - H * 0.24) / (H * 0.24)) * 0.36 * (low ? clamp((low - foot) / z + 0.4) : 1),
+      s = 0.9 + 0.1 * on,
+      col = rowInk(L);
+    if (dim + on <= 0.01) continue;
+    g.save();
+    g.translate(left ? (-mw / 2) * (1 - s) : 0, d);
+    g.scale(s, s);
+    rowText(L, c, 0, 0, mw, left, w => {
+      const v = t - w.t,
+        r = clamp(v / 0.12);
+      return {
+        a: dim + (1 - dim) * on * (j < i ? 1 : 0.16 + 0.84 * r),
+        s: v > 0 && v < 0.3 ? 1 + 0.08 * on * Math.sin((v / 0.3) * Math.PI) : 1,
+        c: col,
+        tr: dim + (0.85 - dim) * on
+      };
+    });
+    g.restore();
+  }
+  g.restore();
+  const c = R[i].c;
+  pen.box = {
+    i: show[i].i,
+    x: cx + (left ? -mw / 2 : -c.w / 2) * p.s,
+    y: cy - (c.h / 2) * p.s,
+    w: c.w * p.s,
+    h: c.h * p.s,
+    cx,
+    cy
+  };
+}
+/* 底部字幕：一句一条，唱到的字变色 */
+function sub(L0, t) {
+  if (!L0) return;
+  const L = pageAt(L0, t),
+    W = cv.width,
+    H = cv.height,
+    r = shapeOf(),
+    z = Math.min(W, H) * 0.062 * S.ink.s,
+    mw = W * 0.86,
+    c = rowBox(L, z, mw, false),
+    /* 竖屏最下面是平台的按钮和文案，字幕放在它们上面 */
+    foot = Math.min(H * ({ v: 0.77, p: 0.88, s: 0.9 }[r] || 0.92), floorOf()),
+    y = foot - c.h / 2,
+    own = rowInk(L0),
+    hot = own === '#ffffff' ? '#ffd76a' : own,
+    a = clamp((t - L.t + 0.02) / 0.1) * clamp((L.end - t) / 0.12);
+  withPos(L0, W / 2, y, { x: -c.w / 2, y: -c.h / 2, w: c.w, h: c.h }, () => {
+    g.globalAlpha *= a;
+    rowText(L, c, W / 2, y, mw, false, w => {
+      const v = t - w.t;
+      return {
+        a: 1,
+        c: v >= 0 ? hot : '#ffffff',
+        s: v > 0 && v < 0.24 ? 1 + 0.07 * Math.sin((v / 0.24) * Math.PI) : 1,
+        tr: 0.92
+      };
+    });
+  });
+}
+function rows(L, t) {
+  g.save();
+  if (S.mode === 'sub') sub(L, t);
+  else roll(t);
+  g.restore();
+}

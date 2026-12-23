@@ -56,7 +56,8 @@ function tidyMedia() {
   if (!S.demo) pruneKept(used);
 }
 /* 整首歌用到的全部照片和视频 */
-const mediaIds = () => new Set(S.lines.flatMap(x => (x.bg ? [x.bg, ...(x.bgs || [])] : [])));
+const mediaIds = () =>
+  new Set([...S.lines.flatMap(x => (x.bg ? [x.bg, ...(x.bgs || [])] : [])), ...(S.logo.img ? [S.logo.img] : [])]);
 /* 一段可以放好几张（bg 是第一张，bgs 是其余的），按拍子轮流出现 */
 const idsOf = x => {
     const l = x && S.lines[x.i];
@@ -134,6 +135,8 @@ async function mediaAt(t, seq) {
     v.currentTime = w;
   });
 }
+/* 这一句用的是不是黑底、绿幕。是的话四角压暗、颗粒、闪白都不加，底色才干净 */
+const keyed = x => !!SCENES[x.st].key && !mediaOf(x);
 function photo(x, L, t, b) {
   const m = mediaOf(x, t),
     W = cv.width,

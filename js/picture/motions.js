@@ -24,6 +24,8 @@ const MOTIONS = {
         return;
       }
       const at = i => ((i - (A.length - 1) / 2) * p.q) / A.length;
+      /* 正在写的字还没成形，先不描边，写完了才有 */
+      if (pen.rim) return;
       if (p.lk === 'brush') {
         H.forEach((h, i) => {
           if (!h || u <= i) return;

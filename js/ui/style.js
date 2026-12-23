@@ -611,7 +611,7 @@ function styleForm() {
   for (const b of $('scope').children) press(b, b.dataset.v === scope);
   for (const b of $('ltabs').children) b.setAttribute('aria-selected', b.dataset.t === ltab);
   $('look').dataset.t = ltab;
-  $('look').querySelector('.scope').hidden = ltab === 'col' || ltab === 'more';
+  $('look').querySelector('.scope').hidden = ltab === 'col' || ltab === 'more' || (ltab === 'fx' && rowsOn());
   const ids = [...new Set(S.lines.map(q => q.sec))],
     n = ids.indexOf(x.sec) + 1;
   $('scNote').textContent =

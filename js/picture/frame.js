@@ -17,15 +17,43 @@ function whereIs(L, t) {
   Object.assign(pen, { box, big, beat: b });
   return pen.spot;
 }
-/* 这一句用的是不是黑底、绿幕。是的话四角压暗、颗粒、闪白都不加，底色才干净 */
-const keyed = x => !!SCENES[x.st].key && !mediaOf(x);
 /* 副歌加强：镜头随拍子推拉，开头闪白一次，之后每 16 拍轻闪一次（频率很低，不会晃眼） */
 const BOOST = { soft: 0.6, mid: 1, hard: 1.6 };
 function frame(t) {
-  const b = (pen.beat = beatAt(t));
+  if (pen.clear) textOnly(t);
+  else scene(t);
+  extras(t);
+}
+/* 只有字、背景透明的一帧，给剪辑软件叠加用 */
+function textOnly(t) {
+  const b = (pen.beat = beatAt(t)),
+    L = lineAt(t),
+    on = L && t < L.end ? L : null,
+    e = titleEnd();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.globalAlpha = 1;
+  g.clearRect(0, 0, cv.width, cv.height);
+  pen.box = null;
+  if (!show.length) return;
+  pen.big = on && on.cho && S.boost !== 'off' ? 1.16 : 1;
+  if (!on || !rowsOn()) lyric(on, t, b, { ...KEY_TEXT(on), shade: 1 });
+  pen.big = 1;
+  if (!L && t < e) {
+    g.save();
+    g.globalAlpha = clamp((e - t) / 0.4);
+    title(show[0].st, t);
+    g.restore();
+  }
+  spectrum(t);
+  if (rowsOn()) rows(on, t);
+}
+function scene(t) {
+  const b = (pen.beat = beatAt(t)),
+    own = rowsOn();
   let i = -1;
   for (let k = 0; k < show.length && show[k].t <= t; k++) i = k;
-  const L = i >= 0 && t < show[i].end ? show[i] : null,
+  /* 滚动和底部字幕由 rows 统一写，背景就当这里没有歌词 */
+  const L = i >= 0 && t < show[i].end && !own ? show[i] : null,
     x = show[Math.max(0, i)],
     W = cv.width,
     H = cv.height;
@@ -34,6 +62,7 @@ function frame(t) {
   if (!x) {
     SCENES[S.style === 'auto' ? 0 : +S.style].draw(null, t, b);
     title(0, t);
+    spectrum(t);
     finish(t);
     return;
   }
@@ -46,6 +75,7 @@ function frame(t) {
       title(x.st, t);
       g.restore();
     }
+    spectrum(t);
     keyed(x) || finish(t);
     return;
   }
@@ -64,7 +94,7 @@ function frame(t) {
     }
   /* 副歌开头，字正在炸开重拼 */
   let B = null;
-  if (S.burst)
+  if (S.burst && !own)
     for (const q of [x, show[i + 1]]) {
       const p = q && show[show.indexOf(q) - 1];
       if (!q || !q.cho || q.t !== q.s0 || (p && p.cho && p.sec === q.sec) || Math.abs(t - q.t) > 3) continue;
@@ -115,6 +145,8 @@ function frame(t) {
   if (B) drawBurst(B.m, t);
   g.restore();
   pen.big = 1;
+  spectrum(t);
+  if (own) rows(t < show[i].end ? show[i] : null, t);
   keyed(x) || finish(t);
   const G = GAPS[GAPS.length - 1];
   if (G && G.kind === 'out' && dur - t < 1) {
@@ -159,7 +191,7 @@ function wipe(st, p) {
 const CARDS = { plain: '直接放在画面上', box: '垫一块底色', off: '不显示' };
 const titleMemo = new WeakMap();
 function titleInk(L) {
-  if (!L) return '#ffffff';
+  if (!L || pen.clear) return '#ffffff';
   if (SCENES[L.st].ink && !mediaOf(L)) return SCENES[L.st].ink;
   const id = [cv.width, L.st, S.theme, S.lines[L.i].bg, S.lines[L.i].who].join('|'),
     m = titleMemo.get(L);

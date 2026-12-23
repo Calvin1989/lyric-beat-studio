@@ -1,10 +1,8 @@
 /* 第 4 步：导出 */
 let useClip = false,
   made = null,
-  ratio4 = 'h',
   clen = 30;
 function expForm() {
-  for (const b of $('eRatio').children) press(b, b.dataset.v === ratio4);
   press($('rgAll'), !useClip);
   press($('rgClip'), useClip);
   $('clipF').hidden = !useClip;
@@ -26,12 +24,6 @@ const redoExp = () => {
   $('expMsg').textContent = '';
   expForm();
 };
-const sizeTo = v => {
-  sizeCanvas(v);
-  cache.clear();
-  bus.emit('ratio');
-};
-/* 横竖屏在这一步才需要选，选了预览马上变 */
 /* 声音格式先查清楚：AAC 到处能放；浏览器不会编 AAC 时只能用 Opus，要提前说 */
 let aud = null;
 async function audNote() {
@@ -49,21 +41,12 @@ bus.on('clip', expForm);
 bus.on('step', n => {
   if (n === 4) {
     audNote();
-    ratio4 = S.ratio;
     useClip = !!S.clip;
     redoExp();
   }
 });
-for (const b of $('eRatio').children)
-  b.onclick = () => {
-    if (busy) return;
-    if (ratio4 !== b.dataset.v) melt();
-    ratio4 = S.ratio = b.dataset.v;
-    sizeTo(ratio4);
-    paint();
-    commit();
-    redoExp();
-  };
+/* 换了画幅，之前做好的那份就不对了 */
+bus.on('ratio', () => stepNo === 4 && redoExp());
 const setClip = () => {
   S.clip = pickClip(clen);
   commit();
@@ -91,20 +74,22 @@ for (const b of $('clen').children)
     redoExp();
   };
 $('cHear').onclick = () => (playing ? stop() : S.clip && start(S.clip.a, S.clip.b, S.clip.a));
-$('expGo').onclick = async () => {
+/* clear 为真时导出只有字的透明视频 */
+async function exportNow(clear) {
   if (busy) return;
   stop();
   setBusy(true);
   setQuit(false);
   const keep = pos,
-    FPS = $('fps60').checked ? 60 : 30,
+    FPS = $('fps60').checked && !clear ? 60 : 30,
     [a, b] = useClip && S.clip ? [S.clip.a, S.clip.b] : [0, dur];
   refreshState();
   $('tbox').hidden = $('tbar').hidden = true;
   $('prog').hidden = $('expX').hidden = false;
   $('prog').value = 0;
-  $('expGo').hidden = true;
-  sizeTo(ratio4);
+  $('expGo').hidden = $('expSave').hidden = true;
+  $('clrGo').disabled = true;
+  cache.clear();
   let slow = false; /* 快速导出中途失败，改成边放边录 */
   const on = (v, left) => {
     $('prog').value = v;
@@ -114,9 +99,10 @@ $('expGo').onclick = async () => {
   /* 毛笔字的笔顺、字体都到齐了再开始 */
   await loadFonts();
   try {
-    const c = await vcfg(cv.width, cv.height, FPS);
+    const c = !clear && (await vcfg(cv.width, cv.height, FPS));
     let f;
-    if (c)
+    if (clear) f = await clearVideo(FPS, on, a, b);
+    else if (c)
       try {
         f = await offline(c, FPS, on, a, b);
       } catch (e) {
@@ -126,9 +112,9 @@ $('expGo').onclick = async () => {
         f = await live(FPS, on, a, b);
       }
     else f = await live(FPS, on, a, b);
-    made = { b: f, n: fileName((useClip ? ' 片段' : '') + (/webm/.test(f.type) ? '.webm' : '.mp4')) };
+    made = { b: f, n: fileName((useClip ? ' 片段' : '') + (clear ? ' 透明.mov' : /webm/.test(f.type) ? '.webm' : '.mp4')) };
     $('expSave').hidden = false;
-    const z = `视频做好了，${Math.max(1, Math.round(f.size / 1048576))} MB。${aud === 'aac' ? '声音是 AAC，手机和剪辑软件都能放。' : ''}`;
+    const z = `视频做好了，${Math.max(1, Math.round(f.size / 1048576))} MB。${clear ? '拖到剪辑软件里原视频的上面一层就行。' : aud === 'aac' ? '声音是 AAC，手机和剪辑软件都能放。' : ''}`;
     $('expMsg').textContent = z + (hosted ? '点“保存视频”存到电脑。' : await saveFile(made.n, f));
   } catch (e) {
     $('expMsg').textContent = e && e.quit ? '已取消导出。' : '导出没有成功，请用最新版 Chrome 或 Edge 再试。';
@@ -137,11 +123,13 @@ $('expGo').onclick = async () => {
   setBusy(false);
   cue(keep);
   $('prog').hidden = $('expX').hidden = true;
-  $('expGo').hidden = false;
-  $('expGo').textContent = made ? '再导出一次' : '开始导出';
+  $('expGo').hidden = $('clrGo').disabled = false;
+  $('expGo').textContent = made && !clear ? '再导出一次' : '开始导出';
   refreshState();
   paint();
-};
+}
+$('expGo').onclick = () => exportNow(false);
+$('clrGo').onclick = () => exportNow(true);
 $('expSave').onclick = async () => {
   $('expMsg').textContent = await saveFile(made.n, made.b);
 };

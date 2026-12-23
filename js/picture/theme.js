@@ -90,7 +90,8 @@ let tints = new Map(),
   tintOf = '';
 function tint(v) {
   const T = theme();
-  if (!T.ramp || RAW.has(v)) return v;
+  /* 对唱的颜色、自己定的颜色（最后两位是 ff）不变 */
+  if (!T.ramp || RAW.has(v) || (v.length === 9 && v.endsWith('ff'))) return v;
   if (tintOf !== T.id) {
     tints.clear();
     tintOf = T.id;

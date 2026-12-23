@@ -1,4 +1,5 @@
-/* 项目数据。lines 里每句：text 原文，tr 译文，t 开始时间，wt 每个词的时间，e 手动指定的结束时间，sec 第几段，style 单独指定的画面 */
+/* 项目数据。lines 里每句：text 原文，tr 译文，t 开始时间，wt 每个词的时间，e 手动指定的结束时间，sec 第几段，style 单独指定的画面。
+   mode 歌词怎么放；ink 自己定的字色 c、描边色 o、描边粗细 w、大小 s；spec 频谱，bar 进度条，deco 这两样的颜色；logo 水印 */
 const blank = () => ({
   lines: [],
   text: '',
@@ -42,6 +43,12 @@ const blank = () => ({
   icons: true,
   moves: true,
   file: '',
+  mode: '',
+  ink: { c: '', o: '', w: 0.1, s: 1 },
+  spec: '',
+  bar: '',
+  deco: '#ffffff',
+  logo: { t: '', img: '', at: 'rt', o: 0.75, s: 1 },
   demo: false
 });
 /* 旧项目没有这些花样，打开后保持原来的样子，不替人改 */

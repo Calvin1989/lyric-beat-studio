@@ -14,8 +14,11 @@
 | `css/motion.css`、`js/ui/motion.js` | 界面动画。想整体调快调慢，改 `motion.css` 开头的三个时间 |
 | `js/core/` | 数据、播放器、撤销和自动保存、存文件。存在浏览器里的歌和照片只由 `keep.js` 读写，`awake.js` 在识别和导出时不让电脑睡着 |
 | `js/picture/media.js` | 自己的照片和视频，从放进来到清掉都在这里 |
+| `js/picture/rows.js` | 多行滚动、靠左滚动、底部字幕。背景照常画，歌词由它统一写上去 |
+| `js/picture/extras.js` | 频谱、进度条、水印 |
+| `js/picture/export.js`、`mov.js` | 导出 MP4；导出只有字的透明 MOV |
 | `js/picture/reel.js` | 导出时按顺序读背景视频的每一帧。只认普通的 MP4、MOV，别的格式由 `media.js` 换回一帧一帧跳着取的办法 |
-| `js/song/` | 读歌词、找节拍、自动分段、对齐、改时间、改歌词。`merge.js` 在改歌词后保住没改的句子，`subs.js` 生成字幕文件 |
+| `js/song/` | 读歌词、找节拍、自动分段、对齐、改时间、改歌词。`merge.js` 在改歌词后保住没改的句子，`subs.js` 生成字幕文件，`vocals.js` 管“只听人声” |
 | `js/picture/` | 画面。`frame.js` 画一帧，`text.js` 画一句歌词，`word.js` 画一个词，`pen.js` 是画布和画笔 |
 | `js/picture/motions.js` | 字怎么出场，24 种 |
 | `js/picture/looks.js` | 字的样子，17 种 |
@@ -28,8 +31,9 @@
 | `js/picture/gaps.js` | 前奏、间奏、片尾的画面 |
 | `js/picture/combos.js` | 一键花样，把上面三样配成一套 |
 | `js/picture/scenes.js`、`motifs.js`、`theme.js` | 背景、小图案、配色 |
-| `js/flow/` | 放歌、示例、项目文件 |
-| `js/ui/` | 每一步的界面各一个文件：`start` 放歌，`list` 和 `tap` 对节拍，`style`、`photos`、`myfont`、`sections`、`mystyle` 选样子，`export`、`safe` 导出；细调在 `line` 和 `timeline`；`pick` 管选中了哪句 |
+| `js/flow/` | 放歌、示例、项目。`pack.js` 收好和打开一个项目，存成文件（`project.js`）和“我的项目”（`shelf.js`）都用它；`clean.js` 检查别人给的项目文件 |
+| `sw.js`、`js/core/offline.js` | 在线版把页面和识别模型存进浏览器，断网也能用。换了 `engine/` 或 `lib/` 里的文件，要把 `sw.js` 里 `BIG` 的编号加一，不然用过的人还是旧的 |
+| `js/ui/` | 每一步的界面各一个文件：`start` 放歌，`list` 和 `tap` 对节拍，`style`、`mode`、`extras`、`photos`、`myfont`、`sections`、`mystyle` 选样子，`ratio`、`safe` 画幅和参考线，`export` 导出，`shelf` 我的项目，`vocals` 只听人声；细调在 `line` 和 `timeline`；`pick` 管选中了哪句 |
 | `engine/` | 语音识别模型和运行库，不用改。`zh` 开头的是中文，只在歌词里有中文时才载入 |
 | `lib/mp4-muxer.js` | 生成 MP4 文件的库 |
 | `lib/strokes.js` | 9534 个汉字的笔顺，歌词里有中文才载入 |

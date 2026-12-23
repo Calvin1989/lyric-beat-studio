@@ -20,6 +20,19 @@ const AC = () => {
   }
   return ac;
 };
+/* 只听人声时放这一份，导出永远用原来的歌 */
+let solo = null;
+const heardNow = () => solo || buf;
+function setSolo(b) {
+  if (solo === b) return;
+  const t = now(),
+    was = playing;
+  if (was) stop();
+  solo = b;
+  dropMel();
+  if (was) start(t, stopAt, backTo);
+  bus.emit('solo', !!b);
+}
 /* 原速用声音缓冲播放，最准；变速改用播放器元素，这样快放、慢放都不会变调 */
 let mel = null,
   melFor = null,
@@ -101,13 +114,13 @@ async function start(p = pos, until = null, home = 0) {
   };
   viaMel = rate !== 1;
   if (viaMel) {
-    if (melFor !== buf) {
+    if (melFor !== heardNow()) {
       dropMel();
-      mel = new Audio(URL.createObjectURL(wavBlob(buf)));
+      mel = new Audio(URL.createObjectURL(wavBlob(heardNow())));
       mel.preservesPitch = true;
       melSrc = c.createMediaElementSource(mel);
       melSrc.connect(vol);
-      melFor = buf;
+      melFor = heardNow();
     }
     mel.currentTime = pos;
     mel.playbackRate = rate;
@@ -120,7 +133,7 @@ async function start(p = pos, until = null, home = 0) {
     mel.onended = done;
   } else {
     src = c.createBufferSource();
-    src.buffer = buf;
+    src.buffer = heardNow();
     src.connect(vol);
     src.start(0, pos);
     c0 = c.currentTime;

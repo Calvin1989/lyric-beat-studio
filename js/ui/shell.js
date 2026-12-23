@@ -93,6 +93,7 @@ for (const [b, m] of [
   ['tapBtn', 'mTap'],
   ['optBtn', 'mOpt'],
   ['prjBtn', 'mPrj'],
+  ['ratBtn', 'mRat'],
   ['styBtn', 'mSty']
 ])
   $(m).addEventListener('toggle', e => {
@@ -103,10 +104,17 @@ for (const [b, m] of [
     $(m).style.top = (q.top - z.height - 6 > 8 ? q.top - z.height - 6 : q.bottom + 6) + 'px';
   });
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close();
-/* 会替换掉当前内容的操作，先确认 */
+/* 会换掉当前内容的操作：先把手上的收进“我的项目”，收好了直接换；浏览器存不下才问 */
 let onNew = null;
-function confirmNew(title_, go, fn) {
-  if (!dirty() && !$('lyr').value.trim()) {
+async function confirmNew(title_, go, fn) {
+  const typed = !!$('lyr').value.trim(),
+    mine = !S.demo && buf && S.lines.length;
+  if (mine && (await park())) {
+    fn();
+    say('刚才那首收进了“项目”里的“我的项目”。', 1);
+    return;
+  }
+  if (!mine && !dirty() && !typed) {
     fn();
     return;
   }
@@ -118,6 +126,7 @@ function confirmNew(title_, go, fn) {
 const askOpen = f => confirmNew('打开另一个项目？', '打开并替换', () => openProject(f));
 $('newBtn').onclick = () => {
   $('mPrj').hidePopover();
+  if (busy) return;
   confirmNew('新建项目？', '清空并新建', () => {
     fresh();
     $('lyr').value = '';

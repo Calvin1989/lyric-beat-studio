@@ -48,6 +48,27 @@ const edge = (s, w, c) => {
     g.fillStyle = c;
     g.fillText(s, x, y);
   };
+/* 自己定的描边。毛笔字按笔画的轮廓描，印章本来就有底，不描 */
+function rimWord(s, z, w, L) {
+  const { c, w: k } = pen.rim;
+  if (L === LOOKS.seal) return;
+  const H = L === LOOKS.brush ? [...s].map(hanOf) : [];
+  if (!H.some(Boolean)) {
+    edge(s, z * k, c);
+    return;
+  }
+  H.forEach((h, i) => {
+    if (!h) return;
+    g.save();
+    g.translate(((i - (H.length - 1) / 2) * w) / H.length, 0);
+    toHan(z);
+    g.lineJoin = 'round';
+    g.lineWidth = 512 * k;
+    g.strokeStyle = c;
+    g.stroke(h.all);
+    g.restore();
+  });
+}
 const pats = new Map();
 function stripes(c, d, z) {
   const k = [tint(c), tint(d), Math.round(z / 6)].join();

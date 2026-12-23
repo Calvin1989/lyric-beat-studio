@@ -24,11 +24,18 @@ const PICKS = [
   'dim',
   'card',
   'trOn',
-  'trS'
+  'trS',
+  'mode',
+  'ink',
+  'spec',
+  'bar',
+  'deco',
+  'logo'
 ];
 function takeStyle(n) {
   const o = { n, set: {}, cho: [], ver: [] };
-  for (const k of PICKS) o.set[k] = S[k];
+  for (const k of PICKS) o.set[k] = structuredClone(S[k]);
+  o.set.logo.img = ''; /* 图片只在这个项目里 */
   for (const id of new Set(show.map(s => s.sec))) {
     const s = show.find(q => q.sec === id),
       x = S.lines[s.i],
@@ -41,7 +48,9 @@ function takeStyle(n) {
 }
 /* 歌词重复的段落套同一个样子 */
 function useStyle(o) {
-  for (const k of PICKS) if (o.set && o.set[k] !== undefined) S[k] = o.set[k];
+  const img = S.logo.img;
+  for (const k of PICKS) if (o.set && o.set[k] !== undefined) S[k] = structuredClone(o.set[k]);
+  S.logo.img = img;
   if (!THEMES.some(t => t.id === S.theme)) S.theme = '';
   if (S.font != null && !F[S.font]) S.font = null;
   if (!ZH[S.zh]) S.zh = 0;

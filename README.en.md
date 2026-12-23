@@ -29,12 +29,15 @@ The interface is in Chinese. Songs can be in English, Mandarin, or a mix of both
 
 - Finds when each word is sung, for English, Mandarin, and mixed songs
 - Fix a line by tapping the space bar along with the song
+- Mute the backing track and hear only the vocals while you check the timing
 - Edit the lyrics later and only the changed lines are timed again
 
 **Visuals**
 
+- Four ways to show lyrics: one line at a time, scrolling, left-aligned scrolling, or subtitles
 - 22 text presets, or mix your own from 24 entrances, 17 text looks and 15 layouts
 - 13 backgrounds that move with the music, or your own photos, videos and fonts
+- Your own text color, outline and size, plus a watermark, progress bar and audio spectrum
 - Chinese brush writing in real stroke order, vertical letters and seals
 - Stronger choruses and 6 section transitions
 
@@ -43,14 +46,23 @@ The interface is in Chinese. Songs can be in English, Mandarin, or a mix of both
 - 1080p MP4 in 16:9, 9:16, 3:4 and 1:1
 - A guide showing roughly where Douyin and Xiaohongshu buttons cover the frame
 - Subtitles only, if you prefer: SRT, ASS with word-by-word color, or LRC
-- Black and green-screen backgrounds for compositing in a video editor
+- Text-only video with a transparent background, to layer over other footage in a video editor
 
 **Privacy**
 
 - Songs and lyrics stay on your computer. No account needed.
-- Download it and it works offline, with nothing to install
+- The recognition model is downloaded once, then works offline
+- Earlier projects are kept in your browser and open with one click
 
 ## Showcase
+
+### Four ways to show lyrics
+
+<img src="docs/modes.webp" width="100%" alt="One line at a time, scrolling, left-aligned scrolling, subtitles, custom colors, and a spectrum with a watermark">
+
+Every change shows up right away:
+
+<img src="docs/style.gif" width="100%" alt="Changing text color, outline and size, then adding a watermark, progress bar and spectrum">
 
 ### Text effects
 
@@ -72,13 +84,13 @@ The interface is in Chinese. Songs can be in English, Mandarin, or a mix of both
 
 <img src="docs/steps.webp" width="100%" alt="Add a song, sync, pick a look, export">
 
-If a line is off, click it, choose 跟着点, and press space on each word:
+If a line is off, click it, choose 跟着点, and press space on each word. Turn on 只听人声 to hear only the vocals:
 
 <img src="docs/tap.gif" width="100%" alt="Tapping space to re-sync one line">
 
 ## FAQ
 
-**Why is the first run slow?** The web version downloads the speech models first, about 125 MB in total. It only fetches the languages your song needs.
+**Why is the first run slow?** The web version downloads the speech models first, about 125 MB in total. It only fetches the languages your song needs. They are then kept in your browser, so later visits skip the download and work offline.
 
 **Does it work for other languages?** You can still make a video, but you time it yourself by tapping along.
 

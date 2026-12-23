@@ -90,8 +90,10 @@ function engine(langs) {
       if (langs.includes('en') && !got.en) part(0, 5);
       if (langs.includes('zh') && !got.zh) part(0, ENGINE.zh.parts, 'zh');
       if (!F_.length) return w;
+      const first = !(await modelKept(F_[F_.length - 1]));
+      if (first) holdOn();
       for (const [i, f] of F_.entries()) {
-        job('正在载入识别模型', (0.3 * i) / F_.length);
+        job(first ? '第一次用，正在下载识别模型' : '正在载入识别模型', (0.3 * i) / F_.length);
         await addScript(f);
       }
       job('正在启动识别模型', 0.3);
@@ -127,6 +129,7 @@ function dropHearing() {
 /* 换了歌，之前听的结果作废 */
 function forgetHeard() {
   dropHearing();
+  bus.emit('vocals', null);
   songKey++;
   heard = 0;
 }
@@ -165,6 +168,7 @@ function hearAll(w, langs, on) {
       );
       if (h.dead) throw Error('stopped');
       heard = k;
+      bus.emit('vocals', q.voc);
       if (q.keep) keepFile('heard', { file: name, dur, langs, T: q.T, lp: new Blob([q.keep]) });
     } finally {
       if (hearing === h) hearing = null;
