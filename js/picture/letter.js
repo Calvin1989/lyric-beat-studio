@@ -102,6 +102,6 @@ function writeLetter(L, t, G, q) {
       );
     }
   });
-  if (L.tr) tr(L, cv.height * 0.945, q.tc, cv.width * 0.8);
+  if (L.tr) tr(L, cv.width > cv.height ? cv.height * 0.945 : G.y0 + G.h + 48, q.tc, cv.width * 0.8);
   return true;
 }

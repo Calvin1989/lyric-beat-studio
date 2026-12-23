@@ -1,7 +1,9 @@
 /* 自己的照片和视频当背景：每段一张，铺满裁切，慢慢推近。文件存在浏览器里，不上传 */
 const MEDIA = {};
+const isVideo = f => /^video\//.test(f.type) || /\.(mp4|webm|mov|m4v)$/i.test(f.name),
+  newId = () => 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 async function addMedia(id, file) {
-  if (/^video\//.test(file.type) || /\.(mp4|webm|mov|m4v)$/i.test(file.name)) {
+  if (isVideo(file)) {
     const v = document.createElement('video');
     v.muted = v.loop = v.playsInline = true;
     v.preload = 'auto';
@@ -69,7 +71,11 @@ function mediaOf(x, t) {
   const A = idsOf(x);
   return A.length ? MEDIA[A[t == null || A.length < 2 ? 0 : turnOf(x, t) % A.length]] : null;
 }
-const loopT = (m, x, t) => ((Math.max(0, t - x.s0) % m.v.duration) + m.v.duration) % m.v.duration;
+/* 视频从这一段的开头播起，放完了从头再来；和歌是同一个文件的，跟整首歌走 */
+const loopT = (m, x, t) => {
+  const q = S.film && m === MEDIA[S.film] ? t : t - x.s0;
+  return Math.max(0, q) % m.v.duration;
+};
 /* 预览时让视频跟着歌走 */
 function syncMedia(x, t) {
   const m = mediaOf(x, t);

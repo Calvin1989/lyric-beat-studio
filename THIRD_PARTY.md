@@ -24,7 +24,7 @@
 | Playfair Display | LK Classic Serif | SIL OFL 1.1（`playfair-display.txt`） |
 | Caveat Brush、DM Serif Display、Fredoka、Bebas Neue、Pacifico | 不变 | SIL OFL 1.1 |
 | Special Elite | 不变 | Apache 2.0（`special-elite.txt`） |
-| 思源黑体（Noto Sans SC）、站酷快乐体、马善政毛笔 | 不变 | SIL OFL 1.1 |
+| 思源黑体（Noto Sans SC）、思源宋体（Noto Serif SC）、站酷快乐体、马善政毛笔 | 不变 | SIL OFL 1.1 |
 
 OFL 字体可以免费用在商业视频里，也可以随软件一起分发，但不能把字体文件单独拿去卖。
 

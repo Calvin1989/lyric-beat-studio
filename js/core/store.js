@@ -45,6 +45,6 @@ function mediaInUse() {
     k = localStorage.getItem(KEY) || '';
   } catch (e) {}
   const r = new Set();
-  for (const t of [JSON.stringify(S.lines), k, ...hist]) for (const m of t.matchAll(/"(m\w{4,30})"/g)) r.add(m[1]);
+  for (const t of [JSON.stringify(S), k, ...hist]) for (const m of t.matchAll(/"(m\w{4,30})"/g)) r.add(m[1]);
   return r;
 }

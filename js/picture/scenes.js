@@ -144,7 +144,7 @@ const SCENES = [
         nx = W / z,
         ny = H / z,
         bx = W > H ? 2 : 1,
-        by = W > H ? 1 : 3,
+        by = W > H ? 1 : W === H ? 2 : 3,
         C = ['#e2452f', '#f6e7cf', '#14595c', '#f0a92e'];
       g.fillStyle = '#f6e7cf';
       g.fillRect(0, 0, W, H);
@@ -1074,5 +1074,34 @@ const SCENES = [
         () => lyric(L, t, b, q)
       );
     }
-  }
+  },
+  ...[
+    ['纯黑底', '#000000'],
+    ['绿幕', '#00b140']
+  ].map(([n, key]) => ({
+    /* 给剪辑软件叠加用：底是一整块纯色，不会被自动选中 */
+    n,
+    key,
+    font: 0,
+    ink: '#ffffff',
+    draw(L, t, b) {
+      const W = cv.width,
+        H = cv.height;
+      flood(key);
+      lyric(L, t, b, {
+        id: 'key',
+        k: 0,
+        y: H * (L && L.tr ? 0.47 : 0.5),
+        mw: W * 0.86,
+        mh: H * (W > H ? 0.62 : 0.46),
+        lh: 1.06,
+        max: 300,
+        kind: 'pop',
+        col: '#ffffff',
+        hi: '#ffd76a',
+        tc: '#ffffff',
+        ic: { a: '#ffd76a', b: '#ffffff', c: '#e4572e' }
+      });
+    }
+  }))
 ];

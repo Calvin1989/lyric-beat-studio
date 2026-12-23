@@ -8,7 +8,24 @@ const STY = 'lyric-studio-styles',
       return [];
     }
   };
-const PICKS = ['theme', 'font', 'zh', 'boost', 'blend', 'cut', 'burst', 'voice', 'icons', 'moves', 'gap', 'endt', 'dim'];
+const PICKS = [
+  'theme',
+  'font',
+  'zh',
+  'boost',
+  'blend',
+  'cut',
+  'burst',
+  'voice',
+  'icons',
+  'moves',
+  'gap',
+  'endt',
+  'dim',
+  'card',
+  'trOn',
+  'trS'
+];
 function takeStyle(n) {
   const o = { n, set: {}, cho: [], ver: [] };
   for (const k of PICKS) o.set[k] = S[k];
@@ -28,6 +45,7 @@ function useStyle(o) {
   if (!THEMES.some(t => t.id === S.theme)) S.theme = '';
   if (S.font != null && !F[S.font]) S.font = null;
   if (!ZH[S.zh]) S.zh = 0;
+  S.own = null;
   const seen = [],
     n = { cho: 0, ver: 0 };
   for (const id of new Set(S.lines.map(x => x.sec))) {

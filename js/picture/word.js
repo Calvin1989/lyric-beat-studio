@@ -1,7 +1,7 @@
 /* 画一个词：用哪种动作出场（motions），长成什么样子（looks） */
 /* 一个词拆成字母，记下每个字母的位置 */
 function glyphs(s, k, c) {
-  const id = 'G' + k + (c ? 1 : 0) + s + (S.zh || 0);
+  const id = 'G' + k + (c ? 1 : 0) + s + fontKey();
   let r = cache.get(id);
   if (!r) {
     g.font = font(k, 100, c);

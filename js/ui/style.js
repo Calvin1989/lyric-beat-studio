@@ -46,6 +46,24 @@ for (const b of $('ltabs').children)
     enter($('p-' + ltab), { x: way * 18, ms: 240 });
   };
 
+/* 看样子时发现错字，在这里直接改 */
+function closeText() {
+  $('txE').textContent = '';
+  $('txE').dataset.i = '';
+  thaw();
+}
+$('scEd').onclick = () => {
+  const i = hereI();
+  if ($('txE').firstChild || !S.lines[i]) {
+    closeText();
+    return;
+  }
+  stop();
+  select(i, false);
+  $('txE').dataset.i = i;
+  $('txE').append(textEditor(S.lines[i], closeText));
+};
+
 /* 会动的小样：用真正的绘制函数画，看到什么就是什么。只画露出来的；放歌时停下，不拖慢预览 */
 const tiles = new Map(),
   seen_ = new IntersectionObserver(
@@ -156,7 +174,7 @@ function tileLoop(ms) {
   if (stepNo !== 3 || busy || document.hidden) return;
   sample();
   const L = [...tiles].filter(([b, T]) => T.on && b.offsetParent).map(e => e[1]),
-    look = [S.theme, S.font, S.zh].join(),
+    look = S.theme + fontKey(),
     keyOf_ = T => (T.still ? look : look + sampleKey),
     moving = !playing && !calm.matches,
     k = ms / 520,
@@ -313,103 +331,6 @@ $('shuffle').onclick = () => {
   after();
   say('背景换了一批，不喜欢可以再点，也可以撤销。');
 };
-async function takeMedia(f) {
-  const id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  try {
-    await addMedia(id, f);
-  } catch (e) {
-    say(`“${f.name}”打不开。照片请用 JPG、PNG、WebP，视频请用 MP4。`, 1);
-    return null;
-  }
-  if (!S.demo) keepFile(id, f);
-  return id;
-}
-/* 第一张是这一段的主图，其余的跟着拍子轮流出来 */
-function giveMedia(x, ids) {
-  x.bg = ids[0];
-  if (ids.length > 1) x.bgs = ids.slice(1);
-  else delete x.bgs;
-}
-$('pan').innerHTML =
-  '<option value="">自动</option>' +
-  Object.entries(PANS)
-    .map(([k, p]) => `<option value="${k}">${p.n}</option>`)
-    .join('');
-$('pan').onchange = e => {
-  const v = e.target.value;
-  applyTo(x => {
-    if (v) x.pan = v;
-    else delete x.pan;
-  });
-};
-$('bgOne').onclick = () => $('fBg1').click();
-$('bgAll').onclick = () => $('fBg').click();
-$('bgDel').onclick = () =>
-  applyTo(x => {
-    delete x.bg;
-    delete x.bgs;
-    delete x.bgy;
-  });
-$('bgy').onchange = e => {
-  const v = e.target.value;
-  for (const x of target())
-    if (v) x.bgy = v;
-    else delete x.bgy;
-  after();
-};
-$('fBg1').onchange = async e => {
-  const fs = [...e.target.files];
-  e.target.value = '';
-  const L = target(),
-    ids = [];
-  for (const f of fs) {
-    const id = await takeMedia(f);
-    if (id) ids.push(id);
-  }
-  if (!ids.length) return;
-  melt();
-  for (const x of L) giveMedia(x, ids);
-  after();
-  tidyMedia();
-  showOff();
-};
-$('fBg').onchange = async e => {
-  const fs = [...e.target.files];
-  e.target.value = '';
-  if (!fs.length) return;
-  say(`正在读取 ${fs.length} 个文件……`);
-  const ids = [];
-  for (const f of fs) {
-    const id = await takeMedia(f);
-    if (id) ids.push(id);
-  }
-  if (!ids.length) return;
-  const G = [];
-  for (const n of [...new Set(S.lines.map(x => x.sec))]) {
-    const L = S.lines.filter(x => x.sec === n),
-      K = new Set(L.map(x => keyOf(x.text))),
-      q = G.find(q => {
-        const c = [...K].filter(k => q.K.has(k)).length;
-        return c >= 2 && c >= Math.min(K.size, q.K.size) * 0.5;
-      });
-    if (q) q.L.push(...L);
-    else G.push({ K, L: [...L] });
-  }
-  G.forEach((q, i) => {
-    /* 照片比段落多，就多分几张给每一段 */
-    const mine = ids.filter((_, k) => k % G.length === i);
-    for (const x of q.L) giveMedia(x, mine.length ? mine : [ids[i % ids.length]]);
-  });
-  after();
-  tidyMedia();
-  say(`${ids.length} 个文件已经分给 ${G.length} 组段落。想换某一段，上面选“这一段”再换。`);
-};
-$('dim').oninput = e => {
-  S.dim = +e.target.value;
-  paint();
-};
-$('dim').onchange = () => commit();
-
 /* 颜色和字体 */
 $('themes').innerHTML = THEMES.map(
   T =>
@@ -444,6 +365,7 @@ for (const b of $('themes').children)
   b.append(e, mk('span', '', n));
   b.onclick = () => {
     S.font = v === '' ? null : v;
+    S.own = null;
     relook();
     showOff();
   };
@@ -458,12 +380,26 @@ ZH.forEach((z, i) => {
   b.append(e, mk('span', '', z.n));
   b.onclick = async () => {
     S.zh = i;
+    S.own = null;
     commit();
     await loadFonts();
     relook();
   };
   $('zhs').append(b);
 });
+
+/* 译文 */
+$('trOn').onchange = e => {
+  melt();
+  S.trOn = e.target.checked;
+  after();
+  showOff();
+};
+$('trS').oninput = e => {
+  S.trS = +e.target.value;
+  paint();
+};
+$('trS').onchange = () => after();
 
 /* 更多 */
 $('gap').innerHTML =
@@ -684,6 +620,7 @@ function styleForm() {
       : scope === 'sec'
         ? `第 ${n} 段${x.cho ? '（副歌）' : ''}，共 ${ids.length} 段。点预览下面的小卡片换到别的段。`
         : `“${x.text}”。用 ↑ ↓ 换句子。`;
+  if (!s || +$('txE').dataset.i !== i) closeText();
   const cb = same_('cb'),
     F_ = s ? fxOf(s) : {};
   for (const b of $('combos').children) {
@@ -706,17 +643,12 @@ function styleForm() {
     press(b, bg === null && (st === null ? '' : String(st)) === b.dataset.v);
     b.classList.toggle('now', !!s && !x.bg && String(s.st) === b.dataset.v);
   }
-  $('photoF').hidden = !x.bg;
-  $('pan').value = x.pan || '';
-  if (x.bg)
-    $('bgName').textContent = MEDIA[x.bg]
-      ? MEDIA[x.bg].name + (x.bgs ? `，这一段一共 ${x.bgs.length + 1} 张` : '')
-      : '这个文件不在了，请重新选择';
-  $('bgy').value = x.bgy || '';
-  $('dim').value = S.dim ?? 0.45;
   for (const b of $('themes').children) press(b, b.dataset.v === (S.theme || ''));
-  for (const b of $('fonts').children) press(b, b.dataset.v === String(S.font ?? ''));
-  for (const b of $('zhs').children) press(b, +b.dataset.v === (S.zh || 0));
+  for (const b of $('fonts').children) press(b, !S.own && b.dataset.v === String(S.font ?? ''));
+  for (const b of $('zhs').children) press(b, !S.own && +b.dataset.v === (S.zh || 0));
+  $('trOn').checked = S.trOn !== false;
+  $('trS').value = S.trS || 1;
+  $('trF').hidden = !S.lines.some(q => q.tr);
   $('gap').value = S.gap || '';
   $('card').value = S.card;
   for (const k of ['ttl', 'sub', 'endt']) if (document.activeElement !== $(k)) $(k).value = S[k];

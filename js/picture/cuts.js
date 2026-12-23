@@ -5,7 +5,7 @@ const ragged = (n, seed, a) =>
 /* 找一个字里笔画最粗的地方，镜头从那里穿过去 */
 const holeMemo = new Map();
 function thickSpot(ch, k) {
-  const id = ch + k + (S.zh || 0) + (S.font ?? '');
+  const id = ch + k + fontKey();
   let r = holeMemo.get(id);
   if (r) return r;
   const N = 150,

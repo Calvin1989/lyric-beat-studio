@@ -97,7 +97,12 @@ function cleanProject(d) {
   R.gap = d.gap === 'off' || Object.hasOwn(ARTS, d.gap || '') ? d.gap : '';
   R.file = str(d.file, 300);
   R.style = 'auto';
-  R.ratio = d.ratio === 'v' ? 'v' : 'h';
+  R.ratio = Object.hasOwn(SIZES, d.ratio || '') ? d.ratio : 'h';
+  R.safe = Object.hasOwn(SAFE, d.safe || '') ? d.safe : '';
+  R.trOn = d.trOn !== false;
+  R.trS = num(d.trS, 0.6, 1.8, 1);
+  R.own = d.own && id(d.own.id) ? { id: d.own.id, n: str(d.own.n, 60) || '自己的字体' } : null;
+  R.film = id(d.film) || '';
   for (const k of ['snap', 'ripple', 'preview', 'icons', 'moves', 'baked', 'ear', 'blend', 'burst'])
     if (typeof d[k] === 'boolean') R[k] = d[k];
   R.off = num(d.off, -1, 1, 0);
@@ -118,7 +123,7 @@ function cleanProject(d) {
     R.who = B.who.map((w, i) => ({ n: str(d.who[i]?.n, 20) || w.n, c: /^#[0-9a-f]{6}$/i.test(d.who[i]?.c) ? d.who[i].c : w.c }));
   const pos_ = p => {
     const o = {};
-    for (const r of ['h', 'v'])
+    for (const r in SIZES)
       if (p && p[r]) o[r] = { x: num(p[r].x, -1, 1, 0), y: num(p[r].y, -1, 1, 0), s: num(p[r].s, 0.3, 2.5, 1) };
     return Object.keys(o).length ? o : undefined;
   };
@@ -175,7 +180,15 @@ async function saveProject() {
     meta.song = { name: song.name, type: song.type, path: 'song/song' + extOf(song.name, '.mp3') };
     files.push({ path: meta.song.path, blob: song });
   }
+  if (S.own) {
+    const f = await keptFile(S.own.id);
+    if (f) {
+      meta.font = { name: f.name, type: f.type, path: `media/${S.own.id}${extOf(f.name, '.ttf')}` };
+      files.push({ path: meta.font.path, blob: f });
+    }
+  }
   for (const id of mediaIds()) {
+    if (id === S.film) continue; /* 就是歌曲文件，不用存两份 */
     const f = await keptFile(id);
     if (f) {
       const path = `media/${id}${extOf(f.name, '')}`;
@@ -222,6 +235,12 @@ async function openProject(file) {
   setState(st);
   await dropKept();
   let lost = 0;
+  const own = S.own && asFile(meta.font);
+  if (own) {
+    await keepFile(S.own.id, own);
+    await putFont(S.own.id, own).catch(() => {});
+  }
+  if (S.film && song) await addMedia(S.film, song).catch(() => lost++);
   for (const m of Array.isArray(meta.media) ? meta.media : []) {
     const f = asFile(m);
     if (!f || !/^m\w{4,30}$/.test(m.id)) {

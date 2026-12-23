@@ -171,7 +171,7 @@ function lyric(L, t, b, q) {
   if (fix) pen.later ? pen.later.push(icon_) : icon_();
   spotAt(L, c, W / 2, y, q.k, q.col, live ? f.ly : '');
   const n = c.items.filter(o => o.w.t <= t).length - 1,
-    ty = q.ty ?? Math.min(H - 46, y + c.h / 2 + 48),
+    ty = q.ty ?? Math.min(H - 46, y + c.h / 2 + 48 + 28 * ((S.trS || 1) - 1)),
     lo = live ? -q.mw / 2 : Math.min(...c.items.map(o => o.x - o.q / 2)),
     hi_ = live ? q.mw / 2 : Math.max(...c.items.map(o => o.x + o.q / 2)),
     top_ = -c.h / 2,
@@ -227,7 +227,7 @@ function voice(L, col) {
 }
 function tr(L, y, col, mw, halo) {
   if (!L.tr) return;
-  let z = cv.height > cv.width ? 50 : 46;
+  let z = (cv.height > cv.width ? 50 : 46) * (S.trS || 1);
   g.font = trFont(z);
   const w = g.measureText(L.tr).width;
   if (w > mw) {

@@ -28,6 +28,13 @@ const FOCUS = [
   [0.35, 0.2]
 ];
 const PANS = {
+  still: {
+    n: '不动',
+    per: 8,
+    draw(m, W, H, o) {
+      crop(m, 0, 0, W, H, 0.5, o.fy);
+    }
+  },
   push: {
     n: '慢慢推近',
     per: 8,

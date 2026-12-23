@@ -68,7 +68,7 @@ function direct() {
         let best = -1e9;
         const han = q.secs.some(s => cjn(s.txt) > s.txt.length * 0.4);
         SCENES.forEach((c, k) => {
-          if (c.zh_ && !han) return;
+          if (c.key || (c.zh_ && !han)) return;
           const hit = ws.filter(w => c.en.test(w)).length / q.secs.length + ((zh.match(c.zh) || []).length * 0.5) / q.secs.length,
             near_ = secs.some(
               (s, j) => s.g === q && [secs[j - 1], secs[j + 1]].some(o => o && o.g !== q && (o.had ?? o.g.st) === k)

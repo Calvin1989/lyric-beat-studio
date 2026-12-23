@@ -17,6 +17,8 @@ function whereIs(L, t) {
   Object.assign(pen, { box, big, beat: b });
   return pen.spot;
 }
+/* 这一句用的是不是黑底、绿幕。是的话四角压暗、颗粒、闪白都不加，底色才干净 */
+const keyed = x => !!SCENES[x.st].key && !mediaOf(x);
 /* 副歌加强：镜头随拍子推拉，开头闪白一次，之后每 16 拍轻闪一次（频率很低，不会晃眼） */
 const BOOST = { soft: 0.6, mid: 1, hard: 1.6 };
 function frame(t) {
@@ -44,7 +46,7 @@ function frame(t) {
       title(x.st, t);
       g.restore();
     }
-    finish(t);
+    keyed(x) || finish(t);
     return;
   }
   const look = q => (S.lines[q.i].bg && mediaOf(q) ? S.lines[q.i].bg : q.st),
@@ -113,7 +115,7 @@ function frame(t) {
   if (B) drawBurst(B.m, t);
   g.restore();
   pen.big = 1;
-  finish(t);
+  keyed(x) || finish(t);
   const G = GAPS[GAPS.length - 1];
   if (G && G.kind === 'out' && dur - t < 1) {
     g.save();
@@ -122,7 +124,7 @@ function frame(t) {
     g.fillRect(0, 0, W, H);
     g.restore();
   }
-  if (cho) {
+  if (cho && !keyed(x)) {
     const u = t - x.s0;
     let f = u < 0.5 ? 0.8 * Math.exp(-u * 7) : 0;
     const q = b.i - beatAt(x.s0).i;

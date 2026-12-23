@@ -1222,6 +1222,14 @@ main {
   width: 23px;
   height: 40px;
 }
+.rp {
+  width: 30px;
+  height: 40px;
+}
+.rs {
+  width: 34px;
+  height: 34px;
+}
 #eRatio button {
   justify-content: flex-end;
   min-height: 112px;
@@ -1457,6 +1465,7 @@ dd {
 .seccard {
   flex: none;
   display: block;
+  text-align: center;
   padding: 0 0 4px;
   min-height: 0;
   background: var(--field);
@@ -1544,4 +1553,96 @@ dd {
   #secs {
     padding: 6px 10px 4px;
   }
+}
+
+/* 改字按钮和改哪里的说明同一行 */
+.scn {
+  flex-wrap: nowrap;
+  margin-top: 4px;
+}
+.scn p {
+  flex: 1;
+  margin: 0;
+  min-width: 0;
+}
+.scn button {
+  flex: none;
+  padding: 4px 8px;
+}
+#txE:empty {
+  display: none;
+}
+#txE {
+  padding: 12px 0 0;
+}
+/* 这一段的照片 */
+.phs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 8px;
+}
+.ph {
+  position: relative;
+  width: 92px;
+  height: 69px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--field);
+  cursor: grab;
+}
+.ph canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.ph b {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #000a;
+}
+.ph button {
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  padding: 3px;
+  min-width: 26px;
+  min-height: 26px;
+  background: #000a;
+  border-radius: 6px;
+}
+.ph.to {
+  outline: 2px solid var(--hot);
+}
+#ownN {
+  font-size: 18px;
+  font-weight: 400;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 平台遮挡参考线 */
+#safeG {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+}
+#safeG i {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-style: normal;
+  font-size: 11px;
+  line-height: 1.3;
+  color: #fff;
+  background: repeating-linear-gradient(-45deg, #ff3b3b59 0 8px, #ff3b3b33 8px 16px);
+  border: 1px dashed #ff8f8f;
+  box-sizing: border-box;
+  text-shadow: 0 1px 3px #000;
 }

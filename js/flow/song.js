@@ -42,6 +42,16 @@ async function loadSong(f) {
     forgetSteps();
   }
   keepFile('song', f);
+  /* 放进来的是视频：画面也留着，可以直接当背景 */
+  if (!again || S.film) {
+    const id = S.film || newId();
+    S.film = '';
+    if (isVideo(f))
+      try {
+        if (!MEDIA[id]) await addMedia(id, f);
+        S.film = id;
+      } catch (e) {}
+  }
   setShow([]);
   if (!(await useBuffer(b))) return null;
   if (again && !S.baked) settle(false);
@@ -51,16 +61,52 @@ async function loadSong(f) {
   say('');
   return { again, lyrics: tg.lyrics || '' };
 }
-/* 放歌词并开始对。返回 'none' 没读到，'timed' 歌词自带时间，'auto' 开始自动对齐，'tap' 这种语言要自己打点 */
-function loadLyrics(text) {
-  const L = parse(text);
+/* 用歌曲自带的画面当背景 */
+const FILM_BG = () => ({ bg: S.film, pan: 'still' });
+/* 现在的歌词写成一整篇文字：原来贴的那份还对得上就用原来的，在别处改过就照现在的句子重新写 */
+function lyricText() {
+  const same = L =>
+    L.length === S.lines.length && L.every((x, i) => x.text === S.lines[i].text && (x.tr || '') === (S.lines[i].tr || ''));
+  if (S.text && (!S.lines.length || same(parse(S.text)))) return S.text;
+  return S.lines.map((x, i) => (i && x.sec !== S.lines[i - 1].sec ? '\n' : '') + x.text + (x.tr ? ' | ' + x.tr : '')).join('\n');
+}
+/* 放歌词并开始对。返回 'none' 没读到，'timed' 歌词自带时间，'auto' 开始自动对齐，'tap' 这种语言要自己打点；
+   在原来的基础上改的：'kept' 时间都不用动，'some' 正在重新听改过的几句，'guess' 改过的几句要跟着点 */
+function loadLyrics(text, film) {
+  const was = lyricText(),
+    own = was === S.text,
+    L = parse(text);
   if (!L.length) return 'none';
   cancelRun();
   stop();
   cue(0);
   bus.emit('ended');
+  /* 新贴的歌词自带时间、原来的没有，说明是想换成那份时间 */
+  const M = buf && !(L.some(x => x.t != null) && !/\[\d+:\d|-->/.test(was)) && mergeLines(S.lines, L, own);
+  if (M) {
+    S.text = text;
+    S.lines = M.lines;
+    setSel(-1);
+    const n = M.redo.size,
+      hear = n && canHear();
+    if (n && !hear) guessTimes(S.lines, M.redo);
+    if (n && !hear) settle(false);
+    else {
+      build();
+      bus.emit('settled');
+      build();
+    }
+    refresh();
+    commit();
+    bus.emit('words');
+    if (!n) return 'kept';
+    if (!hear) return 'guess';
+    autoAlign(null, M.redo, true);
+    return 'some';
+  }
   S.text = text;
   S.lines = L;
+  if (film && S.film) for (const x of L) Object.assign(x, FILM_BG());
   S.baked = false;
   setSel(-1);
   if (!S.ttl && head) S.ttl = head.split(/\s[-–—]\s/)[0];
@@ -74,7 +120,7 @@ function loadLyrics(text) {
   bus.emit('words');
   if (timed) return 'timed';
   if (!canHear()) return 'tap';
-  autoAlign();
+  autoAlign(null, null, true);
   return 'auto';
 }
 function closeSong() {
@@ -143,7 +189,7 @@ async function restore(d) {
   bus.emit('words');
   if (S.lines.length) tidyMedia();
   for (const id of mediaIds())
-    keptFile(id)
+    keptFile(id === S.film ? 'song' : id)
       .then(f => f && !MEDIA[id] && addMedia(id, f).then(paint))
       .catch(() => {});
   if (!S.file) return false;

@@ -1,6 +1,6 @@
-/* 歌词的位置和大小。横屏和竖屏各记各的 */
+/* 歌词的位置和大小。每种画幅各记各的 */
 const HOLD = { x: 0, y: 0, s: 1 },
-  rk = () => (cv.width > cv.height ? 'h' : 'v');
+  rk = shapeOf;
 const posOf = L => {
   const x = L && S.lines[L.i];
   return (x && x.pos && x.pos[rk()]) || HOLD;

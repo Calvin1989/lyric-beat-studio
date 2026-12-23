@@ -39,10 +39,23 @@ function onCanvas(c, fn, beat) {
     Object.assign(pen, old);
   }
 }
-/* 画面尺寸：横屏或竖屏 */
-function sizeCanvas(v) {
-  cv.width = v === 'v' ? 1080 : 1920;
-  cv.height = v === 'v' ? 1920 : 1080;
+/* 画面尺寸。想加一种画幅，在这里加一行，再到 index.html 第 4 步加一个按钮 */
+const SIZES = { h: [1920, 1080], v: [1080, 1920], p: [1080, 1440], s: [1080, 1080] };
+function sizeCanvas(v, c = cv) {
+  [c.width, c.height] = SIZES[v] || SIZES.h;
+}
+/* 现在画的是哪种画幅。缩略图的大小不一样，所以按长宽比认 */
+const shapeOf = () => {
+  const k = cv.width / cv.height;
+  return k > 1.05 ? 'h' : k > 0.95 ? 's' : k > 0.65 ? 'p' : 'v';
+};
+/* 不受整套配色影响，原样涂满一种颜色（黑底、绿幕用） */
+function flood(col) {
+  const f = swapColor.fn;
+  swapColor.fn = v => v;
+  g.fillStyle = col;
+  g.fillRect(0, 0, cv.width, cv.height);
+  swapColor.fn = f;
 }
 /* 透明的一层：先把字单独画在上面，再决定盖在什么后面、怎么被光照到、怎么映进水里。
    坐标和正在画的画布一致。同样大小的层反复用，不会越开越多 */

@@ -238,7 +238,7 @@ function build(snap = false, from = 0, to = 1e9) {
         x.e != null
           ? Math.min(nx, Math.max(p + 0.1, x.e + S.off))
           : Math.min(nx, Math.max(p + 2.6, x.end != null ? x.end + S.off : 0));
-      return { t, end, W, tr: x.tr, sec: x.sec, i: o.i, n };
+      return { t, end, W, tr: S.trOn === false ? '' : x.tr, sec: x.sec, i: o.i, n };
     })
   );
   bus.emit('built');

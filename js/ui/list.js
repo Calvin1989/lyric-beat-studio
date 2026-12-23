@@ -19,46 +19,7 @@ function actions(x) {
       return b;
     };
   if (editing === sel) {
-    const a = mk('textarea'),
-      z = mk('input'),
-      d = mk('div', 'edit');
-    a.value = x.text;
-    a.rows = 2;
-    a.setAttribute('aria-label', '歌词');
-    z.type = 'text';
-    z.value = x.tr || '';
-    z.placeholder = '翻译（可不填）';
-    a.onfocus = freeze;
-    a.oninput = () => {
-      if (setText(a.value.replace(/\n/g, ' '))) paint();
-    };
-    z.oninput = () => {
-      x.tr = z.value;
-      build();
-      paint();
-    };
-    const done = () => {
-      setEditing(-1);
-      thaw();
-      bus.emit('words');
-      bus.emit('settled');
-      after();
-    };
-    a.onkeydown = z.onkeydown = e => {
-      if (e.key === 'Enter' || e.key === 'Escape') {
-        e.preventDefault();
-        done();
-      }
-    };
-    const b = mk('button', '', '改好了');
-    b.onclick = e => {
-      e.stopPropagation();
-      done();
-    };
-    d.onclick = e => e.stopPropagation();
-    d.append(a, z, b);
-    setTimeout(() => a.focus());
-    return d;
+    return textEditor(x, () => setEditing(-1));
   }
   add('play', '听', () => hearLine());
   const t = add('tap', '跟着点', () => tapOne(), x.weak ? 'main' : '');
@@ -252,10 +213,15 @@ $('jobX').onclick = () => {
   refreshState();
   say('已取消。');
 };
-bus.on('aligned', ({ only, n, bad, kept }) => {
+bus.on('aligned', ({ only, some, n, bad, kept }) => {
   if (only) {
     say(S.lines.slice(only[0], only[1] + 1).some(l => l.weak) ? '重新听了一遍，还是没听清，建议“跟着点”。' : '重新对好了。');
     previewLine(false, true);
+    return;
+  }
+  if (some) {
+    const k = [...some].filter(i => S.lines[i].weak).length;
+    say(`没改的句子都没有动，重新听了 ${some.size} 句${k ? `，其中 ${k} 句没听清，跟着点一遍就好` : ''}。`);
     return;
   }
   say(

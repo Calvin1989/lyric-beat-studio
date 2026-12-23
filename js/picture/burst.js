@@ -38,7 +38,7 @@ const thin = (A, n, s) => {
 };
 /* look(L, t) 让 frame.js 把这句画一遍并告诉我们字摆在哪 */
 function prepBurst(p, x, look) {
-  const id = cv.width + '|' + (S.font ?? '') + S.zh,
+  const id = cv.width + '|' + fontKey(),
     m = burstMemo.get(x);
   if (m && m.id === id && m.p === p) return m;
   const P1 = look(x, Math.min(x.end - 0.15, x.t + 0.05)),

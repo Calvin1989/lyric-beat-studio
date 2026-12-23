@@ -14,7 +14,7 @@
 | `css/motion.css`、`js/ui/motion.js` | 界面动画。想整体调快调慢，改 `motion.css` 开头的三个时间 |
 | `js/core/` | 数据、播放器、撤销和自动保存、存文件。存在浏览器里的歌和照片只由 `keep.js` 读写，`awake.js` 在识别和导出时不让电脑睡着 |
 | `js/picture/media.js` | 自己的照片和视频，从放进来到清掉都在这里 |
-| `js/song/` | 读歌词、找节拍、自动分段、对齐、改时间、改歌词 |
+| `js/song/` | 读歌词、找节拍、自动分段、对齐、改时间、改歌词。`merge.js` 在改歌词后保住没改的句子，`subs.js` 生成字幕文件 |
 | `js/picture/` | 画面。`frame.js` 画一帧，`text.js` 画一句歌词，`word.js` 画一个词，`pen.js` 是画布和画笔 |
 | `js/picture/motions.js` | 字怎么出场，24 种 |
 | `js/picture/looks.js` | 字的样子，17 种 |
@@ -28,7 +28,7 @@
 | `js/picture/combos.js` | 一键花样，把上面三样配成一套 |
 | `js/picture/scenes.js`、`motifs.js`、`theme.js` | 背景、小图案、配色 |
 | `js/flow/` | 放歌、示例、项目文件 |
-| `js/ui/` | 每一步的界面各一个文件：`start` 放歌，`list` 和 `tap` 对节拍，`style`、`sections`、`mystyle` 选样子，`export` 导出；细调在 `line` 和 `timeline`；`pick` 管选中了哪句 |
+| `js/ui/` | 每一步的界面各一个文件：`start` 放歌，`list` 和 `tap` 对节拍，`style`、`photos`、`myfont`、`sections`、`mystyle` 选样子，`export`、`safe` 导出；细调在 `line` 和 `timeline`；`pick` 管选中了哪句 |
 | `engine/` | 语音识别模型和运行库，不用改。`zh` 开头的是中文，只在歌词里有中文时才载入 |
 | `lib/mp4-muxer.js` | 生成 MP4 文件的库 |
 | `lib/strokes.js` | 9534 个汉字的笔顺，歌词里有中文才载入 |

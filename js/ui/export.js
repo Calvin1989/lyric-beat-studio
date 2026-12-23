@@ -29,6 +29,7 @@ const redoExp = () => {
 const sizeTo = v => {
   sizeCanvas(v);
   cache.clear();
+  bus.emit('ratio');
 };
 /* 横竖屏在这一步才需要选，选了预览马上变 */
 /* 声音格式先查清楚：AAC 到处能放；浏览器不会编 AAC 时只能用 Opus，要提前说 */
@@ -145,16 +146,13 @@ $('expSave').onclick = async () => {
   $('expMsg').textContent = await saveFile(made.n, made.b);
 };
 $('expX').onclick = () => setQuit(true);
-$('expLrc').onclick = async () => {
-  const t = show
-    .map(x => {
-      const s = S.lines[x.i];
-      return (
-        `[${stamp(x.t)}]` +
-        x.W.map(q => (q.sp ? ' ' : '') + '<' + stamp(q.t) + '>' + q.w).join('') +
-        (s.tr ? `\n[${stamp(x.t)}]${s.tr}` : '')
-      );
-    })
-    .join('\n');
-  $('expMsg').textContent = await saveFile(fileName(hosted ? '_LRC.txt' : '.lrc'), t);
+$('subF').innerHTML = Object.entries(SUBS)
+  .map(([k, f]) => `<option value="${k}">${f.n}</option>`)
+  .join('');
+$('subGo').onclick = async () => {
+  const f = SUBS[$('subF').value];
+  $('expMsg').textContent = await saveFile(
+    fileName(hosted ? f.ext.replace('.', '_').toUpperCase() + '.txt' : f.ext),
+    f.make(cv.width, cv.height)
+  );
 };

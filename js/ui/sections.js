@@ -34,12 +34,13 @@ function secCards() {
 const cardKey = (s, v) =>
     JSON.stringify([
       S.theme,
-      S.font,
-      S.zh,
+      fontKey(),
       S.dim,
       S.boost,
       S.blend,
       S.voice,
+      S.trOn,
+      S.trS,
       S.moves,
       S.who,
       v,
@@ -56,7 +57,7 @@ function drawCards(no, i) {
   if (!b) return;
   const L = show.filter(s => s.sec === +b.dataset.sec),
     s = L[L.length >> 1],
-    v = S.ratio === 'v',
+    v = S.ratio,
     c = b.firstChild,
     next = ms => (cardT = setTimeout(() => later(() => drawCards(no, i + 1)), ms));
   if (!s) return;
@@ -65,11 +66,10 @@ function drawCards(no, i) {
     drawCards(no, i + 1);
     return;
   }
-  big_.width = v ? 1080 : 1920;
-  big_.height = v ? 1920 : 1080;
+  sizeCanvas(v, big_);
   onCanvas(big_, () => frame(Math.max(s.t, Math.min(s.end - 0.16, lastOf(s.W).t + 1.3))));
-  c.width = v ? 78 : 242;
   c.height = 136;
+  c.width = Math.round((136 * big_.width) / big_.height);
   c.getContext('2d').drawImage(big_, 0, 0, c.width, c.height);
   c.classList.add('ok');
   b.dataset.k = key;

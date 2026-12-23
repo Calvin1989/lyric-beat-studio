@@ -13,18 +13,16 @@ function startForm() {
         : '也可以直接拖进来。MP3、FLAC、WAV、M4A 都行';
   $('pickSong').classList.toggle('ok', has);
   const t = $('lyr').value.trim(),
-    same = has && S.lines.length && t === S.text.trim();
+    same = has && S.lines.length && t === lyricText().trim();
   $('go').disabled = !has || !t;
-  $('go').textContent = same ? '继续' : has && S.lines.length ? '按新歌词重新对节拍' : '开始对节拍';
+  $('go').textContent = same ? '继续' : has && S.lines.length ? '更新歌词' : '开始对节拍';
+  $('filmF').hidden = !has || !S.film || !!S.lines.length;
   $('go').classList.toggle('ready', has && !!t);
 }
 bus.on('state', startForm);
 bus.on('step', n => {
   if (n === 1) {
-    $('lyr').value = S.demo
-      ? ''
-      : S.text ||
-        S.lines.map((x, i) => (i && x.sec !== S.lines[i - 1].sec ? '\n' : '') + x.text + (x.tr ? ' | ' + x.tr : '')).join('\n');
+    $('lyr').value = S.demo ? '' : lyricText();
     $('goNote').textContent = '';
     startForm();
   }
@@ -39,7 +37,7 @@ async function openSong(f, lyr) {
   const r = await loadSong(f);
   if (!r) return;
   const typed = $('lyr').value.trim() ? $('lyr').value : '';
-  $('lyr').value = r.again ? S.text : lyr || typed || r.lyrics;
+  $('lyr').value = r.again ? lyricText() : lyr || typed || r.lyrics;
   if (!r.again) S.text = '';
   if (r.again) {
     goStep(2);
@@ -56,16 +54,18 @@ async function openSong(f, lyr) {
 function begin() {
   const t = $('lyr').value;
   if (!buf || !t.trim()) return;
-  if (S.lines.length && t.trim() === S.text.trim()) {
+  if (S.lines.length && t.trim() === lyricText().trim()) {
     goStep(2);
     return;
   }
-  const r = loadLyrics(t);
+  const r = loadLyrics(t, $('film').checked);
   if (r === 'none') {
     say('没有读到歌词，请检查一下。', 1);
     return;
   }
   goStep(2);
+  if (r === 'kept') say('歌词更新了，每一句的时间都没有动。');
+  if (r === 'guess') say('没改的句子都没有动。改过的标了橙色圆点，跟着点一遍就好。');
   if (r === 'timed') {
     say(`读到 ${S.lines.length} 句，歌词自带时间，已经对上。`);
     start(0);

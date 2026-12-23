@@ -246,12 +246,14 @@ const failed = (e, only) => {
     1
   );
 };
-/* only 为空时对整首歌，已确认的句子保持不动；否则只对给出的几句 */
-async function autoAlign(only) {
+/* only 为空时对整首歌，已确认的句子保持不动；给了 [头, 尾] 就只对这几句；
+   给了 some（一组句子编号）就只对这些，别的一概不动。
+   join 为真时和放歌词算作同一步，撤销一次就回到放歌词之前 */
+async function autoAlign(only, some, join) {
   const me = ++runNo,
     L = S.lines,
     b0 = buf,
-    free = i => (only ? i >= only[0] && i <= only[1] : !L[i].fix),
+    free = i => (some ? some.has(i) : only ? i >= only[0] && i <= only[1] : !L[i].fix),
     spans = [];
   for (let i = 0; i < L.length; i++)
     if (free(i)) {
@@ -278,13 +280,13 @@ async function autoAlign(only) {
     if (me !== runNo || L !== S.lines || b0 !== buf) return;
     if (!r || r.every(x => !x)) throw Error('empty');
     spans.forEach((q, k) => r[k] && writeBack(L, q.i, q.j, r[k], q.a, q.b));
-    if (!only && new Set(L.map(l => l.sec)).size < 2) splitSections(L);
+    if (!only && !some && new Set(L.map(l => l.sec)).size < 2) splitSections(L);
     setWorking(false);
     if (only) settle(false, only[0], only[1]);
     else settle(false);
     refresh();
-    commit();
-    bus.emit('aligned', { only, n: L.length, bad: L.filter(l => l.weak).length, kept: L.filter(l => l.fix).length });
+    commit(!!join);
+    bus.emit('aligned', { only, some, n: L.length, bad: L.filter(l => l.weak).length, kept: L.filter(l => l.fix).length });
   } catch (e) {
     if (me === runNo) failed(e, only);
   } finally {

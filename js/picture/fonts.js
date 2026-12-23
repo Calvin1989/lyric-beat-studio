@@ -27,7 +27,8 @@ const FONT_ZH = [
 const ZH = [
     { n: '思源黑体', f: '"Noto Sans SC"', w: 700, css: 'css/zh-noto.css' },
     { n: '站酷快乐体', f: '"ZCOOL KuaiLe"', w: 400, css: 'css/zh-kuaile.css' },
-    { n: '马善政毛笔', f: '"Ma Shan Zheng"', w: 400, css: 'css/zh-brush.css' }
+    { n: '马善政毛笔', f: '"Ma Shan Zheng"', w: 400, css: 'css/zh-brush.css' },
+    { n: '思源宋体', f: '"Noto Serif SC"', w: 700, css: 'css/zh-serif.css' }
   ],
   zhOf = () => ZH[S.zh || 0] || ZH[0];
 const zhCss = {};
@@ -43,18 +44,39 @@ function needZh() {
       });
   return Promise.all(Object.values(zhCss));
 }
+/* 自己导入的字体：文件存在浏览器里，中英文都用它；它没有的字，用上面选的字体补上 */
+const ownOk = new Set(),
+  ownOf = () => (S.own && ownOk.has(S.own.id) ? `"${S.own.id}",` : '');
+async function putFont(id, blob) {
+  if (ownOk.has(id)) return;
+  document.fonts.add(await new FontFace(id, await blob.arrayBuffer()).load());
+  ownOk.add(id);
+}
+async function needOwn() {
+  if (!S.own || ownOk.has(S.own.id)) return;
+  const id = S.own.id,
+    f = await keptFile(id);
+  if (f) await putFont(id, f).catch(() => {});
+}
+/* 现在用的是哪几款字体，存画好的字时当记号用 */
+const fontKey = () => [S.font ?? '', S.zh || 0, ownOf()].join('|');
 const CJK = ',"Noto Sans SC",sans-serif';
-const font = (k, z, c) => (c ? trFont(z) : `${F[k].s}${F[k].w} ${z}px ${F[k].f}${CJK}`),
+const font = (k, z, c) => {
+    if (c) return trFont(z);
+    const o = ownOf();
+    return o ? `400 ${z}px ${o}${F[k].f}${CJK}` : `${F[k].s}${F[k].w} ${z}px ${F[k].f}${CJK}`;
+  },
   trFont = z => {
-    const y = zhOf();
-    return `${y.w} ${z}px ${y.f},"Noto Sans SC",sans-serif`;
+    const y = zhOf(),
+      o = ownOf();
+    return `${o ? 400 : y.w} ${z}px ${o}${y.f},"Noto Sans SC",sans-serif`;
   };
 async function loadFonts() {
   const ink = S.lines.some(x => /[\u4e00-\u9fff]/.test(x.text)) && needInk();
   const tx = S.lines.map(x => x.text + (x.tr || '')).join('') + S.ttl + S.sub + S.endt + 'A字';
   try {
     await Promise.race([
-      needZh().then(() =>
+      Promise.all([needZh(), needOwn()]).then(() =>
         Promise.all([
           ink,
           ...F.map((_, k) => document.fonts.load(font(k, 40), tx)),

@@ -1,11 +1,10 @@
 /* 封面：挑一帧画面，加上标题，存成图片 */
-const COV = { v: [1080, 1920], p: [1080, 1440], h: [1920, 1080] };
 let cov = null,
   covNo = 0;
 async function drawCover() {
   if (!cov) return;
   const me = ++covNo,
-    [w, h] = COV[cov.r],
+    [w, h] = SIZES[cov.r],
     t = cov.t;
   await mediaAt(t);
   if (me !== covNo || !cov) return;
@@ -90,7 +89,7 @@ const covSoon = () => {
 };
 $('covBtn').onclick = async () => {
   stop();
-  cov = { t: now(), r: cv.width > cv.height ? 'h' : 'v', ttl: S.ttl, sub: S.sub, y: 'mid', size: 1, lyric: false };
+  cov = { t: now(), r: S.ratio, ttl: S.ttl, sub: S.sub, y: 'mid', size: 1, lyric: false };
   $('cttl').value = cov.ttl;
   $('csub').value = cov.sub;
   $('cr').value = cov.r;
