@@ -32,6 +32,26 @@ async function addMedia(id, file) {
   }
   return MEDIA[id];
 }
+/* 放掉一张照片或一段视频占的内存 */
+function dropMedia(id) {
+  const m = MEDIA[id];
+  if (!m) return;
+  delete MEDIA[id];
+  if (m.b) m.b.close();
+  if (m.v) {
+    m.v.onseeked = null;
+    m.v.pause();
+    URL.revokeObjectURL(m.v.src);
+    m.v.removeAttribute('src');
+    m.v.load();
+  }
+}
+/* 清掉哪里都用不到的。能撤销回去的还算在用，所以撤销不会丢照片。示例不动浏览器里存的东西 */
+function tidyMedia() {
+  const used = mediaInUse();
+  for (const id in MEDIA) if (!used.has(id)) dropMedia(id);
+  if (!S.demo) pruneKept(used);
+}
 /* 整首歌用到的全部照片和视频 */
 const mediaIds = () => new Set(S.lines.flatMap(x => (x.bg ? [x.bg, ...(x.bgs || [])] : [])));
 /* 一段可以放好几张（bg 是第一张，bgs 是其余的），按拍子轮流出现 */

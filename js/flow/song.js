@@ -36,17 +36,18 @@ async function loadSong(f) {
       boost: old.boost || 'mid',
       file: f.name,
       ttl: tg.title || f.name.replace(/\.[^.]+$/, ''),
-      sub: (tg.artist ? tg.artist + ' · ' : '') + '歌迷自制歌词视频'
+      sub: tg.artist || ''
     });
     setSel(-1);
     forgetSteps();
   }
-  idb('readwrite', s => s.put(f, 'song')).catch(() => {});
+  keepFile('song', f);
   setShow([]);
   if (!(await useBuffer(b))) return null;
   if (again && !S.baked) settle(false);
   refresh();
   commit();
+  tidyMedia();
   say('');
   return { again, lyrics: tg.lyrics || '' };
 }
@@ -92,15 +93,8 @@ function fresh() {
   try {
     localStorage.removeItem(KEY);
   } catch (e) {}
-  idb('readwrite', s => s.clear()).catch(() => {});
-  for (const k in MEDIA) {
-    const m = MEDIA[k];
-    if (m.v) {
-      m.v.pause();
-      m.v.src = '';
-    }
-    delete MEDIA[k];
-  }
+  dropKept();
+  for (const id in MEDIA) dropMedia(id);
   bus.emit('saved', '');
   refresh();
 }
@@ -147,13 +141,14 @@ async function restore(d) {
   refresh();
   if (S.lines.length || S.text) commit();
   bus.emit('words');
+  if (S.lines.length) tidyMedia();
   for (const id of mediaIds())
-    idb('readonly', s => s.get(id))
+    keptFile(id)
       .then(f => f && !MEDIA[id] && addMedia(id, f).then(paint))
       .catch(() => {});
   if (!S.file) return false;
   try {
-    const f = await idb('readonly', s => s.get('song'));
+    const f = await keptFile('song');
     if (!f || f.name !== S.file || buf) return false;
     const b = await AC().decodeAudioData(await f.arrayBuffer());
     if (buf || S.file !== f.name || !(await useBuffer(b))) return false;

@@ -321,7 +321,7 @@ async function takeMedia(f) {
     say(`“${f.name}”打不开。照片请用 JPG、PNG、WebP，视频请用 MP4。`, 1);
     return null;
   }
-  if (!S.demo) idb('readwrite', s => s.put(f, id)).catch(() => {});
+  if (!S.demo) keepFile(id, f);
   return id;
 }
 /* 第一张是这一段的主图，其余的跟着拍子轮流出来 */
@@ -370,6 +370,7 @@ $('fBg1').onchange = async e => {
   melt();
   for (const x of L) giveMedia(x, ids);
   after();
+  tidyMedia();
   showOff();
 };
 $('fBg').onchange = async e => {
@@ -400,6 +401,7 @@ $('fBg').onchange = async e => {
     for (const x of q.L) giveMedia(x, mine.length ? mine : [ids[i % ids.length]]);
   });
   after();
+  tidyMedia();
   say(`${ids.length} 个文件已经分给 ${G.length} 组段落。想换某一段，上面选“这一段”再换。`);
 };
 $('dim').oninput = e => {
@@ -503,6 +505,16 @@ for (const i of ['ttl', 'sub']) {
     commit();
   };
 }
+$('card').innerHTML = Object.entries(CARDS)
+  .map(([k, n]) => `<option value="${k}">${n}</option>`)
+  .join('');
+$('card').onchange = e => {
+  melt();
+  S.card = e.target.value;
+  if (!playing) seek(0);
+  paint();
+  commit();
+};
 /* 画面特效：改完马上放一段看得出区别的 */
 $('cut').innerHTML =
   '<option value="">自动换着来</option>' +
@@ -706,6 +718,7 @@ function styleForm() {
   for (const b of $('fonts').children) press(b, b.dataset.v === String(S.font ?? ''));
   for (const b of $('zhs').children) press(b, +b.dataset.v === (S.zh || 0));
   $('gap').value = S.gap || '';
+  $('card').value = S.card;
   for (const k of ['ttl', 'sub', 'endt']) if (document.activeElement !== $(k)) $(k).value = S[k];
   $('boost').value = S.boost || 'mid';
   for (const k of ['blend', 'burst']) $(k).checked = S[k] !== false;

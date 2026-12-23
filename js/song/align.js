@@ -13,21 +13,6 @@ const addScript = u =>
     s.onerror = () => no(Error('load ' + u));
     document.head.append(s);
   });
-async function unpack(kind) {
-  const st = new Blob(
-    ENGINE.parts
-      .filter(p => p[0] === kind)
-      .map(p => {
-        const b = atob(p[1]),
-          u = new Uint8Array(b.length);
-        for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
-        return u;
-      })
-  )
-    .stream()
-    .pipeThrough(new DecompressionStream('gzip'));
-  return new Response(st).arrayBuffer();
-}
 /* 一次只处理一个请求：取消后重来时，旧结果不会被当成新结果 */
 let turn = Promise.resolve();
 const ask = (w, m, tr, on) => {
@@ -117,9 +102,9 @@ function engine(langs) {
         ['en', 'model'],
         ['zh', 'zh']
       ])
-        if (has(n)) m[k] = await unpack(n);
+        if (has(n)) m[k] = ENGINE.parts.filter(p => p[0] === n).map(p => p[1]);
       ENGINE.parts = [];
-      await ask(w, { type: 'model', ...m }, Object.values(m));
+      await ask(w, { type: 'model', ...m }, []);
       for (const k in m) got[k] = true;
       return w;
     })
@@ -158,7 +143,7 @@ async function cutAudio(a, b) {
 async function recall(w) {
   if (heard === songKey) return true;
   const k = songKey,
-    h = await idb('readonly', s => s.get('heard')).catch(() => null);
+    h = await keptFile('heard');
   if (!h || h.file !== S.file || Math.abs(h.dur - dur) > 0.05 || k !== songKey) return false;
   const lp = await h.lp.arrayBuffer();
   const langs = h.langs || 'en';
@@ -201,8 +186,7 @@ async function listen(jobs, { already = false, near: near_ = false, on } = {}) {
     q = await ask(w, { type: 'align', key: k, keep: !S.demo, langs, ...c, jobs }, [c.x.buffer, c.L.buffer, c.R.buffer], on);
   if (k === songKey) {
     heard = k;
-    if (q.keep)
-      idb('readwrite', s => s.put({ file: S.file, dur, langs, T: q.T, lp: new Blob([q.keep]) }, 'heard')).catch(() => {});
+    if (q.keep) keepFile('heard', { file: S.file, dur, langs, T: q.T, lp: new Blob([q.keep]) });
   }
   return q.r;
 }

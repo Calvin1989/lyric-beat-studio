@@ -104,10 +104,11 @@ $('expGo').onclick = async () => {
   $('prog').value = 0;
   $('expGo').hidden = true;
   sizeTo(ratio4);
+  let slow = false; /* 快速导出中途失败，改成边放边录 */
   const on = (v, left) => {
     $('prog').value = v;
     $('expMsg').textContent =
-      `正在导出 ${Math.round(v * 100)}%${left ? `，大约还要 ${left > 90 ? Math.ceil(left / 60) + ' 分钟' : Math.ceil(left) + ' 秒'}` : ''}。请让这个窗口开着。`;
+      `${slow ? '快速导出没有成功，已改成边放边录，歌多长就要等多久。' : ''}正在导出 ${Math.round(v * 100)}%${left ? `，大约还要 ${left > 90 ? Math.ceil(left / 60) + ' 分钟' : Math.ceil(left) + ' 秒'}` : ''}。请让这个窗口开着。`;
   };
   /* 毛笔字的笔顺、字体都到齐了再开始 */
   await loadFonts();
@@ -120,6 +121,7 @@ $('expGo').onclick = async () => {
       } catch (e) {
         if (e.quit) throw e;
         console.warn(e);
+        slow = true;
         f = await live(FPS, on, a, b);
       }
     else f = await live(FPS, on, a, b);

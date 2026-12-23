@@ -1,4 +1,4 @@
-/* 撤销、重做、自动保存。歌曲文件另存在 IndexedDB 里，下次打开可以直接接着做 */
+/* 撤销、重做、自动保存。歌曲、照片这些文件由 keep.js 存 */
 let hist = [],
   hi = -1;
 const KEY = 'lyric-studio-v2';
@@ -33,19 +33,18 @@ function persist() {
     bus.emit('saved', '无法自动保存');
   }
 }
-const idb = (mode, fn) =>
-  new Promise((ok, no) => {
-    const r = indexedDB.open('lyric-studio', 1);
-    r.onupgradeneeded = () => r.result.createObjectStore('f');
-    r.onerror = () => no(r.error);
-    r.onsuccess = () => {
-      const q = fn(r.result.transaction('f', mode).objectStore('f'));
-      q.onsuccess = () => ok(q.result);
-      q.onerror = () => no(q.error);
-    };
-  });
 /* 换了项目，之前的撤销记录就不能再用 */
 function forgetSteps() {
   hist = [];
   hi = -1;
+}
+/* 现在的内容、能撤销回去的每一步、自动保存的那份，一共用到哪些照片和视频 */
+function mediaInUse() {
+  let k = '';
+  try {
+    k = localStorage.getItem(KEY) || '';
+  } catch (e) {}
+  const r = new Set();
+  for (const t of [JSON.stringify(S.lines), k, ...hist]) for (const m of t.matchAll(/"(m\w{4,30})"/g)) r.add(m[1]);
+  return r;
 }

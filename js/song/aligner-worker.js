@@ -530,6 +530,20 @@ const ALIGNER_SRC =
       if (two) for (let t = 0; t < T; t++) q[t * Y.V] = Math.min(255, Math.round(-8 * Math.log(bp[t] + 1e-14)));
       mem = { key: d.key, langs: d.langs, lp: q, T, ...Y };
     }
+    /* 模型是压缩后的文字，在这里解开，页面不会卡 */
+    async function unpack(parts) {
+      const st = new Blob(
+        parts.map(p => {
+          const b = atob(p),
+            u = new Uint8Array(b.length);
+          for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+          return u;
+        })
+      )
+        .stream()
+        .pipeThrough(new DecompressionStream('gzip'));
+      return new Uint8Array(await new Response(st).arrayBuffer());
+    }
     self.onmessage = async e => {
       const d = e.data;
       try {
@@ -541,8 +555,8 @@ const ALIGNER_SRC =
           post('ready');
         } else if (d.type === 'model') {
           ort.env.wasm.numThreads = 1;
-          if (d.wasm) ort.env.wasm.wasmBinary = d.wasm;
-          const load = m => ort.InferenceSession.create(new Uint8Array(m), { executionProviders: ['wasm'] });
+          if (d.wasm) ort.env.wasm.wasmBinary = (await unpack(d.wasm)).buffer;
+          const load = async m => ort.InferenceSession.create(await unpack(m), { executionProviders: ['wasm'] });
           if (d.sep) sep = await load(d.sep);
           if (d.en) M.en.ses = await load(d.en);
           if (d.zh) M.zh.ses = await load(d.zh);

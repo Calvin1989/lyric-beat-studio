@@ -23,7 +23,19 @@ const AC = () => {
 /* 原速用声音缓冲播放，最准；变速改用播放器元素，这样快放、慢放都不会变调 */
 let mel = null,
   melFor = null,
+  melSrc = null,
   viaMel = false;
+/* 变速用的那份声音有几十 MB，换歌就放掉 */
+function dropMel() {
+  if (!mel) return;
+  mel.onended = null;
+  mel.pause();
+  melSrc.disconnect();
+  URL.revokeObjectURL(mel.src);
+  mel.removeAttribute('src');
+  mel = melFor = melSrc = null;
+  viaMel = false;
+}
 function wavBlob(b) {
   const n = b.length,
     L = b.getChannelData(0),
@@ -90,10 +102,11 @@ async function start(p = pos, until = null, home = 0) {
   viaMel = rate !== 1;
   if (viaMel) {
     if (melFor !== buf) {
-      if (mel) URL.revokeObjectURL(mel.src);
+      dropMel();
       mel = new Audio(URL.createObjectURL(wavBlob(buf)));
       mel.preservesPitch = true;
-      c.createMediaElementSource(mel).connect(vol);
+      melSrc = c.createMediaElementSource(mel);
+      melSrc.connect(vol);
       melFor = buf;
     }
     mel.currentTime = pos;
@@ -148,6 +161,7 @@ function seek(t) {
 /* 换歌。b 为空表示没有歌 */
 function putSong(b) {
   stop();
+  if (b !== buf) dropMel();
   buf = b;
   dur = b ? b.duration : 1;
   pos = 0;

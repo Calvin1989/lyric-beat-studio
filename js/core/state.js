@@ -4,6 +4,7 @@ const blank = () => ({
   text: '',
   ttl: '',
   sub: '',
+  card: 'plain',
   gap: '',
   endt: '谢谢收听',
   style: 'auto',
@@ -40,7 +41,9 @@ const blank = () => ({
 });
 /* 旧项目没有这些花样，打开后保持原来的样子，不替人改 */
 const oldLook = d => {
-  if (!d.lines || !d.lines.length || 'blend' in d) return d;
+  if (!d.lines || !d.lines.length) return d;
+  if (!('card' in d)) d = { ...d, card: 'box' };
+  if ('blend' in d) return d;
   return {
     ...d,
     blend: false,

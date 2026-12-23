@@ -93,6 +93,7 @@ function cleanProject(d) {
   R.ttl = str(d.ttl, 120);
   R.sub = str(d.sub, 160);
   R.endt = typeof d.endt === 'string' ? str(d.endt, 60) : R.endt;
+  R.card = Object.hasOwn(CARDS, d.card || '') ? d.card : B.card;
   R.gap = d.gap === 'off' || Object.hasOwn(ARTS, d.gap || '') ? d.gap : '';
   R.file = str(d.file, 300);
   R.style = 'auto';
@@ -169,20 +170,20 @@ async function saveProject() {
   say('正在打包项目……', 1);
   const files = [],
     meta = { app: 'lyric-studio', v: 1, state: S, song: null, media: [] },
-    song = await idb('readonly', s => s.get('song')).catch(() => null);
+    song = await keptFile('song');
   if (song) {
     meta.song = { name: song.name, type: song.type, path: 'song/song' + extOf(song.name, '.mp3') };
     files.push({ path: meta.song.path, blob: song });
   }
   for (const id of mediaIds()) {
-    const f = await idb('readonly', s => s.get(id)).catch(() => null);
+    const f = await keptFile(id);
     if (f) {
       const path = `media/${id}${extOf(f.name, '')}`;
       meta.media.push({ id, name: f.name, type: f.type, path });
       files.push({ path, blob: f });
     }
   }
-  const h = await idb('readonly', s => s.get('heard')).catch(() => null);
+  const h = await keptFile('heard');
   if (h && h.file === S.file) {
     meta.heard = { file: h.file, dur: h.dur, T: h.T, langs: h.langs || 'en', path: 'media/heard.bin' };
     files.push({ path: meta.heard.path, blob: h.lp });
@@ -219,7 +220,7 @@ async function openProject(file) {
     } catch (e) {}
   fresh();
   setState(st);
-  await idb('readwrite', s => s.clear()).catch(() => {});
+  await dropKept();
   let lost = 0;
   for (const m of Array.isArray(meta.media) ? meta.media : []) {
     const f = asFile(m);
@@ -229,13 +230,13 @@ async function openProject(file) {
     }
     try {
       await addMedia(m.id, f);
-      await idb('readwrite', s => s.put(f, m.id)).catch(() => {});
+      await keepFile(m.id, f);
     } catch (e) {
       lost++;
     }
   }
   if (song && b) {
-    await idb('readwrite', s => s.put(song, 'song')).catch(() => {});
+    await keepFile('song', song);
     if (!S.file) S.file = song.name;
     if (!(await useBuffer(b))) return;
     if (!S.baked && S.lines.some(x => x.t != null)) settle(false);
@@ -245,7 +246,7 @@ async function openProject(file) {
     hl = (h && h.langs) || 'en',
     V = { en: 1025, zh: 1000, 'zh+en': 2025 }[hl];
   if (hb && V && Number.isInteger(h.T) && h.T > 0 && hb.size === h.T * V && typeof h.dur === 'number')
-    await idb('readwrite', s => s.put({ file: String(h.file), dur: h.dur, T: h.T, langs: hl, lp: hb }, 'heard')).catch(() => {});
+    await keepFile('heard', { file: String(h.file), dur: h.dur, T: h.T, langs: hl, lp: hb });
   forgetSteps();
   keepLook();
   refresh();

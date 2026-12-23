@@ -29,14 +29,50 @@ async function vcfg(w, h, FPS) {
   }
   return v && a ? { v, a } : null;
 }
+/* 边编码边把视频交给浏览器存成一块块文件，不全堆在内存里。长视频和 60 帧才不会把网页撑垮 */
+function fileSink() {
+  const done_ = [],
+    fix = [];
+  let part = [],
+    n = 0,
+    end = 0;
+  const flush = () => {
+    if (n) done_.push(new Blob(part));
+    part = [];
+    n = 0;
+  };
+  return {
+    target: new Mp4Muxer.StreamTarget({
+      onData(d, at) {
+        /* 开头的目录要等全部编完才知道，最后回来补 */
+        if (at < end) {
+          fix.push([at, d.slice()]);
+          return;
+        }
+        if (at > end) part.push(new Uint8Array(at - end));
+        part.push(d.slice());
+        n += at - end + d.length;
+        end = at + d.length;
+        if (n > 8e6) flush();
+      }
+    }),
+    done() {
+      flush();
+      let f = new Blob(done_);
+      for (const [at, d] of fix) f = new Blob([f.slice(0, at), d, f.slice(at + d.length)]);
+      return f.slice(0, f.size, 'video/mp4');
+    }
+  };
+}
 async function offline(c, FPS, on, a, z) {
   const len = z - a,
     part = a > 0 || z < dur - 0.01;
-  const { Muxer, ArrayBufferTarget } = Mp4Muxer,
-    target = new ArrayBufferTarget(),
-    mux = new Muxer({
-      target,
-      fastStart: 'in-memory',
+  const N = Math.ceil(len * FPS),
+    sink = fileSink(),
+    mux = new Mp4Muxer.Muxer({
+      target: sink.target,
+      /* 声音每块 960 或 1024 个采样，按多的算，再留一点余量 */
+      fastStart: { expectedVideoChunks: N, expectedAudioChunks: Math.ceil((len * 48000) / 960) + 20 },
       video: { codec: 'avc', width: cv.width, height: cv.height, frameRate: FPS },
       audio: { codec: c.a.m, numberOfChannels: 2, sampleRate: 48000 }
     });
@@ -72,8 +108,7 @@ async function offline(c, FPS, on, a, z) {
       ad.close();
     }
     await A.flush();
-    const N = Math.ceil(len * FPS),
-      mc = new MessageChannel(),
+    const mc = new MessageChannel(),
       tick = () =>
         new Promise(r => {
           mc.port1.onmessage = r;
@@ -97,7 +132,7 @@ async function offline(c, FPS, on, a, z) {
     }
     await V.flush();
     mux.finalize();
-    return new Blob([target.buffer], { type: 'video/mp4' });
+    return sink.done();
   } finally {
     for (const x of [V, A]) if (x.state !== 'closed') x.close();
   }

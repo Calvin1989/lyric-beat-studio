@@ -153,34 +153,59 @@ function wipe(st, p) {
   else for (let i = 0; i < 10; i++) g.rect((W * i) / 10, 0, (W / 10) * p + 1, H);
   g.clip();
 }
+/* 片头：plain 字直接放在画面上，颜色跟第一句歌词走；box 垫一块深红底；off 不要片头 */
+const CARDS = { plain: '直接放在画面上', box: '垫一块底色', off: '不显示' };
+const titleMemo = new WeakMap();
+function titleInk(L) {
+  if (!L) return '#ffffff';
+  if (SCENES[L.st].ink && !mediaOf(L)) return SCENES[L.st].ink;
+  const id = [cv.width, L.st, S.theme, S.lines[L.i].bg, S.lines[L.i].who].join('|'),
+    m = titleMemo.get(L);
+  if (m && m.id === id) return m.col;
+  const p = whereIs(L, L.t + 0.05),
+    col = (p && p.col) || '#ffffff';
+  titleMemo.set(L, { id, col });
+  return col;
+}
 function title(k, t) {
   const W = cv.width,
-    H = cv.height;
-  if (!S.ttl && !S.sub) return;
+    H = cv.height,
+    box = S.card === 'box';
+  if (S.card === 'off' || (!S.ttl && !S.sub)) return;
   const T = SCENES[k].font,
     c = fit(
       'T' + k + S.ttl,
       toks(S.ttl || ' ').map(w => ({ ...w, t: -1 })),
       T,
-      W * 0.7,
-      H * 0.32,
+      W * (box ? 0.7 : 0.8),
+      H * (box ? 0.32 : 0.36),
       1.05,
-      190
+      box ? 190 : 240
     ),
     h = c.h + (S.sub ? 110 : 0) + 90,
-    y = H * (SCENES[k].ty || 0.5);
-  g.fillStyle = '#5a1024';
-  g.fillRect(W * 0.11, y - h / 2, W * 0.78, h);
-  g.fillStyle = '#ffe9e2';
-  for (const o of c.items) word(o, T, c.z, 9, W / 2, y - (S.sub ? 46 : 0), { mo: 'pop', lk: 'plain' }, '#ffe9e2');
-  if (S.sub) {
-    let z = 44;
-    g.font = trFont(z);
-    const w = g.measureText(S.sub).width;
-    if (w > W * 0.7) g.font = trFont((z * W * 0.7) / w);
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillStyle = '#ffb48f';
-    g.fillText(S.sub, W / 2, y + h / 2 - 76);
+    y = H * (SCENES[k].ty || 0.5),
+    col = box ? '#ffe9e2' : titleInk(show[0]),
+    draw = () => {
+      g.fillStyle = col;
+      for (const o of c.items) word(o, T, c.z, 9, W / 2, y - (S.sub ? 46 : 0), { mo: 'pop', lk: 'plain' }, col);
+      if (!S.sub) return;
+      const z = box ? 44 : 54;
+      g.font = trFont(z);
+      const w = g.measureText(S.sub).width;
+      if (w > W * 0.7) g.font = trFont((z * W * 0.7) / w);
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillStyle = box ? '#ffb48f' : col;
+      g.fillText(S.sub, W / 2, y + h / 2 - 76);
+    };
+  if (box) {
+    g.fillStyle = '#5a1024';
+    g.fillRect(W * 0.11, y - h / 2, W * 0.78, h);
+    draw();
+    return;
   }
+  const s = onSheet('title', draw),
+    light = toLab(hex(col))[0] > 0.6;
+  castInk(s, light ? '#0b0710' : '#fffaf0', light ? 30 : 26, 0, light ? 6 : 0, light ? 0.75 : 0.9);
+  lay(s);
 }

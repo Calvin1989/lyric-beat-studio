@@ -1365,8 +1365,20 @@ dd {
   #steps i,
   .v,
   #full,
-  #rate,
+  #rate {
+    display: none;
+  }
+  /* 窄屏时提示放到按钮上面单独一行，读不出歌也能看到原因 */
+  #start .end {
+    flex-wrap: wrap;
+  }
   #goNote {
+    order: -1;
+    flex: 0 0 100%;
+    max-width: none;
+    text-align: left;
+  }
+  #goNote:empty {
     display: none;
   }
   #steps {

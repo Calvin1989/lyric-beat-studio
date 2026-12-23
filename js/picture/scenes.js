@@ -15,6 +15,7 @@ const grad = (y0, y1, ...c) => {
 const SCENES = [
   {
     n: '撞色大字',
+    ink: '#fff6ec' /* 这个背景的字色一直在变，片头用固定的 */,
     font: 0,
     mood: 1.0,
     en: /^(loud|crazy|bad|hot|power|fight\w*|never|crowd)$/,
