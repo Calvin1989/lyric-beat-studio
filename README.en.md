@@ -20,7 +20,9 @@ Add a song, pick a style, and the video is ready to watch. Open a panel only whe
 ## Features
 
 - **Automatic timing** for every word, in English, Mandarin, or a mix of both
-- **Easy fixes**: tap the space bar along with a line. Edit the lyrics and the other lines keep their timing
+- **Easy fixes**: tap the space bar along with a line. Edit the lyrics and the other lines keep their timing. Find and replace fixes a repeated typo in one go
+- **Safe to experiment**: saves as you type and keeps an older version every few minutes, so you can always go back
+- **Swap the audio**: replace the track with an HD or instrumental version and keep the lyrics and timing
 - **Vocals only**: mute the backing track while you check the timing
 - **Eight templates**, with one suggested from the lyrics. Switch the whole song at once, or change a single line or section
 - **Your own material**: photos, videos, fonts and a watermark

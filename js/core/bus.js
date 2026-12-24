@@ -13,4 +13,5 @@ const say = (text, stay) => bus.emit('say', text, stay); /* 给人看的一句�
 const job = (text, v = 0) => bus.emit('job', text, v); /* 进度，text 为空表示结束 */
 const paint = () => bus.emit('paint'); /* 时间或画面变了，重画一帧 */
 const refresh = () => bus.emit('refresh'); /* 项目内容整个变了 */
+const flush = () => bus.emit('flush'); /* 要换句子、换页、关网页了：谁手上有没收尾的修改，先收好 */
 const refreshState = () => bus.emit('state'); /* 忙不忙、有没有歌，影响按钮能不能点 */

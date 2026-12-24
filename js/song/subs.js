@@ -5,23 +5,26 @@ const clockOf = (t, n) => {
     p = (x, k = 2) => String(x).padStart(k, '0');
   return { h: p(Math.floor(v / u / 3600)), m: p(Math.floor(v / u / 60) % 60), s: p(Math.floor(v / u) % 60), f: p(v % u, n) };
 };
-/* 每句：开始、结束、词、译文。给了 clip 就只要这一段，时间从 0 算起，和导出的片段对得上 */
+/* 每句：开始、结束、词、译文。给了 clip 就只要这一段，时间从 0 算起，和导出的片段对得上，绝不超出这一段。
+   在片段边上只露出一眨眼的句子不要 */
 const subLines = (clip, withTr = true) => {
   const a = clip ? clip.a : 0,
-    b = clip ? clip.b : Infinity;
+    b = clip ? Math.min(clip.b, dur) : dur;
   return show
-    .filter(x => x.end > a + 0.05 && x.t < b - 0.05)
-    .map(x => ({
-      t: Math.max(0, x.t - a),
-      /* 自己定过结束时间的，再短也照着来；推算出来的至少停 0.3 秒 */
-      end:
-        S.lines[x.i].e != null
-          ? Math.min(Math.max(x.t + 0.05, S.lines[x.i].e + S.off), dur, b) - a
-          : Math.max(Math.max(0, x.t - a) + 0.3, Math.min(x.end, b) - a),
-      W: x.W.map(w => ({ ...w, t: Math.max(0, w.t - a) })),
-      text: S.lines[x.i].text,
-      tr: withTr ? S.lines[x.i].tr || '' : ''
-    }));
+    .filter(x => Math.min(x.end, b) - Math.max(x.t, a) >= Math.min(0.2, x.end - x.t) - 1e-6 && x.t < b)
+    .map(x => {
+      const t = Math.max(0, x.t - a),
+        e = S.lines[x.i].e,
+        /* 自己定过结束时间的，再短也照着来；推算出来的至少停 0.3 秒 */
+        end = Math.min(b - a, e != null ? Math.max(x.t + 0.05, e + S.off) - a : Math.max(t + 0.3, x.end - a));
+      return {
+        t,
+        end,
+        W: x.W.map(w => ({ ...w, t: clamp(w.t - a, 0, end) })),
+        text: S.lines[x.i].text,
+        tr: withTr ? S.lines[x.i].tr || '' : ''
+      };
+    });
 };
 const SUBS = {
   srt: {

@@ -1,5 +1,5 @@
 /* 存在浏览器里的文件：歌、听歌的结果、照片和视频。读、写、清理都只走这里。
-   song 是歌，heard 是听歌的结果，m 开头的是照片和视频 */
+   song 是歌，heard 是听歌的结果，past 是以前的版本，m 开头的是照片和视频 */
 const idb = (mode, fn) =>
   new Promise((ok, no) => {
     const r = indexedDB.open('lyric-studio', 1);
@@ -26,7 +26,7 @@ const unkept = new Set(),
         return true;
       },
       () => {
-        if (id === 'heard' || id === 'voc') return false; /* 这两样没了可以重新听 */
+        if (['heard', 'voc', 'past'].includes(id)) return false; /* 听歌的结果没了可以重新听，旧版本没了不影响现在的 */
         unkept.add(id);
         bus.emit('unkept', id);
         return false;

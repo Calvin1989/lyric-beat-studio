@@ -533,6 +533,13 @@ body.drop .card {
   flex-wrap: nowrap;
 }
 
+#zhAsF {
+  margin: -4px 0 14px;
+}
+#zhAsF .seg button {
+  min-width: 84px;
+}
+
 /* 挑样子 */
 #pick {
   padding: 10px 24px 32px;
@@ -1506,6 +1513,21 @@ dd {
     grid-template-columns: minmax(0, 1fr) 340px;
   }
 }
+/* 精细调整时，屏幕够宽就把歌词列表留在左边，改一句能看到前后文 */
+@media (min-width: 1180px) {
+  .app.fine[data-page="lyrics"] {
+    grid-template-columns: 300px minmax(0, 1fr) 340px;
+    grid-template-areas: "top top top" "list mid panel" "time time time";
+  }
+  .fine #left {
+    grid-area: list;
+    display: flex;
+    margin: 0 0 24px 24px;
+  }
+  .fine #left :is(#guide, #fineBtn, [data-x]) {
+    display: none;
+  }
+}
 /* 窄窗口：预览在上，打开的面板在下 */
 @media (max-width: 860px) {
   header {
@@ -1643,10 +1665,12 @@ dd {
   margin-top: 10px;
 }
 #expChk {
+  margin: 16px 0 0;
+}
+#expChk div {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 16px 0 0;
 }
 #expChk span {
   flex: 1;
@@ -2119,4 +2143,57 @@ dd {
   #recL {
     grid-template-columns: 1fr 1fr;
   }
+}
+/* 在歌词里查找：对得上的亮着，别的暗下去 */
+#findF {
+  flex: none;
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+#findF .row {
+  flex-wrap: nowrap;
+}
+#findF input {
+  flex: 1;
+}
+#findF button {
+  flex: none;
+  width: 92px;
+  padding: 4px 8px;
+}
+#findF:not([hidden]) ~ #guide {
+  display: none;
+}
+#fdN:empty {
+  display: none;
+}
+#findBtn[aria-pressed="true"] {
+  background: var(--softer);
+}
+#list.finding li:not(.hit) {
+  opacity: 0.35;
+}
+/* 以前的版本、整首校准 */
+#past {
+  max-height: min(50vh, 420px);
+  overflow-y: auto;
+}
+#dTwo {
+  width: min(560px, 94vw);
+}
+.tw {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 84px;
+  gap: 4px 10px;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.tw small {
+  grid-column: 2/-1;
+  color: #ffb27d;
+  min-height: 20px;
+}
+#twoHit {
+  min-height: 72px;
 }

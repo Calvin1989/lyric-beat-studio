@@ -137,6 +137,22 @@ function rippleTo(R, B, d) {
   });
   bus.emit('push', { p: 0, n: 0 });
 }
+/* 整首歌的时间一起换算。f 把旧的秒数换成新的 */
+function mapTimes(f) {
+  const o = S.off,
+    m = t => (t == null ? t : Math.max(0, f(t + o)) - o);
+  for (const x of S.lines) {
+    x.t = m(x.t);
+    if (x.wt) x.wt = x.wt.map(m);
+    if (x.e != null) x.e = m(x.e);
+    if (x.end != null) x.end = m(x.end);
+  }
+  if (S.clip) {
+    const a = clamp(f(S.clip.a), 0, dur),
+      b = clamp(f(S.clip.b), 0, dur);
+    S.clip = b - a >= 3 ? { a, b } : null;
+  }
+}
 /* 单独拖过的词记下来，之后重新听这句时不动它 */
 function pinWord(i, k) {
   const L = S.lines[i];

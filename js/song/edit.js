@@ -130,6 +130,39 @@ function setText(v) {
   build();
   return true;
 }
+/* 把所有的 a 换成 b，译文里的也换，英文不分大小写。没改的词时间不变。
+   返回 { n 改了几处, left 有几句整句都是 a，换完就空了，所以没动 } */
+function replaceAll(a, b) {
+  if (!a) return { n: 0, left: 0 };
+  const re = new RegExp(a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'),
+    was = sel;
+  let n = 0,
+    left = 0;
+  S.lines.forEach((x, i) => {
+    const c = (x.text.match(re) || []).length,
+      v = x.text.replace(re, () => b).trim();
+    if (c && !v) left++;
+    else if (c && v !== x.text) {
+      setSel(i);
+      freeze();
+      if (editBase) setText(v);
+      else x.text = v;
+      thaw();
+      n += c;
+    }
+    const t = (x.tr || '').replace(re, () => b).trim();
+    if (x.tr && t !== x.tr) {
+      n += x.tr.match(re).length;
+      x.tr = t;
+    }
+  });
+  setSel(was);
+  if (n) {
+    build();
+    bus.emit('settled');
+  }
+  return { n, left };
+}
 /* 从选中的这句开始新的一段，或者并回上一段 */
 function setBreak(on) {
   const old = cur().sec,

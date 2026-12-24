@@ -11,6 +11,7 @@ function pickWord(k) {
   bus.emit('word', k);
 }
 function select(i, go = true) {
+  if (i !== sel) flush();
   const moved = i !== sel,
     s = show.find(q => q.i === i);
   if (moved || go) selW = -1;

@@ -303,6 +303,7 @@ const failed = (e, only) => {
    给了 some（一组句子编号）就只对这些，别的一概不动。
    join 为真时和放歌词算作同一步，撤销一次就回到放歌词之前 */
 async function autoAlign(only, some, join) {
+  flush();
   const me = ++runNo,
     L = S.lines,
     b0 = buf,
@@ -323,6 +324,7 @@ async function autoAlign(only, some, join) {
     say('所有句子都标成已确认了，没有需要重新对齐的。');
     return;
   }
+  if (!only && !some && L.some(x => x.t != null)) keepPast('重新对时间之前');
   setWorking(true);
   refreshState();
   try {

@@ -26,6 +26,7 @@ function go(p) {
   }
   if (busy || !canGo(p)) return;
   if (tap) bus.emit('ended');
+  flush();
   const old = page;
   if (p !== old) {
     if (p === 'home' || p === 'pick' || p === 'export') stop();
@@ -74,6 +75,7 @@ function setFine(on) {
 }
 function fine(on) {
   if (on === fineOn) return;
+  flush();
   glideView(() => {
     setFine(on);
     paint();
@@ -106,6 +108,7 @@ bus.on('history', () => {
   $('redo').disabled = hi >= hist.length - 1;
 });
 bus.on('saved', t => ($('saved').textContent = t));
+bus.on('twice', () => say('另一个窗口也打开了歌词卡点台，两边会互相盖掉，请只留一个。', 1));
 bus.on('unkept', id => {
   persist();
   say(

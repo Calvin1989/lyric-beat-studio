@@ -13,6 +13,7 @@ const KEYS = [
   ['Delete', '删除选中的一句'],
   ['+ −', '放大、缩小时间轴'],
   ['1 2 3', '这一句由谁唱；0 取消'],
+  ['Ctrl + F', '在歌词里查找、替换'],
   ['Ctrl + S', '把项目保存成文件'],
   ['Ctrl + Z / Y', '撤销、重做'],
   ['双击歌词', '从这一句开始播放'],
@@ -29,6 +30,11 @@ addEventListener('keydown', e => {
     return;
   }
   if (busy) return;
+  if (ctl && c === 'KeyF' && buf && S.lines.length && onWork() && page !== 'export') {
+    e.preventDefault();
+    openFind();
+    return;
+  }
   if (e.target.closest('input:not([type=range]):not([type=checkbox]),textarea,select')) return;
   if (ctl && c === 'KeyZ') {
     e.preventDefault();
@@ -62,7 +68,7 @@ addEventListener('keydown', e => {
       ArrowLeft: () => seek(now() - (e.shiftKey ? 0.1 : 1)),
       ArrowRight: () => seek(now() + (e.shiftKey ? 0.1 : 1)),
       Enter: () => sel >= 0 && hearLine(),
-      Escape: () => (fineOn ? fine(false) : page !== 'film' && go(closeTo)),
+      Escape: () => (finding ? openFind(false) : fineOn ? fine(false) : page !== 'film' && go(closeTo)),
       ...(two
         ? {
             KeyT: () => tapOne(),

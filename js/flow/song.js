@@ -10,20 +10,22 @@ async function useBuffer(b) {
   bus.emit('song');
   return true;
 }
-/* 放一首歌。返回 { again 是不是接着上次的项目, lyrics 文件自带的歌词 }，读不出来返回 null */
-async function loadSong(f) {
-  cancelRun();
-  bus.emit('ended');
+/* 先把歌读出来。读不出来返回 null，手上的项目一点不动 */
+async function readSong(f) {
   say('正在读取歌曲……', 1);
-  let b, tg;
   try {
-    const ab = await f.arrayBuffer();
-    tg = tags(ab);
-    b = await AC().decodeAudioData(ab);
+    const ab = await f.arrayBuffer(),
+      tg = tags(ab);
+    return { f, tg, b: await AC().decodeAudioData(ab) };
   } catch (e) {
     say('这个文件读不出来。.ncm、.mgg 这类加密格式不支持，请换成 MP3、FLAC 或 WAV。', 1);
     return null;
   }
+}
+/* 放上读好的歌。返回 { again 是不是接着上次的项目, lyrics 文件自带的歌词 } */
+async function loadSong({ f, tg, b }) {
+  cancelRun();
+  bus.emit('ended');
   if (ac.state !== 'running') ac.resume();
   const again = S.file === f.name && !buf && S.lines.some(x => x.t != null),
     old = S;
@@ -37,6 +39,8 @@ async function loadSong(f) {
     });
     setSel(-1);
     forgetSteps();
+    setPast([]);
+    savePast();
   }
   keepFile('song', f);
   /* 放进来的是视频：画面也留着，可以直接当背景 */
@@ -74,18 +78,25 @@ function lyricText() {
   return S.lines.map((x, i) => (i && x.sec !== S.lines[i - 1].sec ? '\n' : '') + x.text + (x.tr ? ' | ' + x.tr : '')).join('\n');
 }
 /* 放歌词并开始对。返回 'none' 没读到，'timed' 歌词自带时间，'auto' 开始自动对齐，'tap' 这种语言要自己打点；
-   在原来的基础上改的：'kept' 时间都不用动，'some' 正在重新听改过的几句，'guess' 改过的几句要跟着点 */
-function loadLyrics(text, film) {
+   在原来的基础上改的：'kept' 时间都不用动，'moved' 有几句换成了歌词里的新时间，'some' 正在重新听改过的几句，'guess' 改过的几句要跟着点。
+   zhAs 是双语歌词里的中文行算什么，不给就照原来的 */
+let movedN = 0;
+function loadLyrics(text, film, zhAs = S.zhAs) {
+  flush();
   const was = lyricText(),
     own = was === S.text,
-    L = parse(text);
+    /* 原来那份里写的时间，用来看这次改了哪几句的时间 */
+    before = own ? parse(was, zhAs) : [],
+    L = parse(text, zhAs);
   if (!L.length) return 'none';
+  if (S.lines.length) keepPast('换歌词之前');
   cancelRun();
   stop();
   cue(0);
   bus.emit('ended');
-  /* 新贴的歌词自带时间、原来的没有，说明是想换成那份时间 */
-  const M = buf && !(L.some(x => x.t != null) && !/\[\d+:\d|-->/.test(was)) && mergeLines(S.lines, L, own);
+  const M = buf && mergeLines(S.lines, L, own || L.some(x => x.t != null), before);
+  S.zhAs = zhAs;
+  movedN = M ? M.moved : 0;
   if (M) {
     S.text = text;
     S.lines = M.lines;
@@ -93,7 +104,7 @@ function loadLyrics(text, film) {
     const n = M.redo.size,
       hear = n && canHear();
     if (n && !hear) guessTimes(S.lines, M.redo);
-    if (n && !hear) settle(false);
+    if ((n && !hear) || M.moved) settle(false);
     else {
       build();
       bus.emit('settled');
@@ -102,7 +113,7 @@ function loadLyrics(text, film) {
     refresh();
     commit();
     bus.emit('words');
-    if (!n) return 'kept';
+    if (!n) return M.moved ? 'moved' : 'kept';
     if (!hear) return 'guess';
     autoAlign(null, M.redo, true);
     return 'some';
@@ -146,6 +157,7 @@ function fresh() {
     localStorage.removeItem(KEY);
   } catch (e) {}
   dropKept();
+  setPast([]);
   for (const id in MEDIA) dropMedia(id);
   bus.emit('saved', '');
   refresh();
@@ -162,6 +174,7 @@ async function openDemo() {
   cancelRun();
   job('');
   closeSong();
+  setPast(null);
   setState({ ...blank(), demo: true, lines: d.lines, ttl: '把歌放进来', sub: '歌词会一个词一个词踩上节拍' });
   setSel(-1);
   forgetSteps();
@@ -189,6 +202,15 @@ function keepLook() {
   bus.emit('settled');
   build();
 }
+/* 把用到、但还没读进来的照片和视频从浏览器里拿出来 */
+function wakeMedia() {
+  for (const id of mediaIds())
+    if (!MEDIA[id])
+      keptFile(id === S.film ? 'song' : id)
+        .then(f => f && !MEDIA[id] && addMedia(id, f).then(paint))
+        .catch(() => {});
+}
+bus.on('back', wakeMedia);
 /* 打开页面时恢复上次的项目 */
 async function restore(d) {
   if (!d || !d.lines)
@@ -206,13 +228,12 @@ async function restore(d) {
     S.style = 'auto';
   }
   refresh();
+  setPast(await keptFile('past'));
+  keepPast('打开时');
   if (S.lines.length || S.text) commit();
   bus.emit('words');
   if (S.lines.length) tidyMedia();
-  for (const id of mediaIds())
-    keptFile(id === S.film ? 'song' : id)
-      .then(f => f && !MEDIA[id] && addMedia(id, f).then(paint))
-      .catch(() => {});
+  wakeMedia();
   if (!S.file) return false;
   try {
     const f = await keptFile('song');

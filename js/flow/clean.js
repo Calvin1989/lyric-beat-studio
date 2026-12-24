@@ -10,6 +10,7 @@ function cleanProject(d) {
     id = v => (typeof v === 'string' && /^m[\w]{4,30}$/.test(v) ? v : undefined),
     R = { ...B };
   R.text = str(d.text, 2e5);
+  R.zhAs = ['tr', 'sung'].includes(d.zhAs) ? d.zhAs : '';
   R.ttl = str(d.ttl, 120);
   R.sub = str(d.sub, 160);
   R.endt = typeof d.endt === 'string' ? str(d.endt, 60) : R.endt;

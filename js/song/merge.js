@@ -20,8 +20,22 @@ const alike = (x, y) => {
     b = new Set(toks(y).map(w => keyOf(w.w)));
   return a.filter(w => b.has(w)).length >= Math.min(a.length, b.size) * 0.5;
 };
-/* 返回 { lines, redo 要重新听的句子编号 }。差得太多就当成换了一首词，返回 null */
-function mergeLines(A, B, keepBreaks) {
+/* 放进来的歌词写了新的时间：整句挪过去。写了每个词的就用它的，没写就让原来的词跟着一起挪 */
+function takeTime(o, y, same) {
+  const d = o.t == null ? 0 : y.t - o.t,
+    n = toks(y.text).length;
+  if (y.wt && y.wt.length === n) o.wt = y.wt.slice();
+  else if (same && o.t != null && o.wt && o.wt.length === n) o.wt = o.wt.map(t => (t == null ? null : t + d));
+  else o.wt = null;
+  o.t = y.t;
+  o.e = y.e ?? (o.e != null && same ? o.e + d : null);
+  o.end = null;
+  o.weak = o.fix = false;
+  delete o.pin;
+}
+/* 返回 { lines, redo 要重新听的句子编号, moved 换成新时间的有几句 }。差得太多就当成换了一首词，返回 null。
+   was 是上次放进来的那份：时间和那份一样的，说明没改时间，保留现在调好的；不一样的才是新时间 */
+function mergeLines(A, B, keepBreaks, was = []) {
   if (!A.some(x => x.t != null) || A.length * B.length > 4e6) return null;
   const P = pairUp(A, B),
     hit = P.filter(i => i >= 0).length;
@@ -44,8 +58,18 @@ function mergeLines(A, B, keepBreaks) {
     j = e - 1;
   }
   const from = j => (P[j] >= 0 ? P[j] : edit[j]),
+    Q = was.length * B.length > 4e6 ? [] : pairUp(was, B),
+    near_ = (a, b) => Math.abs(a - b) < 0.015,
+    sameWt = (a, b) => (!a && !b) || (a && b && a.length === b.length && a.every((t, k) => t === b[k] || (t != null && b[k] != null && near_(t, b[k])))),
+    newTime = (y, j, x) => {
+      if (y.t == null) return false;
+      const o = was[Q[j]];
+      if (o && o.t != null && near_(o.t, y.t) && sameWt(o.wt, y.wt) && near_(o.e ?? -1, y.e ?? -1)) return false;
+      return !x || x.t == null || !!y.wt || y.e != null || !near_(x.t, y.t);
+    },
     redo = new Set();
-  let sec = 0;
+  let sec = 0,
+    moved = 0;
   const lines = B.map((y, j) => {
     const i = from(j),
       p = j ? from(j - 1) : -1;
@@ -56,15 +80,22 @@ function mergeLines(A, B, keepBreaks) {
     const x = i >= 0 ? A[i] : null,
       who = y.who ?? (x && x.who);
     if (!x) {
-      redo.add(j);
+      if (y.t == null) redo.add(j);
+      else moved++;
       return { ...y, sec, new_: 1 };
     }
     const o = { ...x, text: y.text, tr: y.tr || '', sec };
     if (who != null) o.who = who;
     const T0 = toks(x.text),
       T1 = toks(y.text);
-    if (P[j] >= 0 && T0.length === T1.length) return o;
-    redo.add(j);
+    if (P[j] >= 0 && T0.length === T1.length) {
+      if (newTime(y, j, x)) {
+        takeTime(o, y, true);
+        moved++;
+      }
+      return o;
+    }
+    if (!newTime(y, j, x)) redo.add(j);
     const nx = A[i + 1];
     delete o.pin;
     delete o.ai;
@@ -74,18 +105,22 @@ function mergeLines(A, B, keepBreaks) {
       o.t = o.wt[0];
     } else o.wt = null;
     o.fix = false;
+    if (!redo.has(j)) {
+      takeTime(o, y, true);
+      moved++;
+    }
     return o;
   });
   /* 新加的句子：样子跟着同一段里挨着的旧句子 */
   lines.forEach((x, j) => {
     if (!x.new_) return;
     delete x.new_;
-    const near_ = [...lines.slice(0, j).reverse(), ...lines.slice(j + 1)].find(
+    const by = [...lines.slice(0, j).reverse(), ...lines.slice(j + 1)].find(
       q => q.sec === x.sec && !redo.has(lines.indexOf(q))
     );
-    if (near_) Object.assign(x, { ...styleOf(near_), sec: x.sec, ...(x.who != null ? { who: x.who } : {}) });
+    if (by) Object.assign(x, { ...styleOf(by), sec: x.sec, ...(x.who != null ? { who: x.who } : {}) });
   });
-  return { lines, redo };
+  return { lines, redo, moved };
 }
 /* 自动听不了的语言：新句子先放在前后两句中间，标成没听清，等着跟着点 */
 function guessTimes(L, redo) {

@@ -86,7 +86,7 @@ function fillRow(li, i) {
 /* 选中的一句，下面展开能做的事；离开时收起来 */
 function foldRow(li, i) {
   const x = S.lines[i],
-    want = i === sel && !working && show.some(q => q.i === i),
+    want = i === sel && !working && !fineOn && show.some(q => q.i === i),
     old = li.querySelector('.fold:not(.off)'),
     key = want ? JSON.stringify([editing === i && !fineOn, !!x.weak, !!S.demo]) : '';
   if (old && old.dataset.k === key) return;
@@ -133,7 +133,7 @@ bus.on('state', () => {
   renderList();
   guide();
 });
-bus.on('times', renderList);
+bus.on('times fine', renderList);
 bus.on('select', (i, { moved, go }) => {
   if (moved || go) renderList();
   const li = $('list').children[i];

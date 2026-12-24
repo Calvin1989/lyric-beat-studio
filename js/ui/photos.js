@@ -59,10 +59,13 @@ $('fBg1').onchange = async e => {
   tidyMedia();
   showOff();
 };
-$('fBg').onchange = async e => {
+$('fBg').onchange = e => {
   const fs = [...e.target.files];
   e.target.value = '';
-  if (!fs.length) return;
+  if (fs.length) spreadMedia(fs);
+};
+/* 一批照片和视频，分给整首歌的每一段 */
+async function spreadMedia(fs) {
   say(`正在读取 ${fs.length} 个文件……`);
   const ids = [];
   for (const f of fs) {
@@ -89,7 +92,7 @@ $('fBg').onchange = async e => {
   after();
   tidyMedia();
   say(`${ids.length} 个文件已经分给 ${G.length} 组段落。想换某一段，点那一段的小图。`);
-};
+}
 $('dim').oninput = e => {
   S.dim = +e.target.value;
   paint();

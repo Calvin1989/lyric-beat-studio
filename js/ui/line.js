@@ -212,6 +212,7 @@ for (const k of ['ripple', 'preview', 'ear', 'snap'])
   };
 /* 工具条 */
 $('splitL').onclick = () => {
+  flush();
   const m = splitLine(selW);
   if (m) {
     say(m);
@@ -221,17 +222,20 @@ $('splitL').onclick = () => {
   after();
 };
 $('joinL').onclick = () => {
+  flush();
   setWord(-1);
   joinLine();
   after();
 };
 $('delL').onclick = () => {
+  flush();
   if (!cur()) return;
   dropLine();
   setWord(-1);
   after();
 };
 $('addL').onclick = () => {
+  flush();
   const m = addLine();
   if (m) {
     say(m);

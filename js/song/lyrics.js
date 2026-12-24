@@ -34,15 +34,18 @@ const hasWord = s => /[\p{L}\p{N}]/u.test(s);
 const noPunct = s => s.replace(/[^\p{L}\p{N}]/gu, '') || s;
 const cjn = s => (s.match(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/g) || []).length,
   lat = s => (s.match(/[a-z]/gi) || []).length;
-/* 英文句后面跟的中文，是译文还是混唱？大多数英文句后面都有一句中文，而且中文句不比英文句多多少，才当成译文 */
-function tidy(L) {
-  const en = x => x && lat(x.text) > 3 && !cjn(x.text),
-    zh = x => x && cjn(x.text) && lat(x.text) <= cjn(x.text),
+/* 英文句后面跟的中文，是译文还是也要唱的？几乎每句英文后面都有一句中文，而且中文句不比英文句多多少，才当成译文。
+   一句英文一句中文轮着唱的歌，光看字分不出来，所以人可以自己说：how 是 'sung' 就都算唱的，是 'tr' 就都算译文 */
+const isEn = x => x && lat(x.text) > 3 && !cjn(x.text),
+  isZh = x => x && cjn(x.text) && lat(x.text) <= cjn(x.text);
+function tidy(L, how) {
+  const en = isEn,
+    zh = isZh,
     E = L.filter(en).length,
     Z = L.filter(zh).length,
     pair = L.filter((x, i) => en(x) && zh(L[i + 1])).length,
     twin = L.filter((x, i) => en(x) && zh(L[i + 1]) && x.t != null && Math.abs(L[i + 1].t - x.t) < 0.05).length,
-    has = E > 0 && ((pair >= E * 0.6 && Z <= E * 1.25 + 3) || twin >= E * 0.5),
+    has = how ? how === 'tr' : E > 0 && ((pair >= E * 0.75 && Z <= E * 1.25 + 3) || twin >= E * 0.5),
     R = [];
   L.forEach((x, i) => {
     if (CREDIT.test(x.text) || /未经.*(许可|授权)|翻唱.*翻录|^纯音乐/.test(x.text)) return;
@@ -86,10 +89,23 @@ function singers(L) {
   }
   return R;
 }
-const parse = t => {
+const parse = (t, how = S.zhAs) => {
   head = '';
-  return singers(tidy(parse0(t.replace(/\\n/g, '\n').replace(/\\(['"’])/g, '$1'))));
+  let L = parse0(t.replace(/\\n/g, '\n').replace(/\\(['"’])/g, '$1'));
+  /* 说好中文也是唱的：已经当成译文的也拆出来，单独成一句。它没有自己的时间，等着听 */
+  if (how === 'sung')
+    L = L.flatMap(x =>
+      isEn(x) && x.tr && isZh({ text: x.tr }) ? [{ ...x, tr: '' }, { text: x.tr, tr: '', t: null, sec: x.sec }] : [x]
+    );
+  return singers(tidy(L, how));
 };
+/* 这份歌词里，中文行算译文还是算唱的，值不值得问一句。值得就返回现在当成了哪样，不值得返回空 */
+function zhAsNow(t, how = S.zhAs) {
+  const L = parse(t, 'sung'),
+    n = L.filter((x, i) => isEn(x) && isZh(L[i + 1])).length;
+  if (n < 2 || n < L.filter(isEn).length * 0.4) return '';
+  return how || (parse(t, '').length < L.length ? 'tr' : 'sung');
+}
 function parse0(txt) {
   txt = txt.replace(/\r/g, '').replace(/^\ufeff/, '');
   const L = [];
@@ -192,8 +208,9 @@ function parse0(txt) {
         loose(after, sc);
         continue;
       }
-      if (p && Math.abs(p.t - r.t) < 0.02) {
-        p.tr = p.tr || r.text;
+      /* 同一个时间的几行是同一句：原文、注音、译文，一行都不丢。作词作曲那几行常常都写成 0 秒，不算 */
+      if (p && Math.abs(p.t - r.t) < 0.02 && !CREDIT.test(p.text) && !CREDIT.test(r.text)) {
+        for (const s of [r.text, r.tr]) if (s && s !== p.text && !(p.tr || '').split(' / ').includes(s)) p.tr = p.tr ? p.tr + ' / ' + s : s;
         loose(after, sc);
         continue;
       }

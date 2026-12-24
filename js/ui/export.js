@@ -15,9 +15,13 @@ const KINDS = {
 };
 /* 上次导出量出来的：一秒成片有多大、要等多久。有了才估，不瞎猜 */
 const RATE_ = 'lyric-out-rate',
+  is60 = k => k === 'video' && $('fps60').checked,
   rateOf = k => {
     try {
-      return (JSON.parse(mem(RATE_)) || {})[k + S.ratio];
+      const o = JSON.parse(mem(RATE_)) || {},
+        q = o[k + S.ratio];
+      /* 60 帧没量过，就按 30 帧的推：等两倍时间，文件大一半 */
+      return is60(k) ? o[k + S.ratio + '60'] || (q && [q[0] * 1.5, q[1] * 2]) : q;
     } catch (e) {
       return null;
     }
@@ -27,7 +31,7 @@ const RATE_ = 'lyric-out-rate',
     try {
       o = JSON.parse(mem(RATE_)) || {};
     } catch (e) {}
-    o[(r.clear ? 'clear' : 'video') + S.ratio] = [r.f.size / sec, r.ms / 1000 / sec];
+    o[(r.clear ? 'clear' : 'video') + S.ratio + (is60(r.clear ? 'clear' : 'video') ? '60' : '')] = [r.f.size / sec, r.ms / 1000 / sec];
     mem(RATE_, JSON.stringify(o));
   },
   guess_ = k => {
@@ -65,11 +69,19 @@ function expForm() {
   $('expSave').hidden = !made || made.k !== kind;
   $('aud').hidden = kind !== 'video' || aud === 'aac';
   /* 导出前看一眼：漏掉的、没把握的先说清楚 */
-  const un = S.lines.length - show.length,
-    wk = weakLines().length;
-  $('expChk').hidden = kind === 'cover' || (!un && !wk);
-  $('expChk').firstChild.textContent =
-    (un ? `有 ${un} 句没有时间，不会出现在视频和字幕里。` : '') + (wk ? `有 ${wk} 句没听清，时间可能不准。` : '');
+  const C = kind === 'cover' ? [] : checkUp(useClip && S.clip),
+    lost = kind === 'video' ? [...mediaIds()].filter(id => !MEDIA[id]).length : 0;
+  if (lost) C.push({ k: 'media', t: `${lost} 张照片或视频找不到了` });
+  $('expChk').hidden = !C.length;
+  $('expChk').replaceChildren(
+    ...C.map(c => {
+      const d = mk('div'),
+        b = mk('button', 'quiet', c.k === 'cut' ? '补成整句' : '去看看');
+      b.onclick = () => fixUp(c);
+      d.append(mk('span', '', c.t), b);
+      return d;
+    })
+  );
   $('subTrF').hidden = !S.lines.some(x => x.tr);
 }
 /* 换了范围、画幅、导出哪一样，之前那份和提示就不对了 */
@@ -102,12 +114,18 @@ bus.on('step', p => {
   bus.emit('kind', p === 'export' ? kind : '');
 });
 bus.on('range ratio', redoExp);
-bus.on('clip', () => made && redoExp());
-$('expChk').lastChild.onclick = () => {
-  const i = S.lines.findIndex(x => x.t == null || x.weak);
-  go('lyrics');
-  if (i >= 0) select(i);
-};
+/* 换帧数、拖片段、撤销，都会让做好的那份和现在的设置对不上 */
+bus.on('clip history', () => made && redoExp());
+$('fps60').onchange = redoExp;
+function fixUp({ k, i }) {
+  if (k === 'cut') {
+    const L = show.filter(s => s.end > S.clip.a + 0.1 && s.t < S.clip.b - 0.1);
+    setRange(clipOf(show.indexOf(L[0]), show.indexOf(lastOf(L))));
+    return;
+  }
+  go(k === 'media' ? 'photo' : 'lyrics');
+  if (k !== 'media') select(i);
+}
 /* 把 a 到 b 秒做成视频。clear 为真时只有字、背景透明。返回 { f 文件, ms 用了多久, clear }，取消或失败返回 null */
 async function make(clear, a, b) {
   stop();

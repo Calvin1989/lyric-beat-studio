@@ -15,6 +15,7 @@ function commit(merge) {
   bus.emit('history');
 }
 function travel(d) {
+  flush();
   if (busy || tap || working || hi + d < 0 || hi + d >= hist.length) return;
   hi += d;
   setState(JSON.parse(hist[hi]));
@@ -24,7 +25,16 @@ function travel(d) {
   persist();
   bus.emit('history');
 }
+/* 正在打字的时候：停一下就先存着，不算一步撤销。这样没点“改好了”就关掉网页，字也还在 */
+let soonT = 0;
+function saveSoon() {
+  if (S.demo) return;
+  bus.emit('saved', '正在保存……');
+  clearTimeout(soonT);
+  soonT = setTimeout(persist, 300);
+}
 function persist() {
+  clearTimeout(soonT);
   if (S.demo) return;
   try {
     localStorage.setItem(KEY, JSON.stringify(S));
@@ -33,6 +43,19 @@ function persist() {
     bus.emit('saved', '无法自动保存');
   }
 }
+/* 关网页之前，把还没记下来的都记下来。正在跟着点的时候时间是半截的，不能存 */
+const saveNow = () => {
+  if (tap || busy || S.demo || (!S.lines.length && !S.text)) return;
+  flush();
+  commit();
+};
+addEventListener('pagehide', saveNow);
+/* 只是切去别的标签页，不打断正在打的字，存一下就好 */
+document.addEventListener('visibilitychange', () => document.hidden && !tap && !busy && S.lines.length && persist());
+/* 同一个浏览器开了两个窗口，后存的会盖掉先存的，要让人知道 */
+addEventListener('storage', e => {
+  if (e.key === KEY && e.newValue && !S.demo) bus.emit('twice');
+});
 /* 记在浏览器里的小事，比如打点的速度、上次做到哪。不给 v 是读，v 为 null 是删 */
 const mem = (k, v) => {
   try {
@@ -47,13 +70,13 @@ function forgetSteps() {
   hist = [];
   hi = -1;
 }
-/* 现在的内容、能撤销回去的每一步、自动保存的那份，一共用到哪些照片和视频 */
+/* 现在的内容、能撤销回去的每一步、自动保存的那份、以前的版本，一共用到哪些照片和视频 */
 function mediaInUse() {
   let k = '';
   try {
     k = localStorage.getItem(KEY) || '';
   } catch (e) {}
   const r = new Set();
-  for (const t of [JSON.stringify(S), k, ...hist]) for (const m of t.matchAll(/"(m\w{4,30})"/g)) r.add(m[1]);
+  for (const t of [JSON.stringify(S), k, ...hist, ...(past || []).map(p => p.j)]) for (const m of t.matchAll(/"(m\w{4,30})"/g)) r.add(m[1]);
   return r;
 }

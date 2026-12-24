@@ -19,13 +19,13 @@ function startForm() {
   const has = !!buf && !S.demo,
     t = $('lyr').value.trim(),
     old = has && S.lines.length > 0,
-    same = old && t === lyricText().trim() && !missedLines();
+    same = old && t === lyricText().trim() && !missedLines() && zhAs === S.zhAs;
   $('pickSong').hidden = has;
   $('pickSong').lastChild.textContent = opening
     ? '正在打开上次的歌……'
     : S.file && !S.demo
       ? `没有找到“${S.file}”，请重新选一次`
-      : '或者直接拖进来';
+      : '歌词文件可以一起拖进来';
   $('lyrF').hidden = !has && !t;
   $('songN').textContent = has ? `${S.file}，${fmt(dur)}` : '还没有选歌';
   $('swap').hidden = !has;
@@ -35,27 +35,40 @@ function startForm() {
   $('go').disabled = !has || !t;
   $('go').textContent = same ? '继续' : old ? '更新歌词' : '开始';
   $('filmF').hidden = !has || !S.film || old;
+  /* 一句英文一句中文的歌词，中文是译文还是也要唱，让人看一眼 */
+  const as = has ? zhAsNow($('lyr').value, zhAs) : '';
+  $('zhAsF').hidden = !as;
+  for (const b of $('zhAs').children) press(b, b.dataset.v === as);
 }
+/* 中文行算什么。还没点“开始”，只记在这里 */
+let zhAs = '';
+for (const b of $('zhAs').children)
+  b.onclick = () => {
+    zhAs = b.dataset.v;
+    startForm();
+  };
 bus.on('state', startForm);
 bus.on('step', p => {
   if (p === 'home') {
     const d = S.demo ? '' : draftOf(),
       m = d ? 0 : missedLines();
     $('lyr').value = S.demo ? '' : d || lyricText();
+    zhAs = S.zhAs;
     $('goNote').textContent =
       d && S.lines.length ? '这是上次改了还没更新的歌词。' : m ? `有 ${m} 行没写时间，以前漏掉了。点“更新歌词”补上。` : '';
     startForm();
   }
 });
-async function openSong(f, lyr) {
+async function openSong(d, lyr) {
   /* 换歌时清掉上一首的歌词；第一次放歌时，歌还在读就先贴好的歌词要留着 */
   if (buf || S.demo) $('lyr').value = '';
   if (page !== 'home') {
     go('home');
     $('lyr').value = '';
   }
-  const r = await loadSong(f);
+  const r = await loadSong(d);
   if (!r) return;
+  zhAs = S.zhAs;
   const typed = $('lyr').value.trim() ? $('lyr').value : '';
   $('lyr').value = r.again ? lyricText() : lyr || typed || r.lyrics;
   if (!r.again) S.text = '';
@@ -76,48 +89,70 @@ function begin() {
   const t = $('lyr').value;
   if (!buf || !t.trim()) return;
   mem(DRAFT, null);
-  if (S.lines.length && t.trim() === lyricText().trim() && !missedLines()) {
+  if (S.lines.length && t.trim() === lyricText().trim() && !missedLines() && zhAs === S.zhAs) {
     go(ready() ? 'film' : 'lyrics');
     return;
   }
-  const r = loadLyrics(t, $('film').checked);
+  putLyrics(t);
+}
+/* 把一份歌词用到现在这首歌上 */
+function putLyrics(t) {
+  const had = S.lines.length > 0,
+    r = loadLyrics(t, $('film').checked, zhAs);
   if (r === 'none') {
     say('没有读到歌词，请检查一下。', 1);
     return;
   }
   /* 新的歌去挑样子；在原来的歌词上改的，回到歌词看改了哪里 */
-  go(['kept', 'some', 'guess'].includes(r) ? 'lyrics' : 'pick');
+  go(['kept', 'moved', 'some', 'guess'].includes(r) ? 'lyrics' : 'pick');
   if (r === 'kept') say('歌词更新了，每一句的时间都没有动。');
+  if (r === 'moved') say(`${movedN} 句换成了歌词里写的新时间，其余的没有动。`);
   if (r === 'guess') say('没改的句子都没有动。改过的标着“没听清”，点“重新对准”跟着点一遍就好。');
   if (r === 'timed') {
     const un = S.lines.length - show.length;
-    say(`读到 ${S.lines.length} 句，时间用的是歌词里写的${un ? `，其中 ${un} 句没写时间` : ''}。`);
+    say(`读到 ${S.lines.length} 句，时间用的是歌词里写的${un ? `，其中 ${un} 句没写时间` : ''}。${had ? '想退回原来的歌词，点“撤销”。' : ''}`);
   }
   refreshState();
 }
 async function pick(fs) {
   fs = [...fs];
+  const demo = S.demo;
   await leaveDemo();
   const z = fs.find(f => /\.zip$/i.test(f.name));
   if (z) {
     askOpen(z);
     return;
   }
+  /* 一次可以拖好几样：照片归照片，歌词归歌词，剩下的才是歌。在“放照片”里拖进来的视频是背景 */
   const isT = f => /\.(lrc|srt|vtt|txt)$/i.test(f.name),
+    isP = f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|bmp|avif|heic)$/i.test(f.name) || (page === 'photo' && isVideo(f)),
+    isA = f => /^(audio|video)\//.test(f.type) || /\.(mp3|flac|wav|m4a|aac|ogg|opus|wma|ape|mp4|mov|webm|m4v|ncm|mgg|mflac|kgm|qmc\w*)$/i.test(f.name),
     t = fs.find(isT),
-    a = fs.find(f => !isT(f)),
-    x = t ? await readText(t) : '',
-    go = () => {
-      if (a) openSong(a, x);
-      else if (t) {
-        if (page !== 'home') go('home');
-        $('lyr').value = x;
-        startForm();
-        if (buf) begin();
-      }
-    };
-  if (a && buf && S.lines.length) confirmNew('换一首歌？', '换掉', go);
-  else go();
+    P = fs.filter(isP),
+    a = fs.find(f => !isT(f) && !isP(f) && isA(f)),
+    x = t ? await readText(t) : '';
+  if (a) {
+    const d = await readSong(a);
+    if (!d) return;
+    if (buf && S.lines.length) confirmNew('换一首歌？', '换掉', () => openSong(d, x));
+    else openSong(d, x);
+  } else if (t) {
+    if (buf && S.lines.length && !demo) {
+      zhAs = S.zhAs;
+      putLyrics(x);
+    } else {
+      go('home');
+      $('lyr').value = x;
+      startForm();
+      keepDraft();
+      if (buf && !S.lines.length) begin();
+    }
+  } else if (P.length) {
+    if (ready() && !demo) {
+      if (page !== 'photo') go('photo');
+      spreadMedia(P);
+    } else say('照片先留着，等歌词对好时间，再拖进来。', 1);
+  } else say(`“${fs[0].name}”用不上。这里可以放歌曲、视频、照片，还有 LRC、SRT、TXT 歌词。`, 1);
 }
 $('pickSong').onclick = $('swap').onclick = () => $('fSong').click();
 $('impLyr').onclick = () => $('fLyr').click();
