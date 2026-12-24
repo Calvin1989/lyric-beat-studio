@@ -1,4 +1,4 @@
-/* “设计画面”的“背景”里：自己的照片和视频。一段可以放好几张，在这里排顺序、加、删 */
+/* “放照片”的面板：自己的照片和视频。一段可以放好几张，在这里排顺序、加、删 */
 async function takeMedia(f) {
   const id = newId();
   try {
@@ -88,7 +88,7 @@ $('fBg').onchange = async e => {
   });
   after();
   tidyMedia();
-  say(`${ids.length} 个文件已经分给 ${G.length} 组段落。想换某一段，上面选“这一段”再换。`);
+  say(`${ids.length} 个文件已经分给 ${G.length} 组段落。想换某一段，点那一段的小图。`);
 };
 $('dim').oninput = e => {
   S.dim = +e.target.value;
@@ -183,17 +183,30 @@ $('fBg2').onchange = async e => {
   if (ids.length > idsNow().length) setIds(ids);
 };
 /* 歌曲文件本身是视频时，可以把它的画面当背景 */
-$('bgFilm').onclick = () =>
-  applyTo(x => {
+$('bgFilm').onclick = () => {
+  melt();
+  for (const x of S.lines) {
     delete x.bgs;
     Object.assign(x, FILM_BG());
-  });
+  }
+  after();
+  showOff();
+};
+$('bgNone').onclick = () => {
+  melt();
+  for (const x of S.lines) for (const k of ['bg', 'bgs', 'bgy', 'pan']) delete x[k];
+  after();
+  tidyMedia();
+};
 let phKey = '';
 function photoForm() {
-  if (stepNo !== 3 || !show.length) return;
+  if (page !== 'photo' || !show.length) return;
   const x = here_(),
     ids = idsNow();
-  $('bgFilm').hidden = !(S.film && MEDIA[S.film]) || (x && x.bg === S.film);
+  $('bgFilm').hidden = !(S.film && MEDIA[S.film]) || S.lines.every(y => y.bg === S.film);
+  $('bgNone').hidden = !S.lines.some(y => y.bg);
+  $('picT').textContent = x ? `第 ${[...new Set(S.lines.map(q => q.sec))].indexOf(x.sec) + 1} 段` : '';
+  $('bgOne').hidden = ids.length > 0;
   $('photoF').hidden = !ids.length;
   if (!ids.length) return;
   const k = ids.map(id => id + !!MEDIA[id]).join();

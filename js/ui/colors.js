@@ -1,4 +1,4 @@
-/* “设计画面”的“颜色”：整套配色、英文字体、中文字体。对整首歌生效 */
+/* “换样子”的“颜色”和“字体”：整套配色、英文字体、中文字体。对整首歌生效 */
 $('themes').innerHTML = THEMES.map(
   T =>
     `<button class="tile" data-v="${T.id}"><i class="sw">${(T.ramp || ['#1d2a6d', '#e2452f', '#ff6b35', '#ffcf3f', '#f6e7cf']).map(c => `<u style="background:${c}"></u>`).join('')}</i><span>${T.n}</span></button>`
@@ -56,7 +56,7 @@ ZH.forEach((z, i) => {
 });
 
 function colorForm() {
-  if (stepNo !== 3) return;
+  if (page !== 'look') return;
   for (const b of $('themes').children) press(b, b.dataset.v === (S.theme || ''));
   for (const b of $('fonts').children) press(b, !S.own && b.dataset.v === String(S.font ?? ''));
   for (const b of $('zhs').children) press(b, !S.own && +b.dataset.v === (S.zh || 0));

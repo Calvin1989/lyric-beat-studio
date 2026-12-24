@@ -26,7 +26,7 @@ $('newBtn').onclick = () => {
   confirmNew('新建项目？', '清空并新建', () => {
     fresh();
     $('lyr').value = '';
-    goStep(1);
+    go('home');
   });
 };
 $('newGo').onclick = () => {
@@ -72,7 +72,7 @@ $('prjT').onkeydown = e => {
 bus.on('state edited history refresh', nameForm);
 $('prjLyr').onclick = () => {
   $('mPrj').hidePopover();
-  goStep(1);
+  go('home');
 };
 $('cpyBtn').onclick = async () => {
   $('mPrj').hidePopover();

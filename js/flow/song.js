@@ -31,9 +31,6 @@ async function loadSong(f) {
     setState({
       ...blank(),
       ratio: old.ratio,
-      theme: old.theme || '',
-      font: old.font ?? null,
-      boost: old.boost || 'mid',
       file: f.name,
       ttl: tg.title || f.name.replace(/\.[^.]+$/, ''),
       sub: tg.artist || ''
@@ -119,6 +116,7 @@ function loadLyrics(text, film) {
   const timed = L.some(x => x.t != null);
   /* 多数歌词文件只写了每句的时间，句子里每个字的时间是按长短估的 */
   S.est = L.some(x => x.t != null && !x.wt && toks(x.text).length > 1);
+  putOn(suggestNow());
   if (timed) {
     if (tooLong(L)) splitSections(L);
     settle(false);
@@ -168,6 +166,7 @@ async function openDemo() {
   setSel(-1);
   forgetSteps();
   if (!(await useBuffer(d.buffer))) return false;
+  putOn('dusk');
   settle(false);
   refresh();
   commit();

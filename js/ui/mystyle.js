@@ -1,4 +1,4 @@
-/* “模板”页下半部分的“我的风格”：把这首歌的样子存下来，下一首歌一键套用。副歌和其他段落分开记，段数不一样也能套 */
+/* “换样子”里的“我的风格”：把这首歌的样子存下来，下一首歌一键套用。副歌和其他段落分开记，段数不一样也能套 */
 const STY = 'lyric-studio-styles',
   styles_ = () => {
     try {
@@ -51,8 +51,9 @@ function styMenu() {
     }
     b.append(w, o.n);
     b.onclick = () => {
-      wear(o, '');
-      say(`已经换成“${o.n}”，不满意可以撤销。`);
+      melt();
+      wear(o);
+      dressed(o.n);
     };
     setIcon(x, 'del', `删除“${o.n}”`);
     x.onclick = () => {
@@ -78,4 +79,4 @@ $('styN').onkeydown = e => {
     saveStyle();
   }
 };
-bus.on('step', n => n === 3 && styMenu());
+bus.on('step tab', () => page === 'look' && styMenu());

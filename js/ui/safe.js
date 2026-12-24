@@ -1,10 +1,10 @@
 /* 平台遮挡参考线：只盖在预览上给人看，不会进到视频里 */
-const safeOn = () => S.ratio === 'v' && SAFE[S.safe] && stepNo > 2;
+const safeOn = () => S.ratio === 'v' && SAFE[S.safe] && onWork();
 function safeView() {
   const box_ = $('safeG'),
     on = safeOn();
-  $('safeF').hidden = $('rSafeF').hidden = S.ratio !== 'v';
-  $('safe').value = $('rSafe').value = S.safe || '';
+  $('rSafeF').hidden = S.ratio !== 'v';
+  $('rSafe').value = S.safe || '';
   box_.hidden = !on;
   if (!on) return;
   const r = cvRect(),
@@ -18,7 +18,8 @@ function safeView() {
     })
   );
 }
-for (const e of [$('safe'), $('rSafe')]) {
+{
+  const e = $('rSafe');
   e.innerHTML =
     '<option value="">不显示</option>' +
     Object.entries(SAFE)
@@ -28,7 +29,7 @@ for (const e of [$('safe'), $('rSafe')]) {
     S.safe = e.value;
     safeView();
     commit();
-    if (S.safe) say('红色的地方会被按钮和文案挡住，把歌词拖开就行。' + (stepNo === 4 ? '去“设计画面”里拖。' : ''), 1);
+    if (S.safe) say('红色的地方会被按钮和文案挡住，把歌词拖开就行。' + (page === 'look' ? '' : '在“换样子”里拖。'), 1);
   };
 }
 new ResizeObserver(safeView).observe($('stage'));

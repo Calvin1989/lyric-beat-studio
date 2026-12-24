@@ -57,4 +57,4 @@ for (const b of $('clen').children)
 $('cHear').onclick = () => (playing ? stop() : S.clip && start(S.clip.a, S.clip.b, S.clip.a));
 bus.on('play', () => setIcon($('cHear'), playing ? 'pause' : 'play', playing ? '停下' : '听这一段', false));
 bus.on('step refresh', () => (useClip = !!S.clip));
-bus.on('step clip range refresh', () => stepNo === 4 && rangeForm());
+bus.on('step clip range refresh', () => page === 'export' && rangeForm());

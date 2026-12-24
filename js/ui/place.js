@@ -9,7 +9,7 @@ function cvRect() {
 }
 function showBox() {
   const b = $('tbox'),
-    on = !!(buf && !playing && !tap && !busy && !working && pen.box && stepNo === 3 && sel >= 0 && pen.box.i === sel);
+    on = !!(buf && !playing && !tap && !busy && !working && pen.box && page === 'look' && sel >= 0 && pen.box.i === sel);
   b.hidden = $('tbar').hidden = !on;
   if (!on) return;
   const r = cvRect(),

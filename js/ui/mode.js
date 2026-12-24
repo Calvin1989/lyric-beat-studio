@@ -1,4 +1,4 @@
-/* “设计画面”里的：歌词怎么放（一句一屏、滚动、底部字幕），以及字的颜色、描边、大小。都对整首歌生效 */
+/* “换样子”里的：歌词怎么放（一句一屏、滚动、底部字幕），以及字的颜色、描边、大小。都对整首歌生效 */
 const MODE_ART = {
   '': '<b></b><b class="s"></b>',
   roll: '<u></u><b></b><u></u><u></u>',
@@ -14,7 +14,6 @@ for (const k in MODES) {
     if (S.mode === k) return;
     melt();
     S.mode = k;
-    if (k) setScope('all');
     cache.clear();
     after();
     bus.emit('look');
@@ -34,24 +33,24 @@ const live4 = (id, set) => {
     bus.emit('look');
   };
 };
-for (const [on, col, key] of [
-  ['inkOn', 'inkC', 'c'],
-  ['rimOn', 'rimC', 'o']
-]) {
-  $(on).onchange = e => {
+/* 选了颜色就算数，不用先打勾。旁边的按钮放回原来的 */
+live4('inkC', v => (S.ink.c = v));
+live4('rimC', v => (S.ink.o = v));
+for (const [id, key] of [
+  ['inkNo', 'c'],
+  ['rimNo', 'o']
+])
+  $(id).onclick = () => {
     melt();
-    S.ink[key] = e.target.checked ? $(col).value : '';
+    S.ink[key] = '';
+    cache.clear();
     after();
     bus.emit('look');
-    modeForm();
-    showOff();
   };
-  live4(col, v => {
-    S.ink[key] = v;
-    $(on).checked = true;
-  });
-}
-live4('rimW', v => (S.ink.w = +v));
+live4('rimW', v => {
+  S.ink.w = +v;
+  if (!S.ink.o) S.ink.o = $('rimC').value;
+});
 live4('inkS', v => {
   S.ink.s = +v;
   $('inkSv').textContent = Math.round(v * 100) + '%';
@@ -59,19 +58,18 @@ live4('inkS', v => {
 $('inkC').value = '#ffd84d';
 $('rimC').value = '#1a1016';
 function modeForm() {
-  if (stepNo !== 3) return;
+  if (page !== 'look') return;
   for (const b of $('modes').children) press(b, b.dataset.v === S.mode);
   $('fxBox').hidden = rowsOn();
   $('modeN').hidden = !rowsOn();
   $('modeN').textContent =
     S.mode === 'sub'
       ? '一句一条放在下面，唱到的字会变色。适合用自己的视频当背景。'
-      : '像播放器那样往上滚，唱到的字会变亮。文字花样只在“一句一屏”里有。';
-  $('inkOn').checked = !!S.ink.c;
-  $('rimOn').checked = !!S.ink.o;
+      : '像播放器那样往上滚，唱到的字会变亮。文字动画只在“一句一屏”里有。';
+  $('inkNo').hidden = !S.ink.c;
+  $('rimNo').hidden = !S.ink.o;
   if (S.ink.c) $('inkC').value = S.ink.c;
   if (S.ink.o) $('rimC').value = S.ink.o;
-  $('rimW').disabled = !S.ink.o;
   $('rimW').value = S.ink.w;
   $('inkS').value = S.ink.s;
   $('inkSv').textContent = Math.round(S.ink.s * 100) + '%';

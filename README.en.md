@@ -13,16 +13,16 @@ Drop in a song, paste the lyrics, and get a lyric video timed to every word.
 
 </div>
 
-<img src="docs/hero.webp" width="100%" alt="The workspace: templates on the left, preview in the middle, song sections below">
+<img src="docs/hero.webp" width="100%" alt="The finished video in the middle, with the style panel open on the right">
 
-Songs and lyrics are processed on your own computer. Nothing is uploaded and no account is needed. The interface is in Chinese.
+Add a song, pick a style, and the video is ready to watch. Open a panel only when you want to change something. Songs and lyrics are processed on your own computer. Nothing is uploaded and no account is needed. The interface is in Chinese.
 
 ## Features
 
 - **Automatic timing** for every word, in English, Mandarin, or a mix of both
 - **Easy fixes**: tap the space bar along with a line. Edit the lyrics and the other lines keep their timing
 - **Vocals only**: mute the backing track while you check the timing
-- **Eight templates** that change fonts, background and animation together. You can still adjust any section or line
+- **Eight templates**, with one suggested from the lyrics. Switch the whole song at once, or change a single line or section
 - **Your own material**: photos, videos, fonts and a watermark
 - **Chinese calligraphy** drawn in real stroke order, with vertical letters and seals
 - **Four aspect ratios**: 16:9, 9:16, 3:4 and 1:1
@@ -40,14 +40,14 @@ One line of lyrics in all eight templates: subtitles, scrolling lyrics, vinyl, s
 Open the [web version](https://calvin1989.github.io/lyric-beat-studio/), or [download the ZIP](https://github.com/Calvin1989/lyric-beat-studio/archive/refs/heads/main.zip), unzip it, and open `index.html` in desktop Chrome or Edge.
 
 1. Choose a song, paste the lyrics, and click 开始 (Start)
-2. In 校对歌词 (Lyrics), listen through and fix any line that is off
-3. In 设计画面 (Design), pick a template, then click 导出 (Export) in the top right
+2. Pick a style while it listens to the song
+3. The finished video opens by itself. If it looks right, click 导出 (Export) in the top right
 
-| Lyrics | Export |
+| Pick a style | Edit lyrics |
 |---|---|
-| <img src="docs/proof.webp" alt="Checking the lyrics"> | <img src="docs/export.webp" alt="Exporting from one line to another"> |
+| <img src="docs/pick.webp" alt="Picking a style while the song is being processed"> | <img src="docs/proof.webp" alt="One lyric line selected, with buttons to listen, re-time, edit and restyle"> |
 
-To fix a line, click 跟着点. The song slows down and you press space on each word.
+To fix a line, click 重新对准 on it. The song slows down and you press space on each word.
 
 <img src="docs/tap.gif" width="100%" alt="Pressing space to re-time one line">
 

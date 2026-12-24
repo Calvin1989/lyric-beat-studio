@@ -1,4 +1,26 @@
 /* 细调面板：选中一句里的每个词，时间精确到 0.05 秒 */
+/* 时间轴打开时歌词列表收起来了，改字就在这里改 */
+function edForm(x) {
+  const z = $('pEd'),
+    on = fineOn && !!x && editing === sel;
+  $('pTx').hidden = on;
+  $('pTx').textContent = x ? x.text : '';
+  if (on && z.dataset.i === String(sel) && z.firstChild) return;
+  z.textContent = '';
+  z.dataset.i = on ? sel : '';
+  if (!on) return;
+  z.append(
+    textEditor(x, () => {
+      setEditing(-1);
+      lineForm();
+    })
+  );
+}
+$('txOne').onclick = () => {
+  stop();
+  setEditing(sel);
+  lineForm();
+};
 function lineForm() {
   const x = cur(),
     s = live_(),
@@ -15,6 +37,7 @@ function lineForm() {
   $('off').value = S.off;
   $('offv').textContent = (+S.off).toFixed(2) + ' 秒';
   $('tapBtn').disabled = $('alignAll').disabled = $('alignMine').disabled = working || !S.lines.length || S.demo;
+  edForm(x);
   if (!x) return;
   if (s && selW >= s.W.length) setWord(-1);
   const w = selW >= 0 && s ? s.W[selW] : null;
@@ -25,6 +48,7 @@ function lineForm() {
   for (const b of ['nb', 'nf', 'hear']) $(b).disabled = !s;
   $('redo1').disabled = working || S.demo || !known(x.text);
   $('tapOne').disabled = working || S.demo || !s;
+  $('txOne').disabled = working;
   $('fix').checked = !!x.fix;
   $('loop').checked = loopSel;
   const c = $('chips');

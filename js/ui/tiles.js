@@ -90,10 +90,9 @@ const sceneTile = k => () => {
         tr: '',
         end: 9,
         fx: { cb: 'none' },
-        W: [
-          { w: 'La', t: 0 },
-          { w: 'la', t: 0, sp: true }
-        ]
+        W: sample()
+          .slice(0, 4)
+          .map(w => ({ ...w, t: 0 }))
       },
       1,
       pen.beat
@@ -106,7 +105,7 @@ const sceneTile = k => () => {
 let tileAt = 0;
 function tileLoop(ms) {
   requestAnimationFrame(tileLoop);
-  if (stepNo !== 3 || busy || document.hidden) return;
+  if (page !== 'look' || busy || document.hidden) return;
   sample();
   const L = [...tiles].filter(([b, T]) => T.on && b.offsetParent).map(e => e[1]),
     look = S.theme + fontKey(),
@@ -117,7 +116,7 @@ function tileLoop(ms) {
     end = performance.now() + (playing ? 2 : 6),
     draw = T => {
       T.key = keyOf_(T);
-      const t = moving ? (ms / 1000 + T.n * 0.43) % 3.3 : 1.9;
+      const t = moving ? 0.35 + ((ms / 1000 + T.n * 0.43) % 2.9) : 1.9; /* 从第一个字已经出来开始，不会空着一格 */
       onCanvas(
         T.c,
         () => {

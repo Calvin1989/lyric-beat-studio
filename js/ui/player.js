@@ -18,11 +18,12 @@ function still(t) {
 bus.on('paint', () => {
   if (busy) return;
   const t = now();
-  if (buf && stepNo > 1) {
+  if (buf && onWork()) {
     syncMedia(lineAt(t) || show[0], t);
     frame(still(t));
   }
-  $('clock').textContent = fmt(t) + ' / ' + fmt(buf ? dur : 0);
+  $('clock').textContent = fmt(t);
+  $('durT').textContent = fmt(buf ? dur : 0);
   drawSeek(t);
   let i = -1;
   for (const x of show) if (x.t <= t && t < x.end) i = x.i;
@@ -88,7 +89,7 @@ function drawSeek(t) {
   k2.fillStyle = '#ffffff40';
   k2.fillRect(0, y, p, b);
   k2.restore();
-  if (stepNo === 2)
+  if (page === 'lyrics')
     for (const s of show)
       if (S.lines[s.i].weak) {
         k2.fillStyle = '#ff9d5c';
@@ -159,7 +160,7 @@ sk.onpointerup = sk.onpointercancel = e => {
     else seek(skT(e));
     return;
   }
-  if (!playing && stepNo !== 2) {
+  if (!playing && page !== 'lyrics') {
     const x = lineAt(now());
     if (x) select(x.i, false);
   }

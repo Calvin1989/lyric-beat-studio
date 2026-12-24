@@ -22,7 +22,7 @@ $('ownNo').onclick = () => {
   relook();
 };
 function ownForm() {
-  if (stepNo !== 3) return;
+  if (page !== 'look') return;
   $('ownF').hidden = !S.own;
   if (!S.own) return;
   $('ownN').textContent = S.own.n;

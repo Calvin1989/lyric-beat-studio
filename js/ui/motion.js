@@ -81,7 +81,7 @@ function tween(ms, fn, end) {
   return () => (on = false);
 }
 /* 选项条上的底色滑到新选的那一格。没有选中的就收起来 */
-for (const s of document.querySelectorAll('.seg,#ltabs')) {
+for (const s of document.querySelectorAll('.seg')) {
   const put = () => {
     const b = [...s.children].find(b => b.matches('[aria-pressed=true],[aria-selected=true],[aria-current]'));
     if (!b || !b.offsetWidth) {

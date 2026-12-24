@@ -3,7 +3,7 @@ const KEYS = [
   ['空格', '播放或暂停'],
   ['↑ ↓', '上一句、下一句'],
   ['← →', '后退、前进 1 秒，按住 Shift 是 0.1 秒'],
-  ['T', '跟着点选中的这句'],
+  ['T', '重新对准选中的这句'],
   ['N', '跳到下一句没听清的'],
   ['Enter', '听选中的一句'],
   ['[ ]', '选中的一句或一个词，提前、延后 0.05 秒'],
@@ -15,12 +15,13 @@ const KEYS = [
   ['1 2 3', '这一句由谁唱；0 取消'],
   ['Ctrl + S', '把项目保存成文件'],
   ['Ctrl + Z / Y', '撤销、重做'],
-  ['双击歌词', '从这一句开始播放']
+  ['双击歌词', '从这一句开始播放'],
+  ['Esc', '收起右边的面板']
 ];
 $('keys').innerHTML = KEYS.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
 $('help').onclick = () => $('dHelp').showModal();
 addEventListener('keydown', e => {
-  if (document.querySelector('dialog[open]')) return;
+  if (document.querySelector('dialog[open],.menu:popover-open')) return;
   const c = e.code,
     ctl = e.ctrlKey || e.metaKey;
   if (tap) {
@@ -44,14 +45,14 @@ addEventListener('keydown', e => {
     saveProject();
     return;
   }
-  if (stepNo === 1 || ctl || !buf || (c === 'Enter' && e.target.closest('button,li'))) return;
+  if (!onWork() || ctl || !buf || (c === 'Enter' && e.target.closest('button,li'))) return;
   if (sel >= 0 && /^(Digit|Numpad)[0-3]$/.test(c)) {
     e.preventDefault();
     const n = +c.slice(-1);
     setWho(n ? n - 1 : null, true);
     return;
   }
-  const two = stepNo === 2,
+  const two = page === 'lyrics',
     f = {
       Space: () => {
         if (!e.repeat) $('play').click();
@@ -61,6 +62,7 @@ addEventListener('keydown', e => {
       ArrowLeft: () => seek(now() - (e.shiftKey ? 0.1 : 1)),
       ArrowRight: () => seek(now() + (e.shiftKey ? 0.1 : 1)),
       Enter: () => sel >= 0 && hearLine(),
+      Escape: () => (fineOn ? fine(false) : page !== 'film' && go(closeTo)),
       ...(two
         ? {
             KeyT: () => tapOne(),

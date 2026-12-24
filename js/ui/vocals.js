@@ -1,4 +1,4 @@
-/* “校对歌词”里的“只听人声”。时间轴旁和跟着点里各有一个按钮，是同一个开关 */
+/* 改歌词时的“只听人声”。时间轴旁和跟着点里各有一个按钮，是同一个开关 */
 let voxBusy = false;
 async function soloVoice() {
   if (solo) {
@@ -11,7 +11,7 @@ async function soloVoice() {
   try {
     const b = await getVocals((v, s) => job(s, 0.3 + 0.7 * v));
     job('');
-    if (b && stepNo === 2) setSolo(b);
+    if (b && page === 'lyrics') setSolo(b);
   } catch (e) {
     console.warn(e);
     job('');
@@ -28,7 +28,7 @@ function voxForm() {
 }
 $('voxBtn').onclick = $('tapVox').onclick = soloVoice;
 bus.on('solo state', voxForm);
-/* 离开“校对歌词”就换回原来的歌，免得以为声音坏了 */
+/* 离开歌词面板就换回原来的歌，免得以为声音坏了 */
 bus.on('step', n => {
-  if (n !== 2) setSolo(null);
+  if (n !== 'lyrics') setSolo(null);
 });

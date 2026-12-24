@@ -1,4 +1,4 @@
-/* “设计画面”的“更多”：译文、片头片尾、画面特效、分段、小动画、对唱、节拍 */
+/* “换样子”的“更多设置”和“片头片尾”：译文、片头片尾、画面特效、分段、小动画、对唱、节拍 */
 /* 译文 */
 $('trOn').onchange = e => {
   melt();
@@ -212,7 +212,7 @@ function whoForm() {
   });
 }
 function moreForm() {
-  if (stepNo !== 3 || !show.length) return;
+  if (page !== 'look' || !show.length) return;
   const i = hereI(),
     x = S.lines[i],
     s = show.find(q => q.i === i);
@@ -241,4 +241,4 @@ function moreForm() {
   whoForm();
 }
 bus.on('step edited select form', moreForm);
-bus.on('line', () => stepNo === 3 && playing && moreForm());
+bus.on('line', () => page === 'look' && playing && moreForm());

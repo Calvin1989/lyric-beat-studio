@@ -1,4 +1,4 @@
-/* 校对歌词：列表和引导。选中的一句下面直接出现能做的事 */
+/* 改歌词的面板：列表和引导。选中的一句下面直接出现能做的事 */
 function reveal(e) {
   const l = $('list'),
     a = e.offsetTop - l.offsetTop,
@@ -8,9 +8,8 @@ function reveal(e) {
 }
 function actions(x) {
   const r = mk('div', 'act'),
-    add = (icon, name, fn, cls) => {
-      const b = mk('button', cls);
-      setIcon(b, icon, name, false);
+    add = (name, fn, cls) => {
+      const b = mk('button', cls, name);
       b.onclick = e => {
         e.stopPropagation();
         fn();
@@ -18,18 +17,25 @@ function actions(x) {
       r.append(b);
       return b;
     };
-  if (editing === sel) {
+  if (editing === sel && !fineOn) {
     return textEditor(x, () => setEditing(-1));
   }
-  add('play', '听', () => hearLine());
-  const t = add('tap', '跟着点', () => tapOne(), x.weak ? 'main' : '');
+  add('听', () => hearLine());
+  const t = add('重新对准', () => tapOne(), x.weak ? 'main' : '');
   t.disabled = working || S.demo;
-  if (x.weak) add('ok', '没问题', passLine);
-  add('pen', '改字', () => {
+  if (x.weak) add('没问题', passLine);
+  add('改字', () => {
     stop();
     setEditing(sel);
     renderList();
   });
+  if (!x.weak)
+    add('换样子', () => {
+      stop();
+      aimNext('line');
+      go('look');
+      comeBack('lyrics');
+    });
   return r;
 }
 /* 列表只改真正变了的那几行，不整个重画，所以滚动、展开、输入都不会被打断 */
@@ -39,6 +45,7 @@ const rowKey = i => {
     s = show.find(q => q.i === i),
     first = !!i && x.sec !== S.lines[i - 1].sec;
   return JSON.stringify([
+    !s && working,
     x.text,
     x.tr,
     s && fmt(s.t),
@@ -54,7 +61,7 @@ function fillRow(li, i) {
     s = show.find(q => q.i === i),
     first = !!i && x.sec !== S.lines[i - 1].sec,
     d = mk('div', 'x'),
-    P = [mk('time', '', s ? fmt(s.t) : '未定'), d];
+    P = [mk('time', '', s ? fmt(s.t) : '--'), d];
   li.classList.toggle('new', first);
   li.classList.toggle('cho', !!x.cho && (first || !i));
   if (x.who != null && S.who[x.who]) {
@@ -66,10 +73,9 @@ function fillRow(li, i) {
   d.append(mk('span', '', x.text));
   if (x.tr) d.append(mk('small', '', x.tr));
   if (x.weak && s) {
-    const w = mk('i');
-    w.title = '没听清，建议跟着点一遍';
-    P.push(w);
-  } else if (x.fix) {
+    P.push(mk('i', '', '没听清'));
+  } else if (!s && !working) P.push(mk('i', '', '没时间'));
+  else if (x.fix) {
     const w = mk('b', '', '✓');
     w.title = '已确认';
     P.push(w);
@@ -82,7 +88,7 @@ function foldRow(li, i) {
   const x = S.lines[i],
     want = i === sel && !working && show.some(q => q.i === i),
     old = li.querySelector('.fold:not(.off)'),
-    key = want ? JSON.stringify([editing === i, !!x.weak, !!S.demo]) : '';
+    key = want ? JSON.stringify([editing === i && !fineOn, !!x.weak, !!S.demo]) : '';
   if (old && old.dataset.k === key) return;
   if (old) {
     if (want) old.remove();
@@ -141,42 +147,34 @@ bus.on('line', i => {
     if (h && playing && !tap) reveal(e);
   }
 });
-/* 引导：每个时刻只说一件该做的事 */
+/* 引导：有事要做才出现，一次只说一件 */
 function guide() {
-  if (stepNo !== 2) return;
+  if (page !== 'lyrics') return;
   const n = weakLines().length,
     un = S.lines.length - show.length,
     A = $('gA'),
     B = $('gB'),
     set = (t, p, a, b) => {
+      $('guide').hidden = !t;
+      if (!t) return;
       $('gT').textContent = t;
       $('gP').textContent = p;
       A.hidden = !a;
       B.hidden = !b;
-      A.className = a && a !== next ? 'main' : '';
-      if (a) {
-        A.textContent = a[0];
-        A.onclick = a[1];
-      }
-      if (b) {
-        B.textContent = b[0];
-        B.onclick = b[1];
-      }
-    },
-    next = ['去设计画面', () => goStep(3)];
+      if (a) [A.textContent, A.onclick] = a;
+      if (b) [B.textContent, B.onclick] = b;
+    };
   if (working) set('正在听这首歌', '会听出每个词唱在哪一秒，大约一两分钟。');
-  else if (S.demo) set('这是示例', '点一句歌词可以听。想放自己的歌，点右上角的“退出示例”。', next);
+  else if (S.demo) set('');
   else if (un && !canHear())
-    set(
-      '这首歌要你跟着点',
-      '自动识别只会中文和英文歌。放一遍，唱到哪句按一下空格，时间就记下来了。',
-      ['开始', () => beginTap(false)],
-      show.length ? next : null
-    );
+    set('这首歌要你跟着点', '自动识别只会中文和英文歌。放一遍，唱到哪句按一下空格，时间就记下来了。', [
+      '开始',
+      () => beginTap(false)
+    ]);
   else if (un)
     set(
       `还有 ${un} 句没有时间`,
-      un < S.lines.length ? '列表里写着“未定”的就是。让它只听这几句，别的不动。' : '跟着歌点一遍，或者重新自动对一次。',
+      un < S.lines.length ? '列表里写着“没时间”的就是。让它只听这几句，别的不动。' : '跟着歌点一遍，或者重新自动对一次。',
       un < S.lines.length
         ? ['自动补上', () => autoAlign(null, new Set(S.lines.flatMap((x, i) => (x.t == null ? [i] : []))))]
         : ['自动对时间', () => autoAlign()],
@@ -189,22 +187,13 @@ function guide() {
       ]
     );
   else if (n)
-    set(
-      `还有 ${n} 句没听清`,
-      '列表里带橙色圆点的就是。你跟着唱按空格，一句十来秒。',
-      ['一句一句处理', () => tapOne(weakLines())],
-      next
-    );
+    set(`还有 ${n} 句没听清`, '歌会放慢，听到一个词按一下空格，一句十来秒。', ['一句一句来', () => tapOne(weakLines())]);
   else if (S.est && canHear())
-    set('每句的时间有了', '句子里每个字唱在哪是估的。想让字也踩准，就让它听一遍人声。', next, ['对准每个字', () => autoAlign()]);
-  else
-    set('时间都对好了', '从头听一遍，哪句不对就点哪句。都对了就去设计画面。', next, [
-      playing ? '暂停' : '从头听',
-      () => {
-        playing ? stop() : start(0);
-        paint();
-      }
+    set('想让每个字也踩准吗', '现在只有每句的时间，句子里的字是估的。它可以听一遍人声来对准。', null, [
+      '对准每个字',
+      () => autoAlign()
     ]);
+  else set('');
 }
 bus.on('play', guide);
 bus.on('job', (s, v) => {
@@ -221,7 +210,7 @@ $('jobX').onclick = () => {
 };
 bus.on('aligned', ({ only, some, n, bad, kept }) => {
   if (only) {
-    say(S.lines.slice(only[0], only[1] + 1).some(l => l.weak) ? '重新听了一遍，还是没听清，建议“跟着点”。' : '重新对好了。');
+    say(S.lines.slice(only[0], only[1] + 1).some(l => l.weak) ? '重新听了一遍，还是没听清，建议点“重新对准”。' : '重新对好了。');
     previewLine(false, true);
     return;
   }
@@ -235,7 +224,7 @@ bus.on('aligned', ({ only, some, n, bad, kept }) => {
       ? '这首歌的人声不太清楚，很多句没听清，可以跟着点一遍。'
       : `对好了 ${n} 句` + (kept ? `，你确认过的 ${kept} 句没有动。` : '。')
   );
-  if (!bad) start(0);
+  if (!bad && page === 'lyrics') start(0);
 });
 function passLine() {
   const x = cur();

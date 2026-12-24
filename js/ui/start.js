@@ -16,31 +16,29 @@ const draftOf = () => {
 let opening = false;
 const setOpening = v => (opening = v);
 function startForm() {
-  const has = !!buf && !S.demo;
-  $('songName').textContent = has ? S.file : S.file && !S.demo ? S.file : '选择一首歌';
-  $('songMeta').textContent = opening
+  const has = !!buf && !S.demo,
+    t = $('lyr').value.trim(),
+    old = has && S.lines.length > 0,
+    same = old && t === lyricText().trim() && !missedLines();
+  $('pickSong').hidden = has;
+  $('pickSong').lastChild.textContent = opening
     ? '正在打开上次的歌……'
-    : has
-      ? fmt(dur) + '，点这里可以换一首'
-      : S.file && !S.demo
-        ? '浏览器里没有找到这首歌，请重新选一次'
-        : '也可以直接拖进来。MP3、FLAC、WAV、M4A 都行';
-  $('pickSong').classList.toggle('ok', has);
-  const t = $('lyr').value.trim(),
-    same = has && S.lines.length && t === lyricText().trim() && !missedLines();
+    : S.file && !S.demo
+      ? `没有找到“${S.file}”，请重新选一次`
+      : '或者直接拖进来';
+  $('lyrF').hidden = !has && !t;
+  $('songN').textContent = has ? `${S.file}，${fmt(dur)}` : '还没有选歌';
+  $('swap').hidden = !has;
+  $('stT').textContent = old ? '歌曲和歌词' : has ? '把歌词贴进来' : '放一首歌，做成歌词视频';
+  $('stP').hidden = has;
+  $('shots').hidden = has || !$('recent').hidden;
   $('go').disabled = !has || !t;
-  $('go').textContent = same ? '继续' : has && S.lines.length ? '更新歌词' : '开始';
-  const old = has && S.lines.length;
-  $('stT').textContent = old ? '歌曲和歌词' : '做一个歌词视频';
-  $('stP').textContent = old
-    ? '在这里换歌、改歌词。没改到的句子，时间都不会动。'
-    : '放进一首歌和它的歌词，它会自动对好每个字的时间。';
-  $('filmF').hidden = !has || !S.film || !!S.lines.length;
-  $('go').classList.toggle('ready', has && !!t);
+  $('go').textContent = same ? '继续' : old ? '更新歌词' : '开始';
+  $('filmF').hidden = !has || !S.film || old;
 }
 bus.on('state', startForm);
-bus.on('step', n => {
-  if (n === 1) {
+bus.on('step', p => {
+  if (p === 'home') {
     const d = S.demo ? '' : draftOf(),
       m = d ? 0 : missedLines();
     $('lyr').value = S.demo ? '' : d || lyricText();
@@ -52,8 +50,8 @@ bus.on('step', n => {
 async function openSong(f, lyr) {
   /* 换歌时清掉上一首的歌词；第一次放歌时，歌还在读就先贴好的歌词要留着 */
   if (buf || S.demo) $('lyr').value = '';
-  if (stepNo !== 1) {
-    goStep(1);
+  if (page !== 'home') {
+    go('home');
     $('lyr').value = '';
   }
   const r = await loadSong(f);
@@ -63,7 +61,7 @@ async function openSong(f, lyr) {
   if (!r.again) S.text = '';
   keepDraft();
   if (r.again) {
-    goStep(2);
+    go('film');
     say('接着上次的进度，时间点都还在。');
     return;
   }
@@ -79,7 +77,7 @@ function begin() {
   if (!buf || !t.trim()) return;
   mem(DRAFT, null);
   if (S.lines.length && t.trim() === lyricText().trim() && !missedLines()) {
-    goStep(2);
+    go(ready() ? 'film' : 'lyrics');
     return;
   }
   const r = loadLyrics(t, $('film').checked);
@@ -87,13 +85,13 @@ function begin() {
     say('没有读到歌词，请检查一下。', 1);
     return;
   }
-  goStep(2);
+  /* 新的歌去挑样子；在原来的歌词上改的，回到歌词看改了哪里 */
+  go(['kept', 'some', 'guess'].includes(r) ? 'lyrics' : 'pick');
   if (r === 'kept') say('歌词更新了，每一句的时间都没有动。');
-  if (r === 'guess') say('没改的句子都没有动。改过的标了橙色圆点，跟着点一遍就好。');
+  if (r === 'guess') say('没改的句子都没有动。改过的标着“没听清”，点“重新对准”跟着点一遍就好。');
   if (r === 'timed') {
     const un = S.lines.length - show.length;
     say(`读到 ${S.lines.length} 句，时间用的是歌词里写的${un ? `，其中 ${un} 句没写时间` : ''}。`);
-    if (!un) start(0);
   }
   refreshState();
 }
@@ -112,7 +110,7 @@ async function pick(fs) {
     go = () => {
       if (a) openSong(a, x);
       else if (t) {
-        if (stepNo !== 1) goStep(1);
+        if (page !== 'home') go('home');
         $('lyr').value = x;
         startForm();
         if (buf) begin();
@@ -121,7 +119,7 @@ async function pick(fs) {
   if (a && buf && S.lines.length) confirmNew('换一首歌？', '换掉', go);
   else go();
 }
-$('pickSong').onclick = () => $('fSong').click();
+$('pickSong').onclick = $('swap').onclick = () => $('fSong').click();
 $('impLyr').onclick = () => $('fLyr').click();
 $('go').onclick = begin;
 $('lyr').oninput = () => {
@@ -135,14 +133,14 @@ $('demoBtn').onclick = async () => {
   const ok = await openDemo().catch(() => false);
   $('demoBtn').disabled = false;
   if (!ok) return;
-  goStep(3);
+  go('film');
   start(0);
 };
 /* 退出示例：回到自己的歌，没有就回到空的开始页 */
 async function quitDemo() {
   if (busy) return;
   await leaveDemo();
-  goStep(1);
+  go('home');
 }
 $('demoX').onclick = quitDemo;
 bus.on('leave', quitDemo);

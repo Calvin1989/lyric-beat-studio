@@ -1,6 +1,5 @@
-/* 预览下面一排小卡片，一段一张，画的就是这段成片的样子。点哪张就跳到哪段；在“设计画面”里，点了就只改那段 */
-/* 细调和跟着点的时候要地方，先收起来 */
-const cardsOn = () => stepNo > 1 && !fineOn && !tap;
+/* “放照片”里的小卡片，一段一张，画的就是这段成片的样子。点哪张就给哪段放照片 */
+const cardsOn = () => page === 'photo';
 let cardT = 0,
   cardNo = 0;
 const big_ = mk('canvas');
@@ -17,7 +16,6 @@ function secCards() {
         const q = show.find(s => s.sec === +b.dataset.sec);
         if (!q) return;
         stop();
-        if (stepNo === 3 && $('look').dataset.t !== 'tpl') setScope('sec');
         select(q.i);
         reform();
       };
@@ -80,20 +78,13 @@ function drawCards(no, i) {
 }
 function markCard() {
   if (!show.length) return;
-  /* 导出页没有“选中哪句”，跟着播放的位置走 */
-  const q = stepNo === 4 && lineAt(now()),
-    x = S.lines[q ? q.i : hereI()];
+  const x = S.lines[hereI()];
   for (const b of $('secs').children) {
     const on = x && +b.dataset.sec === x.sec;
-    if (on && b.getAttribute('aria-pressed') !== 'true') {
-      const B = $('secs'),
-        l = b.offsetLeft - B.offsetLeft;
-      if (l < B.scrollLeft || l + b.offsetWidth > B.scrollLeft + B.clientWidth) B.scrollTo({ left: l - 60, behavior: 'smooth' });
-    }
     press(b, on);
   }
 }
-bus.on('step edited look fine tapping', () => {
+bus.on('step edited look', () => {
   if (cardsOn()) secCards();
 });
 bus.on('select line aim', () => {

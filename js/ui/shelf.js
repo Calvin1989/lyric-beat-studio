@@ -22,6 +22,7 @@ const picOf = p => {
 /* 开始页下面摆最近的几个 */
 function recentForm(A) {
   $('recent').hidden = !A.length;
+  $('shots').hidden = A.length > 0 || !!buf; /* 有做过的就不用再看样品了 */
   $('recAll').hidden = A.length < 5;
   $('recL').replaceChildren(
     ...A.slice(0, 4).map(p => {
@@ -68,11 +69,14 @@ async function shelfForm() {
     box_.append(d);
   }
 }
-$('shelfBtn').onclick = $('recAll').onclick = () => {
-  $('mPrj').hidePopover();
-  shelfForm();
-  $('dShelf').showModal();
-};
+$('shelfBtn').onclick =
+  $('recAll').onclick =
+  $('shelfGo').onclick =
+    () => {
+      $('mPrj').hidePopover();
+      shelfForm();
+      $('dShelf').showModal();
+    };
 $('mPrj').addEventListener('toggle', e => e.newState === 'open' && shelfForm());
 bus.on('shelf', shelfForm);
-bus.on('step', n => n === 1 && shelfForm());
+bus.on('step', p => p === 'home' && shelfForm());

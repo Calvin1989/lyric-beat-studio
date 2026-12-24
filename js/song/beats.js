@@ -196,6 +196,7 @@ function applyBeats() {
   track(S.bpm ? (60 * EV.fr) / S.bpm : EV.bl);
   if (S.shift) halfShift();
 }
+const bpmNow = () => (beats.length > 1 ? (60 * (beats.length - 1)) / (beats[beats.length - 1] - beats[0]) : 0);
 function halfShift() {
   beats = beats.map((b, i) => b + ((beats[i + 1] ?? b + 0.6) - b) / 2);
   const s = beats[1] - beats[0];

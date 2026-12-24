@@ -1,10 +1,15 @@
-/* “设计画面”里“现在改的是谁”，只在这一处说了算：整首歌、这一段、这一句。
-   选了一段或一句就锁住，放歌放到别处也不会改错地方；要换目标，点小卡片、用上下键，或者再点一次“这一段” */
+/* 现在改的是谁，只在这一处说了算：all 整首歌，sec 这一段，line 这一句。
+   换样子默认改整首；从歌词里点一句进来，就只改那一句，改完可以用到整段、整首。放照片按段来。
+   选了一段或一句就锁住，歌放到别处也不会改错地方 */
 let scope = 'all',
-  aimOn = true; /* 面板上有没有“改哪里”这一条。没有的时候，就跟着现在放到的那句走 */
+  next_ = 'all';
 const setScope = v => (scope = v),
-  setAimOn = v => (aimOn = v);
-const aimed = () => aimOn && scope !== 'all' && !!S.lines[sel];
+  aimNext = v => (next_ = v); /* 下一次打开“换样子”时改谁 */
+bus.on('step', p => {
+  scope = p === 'photo' ? 'sec' : p === 'look' ? next_ : 'all';
+  next_ = 'all';
+});
+const aimed = () => scope !== 'all' && !!S.lines[sel];
 const hereI = () => {
   if (aimed()) return sel;
   const x = playing || sel < 0 ? lineAt(now()) || show[0] : show.find(s => s.i === sel);

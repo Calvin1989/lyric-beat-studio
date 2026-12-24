@@ -1,4 +1,4 @@
-/* “设计画面”的“更多”：水印、进度条、频谱 */
+/* “换样子”里的：水印、进度条、频谱 */
 const optionsOf = O =>
   Object.entries(O)
     .map(([k, n]) => `<option value="${k}">${n}</option>`)
@@ -55,7 +55,7 @@ $('logoNo').onclick = () => {
   after();
 };
 function extraForm() {
-  if (stepNo !== 3) return;
+  if (page !== 'look') return;
   const w = S.logo;
   if (document.activeElement !== $('logoT')) $('logoT').value = w.t;
   $('logoF').hidden = !w.t && !w.img;

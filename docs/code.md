@@ -33,9 +33,10 @@
 | `js/picture/scenes.js`、`motifs.js`、`theme.js` | 背景、小图案、配色 |
 | `js/picture/templates.js` | 整套模板，以及把一套样子穿到项目上的 `dressUp` |
 | `js/picture/peek.js` | 看一眼别的样子：换好、画一帧、再换回来，模板的小图用它 |
+| `js/flow/look.js` | 新放的歌按歌词推荐一套模板，分好段以后再让主歌副歌各就各位 |
 | `js/flow/` | 放歌、示例、项目。`pack.js` 收好和打开一个项目，存成文件（`project.js`）和“我的项目”（`shelf.js`）都用它；`clean.js` 检查别人给的项目文件 |
 | `sw.js`、`js/core/offline.js` | 在线版把页面和识别模型存进浏览器，断网也能用。换了 `engine/` 或 `lib/` 里的文件，要把 `sw.js` 里 `BIG` 的编号加一，不然用过的人还是旧的 |
-| `js/ui/` | 界面。`shell` 管换页，页号：1 开始页，2 校对歌词，3 设计画面，4 导出。开始页：`start`、`shelf`。校对：`list`、`tap`、`vocals`，细调在 `line` 和 `timeline`。设计：`templates` 和 `mystyle`（模板页）、`style`（文字和背景）、`mode`、`colors`、`myfont`、`photos`、`extras`、`more`，其中“现在改的是整首、哪一段还是哪一句”只由 `aim` 决定，会动的小样在 `tiles`。导出：`export`、`range`（导出多长）、`tryout`（先导 5 秒）、`cover`。都用得到的：`project` 项目菜单，`sections` 每段的小图，`player`、`ratio`、`safe`，`pick` 管选中了哪句 |
+| `js/ui/` | 界面。`shell` 管换页：`home` 放歌，`pick` 挑样子，`film` 成片，`lyrics`、`look`、`photo`、`export` 是成片右边的四个面板，同一时间只开一个。放歌：`start`、`shelf`。挑样子：`choose`。成片：`whole`、`player`、`ratio`、`safe`。改歌词：`list`、`tap`、`vocals`，时间轴在 `line` 和 `timeline`。换样子：`templates` 是整套，`looks` 是下面那几行，点进去分别是 `style`（文字动画和背景）、`mode`、`colors`、`myfont`、`extras`、`mystyle`、`more`。放照片：`photos`、`sections`。导出：`export`、`range`（导出多长）、`tryout`（先导 5 秒）、`cover`。“现在改的是整首、哪一段还是哪一句”只由 `aim` 决定，会动的小样在 `tiles`，`pick` 管选中了哪句，`project` 是项目菜单 |
 | `engine/` | 语音识别模型和运行库，不用改。`zh` 开头的是中文，只在歌词里有中文时才载入 |
 | `lib/mp4-muxer.js` | 生成 MP4 文件的库 |
 | `lib/strokes.js` | 9534 个汉字的笔顺，歌词里有中文才载入 |
@@ -44,6 +45,6 @@
 
 想加一种花样，照着 `motions.js`、`looks.js`、`layouts.js` 里任意一条写一条新的，界面里会自动出现。
 
-想加一套模板，在 `templates.js` 里照着写一条：`set` 写整首歌的设置，`ver`、`cho` 写主歌和副歌用哪种花样配哪张背景。背景按名字写，小图会自己画出来。
+想加一套模板，在 `templates.js` 里照着写一条：`set` 写整首歌的设置，`like` 写哪些歌词适合它，`ver`、`cho` 写主歌和副歌用哪种花样配哪张背景。背景按名字写，小图会自己画出来。
 
 想加一种背景，写在 `scenes.js` 的最后面。旧项目里背景记的是第几个，插在中间会乱。

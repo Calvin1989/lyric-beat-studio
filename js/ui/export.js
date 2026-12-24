@@ -1,21 +1,65 @@
-/* 导出页：视频、字幕、透明视频、封面，四样分开，同一个大按钮 */
+/* 导出的面板：一个大按钮导出视频；封面、字幕、透明视频各在里面一层 */
 let kind = 'video',
   made = null;
 const KINDS = {
-  video: { go: '导出视频', note: '带声音的成片，直接能发。', try: 1 },
-  sub: { go: '保存字幕文件', note: '只要歌词和时间，放进剪映、Premiere 里用。' },
+  video: { t: '可以导出了', go: '导出视频', note: '', try: 1 },
+  cover: { t: '封面图', go: '保存封面', note: '拖预览下面的进度条挑一帧，标题在这里改。', use: 'JPG' },
+  sub: { t: '字幕文件', go: '保存字幕文件', note: '只要歌词和时间，放进剪映、Premiere 里用。', use: 'SRT、ASS、LRC' },
   clear: {
+    t: '透明背景的字',
     go: '导出透明视频',
     note: '只有字，背景透明，没有声音。拖到剪辑软件里原视频的上面一层。文件比较大，一分钟大约几百 MB。',
+    use: '放进剪辑软件',
     try: 1
-  },
-  cover: { go: '保存封面', note: '拖预览下面的进度条挑一帧，标题在这里改。' }
+  }
 };
+/* 上次导出量出来的：一秒成片有多大、要等多久。有了才估，不瞎猜 */
+const RATE_ = 'lyric-out-rate',
+  rateOf = k => {
+    try {
+      return (JSON.parse(mem(RATE_)) || {})[k + S.ratio];
+    } catch (e) {
+      return null;
+    }
+  },
+  learn = (r, sec) => {
+    let o = {};
+    try {
+      o = JSON.parse(mem(RATE_)) || {};
+    } catch (e) {}
+    o[(r.clear ? 'clear' : 'video') + S.ratio] = [r.f.size / sec, r.ms / 1000 / sec];
+    mem(RATE_, JSON.stringify(o));
+  },
+  guess_ = k => {
+    const q = rateOf(k),
+      [a, b] = range();
+    return q ? `，大约 ${mb(q[0] * (b - a))} MB，要等 ${waitText(q[1] * (b - a))}` : '';
+  };
+function setKind(k) {
+  if (busy || kind === k) return;
+  kind = k;
+  bus.emit('kind', k);
+  redoExp();
+  $('exp').scrollTop = 0;
+  enter($('eForm'), { x: k === 'video' ? -18 : 18, ms: 240 });
+}
+for (const k in KINDS)
+  if (KINDS[k].use) {
+    const b = mk('button', 'lrow');
+    b.dataset.k = k;
+    b.append(mk('span', '', KINDS[k].t), mk('small', '', KINDS[k].use));
+    b.onclick = () => setKind(k);
+    $('eMore').append(b);
+  }
+$('expB').onclick = () => setKind('video');
 function expForm() {
   const K = KINDS[kind];
-  for (const b of $('etabs').children) b.setAttribute('aria-selected', b.dataset.k === kind);
+  $('expT').textContent = K.t;
+  $('expB').hidden = kind === 'video';
   for (const e of $('eForm').querySelectorAll('[data-for]')) e.hidden = !e.dataset.for.split(' ').includes(kind);
   $('eNote').textContent = K.note;
+  $('eNote').hidden = !K.note;
+  $('eSum').textContent = `${RATIOS[S.ratio][0]} 1080p${guess_(kind)}`;
   $('expGo').textContent = made && made.k === kind ? '再导出一次' : K.go;
   $('tryGo').hidden = !K.try;
   $('expSave').hidden = !made || made.k !== kind;
@@ -30,19 +74,12 @@ function expForm() {
 }
 /* 换了范围、画幅、导出哪一样，之前那份和提示就不对了 */
 const redoExp = () => {
-  if (busy || stepNo !== 4) return;
+  if (busy || page !== 'export') return;
   made = null;
   $('expMsg').textContent = '';
   expForm();
   paint();
 };
-for (const b of $('etabs').children)
-  b.onclick = () => {
-    if (kind === b.dataset.k) return;
-    kind = b.dataset.k;
-    bus.emit('kind', kind);
-    redoExp();
-  };
 /* 声音格式先查清楚：AAC 到处能放；浏览器不会编 AAC 时只能用 Opus，要提前说 */
 let aud = 'aac';
 async function audNote() {
@@ -56,18 +93,19 @@ async function audNote() {
         : '';
   expForm();
 }
-bus.on('step', n => {
-  if (n === 4) {
+bus.on('step', p => {
+  if (p === 'export') {
+    kind = 'video';
     redoExp();
     audNote();
   }
-  bus.emit('kind', n === 4 ? kind : '');
+  bus.emit('kind', p === 'export' ? kind : '');
 });
 bus.on('range ratio', redoExp);
 bus.on('clip', () => made && redoExp());
 $('expChk').lastChild.onclick = () => {
   const i = S.lines.findIndex(x => x.t == null || x.weak);
-  goStep(2);
+  go('lyrics');
   if (i >= 0) select(i);
 };
 /* 把 a 到 b 秒做成视频。clear 为真时只有字、背景透明。返回 { f 文件, ms 用了多久, clear }，取消或失败返回 null */
@@ -108,6 +146,7 @@ async function make(clear, a, b) {
       }
     else f = await live(FPS, on, a, b);
     r = { f, clear, ms: performance.now() - t0 };
+    learn(r, b - a);
     $('expMsg').textContent = '';
   } catch (e) {
     $('expMsg').textContent = e && e.quit ? '已取消导出。' : '导出没有成功，请用最新版 Chrome 或 Edge 再试。';
@@ -117,6 +156,9 @@ async function make(clear, a, b) {
   cue(keep);
   $('prog').hidden = $('expX').hidden = true;
   refreshState();
+  const msg = $('expMsg').textContent;
+  expForm(); /* 这回量出了大小和时间，写上去 */
+  $('expMsg').textContent = msg;
   paint();
   return r;
 }
