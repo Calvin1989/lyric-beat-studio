@@ -3,8 +3,9 @@ const KEYS = [
   ['空格', '播放或暂停'],
   ['↑ ↓', '上一句、下一句'],
   ['← →', '后退、前进 1 秒，按住 Shift 是 0.1 秒'],
-  ['T', '重新对准选中的这句'],
-  ['N', '跳到下一句没听清的'],
+  ['T', '跟唱打点：重新对准选中的这句'],
+  ['N', '下一处待核对'],
+  ['L', '循环播放选中的一句'],
   ['Enter', '听选中的一句'],
   ['[ ]', '选中的一句或一个词，提前、延后 0.05 秒'],
   ['Z', '时间轴放大到选中的句子'],
@@ -16,8 +17,8 @@ const KEYS = [
   ['Ctrl + F', '在歌词里查找、替换'],
   ['Ctrl + S', '把项目保存成文件'],
   ['Ctrl + Z / Y', '撤销、重做'],
-  ['双击歌词', '从这一句开始播放'],
-  ['Esc', '收起右边的面板']
+  ['双击歌词', '改这一句的字'],
+  ['Esc', '从导出返回编辑']
 ];
 $('keys').innerHTML = KEYS.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
 $('help').onclick = () => $('dHelp').showModal();
@@ -58,7 +59,7 @@ addEventListener('keydown', e => {
     setWho(n ? n - 1 : null, true);
     return;
   }
-  const two = page === 'lyrics',
+  const two = onEdit(),
     f = {
       Space: () => {
         if (!e.repeat) $('play').click();
@@ -68,11 +69,12 @@ addEventListener('keydown', e => {
       ArrowLeft: () => seek(now() - (e.shiftKey ? 0.1 : 1)),
       ArrowRight: () => seek(now() + (e.shiftKey ? 0.1 : 1)),
       Enter: () => sel >= 0 && hearLine(),
-      Escape: () => (finding ? openFind(false) : fineOn ? fine(false) : page !== 'film' && go(closeTo)),
+      Escape: () => (finding ? openFind(false) : page === 'export' && goBackEdit()),
       ...(two
         ? {
             KeyT: () => tapOne(),
-            KeyN: nextWeak,
+            KeyN: () => nextBad(),
+            KeyL: () => $('loop').click(),
             BracketLeft: () => sel >= 0 && shiftLine(-0.05),
             BracketRight: () => sel >= 0 && shiftLine(0.05),
             Delete: () => $('delL').click()

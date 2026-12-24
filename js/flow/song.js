@@ -79,9 +79,9 @@ function lyricText() {
 }
 /* 放歌词并开始对。返回 'none' 没读到，'timed' 歌词自带时间，'auto' 开始自动对齐，'tap' 这种语言要自己打点；
    在原来的基础上改的：'kept' 时间都不用动，'moved' 有几句换成了歌词里的新时间，'some' 正在重新听改过的几句，'guess' 改过的几句要跟着点。
-   zhAs 是双语歌词里的中文行算什么，不给就照原来的 */
+   zhAs 是双语歌词里的中文行算什么，不给就照原来的；tpl 是事先选好的模板，不给就按歌词推荐 */
 let movedN = 0;
-function loadLyrics(text, film, zhAs = S.zhAs) {
+function loadLyrics(text, film, zhAs = S.zhAs, tpl = '') {
   flush();
   const was = lyricText(),
     own = was === S.text,
@@ -127,7 +127,8 @@ function loadLyrics(text, film, zhAs = S.zhAs) {
   const timed = L.some(x => x.t != null);
   /* 多数歌词文件只写了每句的时间，句子里每个字的时间是按长短估的 */
   S.est = L.some(x => x.t != null && !x.wt && toks(x.text).length > 1);
-  putOn(suggestNow());
+  for (const x of L) if (x.wt && x.wt.every(t => t != null)) x.heard = true;
+  putOn(tpl || suggestNow());
   if (timed) {
     if (tooLong(L)) splitSections(L);
     settle(false);
@@ -158,6 +159,7 @@ function fresh() {
   } catch (e) {}
   dropKept();
   setPast([]);
+  putDraft('');
   for (const id in MEDIA) dropMedia(id);
   bus.emit('saved', '');
   refresh();

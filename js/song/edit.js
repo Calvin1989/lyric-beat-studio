@@ -127,6 +127,7 @@ function setText(v) {
     x.t = x.wt[0];
   }
   delete x.ai;
+  delete x.seen;
   build();
   return true;
 }

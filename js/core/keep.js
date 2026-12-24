@@ -9,7 +9,9 @@ const idb = (mode, fn) =>
       try {
         const T = r.result.transaction('f', mode),
           q = fn(T.objectStore('f'));
-        q.onsuccess = () => ok(q.result);
+        /* 写的时候等整笔写完才算数，光是收下还可能写不进去 */
+        if (mode === 'readwrite') T.oncomplete = () => ok(q.result);
+        else q.onsuccess = () => ok(q.result);
         q.onerror = () => no(q.error);
         T.onabort = () => no(T.error);
       } catch (e) {

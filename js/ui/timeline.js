@@ -158,7 +158,7 @@ function drawTL() {
       c2.fillStyle = '#7fb8a0';
       c2.fillRect(x + 3, LY + LH - 5, Math.min(18, z - 6), 2.5);
     }
-    if (S.lines[s.i].weak && !on) {
+    if (bad.has(s.i) && !on) {
       c2.fillStyle = '#ff9d5c';
       c2.beginPath();
       c2.arc(x + Math.min(z - 4, z / 2 + 99), LY + 6, 2.5, 0, 7);
@@ -210,7 +210,6 @@ tl.onpointerdown = e => {
   if (h.k === 'seek') {
     drag = { k: 'seek' };
     setHeld('time');
-    if (y >= LY && y <= LY + LH) select(-1);
     seek(T(x));
     return;
   }
@@ -285,7 +284,7 @@ tl.onpointerup = tl.onpointercancel = () => {
     const s = show.find(q => q.i === g_.i);
     if (g_.k === 'word') seek(s.W[g_.w].t);
     else seek(s.t + 0.001);
-    if (!g_.was) zoomLine();
+    if (!g_.was && !fitted) zoomLine();
   }
 };
 /* 句子在时间轴上太窄、不好拖的时候，放大到它占窗口四成左右 */
@@ -314,7 +313,11 @@ box.addEventListener(
   },
   { passive: false }
 );
-box.addEventListener('scroll', drawTL);
+let viewX = 0;
+box.addEventListener('scroll', () => {
+  if (box.clientWidth) viewX = box.scrollLeft;
+  drawTL();
+});
 box.addEventListener('pointerdown', () => (hold = Date.now() + 2500));
 
 bus.on('paint', () => {
@@ -328,23 +331,34 @@ bus.on('select', (i, { go }) => {
   if (!fineOn) return;
   if (go && s) {
     const x = X(s.t);
-    if (!playing) zoomLine();
+    if (!playing && !fitted) zoomLine();
     if (x < 0 || x > box.clientWidth * 0.85)
-      if (playing || (s.end - s.t) * pps >= 170) slideTo(pps, Math.max(0, s.t - (box.clientWidth * 0.2) / pps));
+      if (playing || fitted || (s.end - s.t) * pps >= 170) slideTo(pps, Math.max(0, s.t - (box.clientWidth * 0.2) / pps));
   }
   drawTL();
 });
 bus.on('song', () => {
+  lastView = null;
   if (box.clientWidth) setZoom(0);
   fitted = true;
 });
+/* 收起、去导出再回来，放大了多少、看到哪里都还在 */
+let lastView = null;
 bus.on('fine', on => {
-  if (on)
-    requestAnimationFrame(() => {
-      setZoom(0);
-      zoomLine();
-    });
+  if (!on) {
+    lastView = { pps, x: viewX, fitted };
+    return;
+  }
+  const V = lastView;
+  requestAnimationFrame(() => {
+    if (V && !V.fitted) {
+      setZoom(V.pps, 0);
+      box.scrollLeft = V.x;
+      drawTL();
+    } else setZoom(0);
+  });
 });
+bus.on('bad', () => fineOn && drawTL());
 new ResizeObserver(() => {
   if (buf && box.clientWidth) setZoom(fitted ? 0 : pps);
 }).observe(box);

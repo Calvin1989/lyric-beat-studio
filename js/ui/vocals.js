@@ -11,7 +11,7 @@ async function soloVoice() {
   try {
     const b = await getVocals((v, s) => job(s, 0.3 + 0.7 * v));
     job('');
-    if (b && page === 'lyrics') setSolo(b);
+    if (b && onEdit()) setSolo(b);
   } catch (e) {
     console.warn(e);
     job('');
@@ -28,7 +28,7 @@ function voxForm() {
 }
 $('voxBtn').onclick = $('tapVox').onclick = soloVoice;
 bus.on('solo state', voxForm);
-/* 离开歌词面板就换回原来的歌，免得以为声音坏了 */
+/* 去导出、去开始页就换回原来的歌，免得以为声音坏了 */
 bus.on('step', n => {
-  if (n !== 'lyrics') setSolo(null);
+  if (!onEdit()) setSolo(null);
 });

@@ -15,11 +15,12 @@ async function packUp() {
     font: S.own && (await keptFile(S.own.id)),
     media,
     heard: h && h.file === S.file ? h : null,
-    past
+    past,
+    draft: draftOf()
   };
 }
 /* 换成另一个项目。返回 { ok 有没有歌, lost 有几个照片没读出来 }；中途又换了别的，返回 null */
-async function unpackTo({ state, song, font, media = {}, heard: h, voc: v, past: old }) {
+async function unpackTo({ state, song, font, media = {}, heard: h, voc: v, past: old, draft }) {
   let b = null,
     lost = 0;
   if (song)
@@ -51,6 +52,7 @@ async function unpackTo({ state, song, font, media = {}, heard: h, voc: v, past:
   if (v) await keepFile('voc', v);
   setPast(old);
   keepPast('打开时');
+  putDraft(draft);
   forgetSteps();
   keepLook();
   refresh();

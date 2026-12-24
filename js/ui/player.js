@@ -22,7 +22,7 @@ bus.on('paint', () => {
     syncMedia(lineAt(t) || show[0], t);
     frame(still(t));
   }
-  $('clock').textContent = fmt(t);
+  $('clock').textContent = fmt(t) + '.' + pad(Math.floor((t % 1) * 100));
   $('durT').textContent = fmt(buf ? dur : 0);
   drawSeek(t);
   let i = -1;
@@ -89,9 +89,9 @@ function drawSeek(t) {
   k2.fillStyle = '#ffffff40';
   k2.fillRect(0, y, p, b);
   k2.restore();
-  if (page === 'lyrics')
+  if (page !== 'export')
     for (const s of show)
-      if (S.lines[s.i].weak) {
+      if (bad.has(s.i)) {
         k2.fillStyle = '#ff9d5c';
         k2.beginPath();
         k2.arc(X_(s.t), y + b + 6, 3, 0, 7);
@@ -160,7 +160,7 @@ sk.onpointerup = sk.onpointercancel = e => {
     else seek(skT(e));
     return;
   }
-  if (!playing && page !== 'lyrics') {
+  if (!playing && page !== 'export') {
     const x = lineAt(now());
     if (x) select(x.i, false);
   }
@@ -171,6 +171,7 @@ bus.on('play', () => {
 $('play').onclick = () => (playing ? (stop(), paint()) : start());
 $('prevL').onclick = () => step(-1);
 $('nextL').onclick = () => step(1);
+bus.on('bad', paint);
 $('rate').onchange = e => {
   const t = now(),
     was = playing;

@@ -145,47 +145,15 @@ details[open]::details-content {
   opacity: 1;
 }
 
-/* 歌词列表：选中的一句展开，离开的一句收起 */
+/* 歌词列表 */
 #list li {
-  gap: 0 10px;
   transition:
     background-color var(--mid),
     border-color var(--mid);
 }
-#list li.cho::before {
-  margin-bottom: 8px;
-}
 #list :is(time, .x > span) {
   transition: color var(--mid);
 }
-.fold {
-  grid-column: 1/-1;
-  display: grid;
-  grid-template-rows: 1fr;
-  transition:
-    grid-template-rows var(--mid) var(--ease),
-    opacity var(--mid);
-}
-.fold > * {
-  overflow: hidden;
-  min-height: 0;
-  padding: 10px 2px 2px;
-  margin: 0 -2px;
-}
-.fold.off {
-  grid-template-rows: 0fr;
-  opacity: 0;
-}
-.fold.off > * {
-  padding-block: 0;
-}
-@starting-style {
-  .fold:not(.flat) {
-    grid-template-rows: 0fr;
-    opacity: 0;
-  }
-}
-
 /* 预览：旧画面叠在上面化开 */
 #ghost {
   opacity: 0;

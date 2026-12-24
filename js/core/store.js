@@ -56,6 +56,17 @@ document.addEventListener('visibilitychange', () => document.hidden && !tap && !
 addEventListener('storage', e => {
   if (e.key === KEY && e.newValue && !S.demo) bus.emit('twice');
 });
+/* 还没点“更新歌词”的草稿：切到别的页、刷新网页都还在。跟着项目走，收进“我的项目”、存成文件都带着 */
+const DRAFT = 'lyric-draft';
+function draftOf() {
+  try {
+    const d = JSON.parse(mem(DRAFT));
+    return d && d.f === S.file && typeof d.t === 'string' ? d.t : '';
+  } catch (e) {
+    return '';
+  }
+}
+const putDraft = t => mem(DRAFT, t ? JSON.stringify({ f: S.file, t }) : null);
 /* 记在浏览器里的小事，比如打点的速度、上次做到哪。不给 v 是读，v 为 null 是删 */
 const mem = (k, v) => {
   try {

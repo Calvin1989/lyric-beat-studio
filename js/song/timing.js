@@ -147,11 +147,14 @@ function mapTimes(f) {
     if (x.e != null) x.e = m(x.e);
     if (x.end != null) x.end = m(x.end);
   }
-  if (S.clip) {
-    const a = clamp(f(S.clip.a), 0, dur),
-      b = clamp(f(S.clip.b), 0, dur);
-    S.clip = b - a >= 3 ? { a, b } : null;
-  }
+  const cut = c => {
+    if (!c) return null;
+    const a = clamp(f(c.a), 0, dur),
+      b = clamp(f(c.b), 0, dur);
+    return b - a >= 3 ? { a, b } : null;
+  };
+  S.clip = cut(S.clip);
+  for (const o of S.outs || []) o.clip = cut(o.clip);
 }
 /* 单独拖过的词记下来，之后重新听这句时不动它 */
 function pinWord(i, k) {

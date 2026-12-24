@@ -4,7 +4,7 @@ let onNew = null;
 async function confirmNew(title_, go, fn) {
   await leaveDemo();
   const typed = !!$('lyr').value.trim(),
-    mine = !S.demo && buf && S.lines.length;
+    mine = !S.demo && buf && (S.lines.length || draftOf());
   if (mine && (await park())) {
     fn();
     say('刚才那首收进了“我的项目”。', 1);

@@ -1,28 +1,15 @@
-/* 换样子的面板。外面一层是整套模板，点一行进到里面单独改；从歌词点一句进来，直接就是这一句的文字动画和背景 */
+/* 外观的几个标签：tpl 模板，fx 文字，bg 背景，more 更多 */
 let emAt = -1;
-const SUBS_ = {
-    fx: '文字动画',
-    bg: '背景',
-    col: '颜色',
-    font: '字体',
-    mark: '水印、片头和片尾',
-    mine: '我的风格',
-    more: '更多设置'
-  },
-  subNow = () => $('look').dataset.sub;
+const subNow = () => $('look').dataset.sub;
 function openSub(k) {
-  const was = subNow();
   $('look').dataset.sub = k;
-  bus.emit('form');
+  if (k === 'bg') bgKind = 'bg';
+  if (page !== 'look') go('look');
+  if (page !== 'look') return;
   bus.emit('tab');
+  bus.emit('form');
   $('look').scrollTop = 0;
-  if (k !== was) enter($('p-' + (k || 'tpl')), { x: k ? 18 : -18, ms: 240 });
 }
-$('subX').onclick = () => openSub('');
-for (const b of $('aimT').children) b.onclick = () => openSub(b.dataset.t);
-bus.on('step', p => {
-  if (p === 'look') $('look').dataset.sub = scope === 'all' ? '' : 'fx';
-});
 /* 改完这一句，觉得好就用到整段、整首 */
 function spread(v) {
   const x = S.lines[hereI()];
@@ -34,7 +21,6 @@ function spread(v) {
       if (x[k] == null) delete y[k];
       else y[k] = x[k];
   });
-  if (v === 'all') openSub('');
   bus.emit('form');
   say(v === 'all' ? '整首都用上了，不满意可以撤销。' : '这一段都用上了，不满意可以撤销。');
 }
@@ -56,7 +42,7 @@ for (const [box_, T, key, base] of [
   ['lks', LOOKS, 'lk', { cb: 'none', mo: 'pop' }],
   ['lys', LAYOUTS, 'ly', { cb: 'none', mo: 'pop' }]
 ]) {
-  const none = mk('button', 'tile txt', '跟着整套');
+  const none = mk('button', 'tile txt', '跟随模板');
   none.dataset.v = '';
   none.onclick = () =>
     applyTo(x => {
@@ -107,7 +93,8 @@ function emForm() {
   const i = hereI(),
     x = S.lines[i],
     s = show.find(q => q.i === i);
-  $('emF').hidden = scope !== 'line' || !s;
+  $('emF').hidden = !s;
+  $('emN').textContent = s ? `这一句：${x.text}` : '';
   if ($('emF').hidden) return;
   if (emAt >= s.W.length) emAt = -1;
   const c = $('wchips');
@@ -146,7 +133,7 @@ SCENES.forEach((c, k) => {
 $('shuffle').onclick = () => {
   melt();
   S.seed = (S.seed || 0) + 1;
-  for (const x of S.lines) {
+  for (const x of target()) {
     delete x.pick;
     delete x.style;
   }
@@ -161,23 +148,11 @@ function styleForm() {
   const i = hereI(),
     x = S.lines[i],
     s = show.find(q => q.i === i),
-    k = subNow(),
     all = scope === 'all';
   if (!x) return;
-  $('subX').hidden = !k || !all;
-  $('lookT').textContent = !all ? (scope === 'line' ? '这一句的样子' : '这一段的样子') : SUBS_[k] || '样子';
-  $('aimF').hidden = $('aimBar').hidden = all;
-  $('modeF').hidden = !all;
-  for (const e of $('look').querySelectorAll('.auto')) e.hidden = !all;
-  const n = [...new Set(S.lines.map(q => q.sec))].indexOf(x.sec) + 1,
-    A = show.filter(q => q.sec === x.sec);
-  $('scNote').textContent =
-    scope === 'line'
-      ? x.text
-      : `第 ${n} 段${x.cho ? '（副歌）' : ''}${A.length ? `，${fmt(A[0].t)} 到 ${fmt(lastOf(A).end)}` : ''}`;
-  $('aimBar').firstChild.textContent = scope === 'line' ? '现在只改这一句' : '现在改的是这一段';
+  $('aimBar').hidden = all;
+  $('aimBar').firstChild.textContent = scope === 'line' ? '这一句的动画和背景' : '这一段的动画和背景';
   $('aimSec').hidden = scope !== 'line';
-  for (const b of $('aimT').children) b.setAttribute('aria-selected', b.dataset.t === k);
   const cb = same_('cb'),
     F_ = s ? fxOf(s) : {};
   for (const b of $('combos').children) {

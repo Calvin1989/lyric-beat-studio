@@ -1,10 +1,8 @@
 /* 现在选中哪一句、哪个词，以及试听它。这里只管“选中”这件事，
    列表、时间轴、细调面板各自听 select、word 消息，各自更新自己，互相不用知道对方存在 */
 let selW = -1,
-  editing = -1,
   held = ''; /* held：手上正拖着什么。time 时间轴，text 预览上的歌词 */
 const setWord = k => (selW = k),
-  setEditing = i => (editing = i),
   setHeld = v => (held = v);
 function pickWord(k) {
   setWord(k);
@@ -16,7 +14,6 @@ function select(i, go = true) {
     s = show.find(q => q.i === i);
   if (moved || go) selW = -1;
   if (moved) {
-    editing = -1;
     if (go) melt(180);
   }
   setSel(i);

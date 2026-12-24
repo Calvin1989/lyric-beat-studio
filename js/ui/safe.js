@@ -29,7 +29,9 @@ function safeView() {
     S.safe = e.value;
     safeView();
     commit();
-    if (S.safe) say('红色的地方会被按钮和文案挡住，把歌词拖开就行。' + (page === 'look' ? '' : '在“换样子”里拖。'), 1);
+    bus.emit('safe');
+    review();
+    if (S.safe) say('红色的地方会被按钮和文案挡住。被挡住的句子会列进“待核对”。', 1);
   };
 }
 new ResizeObserver(safeView).observe($('stage'));

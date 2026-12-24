@@ -1,11 +1,11 @@
 /* 导出之前看一眼：哪些地方多半会出问题。只看数据，不改东西。
-   每条：k 哪一种，n 有几处，i 第一处是第几句，t 给人看的话 */
+   每条：k 哪一种，n 有几处，I 是哪几句，i 是其中第一句，t 给人看的话 */
 function checkUp(clip) {
   const R = [],
     a = clip ? clip.a : 0,
     b = clip ? clip.b : dur,
     inn = show.filter(s => s.end > a && s.t < b),
-    add = (k, I, t) => I.length && R.push({ k, n: I.length, i: I[0], t: t(I.length) }),
+    add = (k, I, t) => I.length && R.push({ k, n: I.length, i: I[0], I, t: t(I.length) }),
     where = f => inn.filter(f).map(s => s.i);
   add('none', S.lines.flatMap((x, i) => (x.t == null ? [i] : [])), n => `${n} 句没有时间，不会出现在视频和字幕里`);
   add('weak', where(s => S.lines[s.i].weak), n => `${n} 句没听清，时间可能不准`);

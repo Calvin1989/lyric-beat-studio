@@ -2,7 +2,7 @@
 let kind = 'video',
   made = null;
 const KINDS = {
-  video: { t: '可以导出了', go: '导出视频', note: '', try: 1 },
+  video: { t: '导出设置', go: '导出视频', note: '', try: 1 },
   cover: { t: '封面图', go: '保存封面', note: '拖预览下面的进度条挑一帧，标题在这里改。', use: 'JPG' },
   sub: { t: '字幕文件', go: '保存字幕文件', note: '只要歌词和时间，放进剪映、Premiere 里用。', use: 'SRT、ASS、LRC' },
   clear: {
@@ -63,7 +63,7 @@ function expForm() {
   for (const e of $('eForm').querySelectorAll('[data-for]')) e.hidden = !e.dataset.for.split(' ').includes(kind);
   $('eNote').textContent = K.note;
   $('eNote').hidden = !K.note;
-  $('eSum').textContent = `${RATIOS[S.ratio][0]} 1080p${guess_(kind)}`;
+  $('eSum').textContent = `${RATIOS[S.ratio][0]} ${SIZES[S.ratio].join(' × ')}${guess_(kind)}`;
   $('expGo').textContent = made && made.k === kind ? '再导出一次' : K.go;
   $('tryGo').hidden = !K.try;
   $('expSave').hidden = !made || made.k !== kind;
@@ -72,11 +72,16 @@ function expForm() {
   const C = kind === 'cover' ? [] : checkUp(useClip && S.clip),
     lost = kind === 'video' ? [...mediaIds()].filter(id => !MEDIA[id]).length : 0;
   if (lost) C.push({ k: 'media', t: `${lost} 张照片或视频找不到了` });
+  /* 字是逐个亮起来的，字的时间却是估的，要让人知道。只存整句时间的字幕不受影响 */
+  if (S.est && canHear() && S.lines.some(x => !x.heard) && (kind !== 'sub' || ['ass', 'wlrc'].includes($('subF').value)))
+    C.push({ k: 'est', t: '字的时间是估算的，可能踩不准' });
+  const cut = show.filter(s => ['safe', 'wide'].some(k => badOf(s.i).includes(k)));
+  if (kind !== 'sub' && cut.length) C.push({ k: 'fit', i: cut[0].i, t: `${cut.length} 句被按钮挡住或超出画面` });
   $('expChk').hidden = !C.length;
   $('expChk').replaceChildren(
     ...C.map(c => {
       const d = mk('div'),
-        b = mk('button', 'quiet', c.k === 'cut' ? '补成整句' : '去看看');
+        b = mk('button', 'quiet', { cut: '补成整句', est: '按人声对准', fit: '自动挪开' }[c.k] || '去看看');
       b.onclick = () => fixUp(c);
       d.append(mk('span', '', c.t), b);
       return d;
@@ -114,8 +119,9 @@ bus.on('step', p => {
   bus.emit('kind', p === 'export' ? kind : '');
 });
 bus.on('range ratio', redoExp);
+bus.on('bad', () => page === 'export' && !busy && expForm());
 /* 换帧数、拖片段、撤销，都会让做好的那份和现在的设置对不上 */
-bus.on('clip history', () => made && redoExp());
+bus.on('clip history', () => (made ? redoExp() : page === 'export' && !busy && expForm()));
 $('fps60').onchange = redoExp;
 function fixUp({ k, i }) {
   if (k === 'cut') {
@@ -123,8 +129,19 @@ function fixUp({ k, i }) {
     setRange(clipOf(show.indexOf(L[0]), show.indexOf(lastOf(L))));
     return;
   }
-  go(k === 'media' ? 'photo' : 'lyrics');
-  if (k !== 'media') select(i);
+  if (k === 'media') {
+    bgKind = 'photo';
+    openTab('bg');
+    return;
+  }
+  if (k === 'fit') {
+    dodgeAll();
+    expForm();
+    return;
+  }
+  openTab('line');
+  if (k === 'est') autoAlign();
+  else select(i);
 }
 /* 把 a 到 b 秒做成视频。clear 为真时只有字、背景透明。返回 { f 文件, ms 用了多久, clear }，取消或失败返回 null */
 async function make(clear, a, b) {
@@ -187,7 +204,7 @@ async function exportVideo(clear) {
   const [a, b] = range(),
     r = await make(clear, a, b);
   if (!r) return;
-  made = { k: kind, b: r.f, n: fileName((useClip ? ' 片段' : '') + extOf_(r)) };
+  made = { k: kind, b: r.f, n: fileName(outTag() + extOf_(r)) };
   expForm();
   $('expSave').textContent = hosted ? '保存视频' : '再下载一次';
   const z = `视频做好了，${mb(r.f.size)} MB。${!clear && aud === 'aac' ? '声音是 AAC，手机和剪辑软件都能放。' : ''}`;
@@ -198,7 +215,7 @@ async function exportSubs() {
     clip = useClip && S.clip /* 选了一段，字幕也只要那一段 */,
     ext = hosted ? f.ext.replace('.', '_').toUpperCase() + '.txt' : f.ext;
   $('expMsg').textContent = await saveFile(
-    fileName((clip ? ' 片段' : '') + ext),
+    fileName(outTag() + ext),
     f.make(subLines(clip, $('subTr').checked), cv.width, cv.height)
   );
 }
@@ -212,6 +229,7 @@ $('expSave').onclick = async () => {
   $('expMsg').textContent = await saveFile(made.n, made.b);
 };
 $('expX').onclick = () => setQuit(true);
+$('subF').onchange = expForm;
 $('subF').innerHTML = Object.entries(SUBS)
   .map(([k, f]) => `<option value="${k}">${f.n}</option>`)
   .join('');

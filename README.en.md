@@ -13,13 +13,14 @@ Drop in a song, paste the lyrics, and get a lyric video timed to every word.
 
 </div>
 
-<img src="docs/hero.webp" width="100%" alt="The finished video in the middle, with the style panel open on the right">
+<img src="docs/hero.webp" width="100%" alt="The workspace: lyrics on the left, preview in the middle, text styles on the right, timeline below">
 
-Add a song, pick a style, and the video is ready to watch. Open a panel only when you want to change something. Songs and lyrics are processed on your own computer. Nothing is uploaded and no account is needed. The interface is in Chinese.
+Add a song, pick a template, and the video is ready to watch. Lyrics, preview, properties and timeline sit in one workspace, so you click a line and change it. Songs and lyrics are processed on your own computer. Nothing is uploaded and no account is needed. The interface is in Chinese.
 
 ## Features
 
 - **Automatic timing** for every word, in English, Mandarin, or a mix of both
+- **A checklist of lines to review**: missing or unsure timing, lines too short to read, and lines hidden by platform buttons are listed for you
 - **Easy fixes**: tap the space bar along with a line. Edit the lyrics and the other lines keep their timing. Find and replace fixes a repeated typo in one go
 - **Safe to experiment**: saves as you type and keeps an older version every few minutes, so you can always go back
 - **Swap the audio**: replace the track with an HD or instrumental version and keep the lyrics and timing
@@ -28,6 +29,7 @@ Add a song, pick a style, and the video is ready to watch. Open a panel only whe
 - **Your own material**: photos, videos, fonts and a watermark
 - **Chinese calligraphy** drawn in real stroke order, with vertical letters and seals
 - **Four aspect ratios**: 16:9, 9:16, 3:4 and 1:1
+- **Several versions of one song**: a full 16:9 video and a 9:16 chorus can share the same lyrics and timing
 - **More than video**: export subtitles (SRT, ASS, LRC), video with a transparent background, or a cover image
 - **Works offline** once the recognition model has been downloaded
 
@@ -42,14 +44,14 @@ One line of lyrics in all eight templates: subtitles, scrolling lyrics, vinyl, s
 Open the [web version](https://calvin1989.github.io/lyric-beat-studio/), or [download the ZIP](https://github.com/Calvin1989/lyric-beat-studio/archive/refs/heads/main.zip), unzip it, and open `index.html` in desktop Chrome or Edge.
 
 1. Choose a song, paste the lyrics, and click 开始 (Start)
-2. Pick a style while it listens to the song
-3. The finished video opens by itself. If it looks right, click 导出 (Export) in the top right
+2. Pick a template while it listens to the song
+3. The workspace opens by itself. Check the flagged lines, then click 导出 (Export) in the top right
 
-| Pick a style | Edit lyrics |
+| Pick a template | Review lyrics |
 |---|---|
-| <img src="docs/pick.webp" alt="Picking a style while the song is being processed"> | <img src="docs/proof.webp" alt="One lyric line selected, with buttons to listen, re-time, edit and restyle"> |
+| <img src="docs/pick.webp" alt="Picking a template while the song is being processed"> | <img src="docs/proof.webp" alt="One lyric line selected, with its text and timing on the right"> |
 
-To fix a line, click 重新对准 on it. The song slows down and you press space on each word.
+To fix a line, select it and click 跟唱打点 (Tap along). The song slows down and you press space on each word.
 
 <img src="docs/tap.gif" width="100%" alt="Pressing space to re-time one line">
 

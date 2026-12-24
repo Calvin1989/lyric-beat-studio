@@ -31,6 +31,9 @@ function takeTime(o, y, same) {
   o.e = y.e ?? (o.e != null && same ? o.e + d : null);
   o.end = null;
   o.weak = o.fix = false;
+  if (y.wt && y.wt.length === n) o.heard = true;
+  else if (!same) delete o.heard;
+  delete o.seen;
   delete o.pin;
 }
 /* 返回 { lines, redo 要重新听的句子编号, moved 换成新时间的有几句 }。差得太多就当成换了一首词，返回 null。

@@ -283,6 +283,7 @@ function writeBack(L, a, b, r, lo, hi) {
       if (t == null) w[k] = w[k - 1] + 0.12;
     });
     l.wt = w;
+    l.heard = true;
     l.weak = c.reduce((x, y) => x + y, 0) / c.length < weakAt(l.text);
     prev = w[w.length - 1];
   }
@@ -294,7 +295,7 @@ const failed = (e, only) => {
     /load/.test(e.message)
       ? '识别模型没有载入，请确认 engine 文件夹完整，再试一次。'
       : only
-        ? '这一段没有对上，试试“重新对准”。'
+        ? '这一段没有对上，试试“跟唱打点”。'
         : '自动对齐没有成功，可以再试一次，或用“逐句打点”。',
     1
   );
@@ -381,6 +382,7 @@ async function relisten(i, { hint, sg, a, b, end = null, quiet = true, near: nea
     for (let k = 1; k < W.length; k++) W[k] = Math.max(W[k], W[k - 1] + 0.07);
     makeRoom(i, W[0], W[W.length - 1]);
     place(shot(i), W, end);
+    L.heard = true;
     after(true);
     return true;
   } catch (e) {

@@ -1,14 +1,14 @@
 /* 项目文件：一个普通的 zip，里面有 project.json、歌曲和用到的照片视频。可以备份，也能拿到别的电脑接着做 */
 const extOf = (n, f) => (n.match(/\.[a-z0-9]{1,5}$/i) || [f])[0];
 async function saveProject() {
-  if (S.demo || (!buf && !S.lines.length)) {
+  if (S.demo || (!buf && !S.lines.length && !draftOf())) {
     say('还没有可以保存的项目。');
     return;
   }
   say('正在打包项目……', 1);
   const P = await packUp(),
     files = [],
-    meta = { app: 'lyric-studio', v: 1, state: P.state, song: null, media: [] },
+    meta = { app: 'lyric-studio', v: 1, state: P.state, song: null, media: [], draft: P.draft },
     add = (path, f) => {
       files.push({ path, blob: f });
       return { name: f.name, type: f.type, path };
@@ -63,6 +63,7 @@ async function openProject(file) {
       song: asFile(meta.song),
       font: asFile(meta.font),
       media,
+      draft: typeof meta.draft === 'string' ? meta.draft.slice(0, 2e5) : '',
       heard: good ? { file: String(h.file), dur: h.dur, T: h.T, langs, lp } : null
     });
   if (!r) return;

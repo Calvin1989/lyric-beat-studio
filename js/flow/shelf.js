@@ -75,7 +75,7 @@ async function stow() {
 }
 /* 换别的歌之前，先把手上的收好。没有内容、或者收好了，返回真 */
 async function park() {
-  if (S.demo || !buf || !S.lines.length) return true;
+  if (S.demo || !buf || (!S.lines.length && !draftOf())) return true;
   cancelRun();
   stop();
   return stow();
@@ -102,8 +102,9 @@ async function takeDown(id) {
   if (!(await park())) return false;
   const r = await unpackTo({ ...P, state: { ...blank(), ...P.state } });
   if (!r) return false;
-  if (r.ok) await throwAway(id);
-  say(r.ok ? '换过来了，接着做。' : '这个项目里的歌读不出来，请重新选一下歌曲。', 1);
+  /* 歌和素材全都放稳了，才从架子上去掉 */
+  if (r.ok && !r.lost && !unkept.size) await throwAway(id);
+  say(r.ok ? (P.draft ? '换过来了。上次还有一份没更新的歌词，在这里。' : '换过来了，接着做。') : '这个项目里的歌读不出来，请重新选一下歌曲。', 1);
   return true;
 }
 async function throwAway(id) {

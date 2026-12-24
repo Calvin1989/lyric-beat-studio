@@ -56,6 +56,17 @@ function cleanProject(d) {
     s: num(l_.s, 0.5, 2.5, 1)
   };
   if (d.clip && num(d.clip.a, 0, 1e5) != null && num(d.clip.b, 0, 1e5) > d.clip.a) R.clip = { a: d.clip.a, b: d.clip.b };
+  if (Array.isArray(d.outs)) {
+    R.outs = d.outs
+      .slice(0, 12)
+      .filter(o => o && Object.hasOwn(SIZES, o.ratio || ''))
+      .map(o => ({
+        ratio: o.ratio,
+        safe: Object.hasOwn(SAFE, o.safe || '') ? o.safe : '',
+        clip: o.clip && num(o.clip.a, 0, 1e5) != null && num(o.clip.b, 0, 1e5) > o.clip.a ? { a: o.clip.a, b: o.clip.b } : null
+      }));
+    R.out = idx(d.out, R.outs.length) || 0;
+  }
   if (Array.isArray(d.who))
     R.who = B.who.map((w, i) => ({ n: str(d.who[i]?.n, 20) || w.n, c: /^#[0-9a-f]{6}$/i.test(d.who[i]?.c) ? d.who[i].c : w.c }));
   const pos_ = p => {
@@ -73,8 +84,9 @@ function cleanProject(d) {
         n = toks(o.text).length;
       if (Array.isArray(x.wt) && x.wt.length === n && x.wt.every(t => num(t, -2, 1e5) != null)) o.wt = x.wt.slice();
       for (const k of ['e', 'end']) if (num(x[k], 0, 1e5) != null) o[k] = x[k];
-      for (const k of ['cho', 'fix', 'weak']) if (typeof x[k] === 'boolean') o[k] = x[k];
+      for (const k of ['cho', 'fix', 'weak', 'heard']) if (typeof x[k] === 'boolean') o[k] = x[k];
       for (const k of ['pick', 'style']) if (idx(x[k], SCENES.length) != null) o[k] = x[k];
+      if (typeof x.seen === 'string' && /^[a-z,]{1,40}$/.test(x.seen)) o.seen = x.seen;
       if (x.ai === '' || (typeof x.ai === 'string' && Object.hasOwn(ICON, x.ai))) o.ai = x.ai;
       if (x.icon === 'none' || (typeof x.icon === 'string' && Object.hasOwn(ICON, x.icon))) o.icon = x.icon;
       if (x.pin && typeof x.pin === 'object') {

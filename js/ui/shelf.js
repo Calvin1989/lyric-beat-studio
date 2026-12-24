@@ -22,7 +22,7 @@ const picOf = p => {
 /* 开始页下面摆最近的几个 */
 function recentForm(A) {
   $('recent').hidden = !A.length;
-  $('shots').hidden = A.length > 0 || !!buf; /* 有做过的就不用再看样品了 */
+  $('shotsF').hidden = A.length > 0 || !!buf; /* 有做过的就不用再看样品了 */
   $('recAll').hidden = A.length < 5;
   $('recL').replaceChildren(
     ...A.slice(0, 4).map(p => {
@@ -47,7 +47,7 @@ async function shelfForm() {
       x = mk('button', 'quiet'),
       i = picOf(p),
       s = mk('span');
-    s.append(mk('b', '', p.name), mk('small', '', `${p.n} 句 · ${dayOf(p.at)}`));
+    s.append(mk('b', '', p.name), mk('small', '', `${p.n ? p.n + ' 句' : '歌词还没用上'} · ${dayOf(p.at)}`));
     go.append(i, s);
     go.onclick = () => openShelf(p.id);
     setIcon(x, 'del', `删除“${p.name}”`);

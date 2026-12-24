@@ -16,8 +16,8 @@ function findForm() {
   $('fdGo').disabled = $('fdAll').disabled = !H.size;
 }
 function openFind(on = true) {
-  if (page !== 'lyrics' && on) go('lyrics');
-  if (page !== 'lyrics' && on) return;
+  if (on && !onEdit()) return;
+  if (on && narrow.matches) openTab('list');
   finding = on;
   findForm();
   if (on) {
@@ -53,4 +53,4 @@ for (const id of ['fdQ', 'fdR'])
     }
   };
 bus.on('edited state', () => finding && findForm());
-bus.on('step', p => p !== 'lyrics' && finding && openFind(false));
+bus.on('step', () => !onEdit() && finding && openFind(false));

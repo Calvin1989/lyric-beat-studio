@@ -115,9 +115,19 @@ test('整首歌拉匀：头尾对上，中间按比例', $ => {
   $(`put('${LRC}'); mapTimes(t => 4 + (t - 3) * 1.2); build()`);
   same($('times()'), [4, 10, 16, 22]);
 });
+test('时间按人声对准过的，换成文件里没写逐字的新时间，仍算对准过；换了字的不算', $ => {
+  $(`put('${LRC}'); S.lines.forEach(x => (x.heard = true))`);
+  $(`again('${LRC}'.replace('00:08.00', '00:08.50'))`);
+  same($('S.lines[1].heard'), true);
+});
+test('整首歌拉匀时，每个成片版本的片段也跟着挪', $ => {
+  $(`put('${LRC}'); S.clip = { a: 3, b: 13 }; S.outs = [{ ratio: 'h', safe: '', clip: null }, { ratio: 'v', safe: '', clip: { a: 8, b: 18 } }]; mapTimes(t => t + 2)`);
+  same($('[S.clip, S.outs[0].clip, S.outs[1].clip]'), [{ a: 5, b: 15 }, null, { a: 10, b: 20 }]);
+});
 test('导出前能查出：没时间、没听清、排在歌外面、切断', $ => {
   $(`put('${LRC}\\n[01:10.00]多出来的一句'); S.lines[0].t = null; S.lines[1].weak = true; build()`);
   same($('checkUp().map(x => x.k)'), ['none', 'weak', 'out']);
+  same($('checkUp().map(x => x.I)'), [[0], [1], [4]]);
   same($('checkUp({ a: 13.5, b: 30 }).some(x => x.k === "cut")'), true);
 });
 console.log(bad ? `\n${n} 条里有 ${bad} 条没过` : `\n${n} 条全部通过`);

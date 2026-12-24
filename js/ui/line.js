@@ -1,26 +1,4 @@
-/* 细调面板：选中一句里的每个词，时间精确到 0.05 秒 */
-/* 时间轴打开时歌词列表收起来了，改字就在这里改 */
-function edForm(x) {
-  const z = $('pEd'),
-    on = fineOn && !!x && editing === sel;
-  $('pTx').hidden = on;
-  $('pTx').textContent = x ? x.text : '';
-  if (on && z.dataset.i === String(sel) && z.firstChild) return;
-  z.textContent = '';
-  z.dataset.i = on ? sel : '';
-  if (!on) return;
-  z.append(
-    textEditor(x, () => {
-      setEditing(-1);
-      lineForm();
-    })
-  );
-}
-$('txOne').onclick = () => {
-  stop();
-  setEditing(sel);
-  lineForm();
-};
+/* “本句”：选中这一句的时间，整句或者单个词，精确到 0.05 秒 */
 function lineForm() {
   const x = cur(),
     s = live_(),
@@ -37,20 +15,19 @@ function lineForm() {
   $('off').value = S.off;
   $('offv').textContent = (+S.off).toFixed(2) + ' 秒';
   $('tapBtn').disabled = $('alignAll').disabled = $('alignMine').disabled = working || !S.lines.length || S.demo;
-  edForm(x);
+  press($('loop'), loopSel);
+  $('loop').disabled = !s;
   if (!x) return;
   if (s && selW >= s.W.length) setWord(-1);
   const w = selW >= 0 && s ? s.W[selW] : null;
-  $('tName').textContent = w ? w.w : '整句';
+  $('tName').textContent = w ? w.w : '开始';
   if (f !== $('ls')) $('ls').value = s ? stamp(w ? w.t : s.t) : '未定';
   if (f !== $('le')) $('le').value = s ? stamp(s.end) : '';
   $('eRow').hidden = !!w || !s;
   for (const b of ['nb', 'nf', 'hear']) $(b).disabled = !s;
   $('redo1').disabled = working || S.demo || !known(x.text);
   $('tapOne').disabled = working || S.demo || !s;
-  $('txOne').disabled = working;
   $('fix').checked = !!x.fix;
-  $('loop').checked = loopSel;
   const c = $('chips');
   c.textContent = '';
   [['整句', -1], ...(s ? s.W : []).map((q, k) => [q.w, k])].forEach(([t, k]) => {
@@ -62,11 +39,25 @@ function lineForm() {
     };
     c.append(b);
   });
+  const K = badOf(sel),
+    k = K[0];
+  $('pNo').textContent = `第 ${sel + 1} 句`;
+  $('pSt').textContent = k ? '◇ 待核对' : x.fix ? '✓ 已确认' : '';
+  $('pSt').className = k ? 'warn' : 'okc';
+  $('wNote').textContent = !s ? '' : x.weak ? '没听清' : S.est && !x.heard ? '按句长估算' : '按人声对准';
+  $('fixF').hidden = !k;
+  if (k) {
+    $('fixF').firstChild.textContent = WHY[k][1];
+    $('fixGo').hidden = !['none', 'safe', 'wide'].includes(k);
+    $('fixGo').textContent = k === 'none' ? '放到播放头' : '自动挪开';
+  }
+  $('okLine').hidden = !k || k === 'none';
+  $('okLine').textContent = bad.size > 1 ? '没问题，看下一处' : '没问题';
   const tw = twins();
   $('same').hidden = !tw.length || !s;
-  $('same').textContent = `把这句的节奏用到另外 ${tw.length} 句相同的歌词`;
+  $('same').textContent = `用到另外 ${tw.length} 句相同的歌词`;
 }
-bus.on('edited select state fine word', lineForm);
+bus.on('edited select state fine word bad', lineForm);
 bus.on('note', t => ($('push').textContent = t));
 bus.on('select', (i, { moved }) => {
   if (!moved) return;
@@ -160,12 +151,27 @@ $('hereE').onclick = () => {
 };
 holdBtn('nb', () => shiftLine(-0.05));
 holdBtn('nf', () => shiftLine(0.05));
-$('loop').onchange = e => {
-  setLoop(e.target.checked);
-  if (loopSel) {
-    const s = live_();
-    if (s) start(Math.max(0, s.t - 0.4));
+$('loop').onclick = () => {
+  setLoop(!loopSel);
+  press($('loop'), loopSel);
+  const s = live_();
+  if (loopSel && s) start(Math.max(0, s.t - 0.4));
+};
+$('okLine').onclick = passLine;
+$('fixGo').onclick = () => {
+  if (badOf(sel)[0] === 'none') {
+    $('here').click();
+    return;
   }
+  if (!dodge(sel)) {
+    say('没找到合适的位置，可以在“文字”里把它调小一点再拖开。');
+    return;
+  }
+  after();
+  measure(live_());
+  review();
+  paint();
+  say('只挪了这一句，不满意可以撤销。');
 };
 $('here').onclick = () => {
   const s = live_(),
@@ -242,8 +248,8 @@ $('addL').onclick = () => {
     return;
   }
   setWord(-1);
-  setEditing(sel);
   after();
+  editNow();
 };
 $('alignAll').onclick = () => {
   $('mTap').hidePopover();

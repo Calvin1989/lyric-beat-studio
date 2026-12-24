@@ -9,7 +9,7 @@ function cvRect() {
 }
 function showBox() {
   const b = $('tbox'),
-    on = !!(buf && !playing && !tap && !busy && !working && pen.box && page === 'look' && sel >= 0 && pen.box.i === sel);
+    on = !!(buf && !playing && !tap && !busy && !working && pen.box && page === 'look' && subNow() === 'fx' && sel >= 0 && pen.box.i === sel);
   b.hidden = $('tbar').hidden = !on;
   if (!on) return;
   const r = cvRect(),
@@ -20,7 +20,9 @@ function showBox() {
   b.style.width = t.w * r.k + pad_ * 2 + 'px';
   b.style.height = t.h * r.k + pad_ * 2 + 'px';
 }
-bus.on('paint play select', showBox);
+bus.on('paint play select form', showBox);
+/* 拖的是谁，跟着“应用范围”走，写在上面 */
+bus.on('form tab', () => ($('tbar').firstChild.textContent = `拖动${{ line: '本句', sec: '本段', all: '整首' }[scope]}的位置，拖右下角改大小`));
 /* 改哪些句子，跟着右边“改哪里”走 */
 const scopeLines = () => target();
 function setPos(p) {

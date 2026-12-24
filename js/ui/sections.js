@@ -1,4 +1,4 @@
-/* “放照片”里的小卡片，一段一张，画的就是这段成片的样子。点哪张就给哪段放照片 */
+/* “我的素材”里的小卡片，一段一张，画的就是这段成片的样子。点哪张就给哪段放照片 */
 const cardsOn = () => page === 'photo';
 let cardT = 0,
   cardNo = 0;
@@ -24,7 +24,9 @@ function secCards() {
     b.dataset.sec = id;
     const L = show.filter(s => s.sec === id);
     b.classList.toggle('cho', !!L[0].cho);
-    b.lastChild.textContent = `${i + 1} · ${fmt(L[0].t)}`;
+    const n = new Set(L.flatMap(({ i: j }) => (S.lines[j].bg ? [S.lines[j].bg, ...(S.lines[j].bgs || [])] : []))).size;
+    b.lastChild.textContent = `第 ${i + 1} 段 ${fmt(L[0].t)}–${fmt(lastOf(L).end)}${n ? ` · ${n} 个素材` : ''}`;
+    b.title = S.lines[L[0].i].text;
   });
   markCard();
   clearTimeout(cardT);
