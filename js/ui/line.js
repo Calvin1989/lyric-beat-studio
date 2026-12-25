@@ -1,9 +1,10 @@
-/* “本句”：选中这一句的时间，整句或者单个词，精确到 0.05 秒 */
+/* 右边“选中的歌词”：这一句的时间，整句或者单个词，精确到 0.05 秒 */
 function lineForm() {
   const x = cur(),
     s = live_(),
     f = document.activeElement;
   $('noLine').hidden = !!x;
+  $('pNo').textContent = $('pSt').textContent = '';
   $('pLine').hidden = !x;
   $('zl').disabled = !s;
   for (const b of ['splitL', 'joinL', 'addL', 'delL'])
@@ -28,7 +29,6 @@ function lineForm() {
   $('redo1').disabled = working || S.demo || !known(x.text);
   $('tapOne').disabled = working || S.demo || !s;
   $('fix').checked = !!x.fix;
-  $('v-fine').textContent = s ? `${stamp(s.t)} – ${stamp(s.end)}` : '未定';
   const c = $('chips');
   c.textContent = '';
   [['整句', -1], ...(s ? s.W : []).map((q, k) => [q.w, k])].forEach(([t, k]) => {
@@ -43,9 +43,9 @@ function lineForm() {
   const K = badOf(sel),
     k = K[0];
   $('pNo').textContent = `第 ${sel + 1} 句`;
-  $('pSt').textContent = k ? '◇ 待核对' : x.fix ? '✓ 已确认' : '';
+  $('pSt').textContent = k ? '待核对' : x.fix ? '已确认' : '';
   $('pSt').className = k ? 'warn' : 'okc';
-  $('wNote').textContent = !s ? '' : x.weak ? '没听清' : S.est && !x.heard ? '按句长估算' : '按人声对准';
+  $('v-fine').textContent = !s ? '' : x.weak ? '没听清' : S.est && !x.heard ? '按句长估算' : '按人声对准';
   $('fixF').hidden = !k;
   if (k) {
     $('fixF').firstChild.textContent = WHY[k][1];

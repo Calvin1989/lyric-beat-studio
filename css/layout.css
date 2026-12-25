@@ -1,0 +1,561 @@
+/* 整个界面的骨架。放歌、选模板各占一整页；编辑器只有一个，从头到尾不换位置：
+   左边一列图标，挨着它的是正在用的那一栏（歌词、模板、文字、背景、装饰），中间画面，右边是选中的那一句，下面时间轴 */
+.app {
+  height: 100vh;
+  height: 100dvh;
+  display: grid;
+  background: var(--bg);
+  grid-template-rows: 52px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'top' 'mid';
+}
+header {
+  grid-area: top;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.hl,
+.hm,
+.hr {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.hr {
+  justify-content: flex-end;
+}
+#home {
+  padding: 4px 8px;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+#home[aria-current] {
+  cursor: default;
+}
+#home[aria-current]:hover {
+  background: transparent;
+}
+#home rect {
+  fill: #2347e0;
+}
+/* 编辑时左上角只留图标，地方让给项目名 */
+.app:not([data-page='home'], [data-page='pick']) #home span {
+  display: none;
+}
+#prjBtn {
+  font-size: 14px;
+  font-weight: 500;
+}
+#prjBtn #prjN {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#saved {
+  white-space: nowrap;
+  margin-left: 4px;
+  font-size: 12px;
+}
+#toExp {
+  padding: 4px 20px;
+  margin-left: 6px;
+}
+#toExp[aria-current] {
+  display: none;
+}
+/* 还没走到的，不摆点不动的按钮 */
+.app:is([data-page='home'], [data-page='pick']) :is(#help, #undo, #redo, #saved, #toExp),
+.app:not([data-page='home']) #shelfGo,
+[data-page='pick'] #prjBtn,
+[data-page='home'].none #prjBtn {
+  display: none;
+}
+#start,
+#pick {
+  grid-area: mid;
+  display: none;
+  overflow: auto;
+}
+[data-page='home'] #start {
+  display: flex;
+}
+[data-page='pick'] #pick {
+  display: grid;
+}
+main {
+  grid-area: mid;
+}
+.app:is([data-page='home'], [data-page='pick']) :is(main, #tabs, .tools, #time),
+aside {
+  display: none;
+}
+
+/* 编辑器 */
+.app:not([data-page='home'], [data-page='pick']) {
+  font-size: 13px;
+  grid-template-columns: 68px clamp(252px, 21vw, 320px) minmax(0, 1fr) clamp(248px, 20vw, 300px);
+  grid-template-rows: 52px minmax(0, 1fr) auto auto;
+  grid-template-areas: 'top top top top' 'tabs panel mid line' 'tools tools tools tools' 'time time time time';
+}
+.app[data-page='export'] {
+  grid-template-columns: minmax(0, 1fr) clamp(320px, 28vw, 400px);
+  grid-template-areas: 'top top' 'mid panel' 'tools tools' 'time time';
+}
+[data-page='lyrics'] #left {
+  display: flex;
+}
+.app:is([data-page='lyrics'], [data-page='look'], [data-page='photo']) #props,
+[data-page='look'] #look,
+[data-page='photo'] #pic,
+[data-page='export'] #exp {
+  display: block;
+}
+.busy :is(header, .pb, .tools, #tabs, #time, #eForm, [data-x]) {
+  pointer-events: none;
+  opacity: 0.5;
+}
+.tapping :is(.pb, .tools, #left, #look, #pic, #tabs, #props, #time, header, #over) {
+  pointer-events: none;
+  opacity: 0.35;
+}
+aside {
+  grid-area: panel;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 16px 20px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge) transparent;
+}
+#props {
+  grid-area: line;
+}
+#props,
+#exp {
+  border-right: 0;
+  border-left: 1px solid var(--line);
+}
+/* 图标栏 */
+#tabs {
+  grid-area: tabs;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 6px;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+}
+[data-page='export'] #tabs,
+#tabs [data-t='line'] {
+  display: none;
+}
+#tabs button {
+  position: relative;
+  flex: none;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 56px;
+  padding: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--dim);
+  font-size: 12px;
+}
+#tabs svg {
+  width: 22px;
+  height: 22px;
+}
+#tabs button:not([aria-selected='true']):hover {
+  background: var(--soft);
+  color: var(--ink);
+}
+#tabs [aria-selected='true'],
+#tabs [aria-selected='true']:hover {
+  background: var(--acs);
+  color: var(--act);
+  font-weight: 500;
+}
+/* 还有句子要核对，在哪一栏都看得到 */
+.hasBad #tabs [data-t='list']::after {
+  content: '';
+  position: absolute;
+  top: 8px;
+  right: 14px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f08c2e;
+  box-shadow: 0 0 0 2px var(--panel);
+}
+/* 每一栏的标题一直在最上面 */
+.phead {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  margin: 0 -16px 8px;
+  padding: 0 10px 0 16px;
+  background: var(--panel);
+}
+.phead h2 {
+  font-size: 15px;
+  font-weight: 700;
+}
+.phead [data-only]:not([hidden]) {
+  margin-left: -8px;
+}
+.phead small {
+  color: var(--dim);
+  font-size: 12px;
+}
+#props .phead,
+#exp .phead {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 14px;
+}
+
+/* 中间：画面和播放条 */
+main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--stage);
+}
+#stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: 18px 20px 10px;
+}
+#cv,
+#ghost {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 4px;
+}
+#cv {
+  cursor: pointer;
+}
+#skF {
+  flex: none;
+  padding: 0 20px;
+}
+.fine #skF {
+  display: none;
+}
+#sk {
+  width: 100%;
+  height: 34px;
+  cursor: pointer;
+  touch-action: none;
+  display: block;
+}
+.pb {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px 8px 20px;
+  white-space: nowrap;
+}
+.pb > div {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.pb > .tr {
+  justify-content: flex-end;
+}
+.tm {
+  font-variant-numeric: tabular-nums;
+}
+#clock {
+  font-weight: 500;
+}
+#durT {
+  color: var(--dim);
+  margin-left: 4px;
+}
+#durT::before {
+  content: '/ ';
+}
+.pb .quiet:hover,
+#rate:hover {
+  background-color: var(--softer);
+}
+.pb #play {
+  background: var(--ink);
+  color: var(--panel);
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  margin: 0 8px;
+}
+.pb #play:hover {
+  background: var(--hot);
+  color: var(--on);
+}
+.pb .tr [aria-pressed='true'] {
+  color: var(--act);
+}
+[data-page='export'] .pb :is(#loop, #fineBtn) {
+  display: none;
+}
+#rate {
+  width: 64px;
+  background-color: transparent;
+  border-color: transparent;
+  padding: 4px 20px 4px 8px;
+  background-position: right 2px center;
+}
+
+/* 时间轴，和它上面那一排工具。收起时一起收起 */
+.tools {
+  grid-area: tools;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  white-space: nowrap;
+}
+.fine .tools {
+  display: flex;
+}
+.tools > div {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.tools > .zm {
+  margin-left: auto;
+}
+:is(.pb, .tools) button {
+  min-height: 32px;
+  flex: none;
+}
+:is(.pb, .tools) button:not([data-only]) {
+  font-size: 13px;
+  padding: 4px 8px;
+}
+:is(.pb, .tools) [data-only] {
+  padding: 4px 6px;
+}
+.tools #voxBtn {
+  padding: 4px 12px 4px 8px;
+}
+.cut {
+  width: 1px;
+  height: 18px;
+  background: var(--line);
+  margin: 0 6px;
+}
+#zoom {
+  width: 104px;
+  margin: 0 4px;
+}
+#time {
+  grid-area: time;
+  display: none;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+}
+.fine #time {
+  display: block;
+}
+#mini {
+  display: block;
+  width: 100%;
+  height: 20px;
+  touch-action: none;
+}
+#tlbox {
+  overflow-x: auto;
+  overflow-y: hidden;
+  height: 154px;
+  background: var(--panel);
+  /* 左右移动用总览上的方框或滚轮 */
+  scrollbar-width: none;
+}
+#tl {
+  position: sticky;
+  left: 0;
+  display: block;
+  touch-action: none;
+}
+#tlpad {
+  height: 154px;
+}
+
+/* 窄一点的电脑屏幕：次要的让一让 */
+@media (max-width: 1240px) {
+  #durT,
+  #ratN,
+  #zoom {
+    display: none;
+  }
+  /* 只留图标，名字在提示里 */
+  .pb #fineBtn {
+    font-size: 0;
+    gap: 0;
+  }
+}
+@media (max-width: 1060px) {
+  .app:not([data-page='home'], [data-page='pick'], [data-page='export']) {
+    grid-template-columns: 56px 236px minmax(0, 1fr) 232px;
+  }
+  #tabs {
+    padding: 8px 3px;
+  }
+  .pb {
+    padding: 0 6px 8px 10px;
+  }
+  #list .x {
+    font-size: 13px;
+  }
+}
+/* 手机和窄窗口：画面在上，下面用标签切换，歌词列表和这一句各是一个标签 */
+@media (max-width: 899px) {
+  .app:not([data-page='home'], [data-page='pick']) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 52px minmax(250px, 46fr) auto auto minmax(0, 54fr) 56px;
+    grid-template-areas: 'top' 'mid' 'tools' 'time' 'panel' 'tabs';
+  }
+  .app[data-page='export'] {
+    grid-template-rows: 52px minmax(250px, 44fr) auto auto minmax(0, 56fr) 0;
+  }
+  /* 标签在最下面，拇指够得着 */
+  #tabs {
+    flex-direction: row;
+    gap: 0;
+    padding: 2px 4px;
+    border-right: 0;
+    border-top: 1px solid var(--line);
+  }
+  #tabs button {
+    flex: 1;
+    min-height: 50px;
+    font-size: 11px;
+  }
+  #tabs [data-t='line'] {
+    display: inline-flex;
+  }
+  .hasBad #tabs [data-t='list']::after {
+    right: calc(50% - 18px);
+  }
+  aside {
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
+  #props {
+    grid-area: panel;
+    border-left: 0;
+  }
+  #exp {
+    border-left: 0;
+  }
+  .app:is([data-page='look'], [data-page='photo'], [data-m='list']) #props,
+  .app[data-m='line'] #left {
+    display: none;
+  }
+  #stage {
+    margin: 8px 8px 4px;
+  }
+  .fine #skF {
+    display: block;
+  }
+  #skF {
+    padding: 0 10px;
+  }
+  .pb {
+    padding: 2px 8px 6px;
+  }
+  /* 工具放不下就左右滑，名字都留着：手机上没有悬停提示 */
+  .tools {
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 4px 6px;
+  }
+  .tools > * {
+    flex: none;
+  }
+  #help,
+  #mini {
+    display: none;
+  }
+  #tlbox {
+    height: 168px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--edge) var(--panel);
+  }
+}
+@media (max-width: 640px) {
+  header {
+    display: flex;
+    gap: 2px;
+    padding: 0 6px;
+  }
+  .hl {
+    flex: 1;
+  }
+  .hl,
+  .hm,
+  .hr {
+    gap: 0;
+  }
+  #prjBtn {
+    padding: 4px 6px;
+  }
+  #prjBtn #prjN {
+    max-width: 104px;
+  }
+  #saved {
+    font-size: 11px;
+    max-width: 64px;
+    white-space: normal;
+    line-height: 1.25;
+  }
+  #saved:not(.bad) {
+    display: none;
+  }
+  #toExp {
+    padding: 4px 14px;
+    margin-left: 2px;
+  }
+  .pb {
+    gap: 2px;
+  }
+  .pb [data-only],
+  .pb #ratBtn {
+    padding: 4px;
+  }
+  .pb #play {
+    margin: 0 4px;
+  }
+  #rate {
+    width: 46px;
+    padding: 4px;
+    background-image: none;
+    text-align: center;
+  }
+  #ratN {
+    display: none;
+  }
+}

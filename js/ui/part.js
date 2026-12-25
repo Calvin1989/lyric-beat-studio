@@ -140,11 +140,11 @@ function drawPart() {
     mx = P.mx || (P.mx = P.reduce((m, v) => Math.max(m, v), 0.01)),
     x_ = t => (t / songLen()) * w,
     [a, b] = [x_(part.a), x_(part.b)];
-  k4.fillStyle = '#17181b';
+  k4.fillStyle = skin.panel;
   k4.beginPath();
   k4.roundRect(0, 0, w, h, 10);
   k4.fill();
-  k4.fillStyle = '#ffffff14';
+  k4.fillStyle = skin.waveb;
   k4.fillRect(a, 0, b - a, h);
   for (let x = 1; x < w - 2; x += 3) {
     const i = Math.floor((x / w) * P.length),
@@ -152,17 +152,17 @@ function drawPart() {
     let m = 0;
     for (let q = i; q < z; q++) m = Math.max(m, P[q] || 0);
     const y = Math.max(2, (m / mx) * (h - 18));
-    k4.fillStyle = x >= a && x <= b ? '#e9ebee' : '#4d525d';
+    k4.fillStyle = x >= a && x <= b ? skin.wave : skin.edge;
     k4.fillRect(x, (h - y) / 2, 2, y);
   }
-  k4.fillStyle = '#ff6b35';
+  k4.fillStyle = skin.hot;
   for (const q of [a, b]) {
     k4.beginPath();
     k4.roundRect(clamp(q - 4, 0, w - 8), 6, 8, h - 12, 4);
     k4.fill();
   }
   if (partSrc) {
-    k4.fillStyle = '#fff';
+    k4.fillStyle = skin.ink;
     k4.fillRect(x_(partSrc.at + ac.currentTime - partSrc.t0), 0, 2, h);
   }
 }
@@ -321,3 +321,4 @@ function partOpen() {
   partKey = '';
 }
 bus.on('step', p => p !== 'home' && partStop());
+bus.on('skin', drawPart);

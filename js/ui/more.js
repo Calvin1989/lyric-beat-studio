@@ -1,4 +1,4 @@
-/* “装饰”里的片头片尾、画面特效、小动画、节拍，“文字”里的译文，还有“对歌词”里的分段、副歌、谁唱 */
+/* “装饰”里的片头片尾、画面特效、小动画、节拍，“文字”里的译文，还有右边“选中的歌词”里的分段、副歌、谁唱 */
 /* 译文 */
 $('trOn').onchange = e => {
   melt();
@@ -82,7 +82,7 @@ function demoBurst() {
   const A = show.filter((x, i) => x.cho && x.t === x.s0 && !(i && show[i - 1].cho && show[i - 1].sec === x.sec)),
     x = A.find(q => q.t > now() - 1) || A[0];
   if (x) playPart(x.t - 1.8, x.t + 2.6);
-  else say('还没有副歌。在“对歌词”里选一句，打开“分段、副歌、谁唱”，勾上“这一段是副歌”就会有。');
+  else say('还没有副歌。选一句副歌里的歌词，在“分段、副歌、谁唱”里打开“这一段是副歌”就会有。');
 }
 for (const [k, how] of [
   ['blend', () => showOff()],
@@ -211,10 +211,10 @@ function whoForm() {
     z.append(d);
   });
 }
-/* “对歌词”里这一句的分段、副歌、谁唱 */
-const lineI = () => (page === 'lyrics' && S.lines[sel] ? sel : hereI());
+/* 右边选中的这一句的分段、副歌、谁唱 */
+const lineI = () => (S.lines[sel] ? sel : hereI());
 function secForm() {
-  if (page !== 'lyrics' || !S.lines.length) return;
+  if (!onEdit() || !S.lines.length) return;
   const i = lineI(),
     x = S.lines[i];
   if (!x) return;
@@ -244,7 +244,7 @@ function moreForm() {
   $('voice').value = S.voice;
   if (document.activeElement !== $('seal')) $('seal').value = S.seal || '';
   const c = new Set(S.lines.filter(q => q.cho).map(q => q.sec)).size;
-  $('choNote').textContent = c ? `认出 ${c} 段副歌，进度条上标了黄色。` : '没有找到重复的副歌，可以在“对歌词”里标。';
+  $('choNote').textContent = c ? `认出 ${c} 段副歌，进度条上标了黄色。` : '没有找到重复的副歌，可以选中一句，在“分段、副歌、谁唱”里标。';
   $('icons').checked = S.icons !== false;
   $('moves').checked = S.moves !== false;
   $('lic').value = x.icon || '';

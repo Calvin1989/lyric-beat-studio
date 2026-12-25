@@ -1,5 +1,14 @@
 /* 界面图标：统一 20 格、1.6 线宽的简单线条 */
 const LINES_ = {
+  lyrics: '<path d="M3.500 5h13M3.500 9h7.500M3.500 13h5"/><path d="M13.500 15V8.800l3.200 1.400"/><circle cx="12" cy="15" r="1.600"/>',
+  tpl: '<rect x="3" y="3.500" width="8" height="6" rx="1.200"/><rect x="13" y="3.500" width="4" height="6" rx="1.200"/><rect x="3" y="11.500" width="4" height="5" rx="1.200"/><rect x="9" y="11.500" width="8" height="5" rx="1.200"/>',
+  text: '<path d="M4 6V4h12v2M10 4v12M7.500 16h5"/>',
+  pic: '<rect x="3" y="4" width="14" height="12" rx="1.600"/><circle cx="7.200" cy="8" r="1.300"/><path d="M3.500 14l4-3.500 3 2.500 2.800-3L17 13.500"/>',
+  deco: '<circle cx="6.500" cy="6.500" r="3"/><rect x="11.500" y="3.500" width="5.500" height="5.500" rx="1"/><path d="M10 11.500l4 5.500H6z"/>',
+  down: '<path d="M6.500 8.500L10 12l3.500-3.500"/>',
+  keys: '<rect x="2.500" y="5" width="15" height="10" rx="1.600"/><path d="M5.500 8h.01M8.500 8h.01M11.500 8h.01M14.500 8h.01M7 12h6"/>',
+  sun: '<circle cx="10" cy="10" r="3.200"/><path d="M10 2.800v1.700M10 15.500v1.700M2.800 10h1.700M15.500 10h1.700M4.900 4.900l1.200 1.200M13.900 13.900l1.200 1.200M4.900 15.100l1.200-1.200M13.900 6.100l1.200-1.200"/>',
+  moon: '<path d="M16 11.800A6.500 6.500 0 0 1 8.200 4a6.500 6.500 0 1 0 7.800 7.800z"/>',
   back: '<path d="M12 4.500L6.500 10l5.500 5.500"/>',
   star: '<path d="M10 3.500l2 4.300 4.700.500-3.500 3.200 1 4.600L10 13.700l-4.200 2.400 1-4.600L3.300 8.300 8 7.800z"/>',
   mic: '<rect x="7.500" y="3" width="5" height="8.500" rx="2.500"/><path d="M4.500 9.500a5.500 5.500 0 0 0 11 0M10 15v2.500M7.500 17.500h5"/>',
@@ -43,6 +52,14 @@ function setIcon(b, name, label, only = true) {
 for (const b of document.querySelectorAll('[data-i]')) {
   const only = b.hasAttribute('data-only'),
     t = b.textContent.trim();
+  /* 图标在字后面的，比如下拉的小箭头 */
+  if (b.hasAttribute('data-end')) {
+    const x = [...b.childNodes];
+    setIcon(b, b.dataset.i, '', false);
+    b.prepend(...x);
+    continue;
+  }
   if (only && b.title && !b.title.startsWith(t)) b.title = t + '：' + b.title;
   setIcon(b, b.dataset.i, t, only);
 }
+skinBtn();

@@ -84,7 +84,7 @@ function nextBad(hear = true) {
     if (hear && S.lines[i].t != null) hearLine();
     return true;
   }
-  say('都核对完了。接着“做画面”，或者直接导出。');
+  say('都核对完了。接着挑模板、改画面，或者直接导出。');
   return false;
 }
 /* 看过了，没问题。以后不再提这一条 */

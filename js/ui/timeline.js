@@ -8,10 +8,14 @@ let pps = 60,
   fitted = true;
 const RU = 24,
   LY = 26,
-  LH = 46,
-  WY = 78,
-  WH = 58,
-  TH = 142;
+  LH = 60,
+  WY = 92,
+  WH = 54,
+  TH = 154;
+/* 一句的方块分两行：上面是整句，下面一个字一格 */
+const CY = LY + 29,
+  CH = 25,
+  FONT = 'system-ui,"PingFang SC","Microsoft YaHei",sans-serif';
 const X = t => t * pps - box.scrollLeft,
   T = x => clamp((x + box.scrollLeft) / pps, 0, dur);
 /* 不指定位置时以播放头为中心缩放，播放头不在画面里才用窗口中间 */
@@ -81,17 +85,17 @@ function dragTip() {
     x = X(at),
     t = w ? `${w.w}  ${stamp(at)}` : `${stamp(at)}  长 ${(s.end - s.t).toFixed(2)} 秒`;
   if (drag.hit != null && Math.abs(drag.hit - at) < 0.006) {
-    c2.fillStyle = '#ffcf3f';
+    c2.fillStyle = skin.clip;
     c2.fillRect(x - 1, RU, 2, TH - RU);
   }
   c2.font = '12px system-ui,"Microsoft YaHei",sans-serif';
   const z = c2.measureText(t).width + 16,
     a = clamp(x - z / 2, 2, Math.max(2, box.clientWidth - z - 2));
-  c2.fillStyle = '#e9ebee';
+  c2.fillStyle = skin.tip;
   c2.beginPath();
   c2.roundRect(a, 1, z, 21, 5);
   c2.fill();
-  c2.fillStyle = '#17181b';
+  c2.fillStyle = skin.tipt;
   c2.textAlign = 'left';
   c2.fillText(t, a + 8, 12);
 }
@@ -106,33 +110,39 @@ function drawTL() {
     tl.style.height = TH + 'px';
   }
   c2.setTransform(d, 0, 0, d, 0, 0);
-  c2.fillStyle = '#17181b';
+  c2.fillStyle = skin.panel;
   c2.fillRect(0, 0, w, TH);
   if (!buf) return;
   const a = T(0),
     b = T(w),
-    t = now();
-  c2.font = '12px system-ui,"Microsoft YaHei",sans-serif';
+    t = now(),
+    font = (px, k = 400) => (c2.font = `${k} ${px}px ${FONT}`),
+    box_ = (x, y, z, h, q) => {
+      c2.beginPath();
+      c2.roundRect(x, y, z, h, q);
+    };
   c2.textBaseline = 'middle';
   c2.textAlign = 'left';
+  font(11);
   const st = [0.5, 1, 2, 5, 10, 15, 30, 60].find(s => s * pps > 64) || 60;
   for (let q = Math.floor(a / st) * st; q <= b; q += st) {
     const x = X(q);
-    c2.fillStyle = '#3b3e45';
-    c2.fillRect(x, RU - 7, 1, 7);
-    c2.fillStyle = '#8d929c';
-    c2.fillText(st < 1 ? fmt(q) + (q % 1 ? '.5' : '') : fmt(q), x + 4, 11);
+    c2.fillStyle = skin.line;
+    c2.fillRect(x, 0, 1, RU - 4);
+    c2.fillStyle = skin.dim;
+    c2.fillText(st < 1 ? fmt(q) + (q % 1 ? '.5' : '') : fmt(q), x + 5, 9);
   }
-  c2.fillStyle = '#1c1e22';
-  c2.fillRect(0, WY, w, WH);
+  /* 波形：放过的深，没放的浅 */
+  c2.fillStyle = skin.waveb;
+  c2.fillRect(X(0), WY, dur * pps, WH);
   if (pps > 14) {
-    c2.fillStyle = '#2c2f36';
+    c2.fillStyle = skin.beat;
     /* 开着吸附时，画的就是会吸上去的那些鼓点 */
     for (const q of S.snap && pps > 40 ? onsets : beats) if (q >= a && q <= b) c2.fillRect(X(q), WY, 1, WH);
   }
   const pk = waveNow(),
     mx = pk.mx || (pk.mx = pk.reduce((m, v) => Math.max(m, v), 0.01)),
-    ink = solo ? ['#9be0be', '#5a8b77'] : ['#a9afba', '#5b606b'];
+    ink = solo ? [skin.act, skin.ly] : [skin.wave, skin.wave2];
   for (let x = 0; x < w; x += 3) {
     const i = Math.floor(T(x) * 100),
       j = Math.max(i + 1, Math.floor(T(x + 3) * 100));
@@ -148,77 +158,78 @@ function drawTL() {
     const x = X(s.t),
       z = Math.max(3, X(s.end) - x - 1.5),
       on = s.i === sel,
-      cur = t >= s.t && t < s.end;
-    c2.fillStyle = on ? '#ff6b35' : cur ? '#5d6472' : '#3c414b';
-    c2.beginPath();
-    c2.roundRect(x, LY, z, LH, 5);
+      cur = t >= s.t && t < s.end,
+      L = S.lines[s.i],
+      split = roomy(s);
+    c2.fillStyle = skin.ly;
+    box_(x, LY, z, LH, 6);
     c2.fill();
     if (z > 22) {
       c2.save();
       c2.beginPath();
-      c2.rect(x, LY, z - 4, LH);
+      c2.rect(x, LY, z - (bad.has(s.i) ? 18 : 5), LH);
       c2.clip();
-      c2.fillStyle = on ? '#1b0d06' : '#e6e8ec';
-      const L = S.lines[s.i];
-      if (on && roomy(s)) {
-        c2.font = '12px system-ui,"Microsoft YaHei",sans-serif';
+      const p = Math.max(x, 0) + 9;
+      c2.fillStyle = skin.lyt;
+      font(12, on ? 600 : 400);
+      c2.fillText(split && L.tr ? L.text + '　' + L.tr : L.text, p, split ? LY + 15 : LY + (L.tr ? LH / 2 - 9 : LH / 2));
+      if (L.tr && !split) {
+        font(12);
+        c2.globalAlpha = 0.75;
+        c2.fillText(L.tr, p, LY + LH / 2 + 10);
+        c2.globalAlpha = 1;
+      }
+      if (split) {
+        font(12);
         s.W.forEach((q, k) => {
-          const xx = X(q.t);
-          if (k === selW) {
-            c2.fillStyle = '#ffd9c7';
-            c2.fillRect(xx, LY, Math.max(4, X(s.W[k + 1] ? s.W[k + 1].t : s.end) - xx), LH);
-          }
-          c2.fillStyle = '#1b0d06';
-          if (k) c2.fillRect(xx, LY + 4, 1.5, LH - 8);
-          const room = X(s.W[k + 1] ? s.W[k + 1].t : s.end) - xx - 7;
-          if (room > 9) {
-            c2.save();
-            c2.beginPath();
-            c2.rect(xx, LY, room + 5, LH);
-            c2.clip();
-            c2.fillText(q.w, xx + (k ? 5 : 9), LY + LH / 2);
-            c2.restore();
-          }
+          const xx = X(q.t) + (k ? 1 : 5),
+            nx = X(s.W[k + 1] ? s.W[k + 1].t : s.end),
+            zz = Math.min(nx - xx - 1, Math.max(26, c2.measureText(q.w).width + 14)),
+            lit = (on && k === selW) || (cur && t >= q.t);
+          if (zz < 4) return;
+          c2.fillStyle = lit ? skin.hot : skin.lyw;
+          box_(xx, CY, zz, CH, 4);
+          c2.fill();
+          c2.save();
+          c2.clip();
+          c2.fillStyle = lit ? skin.on : skin.ink;
+          const wd = c2.measureText(q.w).width;
+          c2.fillText(q.w, xx + Math.max(3, (zz - wd) / 2), CY + CH / 2 + 0.5);
+          c2.restore();
         });
-      } else {
-        c2.font = '12px system-ui,"Microsoft YaHei",sans-serif';
-        const p = Math.max(x, 0) + 8;
-        c2.fillText(L.text, p, LY + (L.tr ? 16 : LH / 2));
-        if (L.tr) {
-          c2.globalAlpha = 0.75;
-          c2.font = '12px system-ui,"Microsoft YaHei",sans-serif';
-          c2.fillText(L.tr, p, LY + 32);
-        }
       }
       c2.restore();
     }
-    const who_ = S.lines[s.i].who;
-    if (who_ != null && S.who[who_]) {
-      c2.fillStyle = S.who[who_].c;
-      c2.fillRect(x + 1, LY + LH - 4, Math.max(2, z - 2), 4);
+    if (L.who != null && S.who[L.who]) {
+      c2.fillStyle = S.who[L.who].c;
+      c2.fillRect(x + 6, LY, Math.max(2, z - 12), 3);
     }
-    if (on && z > 26) {
-      c2.fillStyle = '#1b0d06';
-      for (const q of [x + 3, x + z - 5]) c2.fillRect(q, LY + 13, 2.5, LH - 26);
+    if (on) {
+      c2.strokeStyle = skin.act;
+      c2.lineWidth = 2;
+      box_(x + 1, LY + 1, Math.max(1, z - 2), LH - 2, 5);
+      c2.stroke();
+      /* 两头的把手 */
+      if (z > 26) {
+        c2.fillStyle = skin.act;
+        for (const q of [x, x + z - 5]) c2.fillRect(q, LY + LH / 2 - 9, 5, 18);
+      }
     }
-    if (S.lines[s.i].fix && !on && z > 12) {
-      c2.fillStyle = '#7fb8a0';
-      c2.fillRect(x + 3, LY + LH - 5, Math.min(18, z - 6), 2.5);
+    if (L.fix && !on && z > 12) {
+      c2.fillStyle = skin.ok;
+      c2.fillRect(x + 6, LY + LH - 3, Math.min(18, z - 12), 2.5);
     }
-    if (bad.has(s.i) && !on) {
-      c2.fillStyle = '#ff9d5c';
+    if (bad.has(s.i)) {
+      c2.fillStyle = '#e2660f';
       c2.beginPath();
-      c2.arc(x + Math.min(z - 4, z / 2 + 99), LY + 6, 2.5, 0, 7);
+      c2.arc(x + z - 10, LY + 10, 3.5, 0, 7);
       c2.fill();
     }
   }
-  c2.fillStyle = '#fff';
   const px = X(t);
-  c2.fillRect(px - 0.75, 0, 1.5, TH);
-  c2.beginPath();
-  c2.moveTo(px - 6, 0);
-  c2.lineTo(px + 6, 0);
-  c2.lineTo(px, 9);
+  c2.fillStyle = skin.ink;
+  c2.fillRect(px - 0.75, 0, 1.5, TH - 6);
+  box_(px - 5.5, 0, 11, 14, [3, 3, 6, 6]);
   c2.fill();
   dragTip();
 }
@@ -229,12 +240,12 @@ function lookAt(t, k = 0) {
   box.scrollLeft = Math.max(0, t * pps - box.clientWidth * k);
   drawTL();
 }
-/* 刚打开时的大小：一屏大约 30 秒，每一句的字都看得清。看全曲有上面那条总览 */
+/* 刚打开时的大小：一屏大约 18 秒，每个字都有自己的一格。看全曲有上面那条总览 */
 function homeZoom() {
   const w = box.clientWidth,
     s = show.find(q => q.i === sel) || show[0];
   if (!w) return;
-  setZoom(Math.max(w / 30, 40), 0);
+  setZoom(Math.max(w / 18, 40), 0);
   box.scrollLeft = Math.max(0, (now() > 0.05 || !s ? now() : s.t) * pps - w * 0.2);
   drawTL();
 }
@@ -429,7 +440,7 @@ bus.on('fine', on => {
     else homeZoom();
   });
 });
-bus.on('bad', () => fineOn && drawTL());
+bus.on('bad skin', () => fineOn && drawTL());
 new ResizeObserver(() => {
   if (buf && box.clientWidth) setZoom(fitted ? 0 : pps);
 }).observe(box);

@@ -17,7 +17,7 @@ function findForm() {
 }
 function openFind(on = true) {
   if (on && !onEdit()) return;
-  /* 歌词列表只在“对歌词”里 */
+  /* 歌词列表只在“歌词”那一栏里 */
   if (on) openTab('list');
   finding = on;
   findForm();

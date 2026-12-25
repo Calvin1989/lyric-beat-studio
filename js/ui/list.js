@@ -34,7 +34,7 @@ function fillRow(li, i, s, h) {
   d.append(mk('span', '', x.text));
   if (x.tr) d.append(mk('small', '', x.tr));
   if (K.length) {
-    const w = mk('i', '', onlyBad ? WHY[K[0]][0] : '◇');
+    const w = mk('i', onlyBad ? '' : 'dot', onlyBad ? WHY[K[0]][0] : '');
     w.title = K.map(k => WHY[k][0]).join('，');
     P.push(w);
   } else if (x.fix) {

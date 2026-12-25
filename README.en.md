@@ -15,7 +15,7 @@ Drop in a song, paste the lyrics, and get a lyric video timed to every word.
 
 <img src="docs/hero.webp" width="100%" alt="The design step: a large preview, with text styles on the right">
 
-Add a song, pick a template, and the video is ready to watch. The workspace has two steps: get the lyrics right, then make it look good. Each step only shows the tools you need for it. Songs are processed on your own computer and never uploaded, and no account is needed. The interface is in Chinese.
+Add a song, pick a template, and the video is ready to watch. Pick templates and backgrounds on the left, watch the picture in the middle, edit the selected line on the right, and adjust timing on the timeline below. Songs are processed on your own computer and never uploaded, and no account is needed. The interface is in Chinese.
 
 ## Features
 
@@ -48,7 +48,7 @@ Open the [web version](https://calvin1989.github.io/lyric-beat-studio/), or [dow
 
 1. Choose a song, paste the lyrics, and click 开始 (Start). For a short clip, choose 只做一段 (Just one part) first
 2. Pick a template while it listens to the song
-3. The workspace opens by itself. Check the flagged lines, go on to 做画面 (Design), then click 导出 (Export) in the top right
+3. The workspace opens by itself. Check the flagged lines, pick a template and adjust the picture from the icons on the left, then click 导出 (Export) in the top right
 
 | Pick one part | Pick a template | Review lyrics |
 |---|---|---|

@@ -55,8 +55,8 @@ addEventListener('keydown', e => {
     return;
   }
   if (!onWork() || ctl || !buf || (c === 'Enter' && e.target.closest('button,li'))) return;
-  /* 改句子的键，要看得见句子才管用：对歌词，或者打开了时间轴 */
-  const two = onEdit() && (page === 'lyrics' || fineOn);
+  /* 改句子的键，要看得见句子才管用。宽屏上选中的那句一直在右边；窄屏要开着歌词，或者时间轴 */
+  const two = onEdit() && (!narrow.matches || page === 'lyrics' || fineOn);
   if (two && sel >= 0 && /^(Digit|Numpad)[0-3]$/.test(c)) {
     e.preventDefault();
     const n = +c.slice(-1);

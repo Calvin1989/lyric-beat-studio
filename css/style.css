@@ -1,475 +1,17 @@
-/* 界面用安静的深灰，把颜色留给视频本身。橙色只表示“现在该点的”和“正在放的位置” */
-:root {
-  color-scheme: dark;
-  --bg: #17181b;
-  --panel: #212328;
-  --field: #17181b;
-  --line: #33363d;
-  --ink: #e9ebee;
-  --dim: #9a9fa9;
-  --hot: #ff6b35;
-  --on: #1b0d06;
-  --soft: #2e3138;
-  --softer: #393d46;
-  --warn: #ff9d5c;
-}
-* {
-  box-sizing: border-box;
-  min-width: 0;
-}
-[hidden] {
-  display: none !important;
-}
-html,
-body {
-  height: 100%;
-}
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--ink);
-  font:
-    14px/1.55 "Microsoft YaHei",
-    "PingFang SC",
-    "Noto Sans CJK SC",
-    system-ui,
-    sans-serif;
-  overflow: hidden;
-}
-h1,
-h2,
-h3,
-p {
-  margin: 0;
-}
-h1 {
-  font-size: 15px;
-  white-space: nowrap;
-}
-h2 {
-  font-size: 17px;
-  line-height: 1.4;
-}
-h3 {
-  font-size: 14px;
-  margin: 20px 0 9px;
-}
-.dim {
-  color: var(--dim);
-  font-size: 13px;
-}
-.sp {
-  flex: 1;
-}
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-}
-.two > * {
-  flex: 1;
-}
-button {
-  font: inherit;
-  color: var(--ink);
-  background: var(--soft);
-  border: 0;
-  border-radius: 8px;
-  min-height: 36px;
-  padding: 4px 13px;
-  cursor: pointer;
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-button:hover {
-  background: var(--softer);
-}
-.quiet {
-  background: transparent;
-  color: #c9cdd4;
-}
-.quiet:hover {
-  color: var(--ink);
-}
-.main {
-  background: var(--hot);
-  color: var(--on);
-  font-weight: 700;
-}
-.main:hover {
-  background: #ff8557;
-}
-.big {
-  min-height: 46px;
-  padding: 6px 26px;
-  font-size: 16px;
-  border-radius: 10px;
-}
-.wide {
-  width: 100%;
-  margin-top: 10px;
-  white-space: normal;
-}
-button:disabled {
-  opacity: 0.4;
-  cursor: default;
-  pointer-events: none;
-}
-button svg,
-label svg,
-span svg {
-  flex: none;
-  display: block;
-}
-[data-only] {
-  padding: 4px 7px;
-}
-:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 1px;
-}
-input[type="text"],
-input[type="number"],
-textarea,
-select {
-  font: inherit;
-  color: var(--ink);
-  background: var(--field);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  padding: 6px 10px;
-  min-height: 36px;
-}
-input[type="text"],
-textarea {
-  width: 100%;
-}
-input[type="number"] {
-  width: 72px;
-}
-input[type="range"],
-input[type="checkbox"] {
-  accent-color: #aeb4bf;
-}
-input[type="checkbox"] {
-  flex: none;
-  width: 17px;
-  height: 17px;
-  margin: 0;
-}
-progress {
-  width: 100%;
-  height: 8px;
-  accent-color: var(--hot);
-}
-.f {
-  display: block;
-  margin: 10px 0 12px;
-  color: var(--dim);
-  font-size: 13px;
-}
-.f > *:not(span):not(b) {
-  display: block;
-  margin-top: 4px;
-  font-size: 14px;
-  color: var(--ink);
-}
-.f > input[type="range"],
-.f > select {
-  width: 100%;
-}
-.chk {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  min-height: 36px;
-  cursor: pointer;
-}
-.seg {
-  display: flex;
-  background: var(--field);
-  border-radius: 9px;
-  padding: 3px;
-}
-.seg button {
-  background: transparent;
-  min-height: 32px;
-  color: var(--dim);
-  flex: 1;
-  padding: 3px 10px;
-}
-.seg :is([aria-pressed="true"], [aria-selected="true"], [aria-current]) {
-  background: var(--softer);
-  color: var(--ink);
-}
-details {
-  border-top: 1px solid var(--line);
-  margin-top: 16px;
-  padding-top: 4px;
-}
-summary {
-  cursor: pointer;
-  min-height: 38px;
-  display: flex;
-  align-items: center;
-  list-style: none;
-}
-summary::before {
-  content: "›";
-  width: 16px;
-  font-size: 18px;
-  color: var(--dim);
-  transition: transform 0.15s;
-}
-details[open] > summary::before {
-  transform: rotate(90deg) translate(-1px, 3px);
-}
-details + details {
-  margin-top: 4px;
-}
-
-/* 放歌、选模板各占一整页。工作区分两步：对歌词是歌词、预览、这一句、时间轴；做画面只留预览和外观。
-   预览在中间、面板在右边，两步都一样 */
-.app {
-  height: 100vh;
-  height: 100dvh;
-  display: grid;
-  background: var(--bg);
-  grid-template-rows: 56px minmax(0, 1fr);
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: "top" "mid";
-}
-header {
-  grid-area: top;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 0 16px;
-  background: var(--panel);
-  border-bottom: 1px solid var(--line);
-}
-[data-page="home"] header,
-[data-page="pick"] header {
-  background: transparent;
-  border-color: transparent;
-}
-.hl,
-.hr {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: 1;
-}
-.hr {
-  justify-content: flex-end;
-}
-/* 顶上的两步 */
-#steps {
-  flex: none;
-}
-#steps button {
-  padding: 3px 18px 3px 12px;
-  gap: 8px;
-}
-#steps b {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--softer);
-  font-size: 11px;
-  line-height: 18px;
-  text-align: center;
-}
-#steps [aria-current] {
-  font-weight: 700;
-}
-#steps [aria-current] b {
-  background: var(--ink);
-  color: #17181b;
-}
-/* 还有句子要核对，在哪一步都看得到 */
-.hasBad #steps [data-s="lyrics"]::after {
-  content: "";
-  flex: none;
-  width: 6px;
-  height: 6px;
-  margin: 0 -8px 0 -2px;
-  border-radius: 50%;
-  background: var(--warn);
-}
-#saved {
-  white-space: nowrap;
-  margin-left: 6px;
-}
-#home {
-  padding: 4px 8px 4px 4px;
-  gap: 11px;
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--ink);
-}
-#home[aria-current] {
-  cursor: default;
-}
-#home[aria-current]:hover {
-  background: transparent;
-}
-#prjBtn {
-  font-size: 14px;
-  color: var(--ink);
-}
-#prjBtn #prjN {
-  max-width: 240px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-#prjBtn i {
-  font-style: normal;
-  color: var(--dim);
-}
-#toExp {
-  padding: 4px 24px;
-  margin-left: 8px;
-}
-#toExp[aria-current] {
-  background: var(--softer);
-  color: var(--ink);
-}
-/* 还没走到的，不摆点不动的按钮 */
-.app:is([data-page="home"], [data-page="pick"]) :is(#help, #undo, #redo, #saved, #toExp, #steps),
-.app:not([data-page="home"]) #shelfGo,
-[data-page="pick"] #prjBtn,
-[data-page="home"].none #prjBtn {
-  display: none;
-}
-#start,
-#pick {
-  grid-area: mid;
-  display: none;
-  overflow: auto;
-}
-[data-page="home"] #start {
-  display: flex;
-}
-[data-page="pick"] #pick {
-  display: grid;
-}
-main {
-  grid-area: mid;
-}
-.app:is([data-page="home"], [data-page="pick"]) :is(main, #tabs, .tools, #time),
-aside {
-  display: none;
-}
-.app:not([data-page="home"], [data-page="pick"]) {
-  grid-template-columns: minmax(0, 1fr) clamp(300px, 27vw, 380px);
-  grid-template-rows: 56px 46px minmax(0, 1fr) auto auto;
-  grid-template-areas: "top top" "mid tabs" "mid panel" "tools tools" "time time";
-}
-.app[data-page="lyrics"] {
-  grid-template-columns: clamp(240px, 22vw, 340px) minmax(0, 1fr) clamp(280px, 23vw, 330px);
-  grid-template-rows: 56px minmax(0, 1fr) auto auto;
-  grid-template-areas: "top top top" "list mid panel" "tools tools tools" "time time time";
-}
-.app[data-page="lyrics"] #left {
-  display: flex;
-}
-.app[data-page="export"] {
-  grid-template-rows: 56px 0 minmax(0, 1fr) auto auto;
-}
-[data-page="lyrics"] #props,
-[data-page="look"] #look,
-[data-page="photo"] #pic,
-[data-page="export"] #exp {
-  display: block;
-}
-.busy :is(header, #left, .pb, .tools, #tabs, #time, #eForm, [data-x]) {
-  pointer-events: none;
-  opacity: 0.5;
-}
-aside {
-  grid-area: panel;
-  background: var(--panel);
-  border-left: 1px solid var(--line);
-  min-height: 0;
-  overflow-y: auto;
-  padding: 16px 16px 20px;
-  scrollbar-width: thin;
-  scrollbar-color: #4a4e58 transparent;
-}
-#exp {
-  padding-top: 0;
-}
-:is([data-page="export"], [data-page="lyrics"]) #tabs,
-#tabs :is([data-t="list"], [data-t="line"]) {
-  display: none;
-}
-#tabs {
-  grid-area: tabs;
-  display: flex;
-  background: var(--panel);
-  border-left: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  padding: 0 8px;
-}
-#tabs button {
-  flex: 1;
-  min-height: 0;
-  padding: 0 4px;
-  background: none;
-  border-radius: 0;
-  color: var(--dim);
-  border-block: 2px solid transparent;
-}
-#tabs button:hover {
-  color: var(--ink);
-}
-#tabs button:active {
-  transform: none;
-}
-#tabs [aria-selected="true"] {
-  color: var(--ink);
-  font-weight: 700;
-  border-bottom-color: var(--hot);
-}
-/* 面板的标题一直在 */
-.phead {
-  position: sticky;
-  top: 0;
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 46px;
-  margin: 0 -16px 14px;
-  padding: 0 8px 0 16px;
-  background: var(--panel);
-  border-bottom: 1px solid var(--line);
-}
-.phead h2 {
-  font-size: 15px;
-}
-.phead [data-only]:not([hidden]) {
-  margin-left: -8px;
-}
+/* 每一块自己的样子。颜色和通用控件在 base.css，版面在 layout.css，动画在 motion.css */
 /* 一行一项，右边写着现在的情况 */
 .lrow {
   width: 100%;
-  min-height: 44px;
   justify-content: space-between;
   gap: 14px;
-  padding: 4px 4px;
   background: transparent;
   border-top: 1px solid var(--line);
+  min-height: 42px;
+  padding: 4px;
   border-radius: 0;
 }
 .lrow:hover {
-  background: #292c32;
+  background: var(--soft);
 }
 .lrow small {
   color: var(--dim);
@@ -489,10 +31,10 @@ aside {
 }
 .aim {
   position: sticky;
-  top: -16px;
+  top: 48px;
   z-index: 3;
-  margin: -16px -16px 14px;
-  padding: 14px 16px 10px;
+  margin: 0 -16px 14px;
+  padding: 0 16px 12px;
   background: var(--panel);
   border-bottom: 1px solid var(--line);
 }
@@ -501,31 +43,15 @@ aside {
 }
 #scNote {
   margin-top: 8px;
-  font-size: 13px;
-  color: #c9cdd4;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.allN {
   color: var(--dim);
-  font-size: 13px;
-  margin-bottom: 10px;
+  font-size: 12px;
 }
 .kind {
   margin-bottom: 14px;
 }
-summary small {
-  margin-left: auto;
-  color: var(--dim);
-  font-size: 13px;
-  font-weight: 400;
-  max-width: 60%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 /* 开始页 */
 #start {
   flex-direction: column;
@@ -555,24 +81,25 @@ summary small {
   min-height: 190px;
   flex-direction: column;
   gap: 10px;
-  border: 1.5px dashed #6a707c;
-  background: var(--panel);
-  border-radius: 20px;
+  border: 1.5px dashed #9aa4b6;
+  background: var(--field);
+  border-radius: 12px;
 }
 .drop:hover {
-  background: #282b31;
-  border-color: #8a909c;
+  background: var(--acs);
+  border-color: var(--act);
 }
 .drop b {
   font-size: 17px;
   line-height: 52px;
   padding: 0 34px;
-  border-radius: 12px;
   background: var(--hot);
   color: var(--on);
+  border-radius: 8px;
+  font-weight: 500;
 }
 .drop:hover b {
-  background: #ff8557;
+  background: var(--hoth);
 }
 .drop small {
   color: var(--dim);
@@ -601,7 +128,7 @@ summary small {
   display: none;
 }
 #goNote {
-  color: #ffc9a3;
+  color: var(--warn);
   text-align: center;
 }
 #shots {
@@ -614,7 +141,7 @@ summary small {
   width: 100%;
   height: auto;
   display: block;
-  border-radius: 14px;
+  border-radius: 8px;
 }
 body.drop .card {
   outline: 3px solid var(--hot);
@@ -625,22 +152,20 @@ body.drop .card {
   font-size: 16px;
   line-height: 1.8;
   margin: 8px 0 16px;
-  padding: 16px 18px;
-  border-radius: 16px;
-  background: var(--panel);
   display: block;
+  border-radius: 8px;
+  background: var(--panel);
+  padding: 14px 16px;
 }
 .end {
   flex-wrap: nowrap;
 }
-
 #zhAsF {
   margin: -4px 0 14px;
 }
 #zhAsF .seg button {
   min-width: 84px;
 }
-
 /* 选模板 */
 #pick {
   padding: 10px 24px 32px;
@@ -663,7 +188,7 @@ body.drop .card {
   display: flex;
   align-items: center;
   gap: 16px;
-  color: #c9cdd4;
+  color: var(--ink);
 }
 #pickJ progress {
   flex: 1;
@@ -676,7 +201,7 @@ body.drop .card {
 #pick #tpls:is([data-r="v"], [data-r="p"]) {
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
 }
-/* 先挑一套整齐的；“每段不一样”放在换样子里 */
+/* 先挑一套整齐的；“每段不一样”放在“模板”那一栏里 */
 #pick .tpl[data-v=""] {
   display: none;
 }
@@ -694,43 +219,40 @@ body.drop .card {
 #pick .tpl.best small::after {
   content: "推荐给这首歌";
   font-size: 13px;
-  color: #ffb27d;
+  color: var(--warn);
 }
-
 /* 左边：歌词列表 */
 #left {
-  grid-area: list;
   flex-direction: column;
   overflow: hidden;
+  display: none;
   padding: 0 8px;
-  border-left: 0;
-  border-right: 1px solid var(--line);
 }
 #left .phead {
   flex: none;
-  margin: 0 -8px 8px;
+  margin: 0 -8px 4px;
 }
 #chkBtn {
-  min-height: 28px;
-  padding: 2px 10px;
-  font-size: 13px;
-  background: #3a2c22;
-  color: #ffc9a3;
+  min-height: 26px;
+  padding: 2px 9px;
+  font-size: 12px;
+  background: var(--warnb);
+  color: var(--warn);
 }
 #chkBtn:hover {
-  background: #4a3628;
+  box-shadow: inset 0 0 0 1px currentColor;
 }
 #chkBtn:disabled {
   background: transparent;
-  color: #7fb8a0;
   opacity: 1;
+  color: var(--ok);
 }
 #guide {
   flex: none;
   margin: 0 0 8px;
   padding: 10px 12px;
   border-radius: 8px;
-  background: #2b2e35;
+  background: var(--field);
   font-size: 13px;
 }
 #guide .row {
@@ -744,7 +266,7 @@ body.drop .card {
   font-size: 13px;
 }
 #guide button:not(.main, .quiet) {
-  background: #434853;
+  background: var(--softer);
 }
 #job {
   margin-top: 10px;
@@ -767,28 +289,29 @@ body.drop .card {
   flex: 1;
   min-height: 0;
   scrollbar-width: thin;
-  scrollbar-color: #4a4e58 var(--panel);
+  scrollbar-color: var(--edge) transparent;
 }
 #list li {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto 22px;
   gap: 0 8px;
-  padding: 7px 10px;
   cursor: pointer;
   align-items: baseline;
   border-radius: 6px;
   position: relative;
+  grid-template-columns: 42px minmax(0, 1fr) auto 22px;
+  padding: 7px 8px;
 }
 #list li:hover {
-  background: #292c32;
+  background: var(--soft);
 }
 #list li:not([data-h=""])::before {
   content: attr(data-h);
   grid-column: 1/-1;
-  margin: 8px -10px 6px;
-  padding: 0 10px;
   color: var(--dim);
   font-size: 12px;
+  margin: 8px -8px 6px;
+  padding: 0 8px;
+  font-weight: 500;
 }
 /* “⋯”平时藏着，指到这一句或选中它才出现 */
 #list .lm {
@@ -805,7 +328,7 @@ body.drop .card {
   opacity: 1;
 }
 #list .lm:hover {
-  background: #ffffff1f;
+  background: var(--softer);
 }
 #mLine {
   min-width: 232px;
@@ -826,8 +349,8 @@ body.drop .card {
 #netF {
   margin: -4px 0 14px;
   padding: 14px 16px;
-  border-radius: 12px;
-  background: var(--panel);
+  background: var(--field);
+  border-radius: 8px;
 }
 /* 找歌词时歌词框先让一让，结果不用往下翻 */
 #lyrF:has(#netF:not([hidden])) #lyr {
@@ -873,15 +396,23 @@ body.drop .card {
 }
 #list .x {
   overflow-wrap: anywhere;
+  font-size: 14px;
 }
 #list i {
   font-style: normal;
   font-size: 12px;
-  color: #ffb27d;
+  color: var(--warn);
+}
+#list i.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e2660f;
+  align-self: center;
 }
 #list li > b {
   font-weight: 400;
-  color: #7fb8a0;
+  color: var(--ok);
   font-size: 12px;
   line-height: 1;
 }
@@ -901,21 +432,23 @@ body.drop .card {
   height: 22px;
   width: 3px;
   border-radius: 2px;
-  background: #e9ebee;
+  background: var(--act);
 }
 #list li.on time {
-  color: #fff;
+  color: var(--act);
+  font-weight: 500;
 }
 #list li.sel {
-  background: #443027;
+  background: var(--acs);
 }
 #list li.sel time {
-  color: #ffb890;
+  color: var(--act);
 }
 #list li.sel::before {
   background: var(--panel);
-  margin: -7px -10px 13px;
+  margin: -7px -8px 7px;
   padding-top: 15px;
+  padding-bottom: 6px;
 }
 #list.only li:not(.bad),
 #list.only li::before {
@@ -927,18 +460,7 @@ body.drop .card {
 }
 .edit textarea {
   resize: none;
-  font-size: 16px;
-}
-.warn {
-  color: #ffb27d;
-}
-.okc {
-  color: #7fb8a0;
-}
-.lh {
-  justify-content: space-between;
-  margin-bottom: 8px;
-  font-size: 13px;
+  font-size: 14px;
 }
 #fixF {
   display: flex;
@@ -951,7 +473,7 @@ body.drop .card {
 }
 #fixF button {
   min-height: 30px;
-  background: #57402f;
+  background: var(--panel);
 }
 #pLine .two {
   margin-top: 12px;
@@ -994,54 +516,30 @@ body.drop .card {
   top: 100%;
   padding: 5px 10px;
   border-radius: 0 0 6px 6px;
-  background: #33373f;
-  color: #c9cdd4;
+  background: var(--tip);
   font-size: 12px;
   pointer-events: none;
-  box-shadow: 0 6px 16px #0008;
+  color: var(--tipt);
+  box-shadow: var(--shade);
 }
-
 #pLine h3 small {
   font-weight: 400;
   margin-left: 6px;
 }
-
-/* 中间：预览和播放条 */
-main {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  background: #121316;
-}
-#stage {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  margin: 16px 16px 10px;
-}
-#cv,
-#ghost {
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  max-width: 100%;
-  max-height: 100%;
-  border-radius: 4px;
-}
-#cv {
-  cursor: pointer;
-}
 /* 音量和全屏：鼠标移到画面上才出现，和一般的播放器一样 */
 #over {
   position: absolute;
-  top: 14px;
-  right: 14px;
+  top: 12px;
+  right: 12px;
   display: flex;
   align-items: center;
   gap: 4px;
   padding: 2px 6px 2px 12px;
-  border-radius: 12px;
-  background: #17181bd9;
+  border-radius: 8px;
+  background: #12151bd9;
+  color: #fff;
+  --act: #fff;
+  --edge: #ffffff59;
   opacity: 0;
   transition: opacity var(--mid, 0.2s);
 }
@@ -1058,140 +556,21 @@ main {
   display: flex;
   gap: 8px;
   align-items: center;
-  color: #c9cdd4;
+  color: #fff;
 }
 #volume {
   width: 76px;
 }
-#toast {
-  position: fixed;
-  z-index: 20;
-  left: 50%;
-  transform: translateX(-50%);
-  top: 78px;
-  max-width: 90%;
-  width: max-content;
-  background: #33373f;
-  border-radius: 12px;
-  padding: 12px 18px;
-  box-shadow: 0 8px 30px #0009;
-}
-#skF {
-  flex: none;
-  padding: 0 16px;
-}
-.fine #skF {
-  display: none;
-}
-#sk {
-  width: 100%;
-  height: 34px;
-  cursor: pointer;
-  touch-action: none;
-  display: block;
-}
-/* 播放条：贴在预览下面，播放键在正中间 */
-.pb {
-  flex: none;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  gap: 8px;
-  padding: 2px 16px 8px;
-  white-space: nowrap;
-}
-.pb > div {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.pb > .tr {
-  justify-content: flex-end;
-}
-/* 时间轴的工具：收起时间轴、去导出时一起收起 */
-.tools {
-  grid-area: tools;
-  display: none;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 10px;
-  background: var(--panel);
-  border-top: 1px solid var(--line);
-  white-space: nowrap;
-}
-.fine .tools {
-  display: flex;
-}
-.tools > div {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-.tools > .zm {
-  margin-left: auto;
-}
-:is(.pb, .tools) button {
-  min-height: 32px;
-  flex: none;
-}
-:is(.pb, .tools) button:not([data-only]) {
-  font-size: 13px;
-  padding: 4px 8px;
-}
-:is(.pb, .tools) [data-only] {
-  padding: 4px 6px;
-}
-.tools #voxBtn {
-  padding: 4px 12px 4px 8px;
-}
-.tm {
-  font-variant-numeric: tabular-nums;
-}
-#durT {
-  color: var(--dim);
-  margin-left: 3px;
-}
-#durT::before {
-  content: "/ ";
-}
-.pb #play {
-  background: var(--ink);
-  color: #17181b;
-  width: 38px;
-  height: 38px;
-  padding: 0;
-  border-radius: 50%;
-  margin: 0 6px;
-}
-.pb #play:hover {
-  background: #fff;
-}
-[data-page="export"] .pb :is(#loop, #fineBtn),
-:is([data-page="look"], [data-page="photo"]) .pb #loop {
-  display: none;
-}
-#rate {
-  width: 62px;
-  background: transparent;
-  border-color: transparent;
-  padding: 4px 0;
-  color: #c9cdd4;
-}
-.pb .tr [aria-pressed="true"] {
-  background: var(--softer);
-  color: var(--ink);
-}
-
 /* 跟着点：占满预览，只剩要唱的这一句 */
 #tapbox {
   position: absolute;
   inset: 0;
-  background: #121316;
   display: flex;
   flex-direction: column;
   padding: 16px 20px 14px;
   gap: 12px;
   z-index: 2;
+  background: var(--stage);
 }
 .th {
   display: flex;
@@ -1200,7 +579,7 @@ main {
   color: var(--dim);
 }
 .th .seg {
-  background: #212328;
+  background: var(--softer);
 }
 #tapPad {
   position: relative;
@@ -1209,30 +588,30 @@ main {
   flex-direction: column;
   gap: 18px;
   white-space: normal;
-  border-radius: 16px;
-  background: #1c1e23;
   padding: 20px 6%;
   touch-action: none;
   overflow: hidden;
   user-select: none;
+  border-radius: 12px;
+  background: var(--panel);
 }
 #tapPad:hover {
-  background: #1f2227;
+  background: var(--panel);
 }
 #tapPad.beat {
   animation: beat 0.16s;
 }
 @keyframes beat {
   0% {
-    background: #3a3027;
+    background: var(--acs);
   }
   100% {
-    background: #1c1e23;
+    background: var(--panel);
   }
 }
 #tapPrev,
 #tapNext {
-  color: #6d727c;
+  color: var(--dim);
   font-size: 16px;
   min-height: 25px;
 }
@@ -1240,7 +619,7 @@ main {
   font-size: clamp(26px, 4.2vw, 58px);
   font-weight: 700;
   line-height: 1.35;
-  color: #8d929c;
+  color: var(--dim);
 }
 #tapNow b {
   color: var(--on);
@@ -1250,10 +629,10 @@ main {
   margin: 0 -0.04em;
 }
 #tapNow .hit {
-  color: #fff;
+  color: var(--ink);
 }
 [data-phase="check"] #tapNow .hit {
-  color: #9be0be;
+  color: var(--ok);
 }
 #tapBar {
   position: absolute;
@@ -1261,13 +640,13 @@ main {
   right: 0;
   bottom: 0;
   height: 4px;
-  background: #2a2d34;
+  background: var(--edge);
 }
 #tapBar u {
   display: block;
   height: 100%;
   width: 0;
-  background: #6d727c;
+  background: var(--dim);
 }
 [data-phase="all"] #tapBar,
 [data-phase="check"] #tapBar {
@@ -1275,7 +654,7 @@ main {
 }
 [data-phase="all"] #tapNow b {
   background: none;
-  color: #fff;
+  color: var(--ink);
 }
 #tapDo {
   justify-content: center;
@@ -1286,64 +665,26 @@ main {
   min-height: 22px;
   color: var(--dim);
 }
-.tapping :is(.pb, .tools, #left, #tabs, #props, #time, header, #over) {
-  pointer-events: none;
-  opacity: 0.35;
+.stps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
 }
-
-/* 细调 */
-#time {
-  grid-area: time;
-  display: none;
-  background: var(--panel);
-  border-top: 1px solid var(--line);
-}
-.fine #time {
-  display: block;
-}
-/* 全曲总览 */
-#mini {
-  display: block;
-  width: 100%;
-  height: 20px;
-  touch-action: none;
-}
-.cut {
-  width: 1px;
-  height: 20px;
-  background: var(--line);
-  margin: 0 4px;
-}
-#zoom {
-  width: 100px;
-}
-#tlbox {
-  overflow-x: auto;
-  overflow-y: hidden;
-  height: 142px;
-  background: var(--bg);
-  /* 左右移动用总览上的方框或滚轮 */
-  scrollbar-width: none;
-}
-#tl {
-  position: sticky;
-  left: 0;
-  display: block;
-  touch-action: none;
-}
-#tlpad {
-  height: 142px;
+.stps:has(#eRow[hidden]) {
+  grid-template-columns: 1fr;
 }
 .stp {
   display: grid;
-  grid-template-columns: 38px 34px minmax(86px, 1fr) 34px auto;
-  gap: 5px;
+  grid-template-columns: 28px minmax(0, 1fr) 28px;
+  gap: 4px 0;
   align-items: center;
-  margin-top: 7px;
 }
 .stp span {
+  order: -2;
+  grid-column: 1/3;
   color: var(--dim);
-  font-size: 13px;
+  font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1352,80 +693,34 @@ main {
   text-align: center;
   font-variant-numeric: tabular-nums;
   padding: 4px;
+  border: 0;
+  border-radius: 0;
+  background: var(--soft);
+  min-height: 34px;
 }
 .stp button {
-  padding: 4px 8px;
+  padding: 0;
+  border-radius: 6px 0 0 6px;
   touch-action: none;
 }
+.stp input + button {
+  border-radius: 0 6px 6px 0;
+}
 .stp .quiet {
-  font-size: 13px;
-  color: var(--dim);
+  order: -1;
+  justify-self: end;
+  min-height: 24px;
+  margin-right: -6px;
+  padding: 0 6px;
+  border-radius: 5px;
+  font-size: 12px;
+  color: var(--act);
 }
 #push {
   min-height: 20px;
   margin: 8px 0 0;
 }
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 10px;
-}
-.chips button {
-  min-height: 32px;
-  padding: 2px 10px;
-  background: var(--field);
-  border: 1px solid var(--line);
-}
-.chips [aria-pressed="true"] {
-  background: var(--ink);
-  color: #17181b;
-  border-color: var(--ink);
-}
-.chips .em {
-  text-decoration: underline;
-  text-decoration-color: #ffcf3f;
-  text-decoration-thickness: 3px;
-  text-underline-offset: 4px;
-}
-.menu {
-  position: fixed;
-  margin: 0;
-  inset: auto;
-  background: #282a30;
-  color: var(--ink);
-  border: 1px solid #454952;
-  border-radius: 10px;
-  padding: 8px;
-  box-shadow: 0 10px 30px #000a;
-}
-.menu:popover-open {
-  display: grid;
-  gap: 2px;
-}
-.menu button {
-  display: block;
-  width: 100%;
-  background: transparent;
-  text-align: left;
-}
-.menu button:hover {
-  background: var(--softer);
-}
-.menu small {
-  display: block;
-  color: var(--dim);
-}
-.menu .chk {
-  padding: 0 8px;
-}
-.menu hr {
-  border: 0;
-  border-top: 1px solid var(--line);
-  margin: 4px 8px;
-}
-
-/* 设计画面 */
+/* 模板、文字、背景、装饰 */
 .pane {
   display: none;
 }
@@ -1435,89 +730,12 @@ main {
 [data-sub="more"] #p-more {
   display: block;
 }
-.pane details {
-  margin: 0;
-  padding: 0;
-}
-.pane details[open] {
-  padding-bottom: 14px;
-}
-.pane summary {
-  min-height: 44px;
-}
-.allN + details {
-  border-top: 0;
-}
 #fxBox.off {
   opacity: 0.4;
   pointer-events: none;
 }
 .pane > h3:first-child {
   margin-top: 4px;
-}
-.grid2 {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-}
-.grid3 {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 8px;
-}
-.tile {
-  position: relative;
-  display: block;
-  padding: 0 0 6px;
-  overflow: hidden;
-  background: var(--field);
-  border: 2px solid transparent;
-  border-radius: 10px;
-  font-size: 13px;
-  white-space: normal;
-}
-.tile canvas {
-  display: block;
-  width: 100%;
-  aspect-ratio: 16/9;
-  margin-bottom: 5px;
-}
-.tile[aria-pressed="true"] {
-  border-color: var(--ink);
-}
-.tile.now::after {
-  content: "正在用";
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  background: #17181be0;
-  border-radius: 5px;
-  font-size: 11px;
-  padding: 0 6px;
-}
-.grid3 .tile {
-  font-size: 12px;
-}
-.txt {
-  padding: 8px;
-  color: var(--dim);
-  display: grid;
-  place-items: center;
-}
-.sw {
-  display: flex;
-  height: 34px;
-  margin-bottom: 5px;
-}
-.sw u {
-  flex: 1;
-}
-.ft em {
-  display: block;
-  font-style: normal;
-  font-size: 25px;
-  line-height: 52px;
-  height: 52px;
 }
 .who {
   display: flex;
@@ -1528,10 +746,11 @@ main {
   flex: 1;
   padding: 2px 4px;
   font-size: 13px;
-  border: 2px solid transparent;
+  border: 0;
 }
 .who [aria-pressed="true"] {
-  border-color: #aeb4bf;
+  background: var(--acs);
+  box-shadow: inset 0 0 0 2px var(--act);
 }
 .who i {
   flex: none;
@@ -1541,79 +760,54 @@ main {
 }
 #whoSet div {
   display: grid;
-  grid-template-columns: 40px minmax(0, 1fr);
   gap: 8px;
   margin-bottom: 8px;
-}
-#whoSet input[type="color"] {
-  width: 40px;
-  height: 36px;
-  padding: 2px;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: var(--field);
+  grid-template-columns: 28px minmax(0, 1fr);
+  align-items: center;
 }
 #tbox {
   position: absolute;
-  border: 1.5px dashed #fff;
-  border-radius: 6px;
+  border: 1.5px solid #fff;
   cursor: move;
   touch-action: none;
-  opacity: 0;
-  transition: opacity 0.15s;
-  box-shadow: 0 0 0 1px #0006;
+  box-shadow: 0 0 0 1px #14204d80, inset 0 0 0 1px #14204d40;
 }
 #tbar {
   position: absolute;
-  top: 22px;
+  top: 14px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
-  gap: 10px;
+  gap: 8px;
   align-items: center;
-  background: #212328f2;
-  border: 1px solid #454952;
-  border-radius: 10px;
-  padding: 5px 6px 5px 12px;
-  font-size: 13px;
-  opacity: 0;
-  transition: opacity 0.15s;
+  background: var(--panel);
+  border-radius: 8px;
+  box-shadow: var(--shade);
+  padding: 3px 4px 3px 12px;
+  min-height: 36px;
+  font-size: 12px;
   white-space: nowrap;
 }
 #tbar span {
   color: var(--dim);
-}
-:is([data-page="look"], [data-page="photo"]) #tbox {
-  opacity: 0.6;
-}
-#stage:hover :is(#tbox, #tbar),
-#tbox:focus,
-#tbox:focus ~ #tbar,
-#tbar:focus-within {
-  opacity: 1;
+  padding-right: 8px;
 }
 #tgrip {
   position: absolute;
-  right: -9px;
-  bottom: -9px;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--hot);
-  border: 2px solid #fff;
+  right: -7px;
+  bottom: -7px;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: 0 0 0 1px #14204d99;
   cursor: nwse-resize;
-}
-@media (hover: none) {
-  #tbox,
-  #tbar {
-    opacity: 1;
-  }
 }
 .guide {
   position: absolute;
-  background: var(--hot);
   display: none;
   pointer-events: none;
+  background: #ff3d9a;
 }
 #gx {
   width: 1px;
@@ -1629,7 +823,6 @@ main {
 [data-guide*="y"] #gy {
   display: block;
 }
-
 /* 导出 */
 .opt {
   display: grid;
@@ -1640,16 +833,18 @@ main {
   flex-direction: column;
   gap: 3px;
   padding: 14px 8px;
-  border: 2px solid transparent;
   background: var(--field);
-  border-radius: 12px;
   white-space: normal;
+  border: 0;
+  border-radius: 8px;
 }
 .opt small {
   color: var(--dim);
 }
 .opt [aria-pressed="true"] {
-  border-color: var(--ink);
+  background: var(--acs);
+  box-shadow: inset 0 0 0 2px var(--act);
+  color: var(--act);
 }
 .opt i {
   border: 2px solid currentColor;
@@ -1717,9 +912,9 @@ main {
 }
 #eForm #expGo {
   margin-top: 20px;
-  min-height: 58px;
-  font-size: 18px;
-  border-radius: 14px;
+  min-height: 48px;
+  font-size: 16px;
+  border-radius: 8px;
 }
 #aud {
   margin: 14px 0 0;
@@ -1728,45 +923,11 @@ main {
   margin: 10px 0;
   min-height: 22px;
 }
-dialog {
-  background: var(--panel);
-  color: var(--ink);
-  border: 1px solid #454952;
-  border-radius: 14px;
-  padding: 22px;
-  width: min(500px, 92vw);
-}
-dialog::backdrop {
-  background: #000a;
-}
-dialog h2 {
-  font-size: 20px;
-  margin-bottom: 10px;
-}
-dialog p {
-  margin-bottom: 12px;
-}
-dialog .row {
-  margin-top: 14px;
-}
-dl {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 7px 18px;
-  margin: 0;
-}
-dt {
-  font-weight: 700;
-}
-dd {
-  margin: 0;
-  color: var(--dim);
-}
 /* 封面预览：盖住平时的画面 */
 #covV {
   position: absolute;
   inset: 0;
-  background: var(--bg);
+  background: var(--stage);
 }
 #covV > div {
   position: relative;
@@ -1778,7 +939,7 @@ dd {
   margin: auto;
   max-width: 100%;
   max-height: 100%;
-  border-radius: 14px;
+  border-radius: 4px;
 }
 #csafe {
   position: absolute;
@@ -1799,136 +960,7 @@ dd {
   border-radius: 10px;
   margin-bottom: 12px;
 }
-
-/* 窄一点的电脑屏幕：次要的让一让 */
-@media (max-width: 1180px) {
-  #durT,
-  #ratN,
-  #zoom {
-    display: none;
-  }
-  /* 只留图标，名字在提示里 */
-  .pb #fineBtn {
-    font-size: 0;
-    gap: 0;
-  }
-}
-/* 手机和窄窗口：预览在上，下面用标签切换，歌词列表也是一个标签 */
-@media (max-width: 899px) {
-  .app:not([data-page="home"], [data-page="pick"]) {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 52px minmax(270px, 46fr) auto auto 44px minmax(0, 54fr);
-    grid-template-areas: "top" "mid" "tools" "time" "tabs" "panel";
-  }
-  .app[data-page="export"] {
-    grid-template-rows: 52px minmax(270px, 44fr) auto auto 0 minmax(0, 56fr);
-  }
-  #tabs,
-  aside {
-    border-left: 0;
-  }
-  [data-page="lyrics"] #tabs {
-    display: flex;
-  }
-  [data-page="lyrics"] #tabs :is([data-t="list"], [data-t="line"]) {
-    display: inline-flex;
-  }
-  [data-page="lyrics"] #tabs button:not([data-t="list"], [data-t="line"]) {
-    display: none;
-  }
-  .hasBad #tabs [data-t="list"]::after {
-    content: "";
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--warn);
-  }
-  .app #left,
-  [data-page="lyrics"][data-m="list"] #props {
-    display: none !important;
-  }
-  .app[data-page="lyrics"][data-m="list"] #left {
-    display: flex !important;
-    grid-area: panel;
-    border: 0;
-  }
-  #exp {
-    border-top: 1px solid var(--line);
-  }
-  #stage {
-    margin: 8px 8px 4px;
-  }
-  .fine #skF {
-    display: block;
-  }
-  .pb {
-    padding: 2px 8px 6px;
-  }
-  /* 工具放不下就左右滑，名字都留着：手机上没有悬停提示 */
-  .tools {
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding: 4px 6px;
-  }
-  .tools > * {
-    flex: none;
-  }
-  #help,
-  #mini {
-    display: none;
-  }
-  #tlbox {
-    height: 156px;
-    scrollbar-width: thin;
-    scrollbar-color: #4a4e58 var(--bg);
-  }
-  .stp button {
-    min-height: 42px;
-  }
-  .stp {
-    grid-template-columns: 38px 48px minmax(80px, 1fr) 48px auto;
-  }
-}
 @media (max-width: 640px) {
-  header {
-    gap: 4px;
-    padding: 0 8px;
-  }
-  .hl,
-  .hr {
-    gap: 0;
-  }
-  .app:not([data-page="home"]) #home span {
-    display: none;
-  }
-  #prjBtn {
-    padding: 4px 6px;
-  }
-  #prjBtn #prjN {
-    max-width: 64px;
-  }
-  #saved {
-    font-size: 11px;
-    max-width: 64px;
-    white-space: normal;
-    line-height: 1.25;
-  }
-  #saved:not(.bad) {
-    display: none;
-  }
-  #steps button {
-    padding: 3px 9px;
-  }
-  #steps b {
-    display: none;
-  }
-  .hasBad #steps [data-s="lyrics"]::after {
-    margin: 0;
-  }
-  #toExp {
-    padding: 4px 14px;
-    margin-left: 2px;
-  }
   #start {
     padding: 12px 16px 24px;
     gap: 28px;
@@ -1976,28 +1008,11 @@ dd {
   #pRatio button {
     padding: 3px 4px;
   }
-  .pb {
-    gap: 2px;
-  }
-  .pb [data-only],
-  .pb #ratBtn {
-    padding: 4px;
-  }
-  .pb #play {
-    margin: 0 2px;
-  }
-  #rate {
-    width: 44px;
-  }
-  #ratN {
-    display: none;
-  }
   .th #tapT,
   #tbar span {
     display: none;
   }
 }
-
 .modes + p {
   margin-top: 10px;
 }
@@ -2012,7 +1027,6 @@ dd {
 #expChk span {
   flex: 1;
 }
-
 /* 放照片：每一段一张小卡片 */
 #secs {
   display: grid;
@@ -2027,10 +1041,11 @@ dd {
   margin-top: 8px;
 }
 #bgAll {
-  background: var(--ink);
-  color: #17181b;
   min-height: 46px;
   margin-top: 0;
+  background: var(--acs);
+  color: var(--act);
+  font-weight: 500;
 }
 #picF {
   border-top: 1px solid var(--line);
@@ -2039,15 +1054,15 @@ dd {
 .seccard {
   display: block;
   text-align: center;
-  padding: 0 0 4px;
   min-height: 0;
   background: var(--field);
-  border: 2px solid transparent;
-  border-radius: 9px;
   overflow: hidden;
   font-size: 12px;
   color: var(--dim);
   text-align: left;
+  border: 0;
+  border-radius: 6px;
+  padding: 0 0 5px;
 }
 .seccard canvas {
   display: block;
@@ -2060,12 +1075,12 @@ dd {
   padding: 3px 7px 0;
 }
 .seccard[aria-pressed="true"] {
-  border-color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--act);
   color: var(--ink);
 }
 .seccard.cho span::after {
   content: " 副歌";
-  color: #c9a94f;
+  color: var(--warn);
 }
 #styL > div {
   display: flex;
@@ -2106,11 +1121,11 @@ dd {
   aspect-ratio: auto;
   height: auto;
   min-height: 60px;
-  background: #0e0f11;
+  background: var(--field);
 }
 .tpl span {
   display: block;
-  padding: 0 4px;
+  padding: 0;
 }
 .tpl small {
   display: block;
@@ -2123,27 +1138,6 @@ dd {
 }
 #tpls:is([data-r="v"], [data-r="p"]) small {
   display: none;
-}
-.tile.mod {
-  border-color: #6d727c;
-}
-.tile.mod::after {
-  content: "改过";
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  background: #17181be0;
-  border-radius: 5px;
-  font-size: 11px;
-  padding: 0 6px;
-}
-.note {
-  background: #3a2c22;
-  color: #ffc9a3;
-  border-radius: 9px;
-  padding: 9px 12px;
-  font-size: 13px;
-  margin-bottom: 12px;
 }
 /* 只改一句、一段的时候，可以把它用到更多句 */
 #aimBar {
@@ -2164,15 +1158,15 @@ dd {
   margin-bottom: 14px;
 }
 .auto [aria-pressed="true"] {
-  background: var(--ink);
-  color: #17181b;
+  background: var(--acs);
+  color: var(--act);
+  font-weight: 500;
 }
 #dynF {
-  margin: 16px 0 14px;
-  padding-left: 4px;
+  margin: 16px 0 12px;
 }
 #dynF .seg button {
-  padding: 3px 16px;
+  padding: 3px 11px;
 }
 /* 这一段的照片 */
 .phs {
@@ -2204,6 +1198,7 @@ dd {
   padding: 1px 5px;
   border-radius: 4px;
   background: #000a;
+  color: #fff;
 }
 .ph button {
   position: absolute;
@@ -2214,6 +1209,7 @@ dd {
   min-height: 26px;
   background: #000a;
   border-radius: 6px;
+  color: #fff;
 }
 .ph.to {
   outline: 2px solid var(--hot);
@@ -2245,13 +1241,12 @@ dd {
   box-sizing: border-box;
   text-shadow: 0 1px 3px #000;
 }
-
 /* 歌词怎么放：四种，各画一个小样 */
 .modes {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
   margin-bottom: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .mode {
   flex-direction: column;
@@ -2259,23 +1254,26 @@ dd {
   padding: 7px 4px 6px;
   font-size: 12px;
   background: var(--field);
-  border: 2px solid transparent;
-  border-radius: 10px;
+  border: 0;
+  border-radius: 8px;
 }
 .mode[aria-pressed="true"] {
-  border-color: var(--ink);
+  background: var(--acs);
+  box-shadow: inset 0 0 0 2px var(--act);
+  color: var(--act);
+  font-weight: 500;
 }
 .mode i {
   width: 100%;
   height: 46px;
   padding: 6px 9px;
   border-radius: 6px;
-  background: #2a2d34;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
   gap: 4px;
+  background: var(--softer);
 }
 .mode b,
 .mode u {
@@ -2287,7 +1285,7 @@ dd {
 .mode u {
   height: 3px;
   width: 58%;
-  background: #6d727c;
+  background: var(--dim);
 }
 .mode .l {
   align-self: flex-start;
@@ -2322,16 +1320,6 @@ dd {
   flex: 1;
   max-width: 130px;
 }
-.pick input[type="color"] {
-  flex: none;
-  width: 44px;
-  height: 32px;
-  padding: 2px;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: var(--field);
-  cursor: pointer;
-}
 /* 播放条上的画幅按钮和它的小菜单 */
 #ratBtn i {
   border: 1.6px solid currentColor;
@@ -2342,8 +1330,8 @@ dd {
 }
 #voxBtn[aria-pressed="true"],
 #tapVox[aria-pressed="true"] {
-  background: #35463e;
-  color: #bfe3d1;
+  background: var(--okb);
+  color: var(--ok);
 }
 #mRat {
   width: 300px;
@@ -2357,9 +1345,6 @@ dd {
   justify-content: flex-end;
   text-align: center;
   min-height: 104px;
-}
-#mRat .opt [aria-pressed="true"] {
-  border-color: var(--ink);
 }
 #mRat .f {
   margin: 12px 4px 4px;
@@ -2429,23 +1414,24 @@ dd {
   display: block;
   text-align: left;
   padding: 0 0 8px;
-  background: var(--panel);
-  border-radius: 10px;
   overflow: hidden;
+  background: transparent;
+  border-radius: 8px;
 }
 #recL button:hover {
-  background: var(--soft);
+  background: var(--field);
 }
 #recL i {
   display: block;
   aspect-ratio: 16/9;
-  background: #0e0f11 center/contain no-repeat;
+  border-radius: 8px;
+  background: var(--field) center/contain no-repeat;
 }
 #recL :is(b, small) {
   display: block;
-  padding: 0 10px;
   overflow: hidden;
   text-overflow: ellipsis;
+  padding: 0 4px;
 }
 #recL b {
   margin-top: 6px;
@@ -2482,8 +1468,8 @@ dd {
 #partB {
   margin: -2px 0 16px;
   padding: 14px 16px;
-  border-radius: 14px;
-  background: var(--panel);
+  background: var(--field);
+  border-radius: 8px;
 }
 #partC {
   display: block;
@@ -2611,7 +1597,7 @@ dd {
 }
 .tw small {
   grid-column: 2/-1;
-  color: #ffb27d;
+  color: var(--warn);
   min-height: 20px;
 }
 #twoHit {
@@ -2629,18 +1615,26 @@ dd {
   flex-direction: column;
   padding: 0 0 8px;
   background: transparent;
-  border: 2px solid transparent;
-  border-radius: 14px;
   gap: 8px;
   color: var(--dim);
-  overflow: hidden;
+  border: 0;
+  border-radius: 8px;
 }
 #shots button:hover {
-  background: var(--soft);
+  background: transparent;
+  color: var(--ink);
 }
 #shots [aria-pressed="true"] {
-  border-color: var(--hot);
-  color: var(--ink);
+  color: var(--act);
+  font-weight: 500;
+}
+#shots button:hover img {
+  box-shadow: 0 0 0 2px var(--edge);
+}
+#shots [aria-pressed="true"] img {
+  box-shadow:
+    0 0 0 2px var(--bg),
+    0 0 0 4px var(--act);
 }
 #shots img {
   border-radius: 12px;
@@ -2670,14 +1664,14 @@ dd {
 .out button {
   min-height: 34px;
   background: none;
-  color: #c9cdd4;
+  color: var(--ink);
 }
 .out:has([aria-pressed="true"]) {
-  background: var(--softer);
+  background: var(--acs);
 }
 .out [aria-pressed="true"] {
-  color: var(--ink);
-  font-weight: 700;
+  color: var(--act);
+  font-weight: 500;
 }
 .out .quiet {
   padding: 4px 6px;
@@ -2698,4 +1692,91 @@ dd {
 }
 #pLine .wide {
   margin-top: 8px;
+}
+@media (max-width: 899px) {
+  .stp button {
+    min-height: 42px;
+  }
+  .stp input {
+    min-height: 42px;
+  }
+  .modes {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+#pSt {
+  padding: 0 8px;
+  border-radius: 5px;
+  line-height: 22px;
+}
+#pSt.warn {
+  background: var(--warnb);
+  color: var(--warn);
+}
+#pSt.okc {
+  background: var(--okb);
+  color: var(--ok);
+}
+#pSt:empty {
+  display: none;
+}
+#fxBox > details:first-child,
+.pane > details:first-child {
+  border-top: 0;
+}
+#tbar {
+  opacity: 0;
+  transition: opacity var(--mid, 0.2s);
+}
+#stage:hover #tbar,
+#tbox:focus ~ #tbar,
+#tbar:focus-within {
+  opacity: 1;
+}
+@media (hover: none) {
+  #tbar {
+    opacity: 1;
+  }
+}
+#fineD .chips {
+  margin-top: 10px;
+}
+#expChk button {
+  background: transparent;
+  color: var(--act);
+}
+#over button {
+  color: #fff;
+}
+#over button:hover {
+  background: #ffffff2e;
+}
+/* 手机上用机身的音量键 */
+@media (hover: none) {
+  #over label {
+    display: none;
+  }
+  #over {
+    padding: 2px;
+  }
+}
+/* 右边那一栏窄的时候，开始和结束各占一行，时间才写得下 */
+#props {
+  container-type: inline-size;
+}
+@container (max-width: 284px) {
+  .stps {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .stp {
+    grid-template-columns: 34px 28px minmax(0, 1fr) 28px auto;
+  }
+  .stp :is(span, .quiet) {
+    order: 0;
+    grid-column: auto;
+  }
+  .stp .quiet {
+    margin: 0 -6px 0 2px;
+  }
 }

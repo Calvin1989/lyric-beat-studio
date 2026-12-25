@@ -11,6 +11,7 @@
 button {
   transition:
     background-color var(--fast),
+    box-shadow var(--fast),
     border-color var(--fast),
     color var(--fast),
     opacity var(--mid),
@@ -32,7 +33,7 @@ select {
   transition: border-color var(--fast);
 }
 :is(input[type='text'], input[type='number'], textarea, select):focus {
-  border-color: #6d727c;
+  border-color: var(--act);
 }
 
 /* 选项条：底色滑过去 */
@@ -53,10 +54,11 @@ select {
   pointer-events: none;
 }
 .seg::before {
-  top: 3px;
-  bottom: 3px;
-  background: var(--softer);
-  border-radius: 7px;
+  top: 2px;
+  bottom: 2px;
+  background: var(--raise);
+  border-radius: 5px;
+  box-shadow: 0 1px 2px #1a22382e;
 }
 .seg.slid::before {
   opacity: 1;
@@ -120,16 +122,8 @@ dialog:not([open]) {
 }
 
 /* 折叠的内容慢慢展开，箭头原地转 */
-summary::before {
-  width: 16px;
-  height: 16px;
-  margin-right: 2px;
-  line-height: 13px;
-  text-align: center;
+summary::after {
   transition: transform var(--mid) var(--ease);
-}
-details[open] > summary::before {
-  transform: rotate(90deg);
 }
 details::details-content {
   height: 0;
@@ -169,16 +163,24 @@ details[open]::details-content {
   opacity: 1;
 }
 
+/* 开关滑过去 */
+input[type='checkbox'] {
+  transition: background-color var(--fast);
+}
+input[type='checkbox']::after {
+  transition: transform var(--mid) var(--ease);
+}
+
 /* 进度条平滑往前走 */
 progress {
   appearance: none;
   border: 0;
   border-radius: 99px;
   overflow: hidden;
-  background: var(--field);
+  background: var(--softer);
 }
 progress::-webkit-progress-bar {
-  background: var(--field);
+  background: var(--softer);
 }
 progress::-webkit-progress-value {
   background: var(--hot);

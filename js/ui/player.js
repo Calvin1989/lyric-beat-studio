@@ -61,7 +61,7 @@ function drawSeek(t) {
   const X_ = q => (q / dur) * w,
     y = 14,
     b = 8;
-  k2.fillStyle = '#2a2d34';
+  k2.fillStyle = skin.edge;
   k2.beginPath();
   k2.roundRect(0, y, w, b, 4);
   k2.fill();
@@ -72,10 +72,10 @@ function drawSeek(t) {
     const a = X_(L[0].s0),
       z = X_(L[0].s1),
       c = L[0].cho;
-    k2.fillStyle = c ? '#75663a' : i % 2 ? '#454a55' : '#3a3e48';
+    k2.fillStyle = c ? skin.cho : i % 2 ? skin.secb : skin.seca;
     k2.fillRect(a, y, Math.max(1, z - a - 2), b);
     if (c && z - a > 30) {
-      k2.fillStyle = '#c9a94f';
+      k2.fillStyle = skin.dim;
       k2.font = '11px system-ui,"Microsoft YaHei",sans-serif';
       k2.textBaseline = 'middle';
       k2.fillText('副歌', a, 6);
@@ -86,13 +86,13 @@ function drawSeek(t) {
   k2.beginPath();
   k2.roundRect(0, y, p, b, 4);
   k2.clip();
-  k2.fillStyle = '#ffffff40';
+  k2.fillStyle = skin.act;
   k2.fillRect(0, y, p, b);
   k2.restore();
   if (page !== 'export')
     for (const s of show)
       if (bad.has(s.i)) {
-        k2.fillStyle = '#ff9d5c';
+        k2.fillStyle = '#e2660f';
         k2.beginPath();
         k2.arc(X_(s.t), y + b + 6, 3, 0, 7);
         k2.fill();
@@ -100,7 +100,7 @@ function drawSeek(t) {
   if (clipOn && S.clip) {
     const a = X_(S.clip.a),
       z = X_(S.clip.b);
-    k2.fillStyle = '#ffcf3f';
+    k2.fillStyle = skin.clip;
     k2.globalAlpha = 0.45;
     k2.fillRect(a, y - 3, z - a, b + 6);
     k2.globalAlpha = 1;
@@ -110,10 +110,13 @@ function drawSeek(t) {
       k2.fill();
     }
   }
-  k2.fillStyle = '#fff';
   k2.beginPath();
-  k2.arc(clamp(p, 6, w - 6), y + b / 2, 7, 0, 7);
+  k2.arc(clamp(p, 8, w - 8), y + b / 2, 7, 0, 7);
+  k2.fillStyle = '#fff';
   k2.fill();
+  k2.strokeStyle = skin.act;
+  k2.lineWidth = 2;
+  k2.stroke();
 }
 const skT = e => clamp((e.clientX - sk.getBoundingClientRect().left) / sk.clientWidth) * dur;
 sk.onpointerdown = e => {
@@ -171,7 +174,7 @@ bus.on('play', () => {
 $('play').onclick = () => (playing ? (stop(), paint()) : start());
 $('prevL').onclick = () => step(-1);
 $('nextL').onclick = () => step(1);
-bus.on('bad', paint);
+bus.on('bad skin', paint);
 $('rate').onchange = e => {
   const t = now(),
     was = playing;

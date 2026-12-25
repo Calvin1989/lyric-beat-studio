@@ -3,14 +3,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>歌词卡点台</title>
 <meta name="description" content="放一首歌、贴上歌词，自动对好每个字的时间，生成卡点歌词视频。支持中文和英文，全部在本机完成。">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ff6b35'/%3E%3Cpath d='M8 13v6M13 9v14M18 12v8M23 7v18' stroke='%231b0d06' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/motion.css"><link rel="stylesheet" href="css/fonts.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232347e0'/%3E%3Cpath d='M8 13v6M13 9v14M18 12v8M23 7v18' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<script>/* 先定深浅色再画页面，不闪 */ try { document.documentElement.dataset.skin = localStorage.getItem("lyric-skin") || "light"; } catch (e) {}</script>
+<link rel="stylesheet" href="css/base.css"><link rel="stylesheet" href="css/layout.css"><link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/motion.css"><link rel="stylesheet" href="css/fonts.css">
 </head><body>
 <div class="app" id="app" data-page="home" data-m="list">
 <header>
-  <div class="hl"><h1><button id="home" class="quiet" data-p="home" title="回到歌曲和歌词"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#ff6b35"/><path d="M8 13v6M13 9v14M18 12v8M23 7v18" stroke="#1b0d06" stroke-width="3" stroke-linecap="round"/></svg><span>歌词卡点台</span></button></h1><button id="prjBtn" class="quiet" popovertarget="mPrj" title="项目名、历史版本、换音源、保存"><span id="prjN">项目</span><i>▾</i></button><span id="saved" class="dim" role="status"></span></div>
-  <nav id="steps" class="seg" aria-label="做到哪一步"><button data-s="lyrics" title="核对歌词的字和时间"><b>1</b>对歌词</button><button data-s="look" title="选模板、文字、背景和装饰"><b>2</b>做画面</button></nav>
-  <div class="hr"><button id="demoX" hidden>退出示例</button><button id="shelfGo" class="quiet">我的项目</button><button id="help" class="quiet">快捷键</button><button id="undo" class="quiet" data-i="undo" data-only title="撤销 Ctrl+Z" disabled>撤销</button><button id="redo" class="quiet" data-i="redo" data-only title="重做 Ctrl+Y" disabled>重做</button><button id="toExp" class="main" data-p="export">导出</button></div>
+  <div class="hl"><h1><button id="home" class="quiet" data-p="home" title="回到歌曲和歌词"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#2347e0"/><path d="M8 13v6M13 9v14M18 12v8M23 7v18" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg><span>歌词卡点台</span></button></h1><button id="prjBtn" class="quiet" data-i="down" data-end popovertarget="mPrj" title="项目名、历史版本、换音源、保存"><span id="prjN">项目</span></button><span id="saved" class="dim" role="status"></span></div>
+  <div class="hm"><button id="undo" class="quiet" data-i="undo" data-only title="撤销 Ctrl+Z" disabled>撤销</button><button id="redo" class="quiet" data-i="redo" data-only title="重做 Ctrl+Y" disabled>重做</button></div>
+  <div class="hr"><button id="demoX" hidden>退出示例</button><button id="shelfGo" class="quiet">我的项目</button><button id="skin" class="quiet"></button><button id="help" class="quiet" data-i="keys" data-only>快捷键</button><button id="toExp" class="main" data-p="export">导出</button></div>
 </header>
 
 <!-- 开始页：先选歌，再贴歌词 -->
@@ -52,8 +53,10 @@
   </div>
 </section>
 
-<!-- 工作区分两步。对歌词：左边歌词，中间预览，右边这一句，下面时间轴。做画面：左边预览，右边外观，时间轴默认收起。
-     预览和右边的面板在两步里都在原来的位置 -->
+<!-- 编辑器。左边一列图标，点哪个就在旁边打开哪一栏；中间画面，右边选中的这一句，下面时间轴，这几样一直在原来的位置。
+     “本句”只在窄屏上出现，宽屏上它一直在右边 -->
+<nav id="tabs" role="tablist" aria-label="面板"><button role="tab" data-t="list" data-i="lyrics">歌词</button><button role="tab" data-t="line" data-i="pen">本句</button><button role="tab" data-t="tpl" data-i="tpl">模板</button><button role="tab" data-t="fx" data-i="text">文字</button><button role="tab" data-t="bg" data-i="pic">背景</button><button role="tab" data-t="more" data-i="deco">装饰</button></nav>
+
 <aside id="left" aria-label="歌词列表">
   <div class="phead"><h2>歌词</h2><small id="lyN" class="dim"></small><span class="sp"></span><button id="chkBtn" aria-pressed="false" title="只看需要核对的句子"></button><button id="findBtn" class="quiet" data-i="find" data-only aria-pressed="false" title="Ctrl+F">查找和替换</button></div>
   <div id="findF" hidden><div class="row"><input type="text" id="fdQ" placeholder="查找" aria-label="查找"><button id="fdGo">下一个</button></div><div class="row"><input type="text" id="fdR" placeholder="替换为" aria-label="替换为"><button id="fdAll">全部替换</button></div><small id="fdN" class="dim" role="status"></small></div>
@@ -84,22 +87,22 @@
   </section>
 </main>
 
-<nav id="tabs" role="tablist" aria-label="面板"><button role="tab" data-t="list">列表</button><button role="tab" data-t="line">本句</button><button role="tab" data-t="tpl">模板</button><button role="tab" data-t="fx">文字</button><button role="tab" data-t="bg">背景</button><button role="tab" data-t="more">装饰</button></nav>
-
 <!-- 本句：选中的这一句的文字和时间 -->
-<aside id="props" aria-label="本句">
+<aside id="props" aria-label="选中的歌词">
+  <div class="phead"><h2>选中的歌词</h2><small id="pNo"></small><span class="sp"></span><small id="pSt"></small></div>
   <p class="dim" id="noLine">在左边点一句歌词，在这里改文字和时间。</p>
   <div id="pLine">
-    <div class="row lh"><b id="pNo"></b><span id="pSt"></span></div>
     <div class="edit"><textarea id="edT" rows="2" aria-label="歌词"></textarea><input type="text" id="edR" placeholder="译文（可不填）" aria-label="译文"></div>
     <div id="fixF" class="note" hidden><span></span><button id="fixGo"></button></div>
+    <div class="stps">
+      <div class="stp"><span id="tName">开始</span><button id="nb" title="提前 0.05 秒 [">−</button><input type="text" id="ls" inputmode="decimal" aria-label="时间"><button id="nf" title="延后 0.05 秒 ]">+</button><button id="here" class="quiet" title="整句移到播放头的位置。只想改开头，按 I">到播放头</button></div>
+      <div class="stp" id="eRow"><span>结束</span><button id="eb" title="早 0.05 秒结束">−</button><input type="text" id="le" inputmode="decimal" aria-label="结束时间"><button id="ef" title="晚 0.05 秒结束">+</button><button id="hereE" class="quiet" title="在播放头的位置结束 O">到播放头</button></div>
+    </div>
     <div class="row two"><button id="hear" data-i="play">试听</button><button id="tapOne" data-i="tap" title="放慢这一句，跟着按空格重新对时间 T">跟唱打点</button></div>
     <button id="okLine" class="main wide"></button>
     <p class="dim" id="push" role="status"></p>
-    <details id="fineD"><summary>时间和逐字微调<small id="v-fine"></small></summary>
-    <div class="stp"><span id="tName">开始</span><button id="nb" title="提前 0.05 秒 [">−</button><input type="text" id="ls" inputmode="decimal" aria-label="时间"><button id="nf" title="延后 0.05 秒 ]">+</button><button id="here" class="quiet" title="整句移到播放头的位置。只想改开头，按 I">到播放头</button></div>
-    <div class="stp" id="eRow"><span>结束</span><button id="eb" title="早 0.05 秒结束">−</button><input type="text" id="le" inputmode="decimal" aria-label="结束时间"><button id="ef" title="晚 0.05 秒结束">+</button><button id="hereE" class="quiet" title="在播放头的位置结束 O">到播放头</button></div>
-    <h3>逐字时间 <small id="wNote" class="dim"></small></h3><div id="chips" class="chips"></div>
+    <details id="fineD"><summary>逐字时间<small id="v-fine"></small></summary>
+    <p class="dim">点一个字，上面的“开始”就改这个字。</p><div id="chips" class="chips"></div>
     <button id="redo1" class="wide">按人声重新识别这一句</button>
     <button id="same" class="wide" hidden></button>
     <label class="chk"><input type="checkbox" id="fix"> 锁定，整首重新对齐时不动它</label></details>
@@ -109,11 +112,11 @@
   </div>
 </aside>
 
-<!-- 模板、文字、背景、装饰 -->
-<aside id="look" aria-label="外观" data-sub="tpl">
+<!-- 左边这一栏：模板、文字、背景、装饰 -->
+<aside id="look" aria-label="模板、文字、背景、装饰" data-sub="tpl">
+  <div class="phead"><h2 id="lookT">模板</h2><small id="lookN"></small></div>
   <div id="artF" hidden><canvas id="artC" width="112" height="112" aria-hidden="true"></canvas><div><b>专辑封面</b><small id="artN" class="dim"></small></div><span class="sp"></span><button id="artGo"></button><button id="artNo" class="quiet">去掉</button></div>
   <div class="pane" id="p-tpl">
-    <p class="allN">应用到整首</p>
     <div id="tplBox"><div id="tpls"></div></div>
     <div class="pick" id="dynF"><span>动感</span><div class="seg" id="dyn" role="group" aria-label="动感"><button data-v="calm">安静</button><button data-v="mid">适中</button><button data-v="hard">强烈</button></div></div>
     <details><summary>我的模板<small id="v-mine"></small></summary>
@@ -152,7 +155,6 @@
     <p class="dim">“纯黑底”和“绿幕”用来在剪辑软件里叠加：在剪映里，黑底把混合模式选成“滤色”，绿幕用“色度抠图”。</p>
   </div>
   <div class="pane" id="p-more">
-    <p class="allN">应用到整首</p>
     <details open><summary>水印、进度条、频谱<small id="v-mark"></small></summary><div id="deco"><label class="f">水印，比如你的账号名<input type="text" id="logoT" maxlength="40" placeholder="@你的名字"></label><div class="row" id="logoI"><button id="logoGo">加一张图片</button><button id="logoNo" class="quiet" hidden>去掉图片</button></div><div id="logoF" hidden><label class="f">放在哪里<select id="logoAt"></select></label><label class="f">水印大小<input type="range" id="logoS" min="0.5" max="2.5" step="0.1"></label><label class="f">水印深浅<input type="range" id="logoO" min="0.15" max="1" step="0.05"></label></div><label class="f">进度条<select id="bar"></select></label><label class="f">频谱，跟着音乐跳<select id="spec"></select></label><div class="pick" id="decoF" hidden><span>进度条和频谱的颜色</span><input type="color" id="decoC" aria-label="进度条和频谱的颜色"></div></div></details><details><summary>片头和片尾</summary><label class="f">歌名<input type="text" id="ttl" maxlength="60"></label><label class="f">小字<input type="text" id="sub" maxlength="80"></label><label class="f">片头样子<select id="card"></select></label><label class="f">没有歌词的地方<select id="gap"></select></label><label class="f">片尾文字，留空就不显示<input type="text" id="endt" maxlength="60"></label></details>
     
     <details><summary>画面特效</summary><label class="f">副歌加强镜头和闪白<select id="boost"><option value="off">关闭</option><option value="soft">轻</option><option value="mid">适中</option><option value="hard">强</option></select><span class="dim" id="choNote"></span></label><label class="chk"><input type="checkbox" id="blend"> 歌词融进画面，从山后升起、映在水里</label><label class="chk"><input type="checkbox" id="burst"> 副歌开头，上一句炸开拼成新的一句</label><label class="f">换段时的转场<select id="cut"></select></label><label class="f">字跟着唱法变，拖长音会拉长，唱得响会变大<select id="voice"><option value="off">关闭</option><option value="soft">适中</option><option value="hard">明显</option></select></label><label class="f">印章上的字，留空用歌名<input type="text" id="seal" maxlength="4" placeholder="最多四个汉字"></label></details>
@@ -164,6 +166,7 @@
 
 <!-- 我的素材 -->
 <aside id="pic" aria-label="我的素材">
+  <div class="phead"><h2>背景</h2></div>
   <div class="seg kind"><button data-k="bg">内置背景</button><button data-k="photo">我的素材</button></div>
   <button id="bgAll" class="wide" data-i="add">选择照片或视频，自动分到每一段</button>
   <p class="dim">可以一次选很多，会跟着拍子换。也可以直接拖进来。</p>
@@ -243,5 +246,5 @@
 <script src="js/song/lyrics.js"></script><script src="js/song/beats.js"></script><script src="js/song/sections.js"></script><script src="js/song/part.js"></script><script src="js/song/timing.js"></script><script src="js/song/voice.js"></script><script src="js/song/edit.js"></script><script src="js/song/aligner-worker.js"></script><script src="js/song/align.js"></script><script src="js/song/vocals.js"></script><script src="js/song/online.js"></script><script src="js/song/merge.js"></script><script src="js/song/subs.js"></script><script src="js/song/check.js"></script>
 <script src="js/picture/pen.js"></script><script src="js/picture/strokes.js"></script><script src="js/picture/fonts.js"></script><script src="js/picture/place.js"></script><script src="js/picture/seal.js"></script><script src="js/picture/looks.js"></script><script src="js/picture/motions.js"></script><script src="js/picture/layouts.js"></script><script src="js/picture/combos.js"></script><script src="js/picture/word.js"></script><script src="js/picture/text.js"></script><script src="js/picture/blend.js"></script><script src="js/picture/letter.js"></script><script src="js/picture/gaps.js"></script><script src="js/picture/cuts.js"></script><script src="js/picture/burst.js"></script><script src="js/picture/rows.js"></script><script src="js/picture/extras.js"></script><script src="js/picture/frame.js"></script><script src="js/picture/theme.js"></script><script src="js/picture/album.js"></script><script src="js/picture/reel.js"></script><script src="js/picture/media.js"></script><script src="js/picture/cover.js"></script><script src="js/picture/motifs.js"></script><script src="js/picture/scenes.js"></script><script src="js/picture/templates.js"></script><script src="js/picture/director.js"></script><script src="js/picture/peek.js"></script><script src="js/picture/clip.js"></script><script src="js/picture/export.js"></script><script src="js/picture/mov.js"></script><script src="js/picture/safe.js"></script><script src="js/picture/fits.js"></script>
 <script src="js/flow/demo.js"></script><script src="js/flow/look.js"></script><script src="js/flow/song.js"></script><script src="js/flow/zip.js"></script><script src="js/flow/clean.js"></script><script src="js/flow/pack.js"></script><script src="js/flow/project.js"></script><script src="js/flow/shelf.js"></script><script src="js/flow/swap.js"></script>
-<script src="js/ui/dom.js"></script><script src="js/ui/icons.js"></script><script src="js/ui/motion.js"></script><script src="js/ui/shell.js"></script><script src="js/ui/pick.js"></script><script src="js/ui/player.js"></script><script src="js/ui/vocals.js"></script><script src="js/ui/shelf.js"></script><script src="js/ui/part.js"></script><script src="js/ui/start.js"></script><script src="js/ui/online.js"></script><script src="js/ui/words.js"></script><script src="js/ui/review.js"></script><script src="js/ui/list.js"></script><script src="js/ui/linemenu.js"></script><script src="js/ui/find.js"></script><script src="js/ui/line.js"></script><script src="js/ui/tap.js"></script><script src="js/ui/timeline.js"></script><script src="js/ui/minimap.js"></script><script src="js/ui/place.js"></script><script src="js/ui/aim.js"></script><script src="js/ui/tiles.js"></script><script src="js/ui/style.js"></script><script src="js/ui/colors.js"></script><script src="js/ui/more.js"></script><script src="js/ui/photos.js"></script><script src="js/ui/myfont.js"></script><script src="js/ui/mode.js"></script><script src="js/ui/extras.js"></script><script src="js/ui/ratio.js"></script><script src="js/ui/safe.js"></script><script src="js/ui/sections.js"></script><script src="js/ui/templates.js"></script><script src="js/ui/art.js"></script><script src="js/ui/choose.js"></script><script src="js/ui/whole.js"></script><script src="js/ui/mystyle.js"></script><script src="js/ui/looks.js"></script><script src="js/ui/range.js"></script><script src="js/ui/outs.js"></script><script src="js/ui/cover.js"></script><script src="js/ui/export.js"></script><script src="js/ui/tryout.js"></script><script src="js/ui/project.js"></script><script src="js/ui/past.js"></script><script src="js/ui/two.js"></script><script src="js/ui/swap.js"></script><script src="js/ui/keys.js"></script><script src="js/ui/boot.js"></script>
+<script src="js/ui/dom.js"></script><script src="js/ui/skin.js"></script><script src="js/ui/icons.js"></script><script src="js/ui/motion.js"></script><script src="js/ui/shell.js"></script><script src="js/ui/pick.js"></script><script src="js/ui/player.js"></script><script src="js/ui/vocals.js"></script><script src="js/ui/shelf.js"></script><script src="js/ui/part.js"></script><script src="js/ui/start.js"></script><script src="js/ui/online.js"></script><script src="js/ui/words.js"></script><script src="js/ui/review.js"></script><script src="js/ui/list.js"></script><script src="js/ui/linemenu.js"></script><script src="js/ui/find.js"></script><script src="js/ui/line.js"></script><script src="js/ui/tap.js"></script><script src="js/ui/timeline.js"></script><script src="js/ui/minimap.js"></script><script src="js/ui/place.js"></script><script src="js/ui/aim.js"></script><script src="js/ui/tiles.js"></script><script src="js/ui/style.js"></script><script src="js/ui/colors.js"></script><script src="js/ui/more.js"></script><script src="js/ui/photos.js"></script><script src="js/ui/myfont.js"></script><script src="js/ui/mode.js"></script><script src="js/ui/extras.js"></script><script src="js/ui/ratio.js"></script><script src="js/ui/safe.js"></script><script src="js/ui/sections.js"></script><script src="js/ui/templates.js"></script><script src="js/ui/art.js"></script><script src="js/ui/choose.js"></script><script src="js/ui/whole.js"></script><script src="js/ui/mystyle.js"></script><script src="js/ui/looks.js"></script><script src="js/ui/range.js"></script><script src="js/ui/outs.js"></script><script src="js/ui/cover.js"></script><script src="js/ui/export.js"></script><script src="js/ui/tryout.js"></script><script src="js/ui/project.js"></script><script src="js/ui/past.js"></script><script src="js/ui/two.js"></script><script src="js/ui/swap.js"></script><script src="js/ui/keys.js"></script><script src="js/ui/boot.js"></script>
 </body></html>

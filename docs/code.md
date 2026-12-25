@@ -11,7 +11,9 @@
 
 | 位置 | 内容 |
 |---|---|
-| `index.html`、`css/style.css` | 页面结构和样式 |
+| `index.html` | 页面结构 |
+| `css/base.css` | 界面的两套颜色（浅色、深色）和所有通用控件。想换界面的颜色，只改这个文件开头 |
+| `css/layout.css`、`css/style.css` | 版面怎么分，手机上怎么摆；每一块自己的样子 |
 | `css/motion.css`、`js/ui/motion.js` | 界面动画。想整体调快调慢，改 `motion.css` 开头的三个时间 |
 | `js/core/` | 数据、播放器、撤销和自动保存、存文件。`past.js` 是自动留的旧版本。存在浏览器里的歌和照片只由 `keep.js` 读写，`awake.js` 在识别和导出时不让电脑睡着 |
 | `js/picture/media.js` | 自己的照片和视频，从放进来到清掉都在这里 |
@@ -39,7 +41,7 @@
 | `js/flow/look.js` | 新放的歌按歌词推荐一套模板，分好段以后再让主歌副歌各就各位 |
 | `js/flow/` | 放歌、示例、项目。`pack.js` 收好和打开一个项目，存成文件（`project.js`）和“我的项目”（`shelf.js`）都用它；`swap.js` 换音源；`song.js` 里的 `whole` 是完整的歌，只做一段（`S.seg`）时，播放、识别、导出用的 `buf` 是剪出来的那一段，所有时间都从那一段的开头算；`clean.js` 检查别人给的项目文件 |
 | `sw.js`、`js/core/offline.js` | 在线版把页面和识别模型存进浏览器，断网也能用。换了 `engine/` 或 `lib/` 里的文件，要把 `sw.js` 里 `BIG` 的编号加一，不然用过的人还是旧的 |
-| `js/ui/` | 界面。`shell` 管换页和右边的标签：`home` 放歌，`pick` 选模板，`export` 导出；`lyrics`、`look`、`photo` 都是工作区。顶上的两步：`lyrics` 是“对歌词”，`look` 和 `photo` 是“做画面”，预览和右边面板在两步里都不换地方。放歌：`start`、`part`（只做一段）、`shelf`、`online`（在网上找歌词）。选模板：`choose`。左边：`list` 是歌词列表，`linemenu` 是一句的右键菜单，`find` 是查找替换，`review` 是校对清单，每一句有什么问题都问它。中间：`player`、`ratio`、`safe`、`place`（拖歌词）、`tap`（跟唱打点）。`words` 管改字，列表里原地改和右边的框是同一套；右边这一句的时间在 `line`，分段、副歌、谁唱在 `more`。“模板、文字、背景、装饰”：`templates`、`art`（专辑封面）、`style`、`mode`、`colors`、`myfont`、`extras`、`mystyle`、`more`，`looks` 写每组标题右边的现状；素材在 `photos`、`sections`。下面：`timeline`，`minimap` 是它上面的全曲总览，`two` 是整首校准，`vocals` 是只听人声。导出：`export`、`range`（导出多长）、`outs`（几个成片版本）、`tryout`（试导 5 秒）、`cover`。“现在改的是整首、哪一段还是哪一句”只由 `aim` 决定，会动的小样在 `tiles`，`pick` 管选中了哪句，`project` 是项目菜单，里面还有 `past` 和 `swap` |
+| `js/ui/` | 界面。`shell` 管换页和左边的图标栏：`home` 放歌，`pick` 选模板，`export` 导出；`lyrics`、`look`、`photo` 都是编辑器，差别只在左边开着哪一栏，画面、右边选中的这一句、时间轴一直都在。`skin` 管深浅色，画布上用的颜色也从它拿。放歌：`start`、`part`（只做一段）、`shelf`、`online`（在网上找歌词）。选模板：`choose`。左边：`list` 是歌词列表，`linemenu` 是一句的右键菜单，`find` 是查找替换，`review` 是校对清单，每一句有什么问题都问它。中间：`player`、`ratio`、`safe`、`place`（拖歌词）、`tap`（跟唱打点）。`words` 管改字，列表里原地改和右边的框是同一套；右边这一句的时间在 `line`，分段、副歌、谁唱在 `more`。“模板、文字、背景、装饰”：`templates`、`art`（专辑封面）、`style`、`mode`、`colors`、`myfont`、`extras`、`mystyle`、`more`，`looks` 写每组标题右边的现状；素材在 `photos`、`sections`。下面：`timeline`，`minimap` 是它上面的全曲总览，`two` 是整首校准，`vocals` 是只听人声。导出：`export`、`range`（导出多长）、`outs`（几个成片版本）、`tryout`（试导 5 秒）、`cover`。“现在改的是整首、哪一段还是哪一句”只由 `aim` 决定，会动的小样在 `tiles`，`pick` 管选中了哪句，`project` 是项目菜单，里面还有 `past` 和 `swap` |
 | `test/run.js` | 回归测试，还会查按钮和消息名有没有写错，在项目根目录运行 `node test/run.js`，不用装东西 |
 | `engine/` | 语音识别模型和运行库，不用改。`zh` 开头的是中文，只在歌词里有中文时才载入 |
 | `lib/mp4-muxer.js` | 生成 MP4 文件的库 |
