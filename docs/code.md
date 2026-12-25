@@ -15,7 +15,7 @@
 | 文件夹 | 管什么 | 先看哪个文件 |
 |---|---|---|
 | `core` | 项目数据、播放器、撤销、自动保存、存文件 | `state.js` 项目数据长什么样，`bus.js` 消息 |
-| `song` | 读歌词、找节拍、自动分段、对时间、改歌词 | `lyrics.js` 读歌词，`align.js` 听歌对时间 |
+| `song` | 读歌词、找节拍、自动分段、对时间、改歌词 | `lyrics.js` 读歌词，`formats.js` 读网易云和 Apple Music 的歌词，`align.js` 听歌对时间 |
 | `picture` | 画面和导出 | `frame.js` 画出第几秒的一帧，预览和导出都用它 |
 | `flow` | 放歌、示例、项目的打开和保存 | `song.js` 放歌、放歌词 |
 | `ui` | 界面 | `shell.js` 换页面、开左边的栏 |
@@ -48,9 +48,9 @@
 | 左边：模板、动画、背景 | `templates.js`、`mystyle.js`，`style.js`，`photos.js`、`sections.js` 自己的素材 |
 | 左边：装饰、歌曲 | `more.js`、`extras.js`，`art.js`、`swap.js` |
 | 中间 | `player.js`、`ratio.js` 尺寸、`place.js` 拖歌词、`safe.js` 平台按钮、`tap.js` 跟唱打点 |
-| 右边：选中的歌词 | `words.js` 改字、`line.js` 时间、`emphasis.js` 重点词、`more.js` 分段和谁唱 |
-| 右边：整个视频 | `mode.js` 显示方式和颜色、`colors.js` 配色和字体、`myfont.js` |
-| 下面 | `timeline.js`、`minimap.js` 全曲总览、`two.js` 整首校准、`vocals.js` 只听人声 |
+| 右边：选中的歌词 | `words.js` 改字、`line.js` 时间、`emphasis.js` 重点词、`ink.js` 单独的颜色和字体、`more.js` 分段和谁唱 |
+| 右边：整个视频 | `mode.js` 显示方式、`colors.js` 配色、`ink.js` 颜色大小和字体、`myfont.js` |
+| 下面 | `timeline.js`、`shots.js` 画面那一行、`minimap.js` 全曲总览、`two.js` 整首校准、`vocals.js` 只听人声 |
 | 顶上 | `project.js` 项目菜单、`past.js` 以前的版本、`skin.js` 深浅色 |
 
 选进来、拖进来的文件都先到 `intake.js`，看是歌、歌词、照片还是项目，再交出去。“现在改的是整首、哪一段还是哪一句”只由 `aim.js` 决定。
@@ -59,7 +59,7 @@
 
 ## 画面
 
-一帧的画法是一层套一层：`frame.js` 画一帧，`text.js` 画一句，`word.js` 画一个词。花样都写成清单，照着任意一条写一条新的，界面里会自动出现：
+一帧的画法是一层套一层：`frame.js` 画一帧，`text.js` 画一句，`word.js` 画一个词。某一句有自己的颜色、字体、大小，记在这一句的 `ink` 里，由 `picture/ink.js` 换上。花样都写成清单，照着任意一条写一条新的，界面里会自动出现：
 
 | 文件 | 内容 |
 |---|---|

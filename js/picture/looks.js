@@ -89,6 +89,21 @@ function stripes(c, d, z) {
   }
   return p;
 }
+/* 垫在字下面的色块要多高：手写体的 b、g 出头很多，盖不住的那一截和底色一样，就看不见了。
+   up、down 是平时的高度，几成字号；不够就按这款字体最高、最低的字放大到刚好盖住 */
+const tallMemo = new Map();
+bus.on('fonts', () => tallMemo.clear());
+function blockOf(s, z, up, down) {
+  const zh = isC(s),
+    k = zh + g.font.replace(/[\d.]+px/, '');
+  let m = tallMemo.get(k);
+  if (!m) {
+    const q = g.measureText(zh ? '国藏我歌' : 'bdfhklTgjpqy');
+    m = [q.actualBoundingBoxAscent / z + 0.05, q.actualBoundingBoxDescent / z + 0.05];
+    tallMemo.set(k, m);
+  }
+  return [Math.max(up, m[0]) * z, Math.max(down, m[1]) * z];
+}
 const LOOKS = {
   brush: {
     n: '毛笔楷书',
@@ -272,14 +287,15 @@ const LOOKS = {
     word: true,
     paint(s, z, c, w, o) {
       const d = second(c),
-        k = out(o.a / 0.3);
+        k = out(o.a / 0.3),
+        [a, b] = blockOf(s, z, 0.36, 0.44);
       g.save();
       g.fillStyle = d;
       g.beginPath();
-      g.moveTo(-w / 2 - z * 0.1, -z * 0.3);
-      g.lineTo(-w / 2 - z * 0.1 + (w + z * 0.2) * k, -z * 0.36);
-      g.lineTo(-w / 2 - z * 0.05 + (w + z * 0.2) * k, z * 0.4);
-      g.lineTo(-w / 2 - z * 0.14, z * 0.44);
+      g.moveTo(-w / 2 - z * 0.1, -a + z * 0.06);
+      g.lineTo(-w / 2 - z * 0.1 + (w + z * 0.2) * k, -a);
+      g.lineTo(-w / 2 - z * 0.05 + (w + z * 0.2) * k, b - z * 0.04);
+      g.lineTo(-w / 2 - z * 0.14, b);
       g.fill();
       g.restore();
       face(s, contrast(d));
@@ -289,10 +305,11 @@ const LOOKS = {
     n: '色块',
     word: true,
     paint(s, z, c, w, o) {
-      const d = o.n % 3 === 1 ? second(c) : c;
+      const d = o.n % 3 === 1 ? second(c) : c,
+        [a, b] = blockOf(s, z, 0.52, 0.52);
       g.fillStyle = d;
       g.beginPath();
-      g.roundRect(-w / 2 - z * 0.1, -z * 0.52, w + z * 0.2, z * 1.04, z * 0.14);
+      g.roundRect(-w / 2 - z * 0.1, -a, w + z * 0.2, a + b, z * 0.14);
       g.fill();
       face(s, contrast(d));
     }

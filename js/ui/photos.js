@@ -12,7 +12,7 @@ async function takeMedia(f) {
 }
 /* 这一句不用照片了 */
 const noMedia = x => {
-  for (const k of ['bg', 'bgs', 'bgy', 'pan', 'vin']) delete x[k];
+  for (const k of ['bg', 'bgs', 'bgt', 'bgy', 'pan', 'vin']) delete x[k];
 };
 /* 一个一个读进来，读不出来的跳过 */
 async function takeAll(fs) {
@@ -78,7 +78,10 @@ async function spreadMedia(fs) {
   G.forEach((q, i) => {
     /* 照片比段落多，就多分几张给每一段 */
     const mine = ids.filter((_, k) => k % G.length === i);
-    for (const x of q.L) giveMedia(x, mine.length ? mine : [ids[i % ids.length]]);
+    for (const x of q.L) {
+      delete x.bgt;
+      giveMedia(x, mine.length ? mine : [ids[i % ids.length]]);
+    }
   });
   after();
   tidyMedia();
@@ -165,6 +168,15 @@ function photoCard(id, i, n) {
   d.append(x);
   return d;
 }
+$('cutAdd').onclick = () => {
+  const m = addCut(now());
+  if (m) say(m);
+};
+$('cutAuto').onclick = () => {
+  const s = show.find(q => q.i === hereI());
+  if (s) setSwaps(s, null);
+  after();
+};
 $('bgMore').onclick = () => $('fBg2').click();
 onFiles('fBg2', async fs => {
   const ids = idsNow(),
@@ -175,8 +187,7 @@ onFiles('fBg2', async fs => {
 $('bgFilm').onclick = () => {
   melt();
   for (const x of S.lines) {
-    delete x.bgs;
-    delete x.vin;
+    noMedia(x);
     Object.assign(x, FILM_BG());
   }
   after();
@@ -256,7 +267,13 @@ function photoForm() {
       ...ids.filter(id => id !== S.film && MEDIA[id] && MEDIA[id].v && MEDIA[id].v.duration > 1).map(id => vinRow(MEDIA[id]))
     );
   }
-  $('phN').textContent = ids.length > 1 ? `这一段有 ${ids.length} 张，跟着拍子换。拖动可以换顺序。` : '再加几张，会跟着拍子换。';
+  const own = !!x.bgt;
+  $('phN').textContent =
+    ids.length > 1
+      ? `这一段有 ${ids.length} 张，${own ? '在你定的地方换' : '跟着拍子换'}。拖动可以换顺序；在时间轴的“画面”那一行，拖两张中间的线改在哪里换。`
+      : '再加几张，会跟着拍子换。';
+  $('cutF').hidden = ids.length < 2;
+  $('cutAuto').hidden = !own;
   $('pan').value = x.pan || '';
   $('bgy').value = x.bgy || '';
   $('dim').value = S.dim ?? 0.45;

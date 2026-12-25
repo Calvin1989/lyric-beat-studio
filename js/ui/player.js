@@ -140,7 +140,7 @@ sk.onpointermove = e => {
   const t = skT(e),
     D = skDrag;
   if (D.k === 's') {
-    if (!playing) seek(t);
+    scrub(t);
     return;
   }
   const d = t - D.t,
@@ -163,7 +163,7 @@ sk.onpointerup = sk.onpointercancel = e => {
     else seek(skT(e));
     return;
   }
-  if (!playing && page !== 'export') {
+  if (!dropHead() && !playing && page !== 'export') {
     const x = lineAt(now());
     if (x) select(x.i, false);
   }
@@ -183,10 +183,26 @@ $('rate').onchange = e => {
   cue(t);
   if (was) start(t);
 };
-$('volume').oninput = e => {
+/* 音量。点喇叭是静音，再点回到原来的大小；下次打开还是这么响。只管自己听，不影响导出 */
+const VOL = 'lyric-vol',
+  volNow = () => +$('volume').value;
+let loudWas = +mem(VOL) || 1;
+$('volume').value = loudWas;
+function volForm() {
+  const t = volNow() ? '静音' : '打开声音';
+  setIcon($('mute'), volNow() ? 'vol' : 'mute', t);
+  $('mute').title = t;
+}
+function setVolume(v) {
+  $('volume').value = v;
+  if (v) mem(VOL, String((loudWas = v)));
   AC();
-  vol.gain.value = +e.target.value;
-};
+  vol.gain.value = v;
+  volForm();
+}
+$('volume').oninput = () => setVolume(volNow());
+$('mute').onclick = () => setVolume(volNow() ? 0 : loudWas);
+bus.on('sound', () => (vol.gain.value = volNow()));
 $('full').onclick = () => cv.requestFullscreen?.().catch(() => say('这个窗口不能全屏。'));
 bus.on('refresh', () => {
   sizeCanvas(S.ratio);

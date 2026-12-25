@@ -10,7 +10,7 @@ async function takeFiles(fs, vid) {
     askOpen(z);
     return;
   }
-  const isT = f => /\.(lrc|srt|vtt|txt)$/i.test(f.name),
+  const isT = f => /\.(lrc|srt|vtt|txt|yrc|ttml)$/i.test(f.name),
     isP = f => /^image\//.test(f.type) || /\.(jpe?g|png|webp|gif|bmp|avif|heic)$/i.test(f.name) || (vid && isVideo(f)),
     isA = f =>
       /^(audio|video)\//.test(f.type) ||
@@ -18,7 +18,7 @@ async function takeFiles(fs, vid) {
     t = fs.find(isT),
     P = fs.filter(isP),
     a = fs.find(f => !isT(f) && !isP(f) && isA(f)),
-    x = t ? await readText(t) : '';
+    x = t ? asLrc(await readText(t)) : '';
   if (a && isVideo(a) && ready() && onEdit() && !demo && vid !== null) {
     dropped = fs;
     $('dropN').textContent = a.name;
@@ -46,7 +46,7 @@ async function takeFiles(fs, vid) {
       openSide('photo');
       spreadMedia(P);
     } else say('照片先留着，等歌词对好时间，再拖进来。', 1);
-  } else say(`“${fs[0].name}”用不上。这里可以放歌曲、视频、照片，还有 LRC、SRT、TXT 歌词。`, 1);
+  } else say(`“${fs[0].name}”用不上。这里可以放歌曲、视频、照片，还有 LRC、SRT、TXT、YRC、TTML 歌词。`, 1);
 }
 /* 做到一半拖进来一段视频：是新的歌，还是当背景 */
 let dropped = [];

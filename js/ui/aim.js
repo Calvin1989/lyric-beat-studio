@@ -17,7 +17,15 @@ const hereI = () => {
 };
 const target = () => {
   const c = S.lines[hereI()];
-  return !c ? [] : scope === 'all' ? S.lines : scope === 'sec' ? S.lines.filter(x => x.sec === c.sec) : [c];
+  return !c
+    ? []
+    : scope === 'all'
+      ? S.lines
+      : scope === 'sec'
+        ? S.lines.filter(x => x.sec === c.sec)
+        : many()
+          ? picks().map(i => S.lines[i])
+          : [c];
 };
 /* 选中的这些句子，某一项是不是都一样。不一样返回 undefined */
 const same_ = k => {
@@ -25,6 +33,8 @@ const same_ = k => {
     v = L[0] && (L[0][k] ?? null);
   return L.every(x => (x[k] ?? null) === v) ? v : undefined;
 };
+/* “本句”这个选项，选中了好几句时就是它们 */
+const lineWord = () => (many() ? `${picks().length} 句` : '本句');
 /* 换完花样，把改的地方放给你看 */
 const showOff = () => {
   if (busy) return;
@@ -50,14 +60,16 @@ for (const b of $('scope').children)
 function aimForm() {
   if (!sideOn('fx', 'bg') || !show.length) return;
   for (const b of $('scope').children) press(b, b.dataset.v === scope);
+  $('scope').firstElementChild.textContent = lineWord();
   const n = target().length,
     x = S.lines[hereI()];
-  $('scNote').hidden = scope !== 'all';
-  $('scNote').textContent = `会改到整首 ${n} 句`;
+  const some = scope === 'line' && many();
+  $('scNote').hidden = scope !== 'all' && !some;
+  $('scNote').textContent = some ? `会改到选中的 ${n} 句` : `会改到整首 ${n} 句`;
   /* 这时候看不到歌词列表，改哪一句、哪一段就在这里挑 */
   const p = $('scPick');
-  p.hidden = scope === 'all';
-  if (scope !== 'all') {
+  p.hidden = scope === 'all' || some;
+  if (!p.hidden) {
     const O =
         scope === 'line'
           ? S.lines.map((q, i) => [i, `第 ${i + 1} 句：${q.text}`])
@@ -77,7 +89,7 @@ $('scPick').onchange = e => {
   select(+e.target.value);
   bus.emit('form');
 };
-bus.on('step side edited select form', aimForm);
+bus.on('step side edited select picks form', aimForm);
 bus.on('line', () => playing && aimForm());
 /* 第 n 段，从 1 数起 */
 const secNo = x => [...new Set(S.lines.map(q => q.sec))].indexOf(x.sec) + 1;

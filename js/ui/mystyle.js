@@ -19,6 +19,9 @@ function takeStyle(n) {
       x = S.lines[s.i],
       q = { cb: x.cb || s.fxa || x.fx || 'none', style: x.style ?? s.st };
     for (const k of ['mo', 'lk', 'ly']) if (x[k]) q[k] = x[k];
+    /* 整段都换了同一套颜色、字体的才记，只改了一句的不算 */
+    const K = new Set(S.lines.filter(y => y.sec === id).map(y => JSON.stringify(y.ink)));
+    if (x.ink && K.size === 1) q.ink = x.ink;
     const L = x.cho ? o.cho : o.ver;
     if (!L.some(y => JSON.stringify(y) === JSON.stringify(q))) L.push(q);
   }

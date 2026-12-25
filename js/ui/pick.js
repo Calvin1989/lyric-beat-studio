@@ -1,5 +1,5 @@
-/* 现在选中哪一句、哪个词，以及试听它。这里只管“选中”这件事，
-   列表、时间轴、细调面板各自听 select、word 消息，各自更新自己，互相不用知道对方存在 */
+/* 现在选中哪一句、哪个词，还有一起选中的那几句，以及试听。这里只管“选中”这件事，
+   列表、时间轴、细调面板各自听 select、word、picks 消息，各自更新自己，互相不用知道对方存在 */
 let selW = -1,
   held = ''; /* held：手上正拖着什么。time 时间轴，text 预览上的歌词 */
 const setWord = k => (selW = k),
@@ -8,6 +8,42 @@ function pickWord(k) {
   setWord(k);
   bus.emit('word', k);
 }
+/* 一次选中好几句时，这里是它们的编号，包括 sel；只选一句时是空的。reach 是 Shift 选到的那一头 */
+let also = new Set(),
+  alsoN = 0,
+  reach = -1;
+const many = () => also.size > 1,
+  picks = () => (many() ? [...also].sort((a, b) => a - b) : cur() ? [sel] : []);
+function pickMany(I) {
+  if (I.length < 2 && !also.size) return;
+  also = new Set(I.length > 1 ? I : []);
+  alsoN = S.lines.length;
+  if (many()) setWord(-1);
+  bus.emit('picks');
+}
+/* 按住 Shift 点：从现在这一句一直选到第 i 句；按住 Ctrl 点：加上这一句，或者去掉它 */
+function pickMore(i, range) {
+  if (sel < 0 || (i === sel && !many())) {
+    select(i, false);
+    return;
+  }
+  flush();
+  if (range) {
+    reach = i;
+    const [a, b] = [Math.min(sel, i), Math.max(sel, i)];
+    pickMany(Array.from({ length: b - a + 1 }, (_, k) => a + k));
+    return;
+  }
+  const I = new Set(picks());
+  if (!I.delete(i)) I.add(i);
+  if (!I.has(sel)) {
+    setSel(Math.min(...I));
+    bus.emit('select', sel, { moved: true, go: false });
+  }
+  pickMany([...I]);
+}
+/* 加了句、删了句，编号就对不上了 */
+bus.on('edited', () => also.size && alsoN !== S.lines.length && pickMany([]));
 function select(i, go = true) {
   if (i !== sel) flush();
   const moved = i !== sel,
@@ -17,17 +53,27 @@ function select(i, go = true) {
     if (go) melt(180);
   }
   setSel(i);
+  reach = i;
+  pickMany([]);
   clearTimeout(hearT);
   if (go && s) seek(s.t + 0.001);
   bus.emit('select', i, { moved, go });
 }
-const step = d => {
+const step = (d, range) => {
   if (!S.lines.length) return;
-  const t = now();
+  const t = now(),
+    to = i => clamp(i + d, 0, S.lines.length - 1);
+  if (range && sel >= 0) {
+    pickMore(to(many() ? reach : sel), true);
+    return;
+  }
   let i = sel;
   if (i < 0) for (const s of show) if (s.t <= t) i = s.i;
-  select(clamp(i + d, 0, S.lines.length - 1));
+  select(to(i));
 };
+/* 挪时间时一起走的句子：选中了几句就是它们，开着“联动后移”就是这一句和后面所有的，都不是返回空 */
+const movers = () =>
+  many() ? groupShot(picks()) : S.ripple ? groupShot(show.slice(show.findIndex(q => q.i === sel)).map(q => q.i)) : null;
 /* 试听一句。改完等手停下来再放，连续点几次不会反复打断 */
 let hearT = 0;
 const hush = () => clearTimeout(hearT);

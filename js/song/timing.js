@@ -120,21 +120,31 @@ function wordTo(B, k, t) {
   for (let j = k - 1; j >= 0; j--) W[j] = Math.min(W[j], W[j + 1] - 0.07);
   place(B, W, B.s.e == null ? null : Math.max(B.s.end, lastOf(W) + 0.1));
 }
-/* “后面的句子一起移动”：这一句和之后所有句子平移同样的距离 */
-function rippleShot(i) {
-  return show.slice(show.findIndex(q => q.i === i)).map(q => ({ i: q.i, t: q.t, wt: q.W.map(w => w.t), e: S.lines[q.i].e }));
+/* 一次挪好几句：选中的几句，或者一句和它后面所有的。先记下原样和前后能挪多远，之后每一步都从原样算起 */
+function groupShot(I) {
+  const on = new Set(I),
+    R = [];
+  let lo = -1e9,
+    hi = 1e9;
+  show.forEach((q, n) => {
+    if (!on.has(q.i)) return;
+    const p = show[n - 1],
+      x = show[n + 1];
+    if (!p || !on.has(p.i)) lo = Math.max(lo, (p ? lastOf(p.W).t + 0.1 : 0) - q.t);
+    if (!x || !on.has(x.i)) hi = Math.min(hi, (x ? x.t - 0.1 : dur - 0.2) - lastOf(q.W).t);
+    R.push({ i: q.i, t: q.t, wt: q.W.map(w => w.t), e: S.lines[q.i].e });
+  });
+  return { R, lo: Math.min(0, lo), hi: Math.max(0, hi) };
 }
-function rippleTo(R, B, d) {
-  const lo = B.p ? lastOf(B.p.W) + 0.1 : 0,
-    z = lastOf(R);
-  d = clamp(d, Math.min(0, lo - R[0].t), Math.max(0, dur - 0.2 - lastOf(z.wt)));
-  R.forEach((b, k) => {
+function groupTo(G, d) {
+  d = clamp(d, G.lo, G.hi);
+  for (const b of G.R) {
     const L = S.lines[b.i];
     L.t = b.t + d - S.off;
     L.wt = b.wt.map(w => w + d - S.off);
     L.e = b.e == null ? null : b.e + d;
-    if (!k) mark(L);
-  });
+    if (b.i === sel) mark(L);
+  }
   bus.emit('push', { p: 0, n: 0 });
 }
 /* 整首歌的时间一起换算。f 把旧的秒数换成新的 */
@@ -146,6 +156,7 @@ function mapTimes(f) {
     if (x.wt) x.wt = x.wt.map(m);
     if (x.e != null) x.e = m(x.e);
     if (x.end != null) x.end = m(x.end);
+    if (x.bgt) x.bgt = x.bgt.map(f);
   }
   const cut = c => {
     if (!c) return null;

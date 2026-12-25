@@ -4,14 +4,15 @@ function lineForm() {
     s = live_(),
     f = document.activeElement;
   $('noLine').hidden = !!x;
+  manyForm();
   $('pNo').textContent = $('pSt').textContent = '';
-  $('pLine').hidden = !x;
+  $('pLine').hidden = !x || many();
   $('zl').disabled = !s;
   for (const b of ['splitL', 'joinL', 'addL', 'delL'])
     $(b).disabled = !x || (b === 'splitL' && !s) || (b === 'joinL' && sel >= S.lines.length - 1);
-  $('ripple').checked = !!S.ripple;
+  press($('ripple'), S.ripple);
+  press($('snap'), S.snap);
   $('preview').checked = S.preview !== false;
-  $('snap').checked = S.snap;
   $('ear').checked = S.ear !== false;
   $('off').value = S.off;
   $('offv').textContent = (+S.off).toFixed(2) + ' 秒';
@@ -58,13 +59,30 @@ function lineForm() {
   $('same').hidden = !tw.length || !s;
   $('same').textContent = `用到另外 ${tw.length} 句相同的歌词`;
 }
-bus.on('edited select state fine word bad', lineForm);
+bus.on('edited select state fine word bad picks', lineForm);
 bus.on('note', t => ($('push').textContent = t));
 bus.on('select', (i, { moved }) => {
   if (!moved) return;
   nudge = null;
   $('push').textContent = '';
 });
+/* 选中了好几句：一起挪、标副歌、谁唱、删除 */
+function manyForm() {
+  $('pMany').hidden = !many();
+  if (!many()) return;
+  const L = picks().map(i => S.lines[i]);
+  $('mN').textContent = `选中了 ${L.length} 句`;
+  $('mOff').textContent = (nudge && nudge.G ? (nudge.acc > 0 ? '+' : '') + nudge.acc.toFixed(2) : '0.00') + ' 秒';
+  $('mCho').textContent = L.every(x => x.cho) ? '不是副歌' : '标成副歌';
+  $('mDel').textContent = `删除这 ${L.length} 句`;
+  const w = L[0].who ?? null;
+  whoBtns($('mWho'), L.every(x => (x.who ?? null) === w) ? w : -1, '不分色', setWho);
+}
+holdBtn('mb', () => shiftLine(-0.05));
+holdBtn('mf', () => shiftLine(0.05));
+$('mOne').onclick = () => select(sel, false);
+$('mCho').onclick = () => setCho(!picks().every(i => S.lines[i].cho));
+$('mDel').onclick = () => $('delL').click();
 /* 连续点“+”“−”时，每次都从第一下之前的样子算起，所以点回来能完全复原 */
 let nudge = null,
   earT = 0;
@@ -78,9 +96,9 @@ function shiftLine(d, end) {
   const s = live_();
   if (!s || working) return;
   if (playing) stop();
-  const key = [sel, selW, !!end, !!S.ripple].join();
+  const key = [sel, selW, !!end, !!S.ripple, ...also].join();
   if (!nudge || nudge.key !== key || nudge.at !== hist[hi])
-    nudge = { key, acc: 0, n: 0, B: shot(sel), R: S.ripple && selW < 0 && !end ? rippleShot(sel) : null };
+    nudge = { key, acc: 0, n: 0, B: shot(sel), G: selW < 0 && !end ? movers() : null };
   const N = nudge,
     B = N.B;
   N.acc += d;
@@ -88,7 +106,7 @@ function shiftLine(d, end) {
     was = end ? B.s.end : selW >= 0 ? B.s.W[selW] : B.s.t;
   if (end) endTo(B, B.s.end + N.acc);
   else if (selW >= 0) wordTo(B, selW, was + N.acc);
-  else if (N.R) rippleTo(N.R, B, N.acc);
+  else if (N.G) groupTo(N.G, N.acc);
   else moveTo(B, N.acc);
   const note = $('push').textContent;
   after(N.n++ > 0);
@@ -238,7 +256,15 @@ $('off').onchange = () => {
   bus.emit('times');
   commit();
 };
-for (const k of ['ripple', 'preview', 'ear', 'snap'])
+/* 时间轴上面的两个开关：拖的时候开没开，看一眼就知道 */
+for (const k of ['ripple', 'snap'])
+  $(k).onclick = () => {
+    S[k] = !S[k];
+    press($(k), S[k]);
+    commit();
+    bus.emit('word');
+  };
+for (const k of ['preview', 'ear'])
   $(k).onchange = e => {
     S[k] = e.target.checked;
     if (k === 'preview' && !S.preview) hush();
@@ -263,10 +289,12 @@ $('joinL').onclick = () => {
 };
 $('delL').onclick = () => {
   flush();
-  if (!cur()) return;
-  dropLine();
+  const I = picks();
+  if (!I.length) return;
+  dropLines(I);
   setWord(-1);
   after();
+  say(I.length > 1 ? `删掉了 ${I.length} 句。` : '删掉了这一句。', 0, ['撤销', () => travel(-1)]);
 };
 $('addL').onclick = () => {
   flush();

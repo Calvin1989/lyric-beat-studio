@@ -1,6 +1,7 @@
 /* 导出的面板：一个大按钮导出视频；封面、字幕、透明视频各在里面一层 */
 let kind = 'video',
-  made = null;
+  made = null /* 做好的 { k 哪一样, L [{ n 文件名, b 文件 }] } */,
+  queue = ''; /* 一次导出几个版本时，现在是第几个 */
 const KINDS = {
   video: { t: '导出视频', go: '导出视频', note: '', try: 1 },
   cover: { t: '封面图', go: '保存封面', note: '拖画面下面的进度条挑一帧，标题在这里改。', use: 'JPG' },
@@ -66,6 +67,8 @@ function expForm() {
   $('eSum').textContent = SIZES[S.ratio].join(' × ') + guess_(kind);
   $('expGo').textContent = made && made.k === kind ? '再导出一次' : K.go;
   $('tryGo').hidden = !K.try;
+  $('allGo').hidden = !K.try || S.outs.length < 2;
+  $('allGo').textContent = `${S.outs.length} 个版本一次导出`;
   $('expSave').hidden = !made || made.k !== kind;
   $('aud').hidden = kind !== 'video' || aud === 'aac';
   /* 导出前看一眼：漏掉的、没把握的先说清楚 */
@@ -167,7 +170,7 @@ async function make(clear, a, b) {
   const on = (v, left) => {
     $('prog').value = v;
     $('expMsg').textContent =
-      `${slow ? '快速导出没有成功，已改成边放边录，歌多长就要等多久。' : ''}正在导出 ${Math.round(v * 100)}%${left ? `，大约还要 ${waitText(left)}` : ''}。请让这个窗口开着。`;
+      `${queue}${slow ? '快速导出没有成功，已改成边放边录，歌多长就要等多久。' : ''}正在导出 ${Math.round(v * 100)}%${left ? `，大约还要 ${waitText(left)}` : ''}。请让这个窗口开着。`;
   };
   /* 毛笔字的笔顺、字体都到齐了再开始 */
   await loadFonts();
@@ -205,15 +208,34 @@ async function make(clear, a, b) {
 const waitText = s => (s > 90 ? Math.ceil(s / 60) + ' 分钟' : Math.ceil(s) + ' 秒'),
   mb = n => Math.max(1, Math.round(n / 1048576)),
   extOf_ = r => (r.clear ? ' 透明.mov' : /webm/.test(r.f.type) ? '.webm' : '.mp4');
-async function exportVideo(clear) {
-  const [a, b] = range(),
-    r = await make(clear, a, b);
-  if (!r) return;
-  made = { k: kind, b: r.f, n: fileName(outTag() + extOf_(r)) };
+/* 导出现在这个版本。all 为真时几个版本排着队一个个来，做好一个存一个；取消就停下，前面做好的还在 */
+async function exportVideo(clear, all) {
+  const back = S.out,
+    K = all ? S.outs.map((_, k) => k) : [back],
+    L = [];
+  let msg = '';
+  for (const k of K) {
+    useOut(k);
+    queue = all ? `第 ${k + 1} 个，共 ${K.length} 个：${outName(outNow())}。` : '';
+    const [a, b] = range(),
+      r = await make(clear, a, b);
+    if (!r) break;
+    L.push({ b: r.f, n: fileName(outTag() + extOf_(r)) });
+    if (!hosted) msg = await saveFile(lastOf(L).n, r.f);
+  }
+  queue = '';
+  const why = $('expMsg').textContent;
+  useOut(back);
+  $('expMsg').textContent = why;
+  if (!L.length) return;
+  made = { k: kind, L };
   expForm();
   $('expSave').textContent = hosted ? '保存视频' : '再下载一次';
-  const z = `视频做好了，${mb(r.f.size)} MB。${!clear && aud === 'aac' ? '声音是 AAC，手机和剪辑软件都能放。' : ''}`;
-  $('expMsg').textContent = z + (hosted ? '点“保存视频”存到电脑。' : await saveFile(made.n, r.f));
+  $('expMsg').textContent =
+    (L.length < K.length ? `做好了前 ${L.length} 个，后面的停下了。` : all ? `${L.length} 个版本都做好了。` : '视频做好了，') +
+    (all ? '' : `${mb(L[0].b.size)} MB。`) +
+    (!clear && aud === 'aac' ? '声音是 AAC，手机和剪辑软件都能放。' : '') +
+    (hosted ? '点“保存视频”存到电脑。' : msg + (all ? '浏览器问要不要下载多个文件时，选允许。' : ''));
 }
 async function exportSubs() {
   const f = SUBS[$('subF').value],
@@ -227,8 +249,9 @@ $('expGo').onclick = async () => {
   else if (kind === 'cover') $('expMsg').textContent = await saveCover();
   else exportVideo(kind === 'clear');
 };
+$('allGo').onclick = () => busy || exportVideo(kind === 'clear', true);
 $('expSave').onclick = async () => {
-  $('expMsg').textContent = await saveFile(made.n, made.b);
+  for (const q of made.L) $('expMsg').textContent = await saveFile(q.n, q.b);
 };
 $('expX').onclick = () => setQuit(true);
 $('subF').onchange = expForm;

@@ -136,6 +136,8 @@ $('impLyr').onclick = () => $('fLyr').click();
 $('songX').onclick = () => (buf && S.lines.length ? openSide(side) : go('home'));
 $('go').onclick = begin;
 $('lyr').oninput = () => {
+  const t = asLrc($('lyr').value);
+  if (t !== $('lyr').value) $('lyr').value = t;
   $('goNote').textContent = '';
   songForm();
   keepDraft();

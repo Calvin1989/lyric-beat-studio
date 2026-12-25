@@ -165,7 +165,8 @@ function dressUp(P, o) {
     const a = Array.isArray(q.a) ? { cb: q.a[0], style: q.a[1] } : q.a,
       st = sceneNo(a.style);
     for (const x of L) {
-      for (const k of LINE_KEYS) delete x[k];
+      for (const k of [...LINE_KEYS, 'ink']) delete x[k];
+      if (cleanInk(a.ink)) x.ink = cleanInk(a.ink);
       if (comboOf(a.cb)) x.cb = a.cb;
       if (SCENES[st]) x.style = st;
       for (const [k, T] of [
@@ -183,7 +184,7 @@ const fullSet = T => ({ ...T, set: { ...plainLook(), ...T.set } });
 function undress(P) {
   Object.assign(P, plainLook());
   P.own = null;
-  for (const x of P.lines) for (const k of LINE_KEYS) delete x[k];
+  for (const x of P.lines) for (const k of [...LINE_KEYS, 'ink']) delete x[k];
 }
 /* 按歌词推荐一套：哪套的词出现在越多句里就推荐哪套；节奏很快的偏向海报；都不像就用 none */
 function suggest(L, bpm = 0, none = 'dusk') {

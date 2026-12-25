@@ -7,13 +7,21 @@ let page = 'boot',
   bgSide = 'bg' /* “背景”上次看的是内置的还是自己的素材 */,
   toastT = 0;
 const narrow = matchMedia('(max-width:899px)');
-bus.on('say', (s, stay) => {
+bus.on('say', (s, stay, act) => {
   if (page === 'song') {
     $('goNote').textContent = s;
     return;
   }
   const e = $('toast');
   e.textContent = s;
+  if (act) {
+    const b = mk('button', 'quiet', act[0]);
+    b.onclick = () => {
+      e.hidden = true;
+      act[1]();
+    };
+    e.append(b);
+  }
   e.hidden = !s;
   clearTimeout(toastT);
   toastT = setTimeout(() => (e.hidden = true), stay ? 9000 : 5000);
@@ -107,12 +115,12 @@ function showLine() {
 /* 右边的两个标签：选中的歌词、整个视频 */
 function openRight(k) {
   $('props').dataset.tab = k;
+  inkMove(k);
   for (const b of $('right').children) b.setAttribute('aria-selected', b.dataset.v === k);
 }
 for (const b of $('right').children) b.onclick = () => openRight(b.dataset.v);
-openRight('line');
 /* 折起来的几组，记住人的选择 */
-for (const id of ['fineD', 'emF', 'secD']) {
+for (const id of ['fineD', 'emF', 'secD', 'inkD']) {
   const k = 'lyric-fold-' + id;
   $(id).open = mem(k) === '1';
   $(id).addEventListener('toggle', () => mem(k, $(id).open ? '1' : '0'));

@@ -518,6 +518,17 @@ details[open] {
   padding: 10px 16px;
   box-shadow: var(--shade);
 }
+#toast button {
+  min-height: 24px;
+  margin: -3px -8px -3px 8px;
+  padding: 0 8px;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#toast button:hover {
+  background: transparent;
+}
 .note {
   background: var(--warnb);
   color: var(--warn);

@@ -19,11 +19,11 @@ const ZH = [
     { n: '马善政毛笔', f: '"Ma Shan Zheng"', w: 400, css: 'css/zh-brush.css' },
     { n: '思源宋体', f: '"Noto Serif SC"', w: 700, css: 'css/zh-serif.css' }
   ],
-  zhOf = () => ZH[S.zh || 0] || ZH[0];
+  zhOf = () => ZH[zhNo()] || ZH[0];
 const zhCss = {};
 /* k 是另外还想用的一款，缩略图提前要字体时用 */
 function needZh(k) {
-  for (const z of new Set([ZH[0], zhOf(), ZH[k] || ZH[0]]))
+  for (const z of new Set([...zhUsed(), k || 0].map(i => ZH[i] || ZH[0])))
     if (!zhCss[z.css])
       zhCss[z.css] = new Promise(ok => {
         const l = document.createElement('link');
@@ -36,7 +36,7 @@ function needZh(k) {
 }
 /* 自己导入的字体：文件存在浏览器里，中英文都用它；它没有的字，用上面选的字体补上 */
 const ownOk = new Set(),
-  ownOf = () => (S.own && ownOk.has(S.own.id) ? `"${S.own.id}",` : '');
+  ownOf = () => (S.own && ownOk.has(S.own.id) && inked?.f == null && inked?.z == null ? `"${S.own.id}",` : '');
 async function putFont(id, blob) {
   if (ownOk.has(id)) return;
   document.fonts.add(await new FontFace(id, await blob.arrayBuffer()).load());
@@ -49,7 +49,7 @@ async function needOwn() {
   if (f) await putFont(id, f).catch(() => {});
 }
 /* 现在用的是哪几款字体，存画好的字时当记号用 */
-const fontKey = () => [S.font ?? '', S.zh || 0, ownOf()].join('|');
+const fontKey = () => [fk(''), zhNo(), ownOf()].join('|');
 const CJK = ',"Noto Sans SC",sans-serif';
 const font = (k, z, c) => {
     if (c) return trFont(z);
@@ -71,7 +71,7 @@ async function loadFonts() {
           ink,
           ...F.map((_, k) => document.fonts.load(font(k, 40), tx)),
           document.fonts.load(trFont(40), tx),
-          document.fonts.load('700 40px "Noto Sans SC"', tx)
+          ...[...zhUsed()].map(i => document.fonts.load(`${ZH[i].w} 40px ${ZH[i].f}`, tx))
         ])
       ),
       new Promise(r => setTimeout(r, 12000))

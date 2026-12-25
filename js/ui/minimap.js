@@ -57,8 +57,8 @@ function drawMini() {
   m3.fillStyle = skin.ink;
   m3.fillRect(x_(now()) - 1, 0, 2, MH);
 }
-const miniSeek = t => {
-  seek(t);
+const miniSeek = (t, go = seek) => {
+  go(t);
   const [a, b] = seen();
   if (t < a || t > b) lookAt(t, 0.3);
 };
@@ -80,13 +80,15 @@ mini.onpointermove = e => {
   }
   if (!D.moved && Math.abs(e.clientX - D.x) < 3) return;
   D.moved = true;
-  if (D.pan) lookAt(D.a + t - D.t);
-  else if (!playing) miniSeek(t);
+  if (D.pan) {
+    lookAway();
+    lookAt(D.a + t - D.t);
+  } else miniSeek(t, scrub);
 };
 mini.onpointerup = mini.onpointercancel = e => {
   const D = miniDrag;
   miniDrag = null;
-  if (!D || (D.pan && D.moved)) return;
+  if (!D || (D.pan && D.moved) || dropHead()) return;
   if (D.pan && e.type === 'pointerup') seek(D.t);
   /* 停着的时候，跳到哪一句就选中哪一句，和播放条一样 */
   const x = !playing && lineAt(now());

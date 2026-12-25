@@ -108,6 +108,11 @@ function cleanProject(d) {
         if (['top', 'mid', 'low'].includes(x.bgy)) o.bgy = x.bgy;
         if (Array.isArray(x.bgs)) o.bgs = x.bgs.filter(id).slice(0, 40);
         if (Object.hasOwn(PANS, x.pan || '')) o.pan = x.pan;
+        if (Array.isArray(x.bgt))
+          o.bgt = x.bgt
+            .filter(t => num(t, 0, 1e5) != null)
+            .slice(0, 300)
+            .sort((a, b) => a - b);
         /* 视频从第几秒放起，只留这一段真用到的 */
         if (x.vin && typeof x.vin === 'object')
           for (const k of [o.bg, ...(o.bgs || [])])
@@ -115,6 +120,7 @@ function cleanProject(d) {
       }
       if (idx(x.who, 3) != null) o.who = x.who;
       if (x.pos) o.pos = pos_(x.pos);
+      if (cleanInk(x.ink)) o.ink = cleanInk(x.ink);
       if (x.em && typeof x.em === 'object') {
         o.em = {};
         for (const k in x.em) if (+k < n && ['big', 'line', 'glow', 'box'].includes(x.em[k])) o.em[+k] = x.em[k];

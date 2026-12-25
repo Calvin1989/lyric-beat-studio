@@ -9,7 +9,8 @@ const bus = {
     for (const f of this.fns[name] || []) f(...a);
   }
 };
-const say = (text, stay) => bus.emit('say', text, stay); /* 给人看的一句提示，stay 为真时多停一会儿 */
+const say = (text, stay, act) =>
+  bus.emit('say', text, stay, act); /* 给人看的一句提示，stay 为真时多停一会儿；act 是 [按钮上的字, 点了做什么] */
 const job = (text, v = 0) => bus.emit('job', text, v) /* 进度，text 为空表示结束 */,
   jobText = (s, v) => (/MB$/.test(s) ? s : `${s} ${Math.round(v * 100)}%`); /* 已经写了下载多少的，不再写百分比 */
 const paint = () => bus.emit('paint'); /* 时间或画面变了，重画一帧 */

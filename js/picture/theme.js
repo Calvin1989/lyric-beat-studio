@@ -57,8 +57,7 @@ const THEMES = [
     tone: ['#28427f', 0.34]
   }
 ];
-const theme = () => THEMES.find(x => x.id === (S.theme || '')) || THEMES[0],
-  fk = k => (S.font != null ? S.font : k);
+const theme = () => THEMES.find(x => x.id === (S.theme || '')) || THEMES[0];
 const lin = v => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4),
   gam = v => Math.round(255 * clamp(v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055));
 function toLab([r, g_, b]) {

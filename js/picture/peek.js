@@ -18,7 +18,7 @@ function peek(change, c) {
   }
 }
 /* 一整首歌现在的样子，用来比较改没改过 */
-const lookOf = P => JSON.stringify([LOOK_KEYS.map(k => P[k]), P.lines.map(x => LINE_KEYS.map(k => x[k] ?? null))]);
+const lookOf = P => JSON.stringify([LOOK_KEYS.map(k => P[k]), P.lines.map(x => [...LINE_KEYS, 'ink'].map(k => x[k] ?? null))]);
 /* 一句歌词最好看的那一刻：字都出来了，还没退场，也还没开始换段转场 */
 function goodAt(s) {
   const q = show[show.indexOf(s) + 1],

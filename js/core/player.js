@@ -17,6 +17,7 @@ const AC = () => {
     ac = new (window.AudioContext || window.webkitAudioContext)();
     vol = ac.createGain();
     vol.connect(ac.destination);
+    bus.emit('sound');
   }
   return ac;
 };
@@ -170,6 +171,22 @@ function seek(t) {
     pos = t;
     paint();
   }
+}
+/* 拖着播放头找位置：正在放的话先停声，松手从新的地方接着放 */
+let goOn = false;
+function scrub(t) {
+  if (playing) {
+    goOn = stopAt == null;
+    stop();
+  }
+  seek(t);
+}
+/* 松手。返回是不是接着放了 */
+function dropHead() {
+  const on = goOn;
+  goOn = false;
+  if (on) start();
+  return on;
 }
 /* 换歌。b 为空表示没有歌 */
 function putSong(b) {

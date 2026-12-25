@@ -4,13 +4,14 @@ const MODES = { '': '一句一屏', roll: '多行滚动', left: '靠左滚动', 
 const rowsOn = () => !!S.mode;
 const ROW_FONT = 1; /* 几种字体来回换会显得乱，所以整首歌用同一款 */
 const ease = p => ((p = clamp(p)), p * p * (3 - 2 * p));
-/* 这一句用什么颜色：有人唱的按人分色，其次是自己定的颜色 */
-const rowInk = L => {
-  const w = voice(L, '#ffffff');
-  return w ? w[0] : inkOf(L) || '#ffffff';
-};
+/* 这一句用什么颜色：自己定的，或者按谁唱的分色 */
+const rowInk = L => inkOf(L) || (voice(L, '#ffffff') || ['#ffffff'])[0];
 /* 一句话排成几行，字号固定，放不下就换行 */
 function rowBox(L, z, mw, left) {
+  z *= inkSize(L) / S.ink.s;
+  return withInk(inkFor(L), () => boxIn(L, z, mw, left));
+}
+function boxIn(L, z, mw, left) {
   const id = ['ROW', L.i, L.pg || 0, z | 0, mw | 0, left ? 1 : 0, cv.width, fontKey(), S.trS].join('|');
   let c = cache.get(id);
   if (c) return c;
@@ -39,7 +40,8 @@ function rowBox(L, z, mw, left) {
   return c;
 }
 /* 写一句。at(w) 返回这个词的透明度、放大多少、颜色 */
-function rowText(L, c, x, y, mw, left, at) {
+const rowText = (L, ...a) => withInk(inkFor(L), () => textIn(L, ...a));
+function textIn(L, c, x, y, mw, left, at) {
   const k = fk(ROW_FONT),
     y0 = y - c.h / 2 + c.lh / 2,
     put = rim =>

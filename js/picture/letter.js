@@ -44,19 +44,19 @@ function letterPlan(L, G) {
   }
   return R;
 }
-function writeLetter(L, t, G, q) {
+const writeLetter = (L, ...a) => withInk(inkFor(L), () => letterOn(L, ...a));
+function letterOn(L, t, G, q) {
   const f = fxOf(L, 'strokes');
   if (f.ly !== 'column' && f.id !== 'none') return false;
   if (L.W.filter(w => isC(w.w)).length < L.W.length * 0.5 || L.W.some(w => !isC(w.w) && w.w.length > G.per * 1.6)) return false;
   const P = letterPlan(L, G),
     me = P.find(p => p.i === L.i),
     z = G.z,
-    k = fk(q.k),
-    duo = voice(L, q.col),
-    col = duo ? duo[0] : inkOf(L) || q.col,
+    colOf = L => inkOf(L) || (voice(L, q.col) || [q.col])[0],
+    col = colOf(L),
     /* 字写在格子里，放大也只能到格子边 */
-    m = clamp(S.ink.s, 0.5, 1.18),
-    at = p =>
+    fat = p => clamp(inkSize(p.s), 0.5, 1.18),
+    at = (p, m = fat(p)) =>
       p.I.map(o => ({
         w: o.w,
         s: noPunct(o.w.w),
@@ -75,11 +75,13 @@ function writeLetter(L, t, G, q) {
     if (p.pg !== me.pg || p.i >= L.i || p.s.t > L.t) continue;
     g.save();
     g.globalAlpha *= 0.42;
-    for (const rim of rimOf() ? [rimOf(), null] : [null])
-      for (const o of at(p)) {
-        pen.rim = rim;
-        word(o, k, z, 1e6, 0, 0, { mo: 'pop', lk: f.lk }, col, 0, 1);
-      }
+    withInk(inkFor(p.s), () => {
+      for (const rim of rimOf() ? [rimOf(), null] : [null])
+        for (const o of at(p)) {
+          pen.rim = rim;
+          word(o, q.k, z, 1e6, 0, 0, { mo: 'pop', lk: f.lk }, colOf(p.s), 0, 1);
+        }
+    });
     g.restore();
   }
   const I = at(me),
@@ -100,7 +102,7 @@ function writeLetter(L, t, G, q) {
     () => {
       const one = (o, i) => {
         const nx = L.W[i + 1];
-        word(o, k, z, t, cx, cy, f, col, i, Math.max(0.08, Math.min(1.2, (nx ? nx.t : L.end - 0.1) - o.w.t)));
+        word(o, q.k, z, t, cx, cy, f, col, i, Math.max(0.08, Math.min(1.2, (nx ? nx.t : L.end - 0.1) - o.w.t)));
       };
       pen.rim = rimOf();
       if (pen.rim) J.forEach(one);

@@ -71,8 +71,21 @@ const idsOf = x => {
     const l = S.lines[x.i],
       n = idsOf(x).length;
     return PANS[l.pan] ? l.pan : n > 1 ? ['beat', 'album', 'film'][x.sec % 3] : x.cho ? 'beat' : ['push', 'deep'][x.sec % 2];
-  },
-  turnOf = (x, t) => Math.max(0, Math.floor((beatAt(t).i - beatAt(x.s0 + 0.02).i) / PANS[panOf(x)].per));
+  };
+/* 这一段在哪几个时间点换照片。自己拖过的用自己的（bgt），没拖过的每几拍换一次 */
+const swapMemo = new WeakMap();
+function swapsOf(x) {
+  const per = PANS[panOf(x)].per,
+    own = per < 1e8 && S.lines[x.i].bgt,
+    m = swapMemo.get(x);
+  if (m && m.per === per && m.own === own && m.beats === beats) return m.A;
+  const A = [];
+  if (own) A.push(...own.filter(t => t > x.s0 + 0.05));
+  else for (let k = beatAt(x.s0 + 0.02).i + per; k < beats.length && beats[k] < x.s1 + 3; k += per) A.push(beats[k]);
+  swapMemo.set(x, { per, own, beats, A });
+  return A;
+}
+const turnOf = (x, t) => swapsOf(x).filter(q => q <= t).length;
 function mediaOf(x, t) {
   const A = idsOf(x);
   return A.length ? MEDIA[A[t == null || A.length < 2 ? 0 : turnOf(x, t) % A.length]] : null;
@@ -150,7 +163,7 @@ function photo(x, L, t, b) {
     Ln = S.lines[x.i],
     P = PANS[panOf(x)],
     k = turnOf(x, t),
-    b0 = beats[beatAt(x.s0 + 0.02).i + k * P.per] ?? x.s0;
+    b0 = k ? swapsOf(x)[k - 1] : x.s0;
   g.save();
   P.draw(m, W, H, {
     all: idsOf(x).map(id => MEDIA[id]),
@@ -159,7 +172,7 @@ function photo(x, L, t, b) {
     fy: { top: 0.12, mid: 0.5, low: 0.88 }[Ln.bgy] ?? 0.4,
     b,
     k,
-    a: k ? Math.max(0, t - b0) : Math.max(0, t - x.s0),
+    a: Math.max(0, t - b0),
     t
   });
   g.restore();

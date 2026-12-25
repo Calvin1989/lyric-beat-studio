@@ -2,8 +2,6 @@
 const HOLD = { x: 0, y: 0, s: 1 },
   /* 一句一屏、滚动、底部字幕，位置也各记各的 */
   rk = () => shapeOf() + ({ roll: '2', left: '2', sub: '3' }[S.mode] || '');
-/* 自己定的整体大小。小样里的字不跟着变 */
-const sizeUp = L => (L && S.lines[L.i] && !S.mode ? S.ink.s : 1);
 const posOf = L => {
   const x = L && S.lines[L.i];
   return (x && x.pos && x.pos[rk()]) || HOLD;

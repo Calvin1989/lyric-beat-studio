@@ -104,10 +104,14 @@ $('boost').onchange = e => {
   commit();
 };
 $('cho').onchange = e => {
-  const c = S.lines[lineI()].sec;
-  for (const x of S.lines) if (x.sec === c) x.cho = e.target.checked;
-  after();
+  setCho(e.target.checked);
 };
+/* 标副歌、取消副歌。只选了一句时是这一整段，选了几句时就是这几句 */
+function setCho(v) {
+  const c = S.lines[lineI()].sec;
+  choLines(many() ? picks() : S.lines.flatMap((x, i) => (x.sec === c ? [i] : [])), v);
+  after();
+}
 $('brk').onchange = e => {
   setSel(lineI());
   setBreak(e.target.checked);
@@ -149,12 +153,12 @@ $('shift').onclick = () => {
 };
 /* 对唱：给一句分配是谁唱的。面板上写的是选中的那句，就只改那句；放着歌按 1、2、3 改的是正在唱的 */
 function setWho(i, next) {
-  const x = S.lines[next ? hereI() : lineI()];
-  if (!x) return;
-  if (i == null) delete x.who;
-  else x.who = i;
+  const L = (many() ? picks() : [next ? hereI() : lineI()]).map(k => S.lines[k]).filter(Boolean);
+  for (const x of L)
+    if (i == null) delete x.who;
+    else x.who = i;
   after();
-  if (next && sel >= 0 && sel < S.lines.length - 1) select(sel + 1);
+  if (next && L.length === 1 && sel >= 0 && sel < S.lines.length - 1) select(sel + 1);
 }
 /* 一排“谁唱”的按钮：右边的面板和歌词列表的菜单都用它 */
 const whoBtns = (box_, now_, first, fn) =>

@@ -1,9 +1,14 @@
 /* 在预览上直接拖歌词：拖动移动位置，拖右下角改大小；只点一下是播放。
-   开着“歌词”时只改选中的这一句；开着别的栏时跟着“应用范围”走，没选就是整首。滚动和底部字幕是整首共用一个位置，拖的就是整首 */
-let grab = null;
+   拖的是本句、本段还是整首，在画面上方选，选了就一直是它，和左边开着哪一栏没有关系。滚动和底部字幕是整首共用一个位置，只能一起拖 */
+let grab = null,
+  posFor = 'line';
 const touchy = matchMedia('(hover:none)'),
-  onLine = () => ['list', 'line'].includes(side),
-  boxFor = () => (rowsOn() ? 'all' : onLine() ? 'line' : scope);
+  boxFor = () => (rowsOn() ? 'all' : posFor);
+for (const b of $('tFor').children)
+  b.onclick = () => {
+    posFor = b.dataset.v;
+    showBox();
+  };
 /* 画布在页面上的实际位置（四周可能有留黑） */
 function cvRect() {
   const w = cv.offsetWidth,
@@ -21,16 +26,18 @@ function showBox() {
       !working &&
       pen.box &&
       onEdit() &&
-      (side === 'fx' || !touchy.matches) &&
+      (['fx', 'line'].includes(side) || !touchy.matches) &&
       sel >= 0 &&
       pen.box.i === sel
     ),
     own = on && posOf({ i: sel }) !== HOLD;
   b.hidden = !on;
-  /* 开着“歌词”时不占地方，正在拖、或者挪过了才出现；开着别的栏时一直说明拖的是谁 */
-  $('tbar').hidden = !on || !(!onLine() || own || (grab && grab.moved));
+  $('tbar').hidden = !on;
   if (!on) return;
-  $('tbar').firstChild.textContent = `拖动${{ line: '本句', sec: '本段', all: '整首' }[boxFor()]}的位置，拖右下角改大小`;
+  $('tFor').hidden = rowsOn();
+  $('tAll').hidden = !rowsOn();
+  for (const b of $('tFor').children) press(b, b.dataset.v === posFor);
+  $('tFor').firstElementChild.textContent = lineWord();
   $('treset').hidden = !own;
   const r = cvRect(),
     t = pen.box,
@@ -40,8 +47,9 @@ function showBox() {
   b.style.width = t.w * r.k + pad_ * 2 + 'px';
   b.style.height = t.h * r.k + pad_ * 2 + 'px';
 }
-bus.on('paint play select form step side', showBox);
-const scopeLines = () => ({ line: () => [S.lines[sel]], all: () => S.lines, sec: target })[boxFor()]();
+bus.on('paint play select picks form step side', showBox);
+const scopeLines = () =>
+  ({ line: () => picks().map(i => S.lines[i]), all: () => S.lines, sec: () => S.lines.filter(x => x.sec === cur().sec) })[boxFor()]();
 function setPos(p) {
   const k = rk(),
     plain = Math.abs(p.x) < 1e-4 && Math.abs(p.y) < 1e-4 && Math.abs(p.s - 1) < 1e-3;

@@ -4,15 +4,18 @@ const canMenu = () => onEdit() && !working && !busy && !tap;
 function lineMenu(i, x, y) {
   if (!canMenu() || !S.lines[i]) return;
   /* 先选中，菜单说的就是这一句。不跳播放位置，正在放也不打断 */
-  if (i !== sel) select(i, false);
-  mlAt = i;
+  if (!also.has(i)) select(i, false);
+  mlAt = sel;
   const L = S.lines[i],
     first = i === 0 || L.sec !== S.lines[i - 1].sec,
-    m = $('mLine');
-  $('mlT').textContent = `第 ${i + 1} 句`;
-  $('mlBrk').hidden = i === 0;
+    m = $('mLine'),
+    N = picks().length;
+  $('mlT').textContent = N > 1 ? `选中的 ${N} 句` : `第 ${i + 1} 句`;
+  for (const id of ['mlEdit', 'mlSec', 'mlJoin', 'mlAdd']) $(id).hidden = N > 1;
+  $('mlBrk').hidden = N > 1 || i === 0;
   $('mlBrk').textContent = first ? '和上一段并在一起' : '从这句开始新的一段';
-  $('mlCho').textContent = L.cho ? '这一段不是副歌' : '这一段标成副歌';
+  $('mlCho').textContent = `${N > 1 ? '这几句' : '这一段'}${L.cho ? '不是' : '标成'}副歌`;
+  $('mlDel').textContent = N > 1 ? `删除这 ${N} 句` : '删除这一句';
   $('mlJoin').disabled = i >= S.lines.length - 1;
   whoBtns($('mlWho'), L.who, '不分', k => mlDo(() => setWho(k)));
   opener = null;
@@ -33,12 +36,8 @@ $('mlBrk').onclick = () =>
     setBreak(x.sec === S.lines[sel - 1].sec);
     after();
   });
-$('mlCho').onclick = () =>
-  mlDo(x => {
-    const v = !x.cho;
-    for (const q of S.lines) if (q.sec === x.sec) q.cho = v;
-    after();
-  });
+$('mlCho').onclick = () => mlDo(x => setCho(!x.cho));
+$('mlSec').onclick = () => mlDo(x => pickMany(S.lines.flatMap((q, i) => (q.sec === x.sec ? [i] : []))));
 for (const [a, b] of [
   ['mlJoin', 'joinL'],
   ['mlAdd', 'addL'],

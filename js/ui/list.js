@@ -67,7 +67,7 @@ function renderList() {
       li.dataset.k = k;
       fillRow(li, i, s, h);
     }
-    li.classList.toggle('sel', i === sel);
+    li.classList.toggle('sel', i === sel || also.has(i));
     li.classList.toggle('on', i === onAt);
   });
   el.classList.toggle('only', onlyBad);
@@ -83,8 +83,12 @@ bus.on('state', () => {
   guide();
 });
 bus.on('times bad', renderList);
+const markPicks = () => {
+  for (const e of $('list').children) e.classList.toggle('sel', +e.dataset.i === sel || also.has(+e.dataset.i));
+};
+bus.on('picks', markPicks);
 bus.on('select', (i, { moved }) => {
-  if (moved) for (const e of $('list').children) e.classList.toggle('sel', +e.dataset.i === i);
+  if (moved) markPicks();
   const li = $('list').children[i];
   if (li) reveal(li);
 });
@@ -161,18 +165,22 @@ bus.on('aligned', ({ only, some, n, bad: bad_, kept }) => {
   );
   if (!bad_ && onEdit()) start(0);
 });
-/* 点一下选中；手机上再点一下进去改。双击就在这一行里改字 */
+/* 点一下选中；按住 Shift 或 Ctrl 点，一次选好几句。手机上再点一下进去改。双击就在这一行里改字 */
+$('list').onmousedown = e => {
+  if (e.shiftKey && e.target !== edL) e.preventDefault(); /* 不然会选中一片字 */
+};
 $('list').onclick = e => {
   const li = e.target.closest('li');
   if (!li || e.target === edL) return;
   const i = +li.dataset.i;
   openRight('line');
-  if (i !== sel) select(i);
+  if (e.shiftKey || e.ctrlKey || e.metaKey) pickMore(i, e.shiftKey);
+  else if (i !== sel || many()) select(i);
   else openSide('line');
 };
 $('list').ondblclick = e => {
   const li = e.target.closest('li');
-  if (!li || e.target === edL || e.target.closest('.lm') || working) return;
+  if (!li || e.target === edL || e.target.closest('.lm') || working || many()) return;
   if (narrow.matches) editNow();
   else editRow(+li.dataset.i, caretAt(li, e));
 };

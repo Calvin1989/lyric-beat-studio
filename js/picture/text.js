@@ -40,12 +40,6 @@ function words_(c, L, k, t, X, Y, f, colOf) {
   I.forEach(one);
   if (F_ && F_.over) F_.over(c, L, t, X, Y, colOf, c.z);
 }
-/* 自己定的字色。这一句分了是谁唱的，就按人分色 */
-const inkOf = L => {
-    const x = S.lines[L.i];
-    return S.ink.c && x && (x.who == null || !S.who[x.who]) ? S.ink.c + 'ff' : '';
-  },
-  rimOf = () => (S.ink.o ? { c: S.ink.o + 'ff', w: S.ink.w * 2 } : null);
 /* 记下这句歌词摆在哪，给副歌的碎片用 */
 function spotAt(L, c, x, y, k, col, ly) {
   const D = LAYOUTS[ly] && LAYOUTS[ly].dyn;
@@ -55,7 +49,7 @@ function spotAt(L, c, x, y, k, col, ly) {
         const v = D(o, o.w.t + 0.31);
         return v ? { ...o, x: o.x + (v.x || 0), y: o.y + (v.y || 0), m: (o.m || 1) * (v.s || 1) } : o;
       });
-  pen.spot = { items, z: c.z, x: 0, y: 0, k, col: inkOf(L) || col, ac: pen.accent[0], pos: { x: 0, y: 0, s: 1 } };
+  pen.spot = { items, z: c.z, x: 0, y: 0, k, col: inkOf(L) || col, ac: pen.accent[0], ink: inked, pos: { x: 0, y: 0, s: 1 } };
   const p = posOf(L);
   Object.assign(pen.spot, { x, y, pos: { x: p.x, y: p.y, s: p.s * sizeUp(L) } });
 }
@@ -120,7 +114,9 @@ function lyric(L, t, b, q) {
     gapArt(t, b, q);
     return;
   }
-  L = pageAt(L, t);
+  withInk(inkFor(L), () => lineArt(pageAt(L, t), t, b, q));
+}
+function lineArt(L, t, b, q) {
   const f = fxOf(L, q.kind),
     up = sizeUp(L);
   q = {

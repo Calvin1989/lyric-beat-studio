@@ -110,6 +110,7 @@
   display: none;
 }
 #list {
+  outline: 0;
   list-style: none;
   margin: 0;
   padding: 0 0 12px;
@@ -320,40 +321,6 @@
   margin-left: 6px;
 }
 /* 音量和全屏：鼠标移到画面上才出现，和一般的播放器一样 */
-#over {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 6px 2px 12px;
-  border-radius: 8px;
-  background: #12151bd9;
-  color: #fff;
-  --act: #fff;
-  --edge: #ffffff59;
-  opacity: 0;
-  transition: opacity var(--mid, 0.2s);
-}
-#stage:hover #over,
-#over:focus-within {
-  opacity: 1;
-}
-@media (hover: none) {
-  #over {
-    opacity: 1;
-  }
-}
-#over label {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  color: #fff;
-}
-#volume {
-  width: 76px;
-}
 /* 跟着点：占满预览，只剩要唱的这一句 */
 #tapbox {
   position: absolute;
@@ -530,11 +497,12 @@
 }
 .who {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   margin: 10px 0;
 }
 .who button {
-  flex: 1;
+  flex: 1 0 auto;
   padding: 2px 4px;
   font-size: 13px;
   border: 0;
@@ -567,7 +535,7 @@
 }
 #tbar {
   position: absolute;
-  top: 14px;
+  bottom: 10px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
@@ -583,9 +551,12 @@
   opacity: 0;
   transition: opacity var(--mid, 0.2s);
 }
-#tbar span {
+#tbar > span {
   color: var(--dim);
-  padding-right: 8px;
+}
+#tFor button {
+  min-height: 26px;
+  padding: 0 10px;
 }
 #tgrip {
   position: absolute;
@@ -742,7 +713,7 @@
 }
 @media (max-width: 640px) {
   .th #tapT,
-  #tbar span {
+  #tbar > span {
     display: none;
   }
 }
@@ -1269,21 +1240,6 @@
   background: transparent;
   color: var(--act);
 }
-#over button {
-  color: #fff;
-}
-#over button:hover {
-  background: #ffffff2e;
-}
-/* 手机上用机身的音量键 */
-@media (hover: none) {
-  #over label {
-    display: none;
-  }
-  #over {
-    padding: 2px;
-  }
-}
 /* 右边那一栏窄的时候，开始和结束各占一行，时间才写得下 */
 #props {
   container-type: inline-size;
@@ -1348,4 +1304,37 @@
 }
 #p-track .two {
   margin: 10px 0 18px;
+}
+
+/* 选中了好几句 */
+.stp.many {
+  grid-template-columns: 1fr 32px 76px 32px;
+  margin: 12px 0 8px;
+}
+.stp.many > span {
+  grid-column: auto;
+  order: 0;
+  color: var(--ink);
+  font-size: 13px;
+}
+.stp output {
+  align-self: stretch;
+  display: grid;
+  place-content: center;
+  background: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.stp output + button {
+  border-radius: 0 6px 6px 0;
+}
+#pMany .two {
+  margin-top: 12px;
+}
+/* 单独的颜色、大小、字体 */
+#inkFor {
+  margin-bottom: 8px;
+}
+#inkOwn {
+  margin-top: 8px;
+  flex-wrap: nowrap;
 }

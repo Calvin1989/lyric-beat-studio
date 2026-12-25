@@ -9,6 +9,7 @@ const FILES = [
   'core/bus',
   'core/state',
   'song/lyrics',
+  'song/formats',
   'song/part',
   'song/timing',
   'song/edit',
@@ -204,6 +205,60 @@ test('读歌曲文件里的封面：有好几张时用正面的', $ => {
   const F = [0, 0, 0, 3, ...u32(9), ...B('image/png'), ...u32(0), ...Array(16).fill(0), ...u32(150), ...Array(150).fill(5)],
     f = [...B('fLaC'), 134, 0, 0, F.length, ...F];
   same($(`(() => { const p = tags(new Uint8Array(${JSON.stringify(f)}).buffer).pic; return [p.length, p[0]]; })()`), [150, 5]);
+});
+test('网易云的 YRC：逐字时间、英文带空格的词、作词作曲那几行', $ => {
+  const T = `{"t":0,"c":[{"tx":"作词: "},{"tx":"某人"}]}
+[1000,2000](1000,300,0)清(1300,300,0)晨(1600,400,0)的(2000,500,0)风
+[4000,1500](4000,400,0)hello (4400,300,0)my (4700,800,0)friend
+[20000,900](20000,900,0)啊`;
+  $(`put(asLrc(${JSON.stringify(T)}))`);
+  same($('S.lines.map(x => x.text)'), ['清晨的风', 'hello my friend', '啊']);
+  same($('S.lines[0].wt'), [1, 1.3, 1.6, 2]);
+  same($('S.lines[1].wt'), [4, 4.4, 4.7]);
+  same($('S.lines.map(x => x.sec)'), [0, 0, 1]);
+});
+test('Apple Music 的 TTML：一个词拆成几截、译文、和声不要、按段分开', $ => {
+  const T = `<tt xmlns="http://www.w3.org/ns/ttml"><head><metadata><translations><translation xml:lang="zh"><text for="L2">我们&amp;你</text></translation></translations></metadata></head><body>
+<div begin="1.0" end="5"><p begin="1.000" end="3.2" itunes:key="L1"><span begin="1.000" end="1.4">Beau</span><span begin="1.4" end="1.8">ti</span><span begin="1.8" end="2.0">ful</span> <span begin="2.1" end="3.2">day</span><span ttm:role="x-bg"><span begin="2.5" end="3">(ooh)</span></span><span ttm:role="x-translation" xml:lang="zh">美好的一天</span></p></div>
+<div><p begin="0:04.500" end="0:06" itunes:key="L2"><span begin="4.5" end="5">we&apos;re</span> <span begin="5" end="6">here</span></p>
+<p begin="1:08.0" end="1:09"><span begin="1:08.0" end="1:08.5">晚</span>
+  <span begin="1:08.5" end="1:09">安</span></p></div></body></tt>`;
+  $(`put(asLrc(${JSON.stringify(T)}))`);
+  same($('S.lines.map(x => [x.text, x.tr])'), [
+    ['Beautiful day', '美好的一天'],
+    ["we're here", '我们&你'],
+    ['晚安', '']
+  ]);
+  same($('S.lines.map(x => x.wt)'), [
+    [1, 2.1],
+    [4.5, 5],
+    [68, 68.5]
+  ]);
+  same($('S.lines[1].sec > S.lines[0].sec'), true);
+  same($(`asLrc('${LRC}') === '${LRC}'`), true);
+});
+test('一次挪好几句：保持间隔，碰到没选中的句子就停', $ => {
+  $(`put('${LRC}')`);
+  same($('[groupTo(groupShot([1, 2]), 1), times()][1]'), [3, 9, 14, 18]);
+  $('build(); groupTo(groupShot([1, 2]), 99); build()');
+  same($('S.lines[2].t < S.lines[3].t && Math.abs(S.lines[2].t - S.lines[1].t - 5) < 1e-6'), true);
+});
+test('只把一段里的几句标成副歌：单独分出一段，别的句子不动', $ => {
+  $(`put('${LRC}')`);
+  $('S.lines.forEach(x => ((x.sec = 0), (x.pick = 3))); choLines([1, 2], true)');
+  same($('S.lines.map(x => [x.sec, !!x.cho, x.pick ?? null])'), [
+    [0, false, 3],
+    [1, true, null],
+    [1, true, null],
+    [2, false, 3]
+  ]);
+  $('choLines([1, 2], false)');
+  same($('S.lines.map(x => [x.sec, !!x.cho])'), [
+    [0, false],
+    [1, false],
+    [1, false],
+    [2, false]
+  ]);
 });
 /* 下面三条查页面和代码对不对得上。改界面时删了按钮、写错消息名，浏览器里往往不报错，只是点了没反应 */
 const walk = d =>

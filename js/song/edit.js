@@ -7,7 +7,23 @@ const twins = () => {
   return x ? show.filter(q => q.i !== sel && keyOf(S.lines[q.i].text) === k && q.W.length === toks(x.text).length) : [];
 };
 /* 复制一句的样子（画面、花样、位置）给新的一句 */
-const SEC_LOOK = ['pick', 'bg', 'bgs', 'bgy', 'pan', 'vin', 'cho', 'style', 'fx', 'cb', 'mo', 'lk', 'ly'] /* 这些是一整段共用的 */,
+const SEC_LOOK = [
+    'pick',
+    'bg',
+    'bgs',
+    'bgt',
+    'bgy',
+    'pan',
+    'vin',
+    'ink',
+    'cho',
+    'style',
+    'fx',
+    'cb',
+    'mo',
+    'lk',
+    'ly'
+  ] /* 这些是一整段共用的 */,
   styleOf = x => {
     const o = {};
     for (const k of ['sec', 'who', ...SEC_LOOK]) if (x[k] != null) o[k] = x[k];
@@ -94,9 +110,30 @@ function addLine() {
   setSel(sel + 1);
   S.lines.splice(sel, 0, x);
 }
-function dropLine() {
-  S.lines.splice(sel, 1);
-  setSel(Math.min(sel, S.lines.length - 1));
+function dropLines(I) {
+  const on = new Set(I);
+  S.lines = S.lines.filter((_, i) => !on.has(i));
+  setSel(Math.min(I[0], S.lines.length - 1));
+}
+/* 把选中的几句标成副歌。副歌是按段算的，选中的只是一段里的几句时，先把它们单独分成一段 */
+function choLines(I, v) {
+  const on = new Set(I),
+    was = S.lines.map(x => x.sec);
+  let n = -1;
+  S.lines.forEach((x, i) => {
+    const cut = i > 0 && was[i] === was[i - 1];
+    if (!cut || on.has(i) !== on.has(i - 1)) n++;
+    x.sec = n;
+    if (on.has(i)) {
+      if (was.some((s, j) => s === was[i] && !on.has(j))) {
+        delete x.pick;
+        delete x.fx;
+      }
+      x.cho = v;
+    }
+  });
+  build();
+  bus.emit('settled');
 }
 /* 打字时以刚开始编辑的那一刻为准来保留时间，中途删改不会把时间越弄越乱 */
 let editBase = null;

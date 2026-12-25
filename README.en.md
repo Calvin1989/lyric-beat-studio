@@ -47,11 +47,12 @@ The song slows down and you press space on each word. It does not have to be exa
 |---|---|
 | **Edit lyrics** | Double-click to edit in place, split or merge lines, replace a repeated typo everywhere. Untouched lines keep their timing |
 | **Hear the vocals** | Mute the backing track while you check timing |
-| **Use your own material** | Photos, videos, fonts and a watermark. Photos are spread over the sections and change on the beat |
+| **Use your own material** | Photos, videos, fonts and a watermark. Photos are spread over the sections and change on the beat. Drag a cut on the timeline to move it to another beat |
+| **Style the chorus on its own** | A chorus, section or single line can have its own color, font and size |
 | **Album cover** | Reads the cover art in the song file and builds the background from its colors |
 | **Chinese calligraphy** | Brush strokes in real stroke order, vertical letters and seals |
 | **Four sizes** | 16:9, 9:16, 3:4 and 1:1. In 9:16, lines hidden by Douyin or Xiaohongshu buttons are found and moved in one click |
-| **Several versions** | A full 16:9 video and a 9:16 chorus can share the same lyrics and timing |
+| **Several versions** | A full 16:9 video and a 9:16 chorus can share the same lyrics and timing, and export together in one click |
 | **Swap the audio** | Change to an HD or instrumental track and keep the lyrics and timing |
 | **Other formats** | Cover image, SRT, ASS and LRC subtitles, video with a transparent background |
 | **Safe to experiment** | Saves as you work and keeps an older version every few minutes |
@@ -69,7 +70,7 @@ The web version downloads the speech models first, about 125 MB for both languag
 You can make the video, but you time it yourself by tapping along.
 
 **Can it transcribe the lyrics?**
-No. Click 在网上找歌词 to search by title, paste them in, or import an LRC or SRT file. A search sends only the title and artist you typed to lrclib.net.
+No. Click 在网上找歌词 to search by title, paste them in, or import an LRC, SRT, YRC (NetEase) or TTML (Apple Music) file. A search sends only the title and artist you typed to lrclib.net.
 
 **No sound on a phone?**
 Export with the latest Chrome or Edge. Some browsers can only save Opus audio, which some phones cannot play. The export window warns you about this.

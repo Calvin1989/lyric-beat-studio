@@ -2,7 +2,8 @@
 const burstMemo = new WeakMap(),
   BN = 26; /* 每个词大约多少片，按面积再加 */
 /* 把一句词摆在画面上的样子缩小了看，取出字上的点 */
-function dotsOf(P, word_) {
+const dotsOf = (P, word_) => withInk(P.ink, () => dotsIn(P, word_));
+function dotsIn(P, word_) {
   const q = 5,
     w = Math.ceil(cv.width / q),
     h = Math.ceil(cv.height / q),
