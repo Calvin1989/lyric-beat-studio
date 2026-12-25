@@ -1,54 +1,41 @@
-/* 顶上的项目菜单：起名、复制、新建、打开、保存 */
-/* 会换掉当前内容的操作：先把手上的收进“我的项目”，收好了直接换；浏览器存不下才问 */
-let onNew = null;
-async function confirmNew(title_, go, fn) {
-  await leaveDemo();
-  const typed = !!$('lyr').value.trim(),
-    mine = !S.demo && buf && (S.lines.length || draftOf());
-  if (mine && (await park())) {
-    fn();
-    say('刚才那首收进了“我的项目”。', 1);
-    return;
-  }
-  if (!mine && !dirty() && !typed) {
-    fn();
-    return;
-  }
+/* 顶上项目名的菜单，只管手上这个项目：起名、复制、保存。还有打开项目文件 */
+/* 要换到别的去：先把手上的收好，再换；浏览器存不下才问 */
+let onLose = null;
+function askLose(title_, text, go_, fn) {
   $('nT').textContent = title_;
-  $('newGo').textContent = go;
-  onNew = fn;
+  $('nP').textContent = text;
+  $('newGo').textContent = go_;
+  onLose = fn;
   $('dNew').showModal();
 }
-const askOpen = f => confirmNew('打开另一个项目？', '打开并替换', () => openProject(f));
-$('newBtn').onclick = () => {
-  $('mPrj').hidePopover();
-  if (busy) return;
-  confirmNew('新建项目？', '清空并新建', () => {
-    fresh();
-    $('lyr').value = '';
-    wantTpl = '';
-    go('home');
-  });
-};
+async function leaveFor(fn) {
+  await leaveDemo();
+  if (await park()) {
+    await fn();
+    return;
+  }
+  say('');
+  askLose(
+    `“${nameOf(S)}”留不下来`,
+    `${buf ? '浏览器的空间不够。' : '它只有歌词，没有歌。'}接着做别的，它就没了。想留着的话，先保存成文件。`,
+    '不要它了',
+    fn
+  );
+}
 $('newGo').onclick = () => {
   $('dNew').close();
-  const f = onNew;
-  onNew = null;
-  f && f();
+  onLose();
 };
-$('nSave').onclick = async () => {
+$('nSave').onclick = () => {
   $('dNew').close();
-  await saveProject();
+  saveProject();
 };
 $('prjSave').onclick = () => {
   $('mPrj').hidePopover();
   saveProject();
 };
-$('prjOpen').onclick = () => {
-  $('mPrj').hidePopover();
-  $('fPrj').click();
-};
-onFiles('fPrj', ([f]) => askOpen(f));
+$('prjOpen').onclick = () => $('fPrj').click();
+onFiles('fPrj', ([f]) => leaveFor(() => openProject(f)));
 /* 名字：不填就用歌名 */
 function nameForm() {
   $('prjN').textContent = S.demo ? '示例' : S.file || S.lines.length ? nameOf(S) : '项目';
@@ -71,9 +58,5 @@ $('cpyBtn').onclick = async () => {
     say('正在听歌，等它听完再复制。');
     return;
   }
-  const was = nameOf(S);
-  say(
-    (await copyProject()) ? `“${was}”收进了“我的项目”，现在改的是“${S.name}”。` : '浏览器的空间不够，没有复制成功。可以先“保存成文件”。',
-    1
-  );
+  say((await copyProject()) ? `现在改的是“${S.name}”，原来的还在“我的项目”里。` : '浏览器的空间不够，没有复制成功。', 1);
 };

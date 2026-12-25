@@ -34,7 +34,7 @@
 | `page` | 页面 | 文件 |
 |---|---|---|
 | `boot` | 正在打开上次的项目 | `boot.js` |
-| `home` | 首页 | `home.js` |
+| `home` | 首页 | `home.js` 选歌和模板、`mine.js` 我的项目 |
 | `song` | 歌曲和歌词 | `song.js`、`part.js` 只做一段、`online.js` 找歌词 |
 | `pick` | 选模板 | `choose.js` |
 | `edit` | 编辑器 | 见下 |

@@ -46,9 +46,20 @@ header {
   fill: #2347e0;
 }
 
-/* 编辑时左上角只留图标，地方让给项目名 */
-.app:is([data-page='edit'], [data-page='export']) #home span {
+.hb {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+/* 首页上是名字，别的页上是回到“我的项目” */
+.app[data-page='home'] #home .hb,
+.app:not([data-page='home']) #home :is(img, .hn) {
   display: none;
+}
+.app:not([data-page='home']) #home {
+  padding-left: 4px;
+  font-size: 14px;
+  font-weight: 500;
 }
 #prjBtn {
   font-size: 14px;
@@ -71,8 +82,7 @@ header {
 
 /* 每一页只留用得上的按钮 */
 [data-page='boot'] header,
-.app:not([data-page='edit'], [data-page='export']) :is(#undo, #redo, #saved, #toExp, #help, #prjBtn),
-.app:not([data-page='home']) #shelfGo {
+.app:not([data-page='edit'], [data-page='export']) :is(#undo, #redo, #saved, #toExp, #help, #prjBtn) {
   display: none;
 }
 main {
@@ -669,6 +679,9 @@ aside {
   }
   .hl {
     flex: 1;
+  }
+  .app:is([data-page='edit'], [data-page='export']) .hb {
+    font-size: 0;
   }
   .hl,
   .hm,

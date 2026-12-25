@@ -75,9 +75,22 @@ body.dropping::after {
 .ht p:not(.dim) {
   font-size: 15px;
 }
-.ht .main {
-  min-height: 52px;
+#mk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+#mk button {
+  min-height: 40px;
+  padding: 4px 18px;
+}
+#mkA {
   margin: 12px 0 2px;
+}
+#mkA button {
+  min-height: 52px;
+  padding: 4px 24px;
+  font-size: 16px;
 }
 .hv {
   position: relative;
@@ -108,6 +121,43 @@ body.dropping::after {
 }
 #start .row h3 {
   margin: 0;
+}
+#mine .row {
+  margin-bottom: 18px;
+}
+#mine h2 {
+  font-size: 26px;
+}
+#mine > p {
+  margin-top: 18px;
+}
+#mineMore {
+  margin-top: 18px;
+}
+/* 一个项目：上面是画面，下面是名字，右边“⋯” */
+.prj {
+  position: relative;
+  min-width: 0;
+}
+.prj .cd {
+  width: 100%;
+}
+.prj .cd :is(b, small) {
+  margin-right: 40px;
+}
+.prj > .quiet {
+  position: absolute;
+  right: 0;
+  bottom: 4px;
+  padding: 0 9px;
+  font-size: 18px;
+}
+.prj input {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  width: 100%;
 }
 .cards {
   display: grid;
@@ -457,4 +507,8 @@ body.dropping::after {
   #pickGo {
     flex: 1;
   }
+}
+/* 正在改名：原来的名字先让开 */
+.prj:has(input) :is(b, small) {
+  visibility: hidden;
 }

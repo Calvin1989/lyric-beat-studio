@@ -24,12 +24,13 @@
       <header>
         <div class="hl">
           <h1>
-            <button id="home" class="quiet" data-p="home" title="首页">
+            <button id="home" class="quiet" data-p="home">
               <img src="icon.svg" width="26" height="26" alt="">
-              <span>歌词卡点台</span>
+              <span class="hn">歌词卡点台</span>
+              <span class="hb" data-i="back">我的项目</span>
             </button>
           </h1>
-          <button id="prjBtn" class="quiet" data-i="down" data-end popovertarget="mPrj" title="改名、以前的版本、换项目、保存"><span id="prjN">项目</span></button>
+          <button id="prjBtn" class="quiet" data-i="down" data-end popovertarget="mPrj" title="改名、以前的版本、复制、保存"><span id="prjN">项目</span></button>
           <span id="saved" class="dim" role="status"></span>
         </div>
         <div class="hm">
@@ -38,7 +39,6 @@
         </div>
         <div class="hr">
           <button id="demoX" hidden>退出示例</button>
-          <button id="shelfGo" class="quiet">我的项目</button>
           <button id="skin" class="quiet"></button>
           <button id="help" class="quiet" data-i="keys" data-only>快捷键</button>
           <button id="toExp" class="main" data-p="export">导出</button>
@@ -55,28 +55,39 @@
       <!-- 首页 -->
       <section id="start" aria-label="首页">
         <div class="wrap">
-          <div class="hero">
+          <div id="mine" hidden>
+            <div class="row">
+              <h2>我的项目</h2>
+              <span class="sp"></span>
+              <div id="mkB"></div>
+            </div>
+            <div id="mineL" class="cards"></div>
+            <button id="mineMore" hidden></button>
+            <p class="dim">都存在这个浏览器里。清除浏览器数据会一起删掉，重要的请“保存成文件”再留一份。</p>
+          </div>
+          <div id="hero" class="hero" hidden>
             <div class="ht">
               <h2>放一首歌，做成歌词视频</h2>
               <p>歌词自动对上歌声，再选一套模板就能导出。</p>
-              <button id="pickSong" class="main big" data-i="add">选一首歌</button>
+              <div id="mkA">
+                <div id="mk">
+                  <button id="pickSong" class="main" data-i="add">选一首歌</button>
+                  <button id="prjOpen">打开项目文件</button>
+                </div>
+              </div>
               <p class="dim">也可以把歌和歌词文件一起拖进来。歌只在这台电脑上处理，不会上传。</p>
             </div>
-            <div class="hv">
+            <div class="hv" id="demoA">
               <video id="heroV" src="img/hero.mp4" poster="img/hero.webp" muted loop playsinline aria-label="做好的歌词视频，四套模板轮流放"></video>
               <button id="demoBtn" data-i="play">打开示例看看</button>
             </div>
           </div>
-          <div id="recent" hidden>
-            <div class="row">
-              <h3>最近的项目</h3>
-              <span class="sp"></span>
-              <button id="recAll" class="quiet">全部项目</button>
-            </div>
-            <div id="recL" class="cards"></div>
-          </div>
           <div>
-            <h3>从模板开始</h3>
+            <div class="row">
+              <h3>从模板开始</h3>
+              <span class="sp"></span>
+              <div id="demoB"></div>
+            </div>
             <div id="shots" class="cards small"></div>
           </div>
         </div>
@@ -175,7 +186,7 @@
             </div>
           </div>
           <div class="foot">
-            <button id="songX">返回</button>
+            <button id="songX"></button>
             <button id="go" class="main big" disabled>开始</button>
           </div>
         </div>
@@ -1012,19 +1023,18 @@
         </button>
         <button id="cpyBtn">
           复制一份
-          <small>原来的收好，在副本上放心试</small>
+          <small>原来的不动，在副本上放心试</small>
         </button>
-        <button id="newBtn">新建</button>
-        <hr>
-        <button id="shelfBtn">
-          我的项目
-          <small id="shelfN"></small>
-        </button>
-        <button id="prjOpen">打开项目文件</button>
         <button id="prjSave">
           保存成文件
           <small>歌曲、歌词、时间点、照片都存进去</small>
         </button>
+      </div>
+      <div id="mCard" class="menu" popover>
+        <button id="mcName">改名</button>
+        <button id="mcCopy">复制一份</button>
+        <button id="mcSave">保存成文件</button>
+        <button id="mcDel">删除</button>
       </div>
       <div id="mTap" class="menu" popover>
         <button id="alignAll">
@@ -1095,15 +1105,6 @@
         <button data-close>知道了</button>
       </div>
     </dialog>
-    <dialog id="dShelf">
-      <h2>我的项目</h2>
-      <div id="shelf"></div>
-      <p class="dim">都存在这个浏览器里。清除浏览器数据会一起删掉，重要的请用“保存成文件”再留一份。</p>
-      <div class="row">
-        <span class="sp"></span>
-        <button data-close>关闭</button>
-      </div>
-    </dialog>
     <dialog id="dPast">
       <h2>以前的版本</h2>
       <p class="dim">只换回歌词、时间和样子，歌不变。换回去之后还能撤销。</p>
@@ -1147,7 +1148,7 @@
     </dialog>
     <dialog id="dNew">
       <h2 id="nT"></h2>
-      <p>当前的歌曲、歌词和时间点会被替换掉。想留着的话，先保存成文件。</p>
+      <p id="nP"></p>
       <div class="row">
         <span class="sp"></span>
         <button data-close>取消</button>
@@ -1250,6 +1251,7 @@
     <script src="js/ui/player.js"></script>
     <script src="js/ui/vocals.js"></script>
     <script src="js/ui/home.js"></script>
+    <script src="js/ui/mine.js"></script>
     <script src="js/ui/part.js"></script>
     <script src="js/ui/song.js"></script>
     <script src="js/ui/intake.js"></script>

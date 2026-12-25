@@ -1,7 +1,7 @@
 /* 导出：逐帧编码 MP4；浏览器不支持时改为实时录制 */
 let quit = false;
 const setQuit = v => (quit = v);
-const fileName = x => ((S.name || S.ttl || '歌词视频').replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || '歌词视频') + x;
+const fileName = (x, d = S) => ((d.name || d.ttl || '歌词视频').replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || '歌词视频') + x;
 async function vcfg(w, h, FPS) {
   if (!window.VideoEncoder || !window.AudioEncoder || !window.Mp4Muxer) return null;
   let v = null,

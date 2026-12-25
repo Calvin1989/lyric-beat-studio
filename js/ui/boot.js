@@ -20,6 +20,7 @@ function goBack() {
   paint();
 }
 async function boot() {
+  sweepGone();
   let old = null;
   try {
     old = JSON.parse(localStorage.getItem(KEY));

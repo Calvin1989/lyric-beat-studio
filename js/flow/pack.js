@@ -1,5 +1,5 @@
 /* 一个项目的全部东西：数据、歌、照片视频、字体、听歌的结果。
-   存成文件（project.js）和放进“我的项目”（shelf.js）都从这里拿，打开时也都交给这里 */
+   存成文件（project.js）和换项目时收好（shelf.js）都从这里拿，打开时也都交给这里 */
 async function packUp() {
   flush();
   const media = {};

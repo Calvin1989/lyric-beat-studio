@@ -1,7 +1,8 @@
 /* 撤销、重做、自动保存。歌曲、照片这些文件由 keep.js 存 */
 let hist = [],
   hi = -1;
-const KEY = 'lyric-studio-v2';
+const KEY = 'lyric-studio-v2',
+  WHEN = 'lyric-when'; /* 手上这个项目最后改动的时间，首页按它排 */
 /* merge：连续微调算作一步，按一次撤销就全部退回 */
 function commit(merge) {
   const j = JSON.stringify(S);
@@ -10,6 +11,8 @@ function commit(merge) {
   if (merge === true && hi > 0) hist.pop();
   hist.push(j);
   if (hist.length > 80) hist.shift();
+  /* 刚打开时记下的第一步不算改动 */
+  if (!S.demo && (hi >= 0 || !mem(WHEN))) mem(WHEN, Date.now());
   hi = hist.length - 1;
   persist();
   bus.emit('history');
@@ -56,7 +59,7 @@ document.addEventListener('visibilitychange', () => document.hidden && !tap && !
 addEventListener('storage', e => {
   if (e.key === KEY && e.newValue && !S.demo) bus.emit('twice');
 });
-/* 还没点“更新歌词”的草稿：切到别的页、刷新网页都还在。跟着项目走，收进“我的项目”、存成文件都带着 */
+/* 还没点“更新歌词”的草稿：切到别的页、刷新网页都还在。跟着项目走，换项目、存成文件都带着 */
 const DRAFT = 'lyric-draft';
 function draftOf() {
   try {

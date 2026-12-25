@@ -1,20 +1,18 @@
 /* 项目文件：一个普通的 zip，里面有 project.json、歌曲和用到的照片视频。可以备份，也能拿到别的电脑接着做 */
 const extOf = (n, f) => (n.match(/\.[a-z0-9]{1,5}$/i) || [f])[0];
-async function saveProject() {
-  if (S.demo || (!buf && !S.lines.length && !draftOf())) {
-    say('还没有可以保存的项目。');
-    return;
-  }
+/* id 是列表里的哪一个，不给就是手上这个 */
+async function saveProject(id = NOW) {
   say('正在打包项目……', 1);
-  const P = await packUp(),
-    files = [],
+  const P = id === NOW ? await packUp() : await getRec(id);
+  if (!P) return;
+  const files = [],
     meta = { app: 'lyric-studio', v: 1, state: P.state, song: null, media: [], draft: P.draft },
     add = (path, f) => {
       files.push({ path, blob: f });
       return { name: f.name, type: f.type, path };
     };
   if (P.song) meta.song = add('song/song' + extOf(P.song.name, '.mp3'), P.song);
-  if (P.font) meta.font = add(`media/${S.own.id}${extOf(P.font.name, '.ttf')}`, P.font);
+  if (P.font) meta.font = add(`media/${P.state.own.id}${extOf(P.font.name, '.ttf')}`, P.font);
   for (const id in P.media) meta.media.push({ id, ...add(`media/${id}${extOf(P.media[id].name, '')}`, P.media[id]) });
   if (P.heard) {
     const h = P.heard;
@@ -24,7 +22,7 @@ async function saveProject() {
   files.unshift({ path: 'project.json', blob: new Blob([JSON.stringify(meta)]) });
   const z = await zipUp(files);
   say(
-    `${await saveFile(fileName(' 歌词卡点台项目.zip'), z)}${P.song ? '歌曲、歌词、时间点和照片都在里面。' : '这次没有找到歌曲文件，只存了歌词和时间点。'}`,
+    `${await saveFile(fileName(' 歌词卡点台项目.zip', P.state), z)}${P.song ? '歌曲、歌词、时间点和照片都在里面。' : '这次没有找到歌曲文件，只存了歌词和时间点。'}`,
     1
   );
 }

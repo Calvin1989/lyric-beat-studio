@@ -1,5 +1,6 @@
-/* 我的项目：正在做的只有一个，其余的整个收在浏览器里，点一下就换过去。
-   换的时候先把手上的收好，再拿出要的，拿出来放稳了才从架子上去掉，中途关掉网页也不会丢 */
+/* 我的项目。看起来每个项目都一样，点哪个开哪个；存的时候，手上这个存在 store.js 和 keep.js 里，
+   其余的整个收在这里。换的时候先把手上的收好，再拿出要的，拿出来放稳了才从这里去掉，中途关掉网页也不会丢 */
+const NOW = 'now'; /* 手上这个在列表里的编号 */
 const shelfDb = (mode, fn) =>
   new Promise((ok, no) => {
     const r = indexedDB.open('lyric-studio-shelf', 1);
@@ -18,15 +19,24 @@ const shelfDb = (mode, fn) =>
       };
     };
   });
-/* 架子上有哪些：编号、名字、时间、小图。先放的在后面 */
-async function shelfList() {
+const getRec = id => shelfDb('readonly', s => s.get(id)).catch(() => null);
+async function putRec(P) {
   try {
-    return (await shelfDb('readonly', s => s.getAll()))
-      .map(({ id, name, at, pic, n }) => ({ id, name, at, pic, n }))
-      .sort((a, b) => b.at - a.at);
+    await shelfDb('readwrite', s => s.put(P));
+    bus.emit('shelf');
+    return true;
   } catch (e) {
-    return [];
+    console.warn(e);
+    return false;
   }
+}
+/* 全部项目：编号、名字、最后改动的时间、小图、几句歌词。刚改过的在前面 */
+async function projects() {
+  const all = await shelfDb('readonly', s => s.getAll()).catch(() => []),
+    L = all.filter(p => !p.gone).map(({ id, name, at, pic, n }) => ({ id, name, at, pic, n }));
+  if (!S.demo && (buf || S.lines.length))
+    L.push({ id: NOW, name: nameOf(S), at: +mem(WHEN) || Date.now(), pic: snapshot(), n: S.lines.length });
+  return L.sort((a, b) => b.at - a.at);
 }
 /* 小图：从中间挑一句画下来 */
 function snapshot() {
@@ -49,68 +59,95 @@ function mk_(v) {
   if (v) sizeCanvas(v, c);
   return c;
 }
-/* 把手上的项目存一份到架子上。存不下返回假 */
-async function stow() {
-  try {
-    const P = await packUp();
-    if (!P.song) return false;
-    const v = await keptFile('voc');
-    await shelfDb('readwrite', s =>
-      s.put({
-        ...P,
-        voc: v && v.file === S.file ? v : null,
-        id: 'p' + Date.now().toString(36),
-        at: Date.now(),
-        name: nameOf(S),
-        n: S.lines.length,
-        pic: snapshot()
-      })
-    );
-    bus.emit('shelf');
-    return true;
-  } catch (e) {
-    console.warn(e);
-    return false;
-  }
+const newRec = () => 'p' + newId();
+/* 手上的项目包成一份。没有歌的返回空 */
+async function recNow() {
+  const P = await packUp().catch(() => null);
+  if (!P || !P.song) return null;
+  const v = await keptFile('voc');
+  return {
+    ...P,
+    voc: v && v.file === S.file ? v : null,
+    id: newRec(),
+    at: +mem(WHEN) || Date.now(),
+    name: nameOf(S),
+    n: S.lines.length,
+    pic: snapshot()
+  };
 }
-/* 换别的歌之前，先把手上的收好。没有内容、或者收好了，返回真 */
+/* 把手上的项目收好。存不下返回假 */
+async function stow() {
+  const P = await recNow();
+  return !!P && putRec(P);
+}
+/* 换别的之前，先把手上的收好。没有内容、或者收好了，返回真。只有歌词没有歌的收不了 */
 async function park() {
-  if (S.demo || !buf || (!S.lines.length && !draftOf())) return true;
+  if (S.demo) return true;
+  if (!buf) return !S.lines.length && !draftOf();
   cancelRun();
   stop();
   return stow();
 }
-/* 复制一份：现在的样子收进架子，手上接着改的变成副本。撤销记录从副本重新开始，不会退回到原来那份上 */
-async function copyProject() {
-  const was = nameOf(S),
-    m = was.match(/^(.*?) 副本(?: (\d+))?$/),
+/* 打开列表里的一个。手上的要先收好 */
+async function takeDown(id) {
+  const P = await getRec(id);
+  if (!P) return;
+  const r = await unpackTo({ ...P, state: { ...blank(), ...P.state } });
+  if (!r) return;
+  mem(WHEN, P.at);
+  /* 歌和素材全都放稳了，才从架子上去掉 */
+  if (r.ok && !r.lost && !unkept.size) await shelfDb('readwrite', s => s.delete(id)).catch(() => {});
+  say(r.ok ? (P.draft ? '上次还有一份没更新的歌词，在这里。' : '') : '这个项目里的歌读不出来，请重新选一下歌曲。', 1);
+}
+/* 副本叫什么：“歌名 副本”，有了就“歌名 副本 2” */
+async function copyName(was) {
+  const m = was.match(/^(.*?) 副本(?: (\d+))?$/),
     root = m ? m[1] : was,
-    N = [was, ...(await shelfList()).map(p => p.name)];
-  if (!(await stow())) return false;
+    N = (await projects()).map(p => p.name);
   let n = 1,
     name = root + ' 副本';
   while (N.includes(name)) name = `${root} 副本 ${++n}`;
+  return name;
+}
+/* 编辑时复制：原来的收好，手上接着改的变成副本。撤销记录从副本重新开始，不会退回到原来那份上 */
+async function copyProject() {
+  const name = await copyName(nameOf(S));
+  if (!(await stow())) return false;
   S.name = name;
+  mem(WHEN, null);
   forgetSteps();
   commit();
   return true;
 }
-async function takeDown(id) {
-  await leaveDemo();
-  const P = await shelfDb('readonly', s => s.get(id)).catch(() => null);
+/* 在列表里复制、改名、删除。id 是 NOW 时就是手上这个 */
+async function copyRec(id) {
+  const P = id === NOW ? await recNow() : await getRec(id);
   if (!P) return false;
-  if (!(await park())) return false;
-  const r = await unpackTo({ ...P, state: { ...blank(), ...P.state } });
-  if (!r) return false;
-  /* 歌和素材全都放稳了，才从架子上去掉 */
-  if (r.ok && !r.lost && !unkept.size) await throwAway(id);
-  say(
-    r.ok ? (P.draft ? '换过来了。上次还有一份没更新的歌词，在这里。' : '换过来了，接着做。') : '这个项目里的歌读不出来，请重新选一下歌曲。',
-    1
-  );
-  return true;
+  const name = await copyName(P.name);
+  return putRec({ ...P, id: newRec(), name, state: { ...P.state, name }, at: Date.now() });
 }
-async function throwAway(id) {
-  await shelfDb('readwrite', s => s.delete(id)).catch(() => {});
-  bus.emit('shelf');
+async function nameRec(id, name) {
+  if (id === NOW) {
+    const at = mem(WHEN);
+    S.name = name;
+    commit();
+    mem(WHEN, at);
+    return;
+  }
+  const P = await getRec(id);
+  if (!P) return;
+  const state = { ...P.state, name };
+  await putRec({ ...P, state, name: nameOf(state) });
+}
+/* 删除只是先藏起来，点“撤销”就回来；真正删掉要等下次打开网页。返回架子上的编号，浏览器存不下时返回空 */
+async function dropRec(id) {
+  const P = id === NOW ? await recNow() : await getRec(id);
+  if (!P || !(await putRec({ ...P, gone: true }))) return '';
+  if (id === NOW) fresh();
+  return P.id;
+}
+const bringBack = async id => putRec({ ...(await getRec(id)), gone: false });
+async function sweepGone() {
+  const all = await shelfDb('readonly', s => s.getAll()).catch(() => []);
+  for (const p of all) if (p.gone) await shelfDb('readwrite', s => s.delete(p.id)).catch(() => {});
 }

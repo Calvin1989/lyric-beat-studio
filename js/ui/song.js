@@ -17,6 +17,7 @@ function songForm() {
     move = old && !sameCut(part, S.seg),
     same = old && sameWords() && !move;
   $('stT').textContent = old ? '歌曲和歌词' : '新建项目';
+  $('songX').textContent = old ? '返回' : '取消';
   $('songPick').hidden = has;
   $('songQ').textContent = S.file ? `没有找到“${S.file}”，请重新选一次` : '也可以直接拖进来';
   $('songF').hidden = !has;
@@ -133,7 +134,14 @@ $('draftNo').onclick = () => {
 };
 $('songPick').onclick = $('swap').onclick = () => $('fSong').click();
 $('impLyr').onclick = () => $('fLyr').click();
-$('songX').onclick = () => (buf && S.lines.length ? openSide(side) : go('home'));
+/* 返回或者取消：做好的回编辑器；刚选了歌、还没放歌词的，就当没选过 */
+$('songX').onclick = () => {
+  if (buf && S.lines.length) openSide(side);
+  else {
+    if (!S.lines.length && !draftOf() && !S.demo) fresh();
+    go('home');
+  }
+};
 $('go').onclick = begin;
 $('lyr').oninput = () => {
   const t = asLrc($('lyr').value);

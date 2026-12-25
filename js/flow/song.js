@@ -1,4 +1,4 @@
-/* 放歌、放歌词、新建、示例。只管数据；页面怎么显示由 ui 层决定 */
+/* 放歌、放歌词、清空、示例。只管数据；页面怎么显示由 ui 层决定 */
 let bufNo = 0,
   whole = null; /* 完整的一首歌。只做一段时，buf 里是剪出来的那一段 */
 /* 从歌里剪一段出来 */
@@ -43,6 +43,7 @@ async function loadSong({ f, tg, b }) {
   const again = S.file === f.name && !buf && S.lines.some(x => x.t != null),
     old = S;
   if (!again) {
+    mem(WHEN, null);
     setState({
       ...blank(),
       ratio: old.ratio,
@@ -310,6 +311,7 @@ function fresh() {
   try {
     localStorage.removeItem(KEY);
   } catch (e) {}
+  mem(WHEN, null);
   dropKept();
   setPast([]);
   putDraft('');
@@ -348,7 +350,6 @@ async function leaveDemo() {
   bus.emit('saved', '');
   await restore();
 }
-const dirty = () => !S.demo && (buf || S.lines.length);
 /* 旧项目没有的自动选择（副歌、画面、花样）补上并记住，以后改歌词不会牵动别的句子 */
 function keepLook() {
   if (!S.lines.length || !buf) return;

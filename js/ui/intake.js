@@ -7,7 +7,7 @@ async function takeFiles(fs, vid) {
   await leaveDemo();
   const z = fs.find(f => /\.zip$/i.test(f.name));
   if (z) {
-    askOpen(z);
+    leaveFor(() => openProject(z));
     return;
   }
   const isT = f => /\.(lrc|srt|vtt|txt|yrc|ttml)$/i.test(f.name),
@@ -28,8 +28,9 @@ async function takeFiles(fs, vid) {
   if (a) {
     const d = await readSong(a);
     if (!d) return;
-    if (buf && (S.lines.length || draftOf())) confirmNew('换一首歌？', '换掉', () => openSong(d, x));
-    else openSong(d, x);
+    /* 新项目还没放歌词，又选了一首：就是选错了，直接换掉 */
+    if (page === 'song' && !S.lines.length && (!buf || !draftOf())) openSong(d, x);
+    else leaveFor(() => openSong(d, x));
   } else if (t) {
     if (buf && S.lines.length && !demo) {
       zhAs = S.zhAs;
