@@ -4,27 +4,29 @@ const LRCLIB = 'https://lrclib.net/api/search?q=';
 function rankLyrics(A, len) {
   const S_ = v => (typeof v === 'string' ? v.trim() : ''),
     num = v => (typeof v === 'number' && isFinite(v) ? v : null);
-  return (Array.isArray(A) ? A : [])
-    .filter(x => x && !x.instrumental && (S_(x.syncedLyrics) || S_(x.plainLyrics)))
-    .map(x => {
-      const d = num(x.duration),
-        off = d == null ? 999 : Math.abs(d - len),
-        timed = S_(x.syncedLyrics),
-        /* 长短对得上，里面的时间才能用；对不上的只取文字，交给自动识别 */
-        fits = !!timed && off <= 3;
-      return {
-        n: S_(x.trackName).slice(0, 120),
-        by: S_(x.artistName).slice(0, 120),
-        len: d,
-        fits,
-        off,
-        text: fits ? timed : S_(x.plainLyrics) || timed.replace(/^(\[[\d:.]+\]\s*)+/gm, '')
-      };
-    })
-    .sort((a, b) => Math.round(a.off / 3) - Math.round(b.off / 3) || b.fits - a.fits)
-    /* 库里常有好几份一样的，只留一份 */
-    .filter((x, i, L) => L.findIndex(y => y.text === x.text) === i)
-    .slice(0, 12);
+  return (
+    (Array.isArray(A) ? A : [])
+      .filter(x => x && !x.instrumental && (S_(x.syncedLyrics) || S_(x.plainLyrics)))
+      .map(x => {
+        const d = num(x.duration),
+          off = d == null ? 999 : Math.abs(d - len),
+          timed = S_(x.syncedLyrics),
+          /* 长短对得上，里面的时间才能用；对不上的只取文字，交给自动识别 */
+          fits = !!timed && off <= 3;
+        return {
+          n: S_(x.trackName).slice(0, 120),
+          by: S_(x.artistName).slice(0, 120),
+          len: d,
+          fits,
+          off,
+          text: fits ? timed : S_(x.plainLyrics) || timed.replace(/^(\[[\d:.]+\]\s*)+/gm, '')
+        };
+      })
+      .sort((a, b) => Math.round(a.off / 3) - Math.round(b.off / 3) || b.fits - a.fits)
+      /* 库里常有好几份一样的，只留一份 */
+      .filter((x, i, L) => L.findIndex(y => y.text === x.text) === i)
+      .slice(0, 12)
+  );
 }
 async function findLyrics(q, len) {
   const c = new AbortController(),

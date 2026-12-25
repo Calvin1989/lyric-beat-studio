@@ -90,8 +90,7 @@ const SCENES = [
             ac: [fg, bg],
             ic: { a: fg, b: bg, c: fg }
           });
-        else if (!L)
-          gapArt(t, b, { k: 0, y: H * 0.5, mw: W * 0.88, mh: H * 0.6, col: fg, ac: [fg, bg], ic: { a: fg, b: bg, c: fg } });
+        else if (!L) gapArt(t, b, { k: 0, y: H * 0.5, mw: W * 0.88, mh: H * 0.6, col: fg, ac: [fg, bg], ic: { a: fg, b: bg, c: fg } });
         else if (ch) {
           const m_ = L.m,
             wi = m_ && m_.mode === 'pop' ? ch.indexOf(L.W[m_.wi]) : -1,
@@ -114,16 +113,7 @@ const SCENES = [
           spotAt(L, c, W / 2, y, 0, fg);
           withPos(L, W / 2, y, { x: l_, y: -c.h / 2, w: r_ - l_, h: L.tr ? ty - y + 30 + c.h / 2 : c.h }, () => {
             if (wi >= 0)
-              popIcon(
-                m_.id,
-                clamp(W / 2 + c.items[wi].x, W * 0.15, W * 0.85),
-                y - c.h / 2 - ih * 0.5,
-                ih * 0.46,
-                mono,
-                t - m_.t,
-                t,
-                b
-              );
+              popIcon(m_.id, clamp(W / 2 + c.items[wi].x, W * 0.15, W * 0.85), y - c.h / 2 - ih * 0.5, ih * 0.46, mono, t - m_.t, t, b);
             g.fillStyle = fg;
             words_(c, L, 0, t, W / 2, y, f_, () => fg);
             tr(L, ty, fg, W * 0.86);
@@ -743,7 +733,6 @@ const SCENES = [
       g.fillRect(m + ls * 1.35, m, 4, H - 2 * m);
       g.fillStyle = '#8c5a3c';
       for (let i = 0; i < 3; i++) disc(m + ls * 0.62, H * (0.2 + 0.3 * i), ls * 0.2);
-      const r = Math.min(W, H) * 0.1;
       const front = () => {};
       inside('paper', L, t, b, front, () =>
         lyric(L, t, b, {
@@ -1104,8 +1093,6 @@ const SCENES = [
     font: 0,
     ink: '#ffffff',
     draw(L, t, b) {
-      const W = cv.width,
-        H = cv.height;
       flood(key);
       lyric(L, t, b, KEY_TEXT(L));
     }
@@ -1222,7 +1209,7 @@ const SCENES = [
         Y = H * (wide ? (side ? 0.44 : 0.36) : { v: 0.255, p: 0.25, s: 0.24 }[q] || 0.25);
       coverFlow(m, t, b);
       coverBox(m, X, Y, z, side ? W * 0.36 : W * 0.8, b);
-      coverTone();
+      toneOver();
       g.save();
       if (side) g.translate(W * 0.2, 0);
       lyric(L, t, b, {

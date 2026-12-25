@@ -1,4 +1,4 @@
-/* “文字”里的：显示方式（一句一屏、滚动、底部字幕），以及字的颜色、描边、大小。都对整首歌生效 */
+/* “整个视频”里的显示方式（一句一屏、滚动、底部字幕），以及字的颜色、描边、大小。都对整首歌生效 */
 const MODE_ART = {
   '': '<b></b><b class="s"></b>',
   roll: '<u></u><b></b><u></u><u></u>',
@@ -58,14 +58,15 @@ live4('inkS', v => {
 $('inkC').value = '#ffd84d';
 $('rimC').value = '#1a1016';
 function modeForm() {
-  if (page !== 'look') return;
+  if (!onEdit()) return;
   for (const b of $('modes').children) press(b, b.dataset.v === S.mode);
-  $('fxBox').classList.toggle('off', rowsOn());
+  $('fxBox').hidden = rowsOn();
+  $('fxN').hidden = !rowsOn();
   $('modeN').hidden = !rowsOn();
   $('modeN').textContent =
     S.mode === 'sub'
       ? '一句一条放在下面，唱到的字会变色。适合用自己的视频当背景。'
-      : '像播放器那样往上滚，唱到的字会变亮。“文字动画”只在一句一屏时起作用。';
+      : '像播放器那样往上滚，唱到的字会变亮。逐句的动画只在一句一屏时起作用。';
   $('inkNo').hidden = !S.ink.c;
   $('rimNo').hidden = !S.ink.o;
   if (S.ink.c) $('inkC').value = S.ink.c;

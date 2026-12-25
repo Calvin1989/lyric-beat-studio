@@ -19,15 +19,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* 应用范围：一直在“文字”“背景”最上面 */
+/* 应用范围：一直在“动画”“背景”最上面 */
 #scPick {
   width: 100%;
   margin-top: 8px;
   text-overflow: ellipsis;
-}
-#wholeN {
-  padding: 14px 0;
-  border-top: 1px solid var(--line);
 }
 .aim {
   position: sticky;
@@ -38,7 +34,8 @@
   background: var(--panel);
   border-bottom: 1px solid var(--line);
 }
-#look:not([data-sub="fx"], [data-sub="bg"]) .aim {
+.app:not([data-side='fx'], [data-side='bg']) .aim,
+.app:not([data-side='bg'], [data-side='photo']) #bgKind {
   display: none;
 }
 #scNote {
@@ -51,175 +48,6 @@
 }
 .kind {
   margin-bottom: 14px;
-}
-/* 开始页 */
-#start {
-  flex-direction: column;
-  align-items: center;
-  gap: 44px;
-  padding: 24px 24px 40px;
-}
-#start::before,
-#start::after {
-  content: "";
-  flex: 1;
-}
-.card {
-  width: min(720px, 100%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 24px;
-}
-.card h2 {
-  font-size: 38px;
-  line-height: 1.25;
-  text-align: center;
-}
-.drop {
-  width: 100%;
-  min-height: 190px;
-  flex-direction: column;
-  gap: 10px;
-  border: 1.5px dashed #9aa4b6;
-  background: var(--field);
-  border-radius: 12px;
-}
-.drop:hover {
-  background: var(--acs);
-  border-color: var(--act);
-}
-.drop b {
-  font-size: 17px;
-  line-height: 52px;
-  padding: 0 34px;
-  background: var(--hot);
-  color: var(--on);
-  border-radius: 8px;
-  font-weight: 500;
-}
-.drop:hover b {
-  background: var(--hoth);
-}
-.drop small {
-  color: var(--dim);
-  font-size: 15px;
-  white-space: normal;
-}
-#stP {
-  font-size: 15px;
-  text-align: center;
-}
-#stP button {
-  background: none;
-  padding: 0;
-  min-height: 0;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-#lyrF {
-  width: 100%;
-}
-#songN {
-  color: var(--dim);
-  overflow-wrap: anywhere;
-}
-#goNote:empty {
-  display: none;
-}
-#goNote {
-  color: var(--warn);
-  text-align: center;
-}
-#shots {
-  width: min(1080px, 100%);
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
-}
-#shots img {
-  width: 100%;
-  height: auto;
-  display: block;
-  border-radius: 8px;
-}
-body.drop .card {
-  outline: 3px solid var(--hot);
-}
-#lyr {
-  height: min(36vh, 300px);
-  resize: vertical;
-  font-size: 16px;
-  line-height: 1.8;
-  margin: 8px 0 16px;
-  display: block;
-  border-radius: 8px;
-  background: var(--panel);
-  padding: 14px 16px;
-}
-.end {
-  flex-wrap: nowrap;
-}
-#zhAsF {
-  margin: -4px 0 14px;
-}
-#zhAsF .seg button {
-  min-width: 84px;
-}
-/* 选模板 */
-#pick {
-  padding: 10px 24px 32px;
-  align-items: center;
-  justify-items: center;
-}
-#pick .wrap {
-  width: min(1180px, 100%);
-  display: grid;
-  gap: 24px;
-}
-#pick h2 {
-  font-size: 32px;
-}
-#pRatio button {
-  min-height: 40px;
-  padding: 3px 18px;
-}
-#pickJ {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  color: var(--ink);
-}
-#pickJ progress {
-  flex: 1;
-}
-#pick #tpls {
-  grid-template-columns: repeat(auto-fill, minmax(206px, 1fr));
-  gap: 22px 18px;
-  margin: 0;
-}
-#pick #tpls:is([data-r="v"], [data-r="p"]) {
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-}
-/* 先挑一套整齐的；“每段不一样”放在“模板”那一栏里 */
-#pick .tpl[data-v=""] {
-  display: none;
-}
-#pick .wrap > .row:last-child {
-  position: sticky;
-  bottom: -32px;
-  z-index: 2;
-  margin: 0 -8px;
-  padding: 12px 8px 20px;
-  background: linear-gradient(transparent, var(--bg) 16px);
-}
-#pick .tpl.best small {
-  font-size: 0;
-}
-#pick .tpl.best small::after {
-  content: "推荐给这首歌";
-  font-size: 13px;
-  color: var(--warn);
 }
 /* 左边：歌词列表 */
 #left {
@@ -304,7 +132,7 @@ body.drop .card {
 #list li:hover {
   background: var(--soft);
 }
-#list li:not([data-h=""])::before {
+#list li:not([data-h=''])::before {
   content: attr(data-h);
   grid-column: 1/-1;
   color: var(--dim);
@@ -345,41 +173,6 @@ body.drop .card {
 #mLine .who button {
   display: flex;
   text-align: center;
-}
-#netF {
-  margin: -4px 0 14px;
-  padding: 14px 16px;
-  background: var(--field);
-  border-radius: 8px;
-}
-/* 找歌词时歌词框先让一让，结果不用往下翻 */
-#lyrF:has(#netF:not([hidden])) #lyr {
-  height: 92px;
-}
-#netF .row {
-  flex-wrap: nowrap;
-}
-#netF p {
-  margin-top: 8px;
-}
-#netN:empty {
-  display: none;
-}
-#netL {
-  max-height: 240px;
-  overflow-y: auto;
-  margin-top: 6px;
-}
-#netL .lrow span {
-  text-align: left;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-#netL .lrow span small {
-  margin-left: 10px;
-}
-#netL .lrow > small {
-  flex: none;
 }
 .vn {
   overflow-wrap: anywhere;
@@ -425,7 +218,7 @@ body.drop .card {
 }
 /* 正在放的：左边一道细线。选中的：底色。两件事分得开 */
 #list li.on::after {
-  content: "";
+  content: '';
   position: absolute;
   left: 0;
   bottom: 6px;
@@ -631,7 +424,7 @@ body.drop .card {
 #tapNow .hit {
   color: var(--ink);
 }
-[data-phase="check"] #tapNow .hit {
+[data-phase='check'] #tapNow .hit {
   color: var(--ok);
 }
 #tapBar {
@@ -648,11 +441,11 @@ body.drop .card {
   width: 0;
   background: var(--dim);
 }
-[data-phase="all"] #tapBar,
-[data-phase="check"] #tapBar {
+[data-phase='all'] #tapBar,
+[data-phase='check'] #tapBar {
   visibility: hidden;
 }
-[data-phase="all"] #tapNow b {
+[data-phase='all'] #tapNow b {
   background: none;
   color: var(--ink);
 }
@@ -720,19 +513,17 @@ body.drop .card {
   min-height: 20px;
   margin: 8px 0 0;
 }
-/* 模板、文字、背景、装饰 */
+/* 左边的各栏，一次只开一栏 */
 .pane {
   display: none;
 }
-[data-sub="tpl"] #p-tpl,
-[data-sub="fx"] #p-fx,
-[data-sub="bg"] #p-bg,
-[data-sub="more"] #p-more {
+[data-side='tpl'] #p-tpl,
+[data-side='fx'] #p-fx,
+[data-side='bg'] #p-bg,
+[data-side='photo'] #p-photo,
+[data-side='more'] #p-more,
+[data-side='track'] #p-track {
   display: block;
-}
-#fxBox.off {
-  opacity: 0.4;
-  pointer-events: none;
 }
 .pane > h3:first-child {
   margin-top: 4px;
@@ -748,7 +539,7 @@ body.drop .card {
   font-size: 13px;
   border: 0;
 }
-.who [aria-pressed="true"] {
+.who [aria-pressed='true'] {
   background: var(--acs);
   box-shadow: inset 0 0 0 2px var(--act);
 }
@@ -770,7 +561,9 @@ body.drop .card {
   border: 1.5px solid #fff;
   cursor: move;
   touch-action: none;
-  box-shadow: 0 0 0 1px #14204d80, inset 0 0 0 1px #14204d40;
+  box-shadow:
+    0 0 0 1px #14204d80,
+    inset 0 0 0 1px #14204d40;
 }
 #tbar {
   position: absolute;
@@ -787,6 +580,8 @@ body.drop .card {
   min-height: 36px;
   font-size: 12px;
   white-space: nowrap;
+  opacity: 0;
+  transition: opacity var(--mid, 0.2s);
 }
 #tbar span {
   color: var(--dim);
@@ -819,8 +614,8 @@ body.drop .card {
   left: 0;
   right: 0;
 }
-[data-guide*="x"] #gx,
-[data-guide*="y"] #gy {
+[data-guide*='x'] #gx,
+[data-guide*='y'] #gy {
   display: block;
 }
 /* 导出 */
@@ -841,7 +636,7 @@ body.drop .card {
 .opt small {
   color: var(--dim);
 }
-.opt [aria-pressed="true"] {
+.opt [aria-pressed='true'] {
   background: var(--acs);
   box-shadow: inset 0 0 0 2px var(--act);
   color: var(--act);
@@ -878,13 +673,6 @@ body.drop .card {
   color: var(--dim);
   font-weight: 400;
 }
-#eForm .sum {
-  margin: 0 0 14px;
-  color: var(--dim);
-}
-#eForm .sum .quiet {
-  margin-right: -10px;
-}
 #clipF {
   margin-top: 10px;
 }
@@ -909,19 +697,11 @@ body.drop .card {
 }
 #clipLen {
   font-weight: 400;
-}
-#eForm #expGo {
-  margin-top: 20px;
-  min-height: 48px;
-  font-size: 16px;
-  border-radius: 8px;
+  margin-top: 10px;
+  font-variant-numeric: tabular-nums;
 }
 #aud {
   margin: 14px 0 0;
-}
-#expMsg {
-  margin: 10px 0;
-  min-height: 22px;
 }
 /* 封面预览：盖住平时的画面 */
 #covV {
@@ -961,53 +741,6 @@ body.drop .card {
   margin-bottom: 12px;
 }
 @media (max-width: 640px) {
-  #start {
-    padding: 12px 16px 24px;
-    gap: 28px;
-  }
-  .card h2 {
-    font-size: 28px;
-  }
-  #shots {
-    grid-template-columns: 1fr 1fr;
-  }
-  .end {
-    flex-wrap: wrap;
-  }
-  #lyrN {
-    order: -1;
-    flex: 1 0 100%;
-  }
-  #go {
-    flex: 1;
-  }
-  #pick {
-    padding: 4px 16px 20px;
-  }
-  #pick .wrap {
-    gap: 16px;
-  }
-  #pick h2 {
-    font-size: 24px;
-  }
-  #pick #tpls {
-    grid-template-columns: 1fr 1fr;
-  }
-  #pRatio {
-    flex: 1 0 100%;
-  }
-  #pick .row:last-child .dim {
-    display: none;
-  }
-  #pickGo {
-    flex: 1;
-  }
-  #pick .row:last-child .sp {
-    display: none;
-  }
-  #pRatio button {
-    padding: 3px 4px;
-  }
   .th #tapT,
   #tbar span {
     display: none;
@@ -1033,12 +766,6 @@ body.drop .card {
   grid-template-columns: 1fr 1fr;
   gap: 10px;
   margin-bottom: 18px;
-}
-#pic h3 {
-  margin-top: 18px;
-}
-#pic > .dim {
-  margin-top: 8px;
 }
 #bgAll {
   min-height: 46px;
@@ -1074,12 +801,12 @@ body.drop .card {
   display: block;
   padding: 3px 7px 0;
 }
-.seccard[aria-pressed="true"] {
+.seccard[aria-pressed='true'] {
   box-shadow: inset 0 0 0 2px var(--act);
   color: var(--ink);
 }
 .seccard.cho span::after {
-  content: " 副歌";
+  content: ' 副歌';
   color: var(--warn);
 }
 #styL > div {
@@ -1132,11 +859,11 @@ body.drop .card {
   color: var(--dim);
   font-size: 12px;
 }
-#tpls[data-r="v"],
-#tpls[data-r="p"] {
+#tpls[data-r='v'],
+#tpls[data-r='p'] {
   grid-template-columns: repeat(3, 1fr);
 }
-#tpls:is([data-r="v"], [data-r="p"]) small {
+#tpls:is([data-r='v'], [data-r='p']) small {
   display: none;
 }
 /* 只改一句、一段的时候，可以把它用到更多句 */
@@ -1157,7 +884,7 @@ body.drop .card {
 .auto {
   margin-bottom: 14px;
 }
-.auto [aria-pressed="true"] {
+.auto [aria-pressed='true'] {
   background: var(--acs);
   color: var(--act);
   font-weight: 500;
@@ -1257,7 +984,7 @@ body.drop .card {
   border: 0;
   border-radius: 8px;
 }
-.mode[aria-pressed="true"] {
+.mode[aria-pressed='true'] {
   background: var(--acs);
   box-shadow: inset 0 0 0 2px var(--act);
   color: var(--act);
@@ -1316,7 +1043,7 @@ body.drop .card {
   flex: none;
   margin-right: auto;
 }
-.pick input[type="range"] {
+.pick input[type='range'] {
   flex: 1;
   max-width: 130px;
 }
@@ -1328,8 +1055,8 @@ body.drop .card {
   border-width: 3.5px;
   border-radius: 7px;
 }
-#voxBtn[aria-pressed="true"],
-#tapVox[aria-pressed="true"] {
+#voxBtn[aria-pressed='true'],
+#tapVox[aria-pressed='true'] {
   background: var(--okb);
   color: var(--ok);
 }
@@ -1395,160 +1122,11 @@ body.drop .card {
 #logoI {
   margin-bottom: 4px;
 }
-/* 最近的项目 */
-#recent {
-  width: min(720px, 100%);
-}
-#recent h3 {
-  margin: 10px 0;
-}
-#start:has(#recent:not([hidden])) #lyr {
-  height: min(25vh, 290px);
-}
-#recL {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-}
-#recL button {
-  display: block;
-  text-align: left;
-  padding: 0 0 8px;
-  overflow: hidden;
-  background: transparent;
-  border-radius: 8px;
-}
-#recL button:hover {
-  background: var(--field);
-}
-#recL i {
-  display: block;
-  aspect-ratio: 16/9;
-  border-radius: 8px;
-  background: var(--field) center/contain no-repeat;
-}
-#recL :is(b, small) {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  padding: 0 4px;
-}
-#recL b {
-  margin-top: 6px;
-  font-weight: 500;
-}
-#recL small {
-  color: var(--dim);
-}
 #mPrj {
   width: 290px;
 }
 #mPrj .f {
   margin: 4px 8px 8px;
-}
-@media (max-width: 640px) {
-  #partN {
-    display: none;
-  }
-  #partW {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
-  }
-  #recL {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-/* 只做一段 */
-#partF {
-  margin: 0 0 14px;
-}
-#partF .seg button {
-  min-width: 84px;
-}
-#partB {
-  margin: -2px 0 16px;
-  padding: 14px 16px;
-  background: var(--field);
-  border-radius: 8px;
-}
-#partC {
-  display: block;
-  width: 100%;
-  height: 64px;
-  margin-bottom: 10px;
-  touch-action: none;
-}
-#partT {
-  font-variant-numeric: tabular-nums;
-}
-#partL {
-  display: flex;
-}
-#partL button {
-  padding: 4px 9px;
-}
-#partW {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin-top: 10px;
-}
-#partW label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-#partW span {
-  flex: none;
-  color: var(--dim);
-}
-#partW select {
-  flex: 1;
-  text-overflow: ellipsis;
-}
-#partH:not(:empty) {
-  margin-top: 10px;
-}
-#partH.warn {
-  font-size: 13px;
-}
-/* 选一段的时候歌词框让一让，不用往下翻 */
-#lyrF:has(#partB:not([hidden])) #lyr {
-  height: min(20vh, 180px);
-}
-#lyrF:has(#partB:not([hidden])) .end {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
-  padding: 8px 0;
-  background: var(--bg);
-}
-.card:has(#partB:not([hidden])) {
-  gap: 12px;
-}
-.card:has(#partB:not([hidden])) h2 {
-  font-size: 28px;
-}
-/* 专辑封面 */
-#artF {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 14px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--line);
-}
-#artF canvas {
-  flex: none;
-  width: 52px;
-  height: 52px;
-  border-radius: 7px;
-}
-#artF :is(b, small) {
-  display: block;
-}
-#artF .quiet {
-  padding: 4px 8px;
 }
 /* 在歌词里查找：对得上的亮着，别的暗下去 */
 #findF {
@@ -1574,7 +1152,7 @@ body.drop .card {
 #fdN:empty {
   display: none;
 }
-#findBtn[aria-pressed="true"] {
+#findBtn[aria-pressed='true'] {
   background: var(--softer);
 }
 #list.finding li:not(.hit) {
@@ -1603,52 +1181,6 @@ body.drop .card {
 #twoHit {
   min-height: 72px;
 }
-/* 开始页：可以先选的几套模板 */
-#shotsF {
-  width: min(1080px, 100%);
-  text-align: center;
-}
-#shotsF p {
-  margin-bottom: 12px;
-}
-#shots button {
-  flex-direction: column;
-  padding: 0 0 8px;
-  background: transparent;
-  gap: 8px;
-  color: var(--dim);
-  border: 0;
-  border-radius: 8px;
-}
-#shots button:hover {
-  background: transparent;
-  color: var(--ink);
-}
-#shots [aria-pressed="true"] {
-  color: var(--act);
-  font-weight: 500;
-}
-#shots button:hover img {
-  box-shadow: 0 0 0 2px var(--edge);
-}
-#shots [aria-pressed="true"] img {
-  box-shadow:
-    0 0 0 2px var(--bg),
-    0 0 0 4px var(--act);
-}
-#shots img {
-  border-radius: 12px;
-}
-#goNoteF {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-#goNoteF:not(:has(:not(:empty):not([hidden]))) {
-  display: none;
-}
 /* 导出：几个成片版本 */
 #outs {
   display: flex;
@@ -1666,20 +1198,16 @@ body.drop .card {
   background: none;
   color: var(--ink);
 }
-.out:has([aria-pressed="true"]) {
+.out:has([aria-pressed='true']) {
   background: var(--acs);
 }
-.out [aria-pressed="true"] {
+.out [aria-pressed='true'] {
   color: var(--act);
   font-weight: 500;
 }
 .out .quiet {
   padding: 4px 6px;
   margin-left: -8px;
-}
-#clipLen {
-  margin-top: 10px;
-  font-variant-numeric: tabular-nums;
 }
 #mTap {
   width: 300px;
@@ -1723,10 +1251,6 @@ body.drop .card {
 #fxBox > details:first-child,
 .pane > details:first-child {
   border-top: 0;
-}
-#tbar {
-  opacity: 0;
-  transition: opacity var(--mid, 0.2s);
 }
 #stage:hover #tbar,
 #tbox:focus ~ #tbar,
@@ -1777,6 +1301,51 @@ body.drop .card {
     grid-column: auto;
   }
   .stp .quiet {
-    margin: 0 -6px 0 2px;
+    margin: 0 -8px 0 0;
   }
+  .stp input {
+    padding: 0;
+  }
+}
+/* 导出里的画面尺寸，四个排成一行 */
+.opt.four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.four button {
+  min-height: 92px;
+  justify-content: flex-end;
+  padding: 10px 2px 8px;
+}
+.four small {
+  display: none;
+}
+#eForm h3 {
+  margin: 0 0 8px;
+}
+#eForm > [data-for]:not([hidden]) {
+  margin-bottom: 16px;
+}
+#eSum {
+  margin-top: 8px;
+}
+.lh {
+  justify-content: space-between;
+  min-height: 24px;
+  margin-bottom: 8px;
+}
+.lh b {
+  font-weight: 500;
+}
+#artGo:only-child {
+  flex: 1;
+}
+#p-track h3 {
+  margin: 20px 0 4px;
+}
+#p-track .sc {
+  margin-bottom: 14px;
+}
+#p-track .two {
+  margin: 10px 0 18px;
 }

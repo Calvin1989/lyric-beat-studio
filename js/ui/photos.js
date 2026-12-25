@@ -1,4 +1,4 @@
-/* “放照片”的面板：自己的照片和视频。一段可以放好几张，在这里排顺序、加、删 */
+/* “背景”里的“我的素材”：自己的照片和视频。一段可以放好几张，在这里排顺序、加、删 */
 async function takeMedia(f) {
   const id = newId();
   try {
@@ -10,6 +10,19 @@ async function takeMedia(f) {
   if (!S.demo) keepFile(id, f);
   return id;
 }
+/* 这一句不用照片了 */
+const noMedia = x => {
+  for (const k of ['bg', 'bgs', 'bgy', 'pan', 'vin']) delete x[k];
+};
+/* 一个一个读进来，读不出来的跳过 */
+async function takeAll(fs) {
+  const ids = [];
+  for (const f of fs) {
+    const id = await takeMedia(f);
+    if (id) ids.push(id);
+  }
+  return ids;
+}
 /* 第一张是这一段的主图，其余的跟着拍子轮流出来 */
 function giveMedia(x, ids) {
   x.bg = ids[0];
@@ -20,11 +33,7 @@ function giveMedia(x, ids) {
   if (V.length) x.vin = Object.fromEntries(V);
   else delete x.vin;
 }
-$('pan').innerHTML =
-  '<option value="">自动</option>' +
-  Object.entries(PANS)
-    .map(([k, p]) => `<option value="${k}">${p.n}</option>`)
-    .join('');
+fillSelect('pan', PANS, [['', '自动']]);
 $('pan').onchange = e => {
   const v = e.target.value;
   applyTo(x => {
@@ -34,13 +43,7 @@ $('pan').onchange = e => {
 };
 $('bgOne').onclick = () => $('fBg1').click();
 $('bgAll').onclick = () => $('fBg').click();
-$('bgDel').onclick = () =>
-  applyTo(x => {
-    delete x.bg;
-    delete x.bgs;
-    delete x.bgy;
-    delete x.vin;
-  });
+$('bgDel').onclick = () => applyTo(noMedia);
 $('bgy').onchange = e => {
   const v = e.target.value;
   for (const x of target())
@@ -48,44 +51,27 @@ $('bgy').onchange = e => {
     else delete x.bgy;
   after();
 };
-$('fBg1').onchange = async e => {
-  const fs = [...e.target.files];
-  e.target.value = '';
+onFiles('fBg1', async fs => {
   const L = target(),
-    ids = [];
-  for (const f of fs) {
-    const id = await takeMedia(f);
-    if (id) ids.push(id);
-  }
+    ids = await takeAll(fs);
   if (!ids.length) return;
   melt();
   for (const x of L) giveMedia(x, ids);
   after();
   tidyMedia();
   showOff();
-};
-$('fBg').onchange = e => {
-  const fs = [...e.target.files];
-  e.target.value = '';
-  if (fs.length) spreadMedia(fs);
-};
+});
+onFiles('fBg', spreadMedia);
 /* 一批照片和视频，分给整首歌的每一段 */
 async function spreadMedia(fs) {
   say(`正在读取 ${fs.length} 个文件……`);
-  const ids = [];
-  for (const f of fs) {
-    const id = await takeMedia(f);
-    if (id) ids.push(id);
-  }
+  const ids = await takeAll(fs);
   if (!ids.length) return;
   const G = [];
   for (const n of [...new Set(S.lines.map(x => x.sec))]) {
     const L = S.lines.filter(x => x.sec === n),
       K = new Set(L.map(x => keyOf(x.text))),
-      q = G.find(q => {
-        const c = [...K].filter(k => q.K.has(k)).length;
-        return c >= 2 && c >= Math.min(K.size, q.K.size) * 0.5;
-      });
+      q = G.find(q => sameSec(K, q.K));
     if (q) q.L.push(...L);
     else G.push({ K, L: [...L] });
   }
@@ -116,7 +102,7 @@ function setIds(ids) {
   melt();
   for (const x of L)
     if (ids.length) giveMedia(x, ids);
-    else for (const k of ['bg', 'bgs', 'bgy', 'pan', 'vin']) delete x[k];
+    else noMedia(x);
   after();
   tidyMedia();
 }
@@ -180,16 +166,11 @@ function photoCard(id, i, n) {
   return d;
 }
 $('bgMore').onclick = () => $('fBg2').click();
-$('fBg2').onchange = async e => {
-  const fs = [...e.target.files],
-    ids = idsNow();
-  e.target.value = '';
-  for (const f of fs) {
-    const id = await takeMedia(f);
-    if (id) ids.push(id);
-  }
-  if (ids.length > idsNow().length) setIds(ids);
-};
+onFiles('fBg2', async fs => {
+  const ids = idsNow(),
+    more = await takeAll(fs);
+  if (more.length) setIds([...ids, ...more]);
+});
 /* 歌曲文件本身是视频时，可以把它的画面当背景 */
 $('bgFilm').onclick = () => {
   melt();
@@ -203,7 +184,7 @@ $('bgFilm').onclick = () => {
 };
 $('bgNone').onclick = () => {
   melt();
-  for (const x of S.lines) for (const k of ['bg', 'bgs', 'bgy', 'pan', 'vin']) delete x[k];
+  for (const x of S.lines) noMedia(x);
   after();
   tidyMedia();
 };
@@ -253,12 +234,12 @@ function vinRow(m) {
 let phKey = '',
   vinKey = '';
 function photoForm() {
-  if (page !== 'photo' || !show.length) return;
+  if (!sideOn('photo') || !show.length) return;
   const x = here_(),
     ids = idsNow();
   $('bgFilm').hidden = !(S.film && MEDIA[S.film]) || S.lines.every(y => y.bg === S.film);
   $('bgNone').hidden = !S.lines.some(y => y.bg);
-  $('picT').textContent = x ? `第 ${[...new Set(S.lines.map(q => q.sec))].indexOf(x.sec) + 1} 段` : '';
+  $('picT').textContent = x ? `第 ${secNo(x)} 段` : '';
   $('bgOne').hidden = ids.length > 0;
   $('photoF').hidden = !ids.length;
   if (!ids.length) return;
@@ -271,11 +252,13 @@ function photoForm() {
   if (vinKey === k) for (const d of $('vinL').children) d.sync();
   else {
     vinKey = k;
-    $('vinL').replaceChildren(...ids.filter(id => id !== S.film && MEDIA[id] && MEDIA[id].v && MEDIA[id].v.duration > 1).map(id => vinRow(MEDIA[id])));
+    $('vinL').replaceChildren(
+      ...ids.filter(id => id !== S.film && MEDIA[id] && MEDIA[id].v && MEDIA[id].v.duration > 1).map(id => vinRow(MEDIA[id]))
+    );
   }
   $('phN').textContent = ids.length > 1 ? `这一段有 ${ids.length} 张，跟着拍子换。拖动可以换顺序。` : '再加几张，会跟着拍子换。';
   $('pan').value = x.pan || '';
   $('bgy').value = x.bgy || '';
   $('dim').value = S.dim ?? 0.45;
 }
-bus.on('step edited select line look', photoForm);
+bus.on('step side edited select line look', photoForm);

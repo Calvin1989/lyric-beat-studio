@@ -173,8 +173,8 @@ function coverBox(m, x, y, z, w, b) {
   put(S.sub, z * 0.058, z * 0.245, '#ffffffa6');
   g.restore();
 }
-/* 封面的颜色也跟着整套配色走 */
-function coverTone() {
+/* 选了带色调的配色，照片和封面都蒙上那个颜色 */
+function toneOver() {
   const T = theme();
   if (!T.tone) return;
   g.save();

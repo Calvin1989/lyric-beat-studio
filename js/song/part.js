@@ -12,5 +12,10 @@ function partLines(L, cut, from = 0, to = L.length - 1) {
     I = L.flatMap((x, i) => (x.t != null && x.t >= a - 0.3 && x.t < b - 0.3 ? [i] : []));
   return !I.length
     ? []
-    : L.slice(I[0], lastOf(I) + 1).map(x => ({ ...x, t: m(x.t), ...(x.wt ? { wt: x.wt.map(m) } : {}), ...(x.e != null ? { e: m(x.e) } : {}) }));
+    : L.slice(I[0], lastOf(I) + 1).map(x => ({
+        ...x,
+        t: m(x.t),
+        ...(x.wt ? { wt: x.wt.map(m) } : {}),
+        ...(x.e != null ? { e: m(x.e) } : {})
+      }));
 }

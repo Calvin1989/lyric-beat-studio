@@ -1,3 +1,16 @@
+/* 像播放器那样：一边是封面或唱片，歌词在旁边往上滚，没有别的花样 */
+const PLAYER_SET = {
+  mode: 'left',
+  bar: 'time',
+  cut: 'basic',
+  voice: 'off',
+  blend: false,
+  burst: false,
+  icons: false,
+  gap: 'off',
+  card: 'off',
+  boost: 'off'
+};
 /* 整套模板：点一下，背景、字体、出场、转场、歌词放法一起换。set 里没写的都用默认值。
    like 是歌词里有这些字就推荐它，后面的数越大越优先。
    ver 是主歌用的，cho 是副歌用的，每项是 [一键花样, 背景]，有几项就几段轮着用。想加一套，照着写一条。
@@ -31,18 +44,7 @@ const TEMPLATES = [
     id: 'cover',
     n: '专辑封面',
     use: '发新歌、翻唱',
-    set: {
-      mode: 'left',
-      bar: 'time',
-      cut: 'basic',
-      voice: 'off',
-      blend: false,
-      burst: false,
-      icons: false,
-      gap: 'off',
-      card: 'off',
-      boost: 'off'
-    },
+    set: PLAYER_SET,
     ver: [['none', '专辑封面']]
   },
   {
@@ -50,18 +52,7 @@ const TEMPLATES = [
     like: [/老歌|旧时光|记得|从前|回忆|唱片|那年|remember|memor|yesterday|old|song|radio/i, 0.8],
     n: '黑胶唱片',
     use: '推荐一首歌',
-    set: {
-      mode: 'left',
-      bar: 'time',
-      cut: 'basic',
-      voice: 'off',
-      blend: false,
-      burst: false,
-      icons: false,
-      gap: 'off',
-      card: 'off',
-      boost: 'off'
-    },
+    set: PLAYER_SET,
     ver: [['none', '黑胶唱片']]
   },
   {
@@ -169,9 +160,7 @@ function dressUp(P, o) {
       kind = (L[0].cho && O.cho.length) || !O.ver.length ? 'cho' : 'ver',
       A = O[kind];
     if (!A.length) continue;
-    let q = seen.find(
-      y => y.kind === kind && K.filter(k => y.K.includes(k)).length >= Math.max(2, Math.min(K.length, y.K.length) * 0.5)
-    );
+    let q = seen.find(y => y.kind === kind && K.filter(k => y.K.includes(k)).length >= Math.max(2, Math.min(K.length, y.K.length) * 0.5));
     if (!q) seen.push((q = { K, kind, a: A[n[kind]++ % A.length] }));
     const a = Array.isArray(q.a) ? { cb: q.a[0], style: q.a[1] } : q.a,
       st = sceneNo(a.style);

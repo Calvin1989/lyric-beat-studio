@@ -1,4 +1,4 @@
-/* 时间轴：标尺、歌词块、波形。拖动歌词块改时间，拖两端改开始和结束，选中后可以拖单个词 */
+/* 时间轴：标尺，下面三行是歌词、画面、歌声。拖动歌词块改时间，拖两端改开始和结束，选中后可以拖单个词 */
 const tl = $('tl'),
   box = $('tlbox'),
   c2 = tl.getContext('2d');
@@ -8,10 +8,12 @@ let pps = 60,
   fitted = true;
 const RU = 24,
   LY = 26,
-  LH = 60,
-  WY = 92,
-  WH = 54,
-  TH = 154;
+  LH = 58,
+  PY = 90,
+  PH = 24,
+  WY = 120,
+  WH = 48,
+  TH = 174;
 /* 一句的方块分两行：上面是整句，下面一个字一格 */
 const CY = LY + 29,
   CH = 25,
@@ -75,6 +77,19 @@ function waveNow() {
 bus.on('solo', () => fineOn && drawTL());
 /* 每个字够不够宽，能不能一个一个拖。只看字挨着字的那一段，句尾的留白不算 */
 const roomy = s => ((lastOf(s.W).t - s.t) / Math.max(1, s.W.length - 1)) * pps > 20;
+/* “画面”那一行：从哪里到哪里用的是哪张背景。连着几句用同一张的并成一块 */
+function picRuns() {
+  const R = [];
+  for (const s of show) {
+    const n = mediaOf(s) ? '我的素材' : SCENES[s.st].n,
+      l = lastOf(R);
+    if (l && l.n === n && l.sec === s.sec) continue;
+    const a = l && l.sec === s.sec ? s.t : s.s0;
+    if (l) l.b = a;
+    R.push({ n, a, b: s.s1, s, sec: s.sec });
+  }
+  return R;
+}
 /* 拖的时候，把现在的时间写在手边；吸到鼓点上，那一根线亮起来 */
 function dragTip() {
   if (!drag || !drag.moved || drag.k === 'seek') return;
@@ -226,6 +241,21 @@ function drawTL() {
       c2.fill();
     }
   }
+  font(12);
+  for (const r of picRuns()) {
+    if (r.b < a || r.a > b) continue;
+    const x = X(r.a),
+      z = Math.max(3, X(r.b) - x - 1.5);
+    c2.fillStyle = skin.pc;
+    box_(x, PY, z, PH, 5);
+    c2.fill();
+    if (z < 30) continue;
+    c2.save();
+    c2.clip();
+    c2.fillStyle = skin.pct;
+    c2.fillText(r.n, Math.max(x, 0) + 9, PY + PH / 2 + 0.5);
+    c2.restore();
+  }
   const px = X(t);
   c2.fillStyle = skin.ink;
   c2.fillRect(px - 0.75, 0, 1.5, TH - 6);
@@ -256,6 +286,11 @@ function follow() {
   if (x < 0 || x > w * 0.85) slideTo(pps, Math.max(0, now() - (w * 0.15) / pps));
 }
 function hitTL(x, y) {
+  if (y >= PY && y < PY + PH) {
+    const t = T(x),
+      r = picRuns().find(q => t >= q.a && t < q.b);
+    if (r) return { k: 'pic', s: r.s };
+  }
   if (y < LY || y > LY + LH) return { k: 'seek' };
   const e = 7,
     on = show.find(s => s.i === sel);
@@ -288,7 +323,15 @@ tl.onpointerdown = e => {
     seek(T(x));
     return;
   }
+  /* 点画面那一行：打开背景那一栏，改的就是这一段 */
+  if (h.k === 'pic') {
+    select(h.s.i, !playing);
+    setScope('sec');
+    openSide(mediaOf(h.s) ? 'photo' : 'bg');
+    return;
+  }
   if (playing) stop();
+  openRight('line');
   const was = sel === h.s.i;
   select(h.s.i, false);
   setHeld('time');
@@ -311,7 +354,7 @@ tl.onpointermove = e => {
     const h = buf && hitTL(x, y),
       on = h && h.s && h.s.i === sel;
     tl.style.cursor =
-      !h || h.k === 'seek'
+      !h || ['seek', 'pic'].includes(h.k)
         ? 'pointer'
         : h.k === 'move' && on
           ? 'grab'
@@ -381,7 +424,7 @@ function zoomLine(force) {
 }
 tl.ondblclick = e => {
   const h = hitTL(...xy(e));
-  if (h.s) start(Math.max(0, show.find(s => s.i === h.s.i).t - 0.3));
+  if (h.s && h.k !== 'pic') start(Math.max(0, show.find(s => s.i === h.s.i).t - 0.3));
 };
 box.addEventListener(
   'wheel',

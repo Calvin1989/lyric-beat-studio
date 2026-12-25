@@ -1,21 +1,18 @@
-/* 专辑封面：用到这个背景时，面板最上面就能换封面。歌曲文件里带了就用它的，以前做的项目头一回用时再去找 */
-let artTried = '';
+/* “歌曲”这一栏：歌名、长短、专辑封面。封面在歌曲文件里带了就用它的，以前做的项目头一回用时再去找 */
 const coverNo = SCENES.findIndex(s => s.n === '专辑封面'),
-  artUsed = () => page === 'look' && ['tpl', 'bg'].includes(subNow()) && show.some(s => s.st === coverNo && !mediaOf(s));
+  coverUsed = () => show.some(s => s.st === coverNo && !mediaOf(s));
+/* 把现在的封面画成一张方图，没有封面就是歌名做的那张 */
+function drawArt(c) {
+  const p = coverOr(),
+    k = Math.min(p.w, p.h),
+    q = c.getContext('2d');
+  q.imageSmoothingQuality = 'high';
+  q.drawImage(pic(p), (p.w - k) / 2, (p.h - k) / 2, k, k, 0, 0, c.width, c.height);
+}
+let artTried = '';
 function artForm() {
-  const on = artUsed(),
-    m = coverPic();
-  $('artF').hidden = !on;
-  if (!on) return;
-  $('artN').textContent = m ? '' : '还没有封面，先用歌名顶着';
-  $('artGo').textContent = m ? '换一张' : '选一张图片';
-  $('artNo').hidden = !m;
-  const c = $('artC').getContext('2d'),
-    p = coverOr(),
-    k = Math.min(p.w, p.h);
-  c.imageSmoothingQuality = 'high';
-  c.drawImage(pic(p), (p.w - k) / 2, (p.h - k) / 2, k, k, 0, 0, 112, 112);
-  if (!S.cover && !S.demo && artTried !== S.file) {
+  if (!onEdit() || !buf) return;
+  if ((side === 'track' || coverUsed()) && !S.cover && !S.demo && artTried !== S.file) {
     artTried = S.file;
     findCover()
       .then(ok => {
@@ -25,6 +22,12 @@ function artForm() {
       })
       .catch(() => {});
   }
+  if (side !== 'track') return;
+  $('trkN').textContent = S.ttl || nameOf(S);
+  $('trkT').textContent = [S.sub, S.seg ? `只做 ${fmt(S.seg.a)}–${fmt(S.seg.b)}` : fmt(dur)].filter(Boolean).join('，');
+  $('artGo').textContent = coverPic() ? '换一张' : '选一张图片';
+  $('artNo').hidden = !coverPic();
+  drawArt($('artC'));
 }
 /* 封面变了：预览、模板小图、背景小样都重新画 */
 let artWas = '';
@@ -35,28 +38,22 @@ function recover() {
   artForm();
   paint();
 }
-async function setCover(f) {
-  const id = f && (await takeMedia(f));
-  if (!id) return false;
+$('artGo').onclick = () => $('fArt').click();
+onFiles('fArt', async ([f]) => {
+  const id = await takeMedia(f);
+  if (!id) return;
   melt();
   S.cover = id;
   after();
   tidyMedia();
   recover();
-  return true;
-}
-$('artGo').onclick = () => $('fArt').click();
-$('fArt').onchange = e => {
-  const f = e.target.files[0];
-  e.target.value = '';
-  setCover(f);
-};
+});
 $('artNo').onclick = () => {
   melt();
   S.cover = 'none';
   after();
   recover();
 };
-bus.on('step tab edited form', artForm);
+bus.on('step side edited', artForm);
 /* 撤销、重做把封面换了回来 */
-bus.on('history', () => page === 'look' && artWas !== S.cover && recover());
+bus.on('history', () => onEdit() && artWas !== S.cover && recover());

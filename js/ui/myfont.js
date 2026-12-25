@@ -1,9 +1,6 @@
 /* 导入自己的字体：TTF、OTF、WOFF 都行，只存在这个浏览器和项目文件里 */
 $('ownGo').onclick = () => $('fFont').click();
-$('fFont').onchange = async e => {
-  const f = e.target.files[0];
-  e.target.value = '';
-  if (!f) return;
+onFiles('fFont', async ([f]) => {
   const id = newId();
   try {
     await putFont(id, f);
@@ -16,13 +13,13 @@ $('fFont').onchange = async e => {
   bus.emit('words');
   relook();
   showOff();
-};
+});
 $('ownNo').onclick = () => {
   S.own = null;
   relook();
 };
 function ownForm() {
-  if (page !== 'look') return;
+  if (!onEdit()) return;
   $('ownF').hidden = !S.own;
   if (!S.own) return;
   $('ownN').textContent = S.own.n;

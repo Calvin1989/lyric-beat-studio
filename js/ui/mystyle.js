@@ -1,4 +1,4 @@
-/* “换样子”里的“我的风格”：把这首歌的样子存下来，下一首歌一键套用。副歌和其他段落分开记，段数不一样也能套 */
+/* “模板”里的“我的模板”：把这首歌的样子存下来，下一首歌一键套用。副歌和其他段落分开记，段数不一样也能套 */
 const STY = 'lyric-studio-styles',
   styles_ = () => {
     try {
@@ -44,7 +44,7 @@ function styMenu() {
       x = mk('button', 'quiet'),
       w = mk('i'),
       T = THEMES.find(t => t.id === (o.set || {}).theme);
-    for (const c of (T && T.ramp) || ['#1d2a6d', '#e2452f', '#ff6b35', '#ffcf3f', '#f6e7cf']) {
+    for (const c of rampOf(T)) {
       const u = mk('u');
       u.style.background = c;
       w.append(u);
@@ -73,10 +73,5 @@ const saveStyle = () => {
   }
 };
 $('styS').onclick = saveStyle;
-$('styN').onkeydown = e => {
-  if (e.key === 'Enter' && !e.isComposing) {
-    e.preventDefault();
-    saveStyle();
-  }
-};
-bus.on('step tab', () => page === 'look' && styMenu());
+onEnter('styN', saveStyle);
+bus.on('step side', () => sideOn('tpl') && styMenu());

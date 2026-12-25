@@ -1,72 +1,81 @@
 <div align="center">
 
-<img src="docs/logo.svg" width="72" alt="">
+<img src="icon.svg" width="72" alt="">
 
 # Lyric Beat Studio
 
-Drop in a song, paste the lyrics, and get a lyric video timed to every word.
+Add a song, paste the lyrics, and get a lyric video timed to every word.
 
-[![Try it online](https://img.shields.io/badge/Try_it-online-555?labelColor=ff6b35)](https://calvin1989.github.io/lyric-beat-studio/)
+[![Try it online](https://img.shields.io/badge/Try_it-online-555?labelColor=2347e0)](https://calvin1989.github.io/lyric-beat-studio/)
 [![Stars](https://img.shields.io/github/stars/Calvin1989/lyric-beat-studio?label=Stars&color=555&labelColor=555)](https://github.com/Calvin1989/lyric-beat-studio/stargazers)
 
 [简体中文](README.md) | English
 
 </div>
 
-<img src="docs/hero.webp" width="100%" alt="The design step: a large preview, with text styles on the right">
+<img src="docs/editor.webp" width="100%" alt="The editor: lyrics on the left, picture in the middle, the selected line on the right, timeline below">
 
-Add a song, pick a template, and the video is ready to watch. Pick templates and backgrounds on the left, watch the picture in the middle, edit the selected line on the right, and adjust timing on the timeline below. Songs are processed on your own computer and never uploaded, and no account is needed. The interface is in Chinese.
+It works out when each word is sung, applies a template, and exports a 1080p video. English, Mandarin and a mix of both are timed automatically. Everything runs in your browser: no account, and the song is never uploaded. The interface is in Chinese.
 
-## Features
+## Three steps
 
-- **Lyrics search**: no lyrics at hand? Search a public lyrics library by title and use what you find
-- **Automatic timing** for every word, in English, Mandarin, or a mix of both
-- **A checklist of lines to review**: missing or unsure timing, lines too short to read, and lines hidden by platform buttons are listed for you
-- **Easy fixes**: tap the space bar along with a line. Double-click a line to fix a typo in place, or split and merge lines as you type. Edit the lyrics and the other lines keep their timing. Find and replace fixes a repeated typo in one go
-- **Safe to experiment**: saves as you type and keeps an older version every few minutes, so you can always go back
-- **Swap the audio**: replace the track with an HD or instrumental version and keep the lyrics and timing
-- **Just one part**: only posting the chorus? Pick those seconds first. It is faster to process, there is less to check, and you can extend it to the full song later
-- **Album cover**: reads the cover art inside the song file and builds the background from its colors
-- **Vocals only**: mute the backing track while you check the timing
-- **Nine templates**, with one suggested from the lyrics. Switch the whole song at once, or change a single line or section
-- **Your own material**: photos, videos (starting from any second), fonts and a watermark
-- **Chinese calligraphy** drawn in real stroke order, with vertical letters and seals
-- **Four aspect ratios**: 16:9, 9:16, 3:4 and 1:1
-- **Several versions of one song**: a full 16:9 video and a 9:16 chorus can share the same lyrics and timing
-- **More than video**: export subtitles (SRT, ASS, LRC), video with a transparent background, or a cover image
-- **Works offline** once the recognition model has been downloaded
+**1. Add a song and its lyrics.** No lyrics at hand? Search for them by title. Only posting the chorus? Select those seconds on the waveform.
 
-## Templates
+**2. Pick a template.** Listening to the song takes a minute or two, so choose one meanwhile. The thumbnails show your own lyrics.
 
-One line of lyrics in all nine templates: subtitles, scrolling lyrics, album cover, vinyl, sunset, love letter, ink, poster and neon.
+**3. Check and export.** Lines it was unsure about are listed for you. Fix them, then export.
 
-<img src="docs/templates.webp" width="100%" alt="The same line in nine templates">
-
-## Usage
-
-Open the [web version](https://calvin1989.github.io/lyric-beat-studio/), or [download the ZIP](https://github.com/Calvin1989/lyric-beat-studio/archive/refs/heads/main.zip), unzip it, and open `index.html` in desktop Chrome or Edge.
-
-1. Choose a song, paste the lyrics, and click 开始 (Start). For a short clip, choose 只做一段 (Just one part) first
-2. Pick a template while it listens to the song
-3. The workspace opens by itself. Check the flagged lines, pick a template and adjust the picture from the icons on the left, then click 导出 (Export) in the top right
-
-| Pick one part | Pick a template | Review lyrics |
+| Add a song | Pick a template | Export |
 |---|---|---|
-| <img src="docs/part.webp" alt="Choosing one part of the song on its waveform"> | <img src="docs/pick.webp" alt="Picking a template while the song is being processed"> | <img src="docs/proof.webp" alt="The lyrics step: edit a line in the list, confirm it on the right, adjust timing below"> |
+| <img src="docs/song.webp" alt="Song and lyrics: select a part on the waveform, paste lyrics on the right"> | <img src="docs/pick.webp" alt="Picking a template while the song is being processed"> | <img src="docs/export.webp" alt="Export: choose size and length, or save a cover or subtitles"> |
 
-To fix a line, select it and click 跟唱打点 (Tap along). The song slows down and you press space on each word.
+## Nine templates
 
-<img src="docs/tap.gif" width="100%" alt="Pressing space to re-time one line">
+One click changes the fonts, backgrounds and motion of the whole song. You can also change a single section or line.
+
+<img src="docs/templates.webp" width="100%" alt="The same line in nine templates: subtitles, scrolling lyrics, album cover, vinyl, sunset, love letter, ink, poster and neon">
+
+## Tap space to fix a line
+
+The song slows down and you press space on each word. It does not have to be exact.
+
+<img src="docs/tap.gif" width="100%" alt="Opening a flagged line and pressing space to re-time it">
+
+## What else it does
+
+| | |
+|---|---|
+| **Edit lyrics** | Double-click to edit in place, split or merge lines, replace a repeated typo everywhere. Untouched lines keep their timing |
+| **Hear the vocals** | Mute the backing track while you check timing |
+| **Use your own material** | Photos, videos, fonts and a watermark. Photos are spread over the sections and change on the beat |
+| **Album cover** | Reads the cover art in the song file and builds the background from its colors |
+| **Chinese calligraphy** | Brush strokes in real stroke order, vertical letters and seals |
+| **Four sizes** | 16:9, 9:16, 3:4 and 1:1. In 9:16, lines hidden by Douyin or Xiaohongshu buttons are found and moved in one click |
+| **Several versions** | A full 16:9 video and a 9:16 chorus can share the same lyrics and timing |
+| **Swap the audio** | Change to an HD or instrumental track and keep the lyrics and timing |
+| **Other formats** | Cover image, SRT, ASS and LRC subtitles, video with a transparent background |
+| **Safe to experiment** | Saves as you work and keeps an older version every few minutes |
+
+## Run it on your own computer
+
+[Download the ZIP](https://github.com/Calvin1989/lyric-beat-studio/archive/refs/heads/main.zip), unzip it, and open `index.html` in Chrome or Edge. Nothing to install, and it works offline.
 
 ## FAQ
 
-**Why is the first run slow?** The web version downloads the speech models first, about 125 MB in total. It only fetches the languages your song needs.
+**Why is the first run slow?**
+The web version downloads the speech models first, about 125 MB for both languages. It only fetches what your song needs, and after that it works offline.
 
-**Does it work for other languages?** You can still make a video, but you time it yourself by tapping along.
+**Does it work for other languages?**
+You can make the video, but you time it yourself by tapping along.
 
-**Can it write the lyrics for me?** It cannot transcribe, but after you add a song you can click 在网上找歌词 to search by title, paste lyrics in, or import an LRC or SRT file. A search sends only the title and artist you typed to lrclib.net, never the song.
+**Can it transcribe the lyrics?**
+No. Click 在网上找歌词 to search by title, paste them in, or import an LRC or SRT file. A search sends only the title and artist you typed to lrclib.net.
 
-**Can I use the videos commercially?** The bundled fonts, models and visuals allow it. You need your own rights for the song, lyrics, photos and any font you import.
+**No sound on a phone?**
+Export with the latest Chrome or Edge. Some browsers can only save Opus audio, which some phones cannot play. The export window warns you about this.
+
+**Can I use the videos commercially?**
+The bundled fonts, models and visuals allow it. You need your own rights for the song, lyrics, photos and any font you import.
 
 ## Contributing
 

@@ -14,25 +14,7 @@ function lineMenu(i, x, y) {
   $('mlBrk').textContent = first ? '和上一段并在一起' : '从这句开始新的一段';
   $('mlCho').textContent = L.cho ? '这一段不是副歌' : '这一段标成副歌';
   $('mlJoin').disabled = i >= S.lines.length - 1;
-  $('mlWho').replaceChildren(
-    ...[['不分', null], ...S.who.map((q, k) => [q.n, k])].map(([n, k]) => {
-      const b = mk('button');
-      if (k != null) {
-        const d = mk('i');
-        d.style.background = S.who[k].c;
-        b.append(d);
-      }
-      b.append(n);
-      press(b, (L.who ?? null) === k);
-      b.onclick = () =>
-        mlDo(q => {
-          if (k == null) delete q.who;
-          else q.who = k;
-          after();
-        });
-      return b;
-    })
-  );
+  whoBtns($('mlWho'), L.who, '不分', k => mlDo(() => setWho(k)));
   opener = null;
   m.showPopover();
   const z = m.getBoundingClientRect();

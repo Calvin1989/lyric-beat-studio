@@ -63,7 +63,8 @@ function mergeLines(A, B, keepBreaks, was = []) {
   const from = j => (P[j] >= 0 ? P[j] : edit[j]),
     Q = was.length * B.length > 4e6 ? [] : pairUp(was, B),
     near_ = (a, b) => Math.abs(a - b) < 0.015,
-    sameWt = (a, b) => (!a && !b) || (a && b && a.length === b.length && a.every((t, k) => t === b[k] || (t != null && b[k] != null && near_(t, b[k])))),
+    sameWt = (a, b) =>
+      (!a && !b) || (a && b && a.length === b.length && a.every((t, k) => t === b[k] || (t != null && b[k] != null && near_(t, b[k])))),
     newTime = (y, j, x) => {
       if (y.t == null) return false;
       const o = was[Q[j]];
@@ -118,9 +119,7 @@ function mergeLines(A, B, keepBreaks, was = []) {
   lines.forEach((x, j) => {
     if (!x.new_) return;
     delete x.new_;
-    const by = [...lines.slice(0, j).reverse(), ...lines.slice(j + 1)].find(
-      q => q.sec === x.sec && !redo.has(lines.indexOf(q))
-    );
+    const by = [...lines.slice(0, j).reverse(), ...lines.slice(j + 1)].find(q => q.sec === x.sec && !redo.has(lines.indexOf(q)));
     if (by) Object.assign(x, { ...styleOf(by), sec: x.sec, ...(x.who != null ? { who: x.who } : {}) });
   });
   return { lines, redo, moved };

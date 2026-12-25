@@ -95,7 +95,9 @@ function helper(langs = '') {
     engineP ||
     (async () => {
       await getScript('engine/runtime.js');
-      const w = new Worker(URL.createObjectURL(new Blob([ENGINE.runtime + '\n' + ALIGNER_SRC], { type: 'text/javascript' })));
+      const w = new Worker(
+        URL.createObjectURL(new Blob([[ENGINE.runtime, bits, fft, ALIGNER_SRC].join('\n')], { type: 'text/javascript' }))
+      );
       await ask(w, { type: 'init', tokens: ENGINE.tokens }, []);
       return w;
     })().catch(e => {
@@ -138,7 +140,8 @@ function engine(langs) {
         mb = v => Math.round(v / 1e6);
       let done = 0;
       for (const f of F_) {
-        const on = z => job(first ? `第一次用，正在下载识别模型 ${mb(done + z)} / ${mb(all)} MB` : '正在载入识别模型', (0.3 * (done + z)) / all);
+        const on = z =>
+          job(first ? `第一次用，正在下载识别模型 ${mb(done + z)} / ${mb(all)} MB` : '正在载入识别模型', (0.3 * (done + z)) / all);
         on(0);
         await getScript(f, first && on);
         done += partSize(f);
@@ -458,9 +461,7 @@ function makeRoom(i, a, z) {
       l = W[m - 1];
     if (W[0] >= lim || S.lines[x.i].fix) break;
     const N =
-      m > 1 && l - lim >= 0.12 * (m - 1)
-        ? W.map(w => lim + ((w - W[0]) * (l - lim)) / (l - W[0]))
-        : W.map((_, k) => lim + k * 0.12);
+      m > 1 && l - lim >= 0.12 * (m - 1) ? W.map(w => lim + ((w - W[0]) * (l - lim)) / (l - W[0])) : W.map((_, k) => lim + k * 0.12);
     put(x, N);
     lim = N[m - 1] + 0.12;
   }

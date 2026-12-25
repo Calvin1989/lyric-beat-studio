@@ -1,4 +1,4 @@
-/* 改这一句的字：在列表里双击，就在那一行改；右边“本句”里也能改，还能写译文。改字时，没改的词时间不变。
+/* 改这一句的字：在列表里双击，就在那一行改；右边也能改，还能写译文。改字时，没改的词时间不变。
    回车或者点别处就算改好，Esc 不改了。edL 是列表里那一格，平时不在页面上 */
 const edT = $('edT'),
   edR = $('edR'),
@@ -75,34 +75,37 @@ edR.oninput = () => {
   paint();
   saveSoon();
 };
-edT.onkeydown = edR.onkeydown = edL.onkeydown = e => {
-  /* 输入法正在选词，回车和 Esc 是给输入法的 */
-  if (e.isComposing || e.keyCode === 229) return;
-  if (e.target === edL && !e.repeat) {
-    const a = edL.selectionStart;
-    if (e.key === 'Enter' && e.shiftKey) {
+edT.onkeydown =
+  edR.onkeydown =
+  edL.onkeydown =
+    e => {
+      /* 输入法正在选词，回车和 Esc 是给输入法的 */
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.target === edL && !e.repeat) {
+        const a = edL.selectionStart;
+        if (e.key === 'Enter' && e.shiftKey) {
+          e.preventDefault();
+          e.stopPropagation();
+          splitAt(a);
+          return;
+        }
+        if (e.key === 'Backspace' && a === 0 && edL.selectionEnd === 0 && edL.value.trim() && sel > 0) {
+          e.preventDefault();
+          e.stopPropagation();
+          joinUp();
+          return;
+        }
+      }
+      if (e.key !== 'Enter' && e.key !== 'Escape') return;
       e.preventDefault();
       e.stopPropagation();
-      splitAt(a);
-      return;
-    }
-    if (e.key === 'Backspace' && a === 0 && edL.selectionEnd === 0 && edL.value.trim() && sel > 0) {
-      e.preventDefault();
-      e.stopPropagation();
-      joinUp();
-      return;
-    }
-  }
-  if (e.key !== 'Enter' && e.key !== 'Escape') return;
-  e.preventDefault();
-  e.stopPropagation();
-  if (e.key === 'Escape') dropEdit();
-  e.target.blur();
-};
+      if (e.key === 'Escape') dropEdit();
+      e.target.blur();
+    };
 /* 在列表的第 i 行里改字。at 光标放在第几个字，不给就全选 */
 function editRow(i, at) {
   if (working || busy || tap || !S.lines[i]) return;
-  if (page !== 'lyrics') go('lyrics');
+  openSide('list');
   if (i !== sel) select(i, false);
   flush();
   const li = $('list').children[i];
@@ -162,14 +165,14 @@ function joinUp() {
   after();
   editRow(sel, n);
 }
-/* 菜单、F2、新加一句：宽屏就在列表里改，窄屏去“本句”改 */
+/* 菜单、F2、新加一句：宽屏就在列表里改，窄屏去“调整”里改 */
 function editNow() {
   if (!narrow.matches) {
     editRow(sel);
     return;
   }
-  if (page !== 'lyrics') go('lyrics');
-  setM('line');
+  openSide('line');
+  openRight('line');
   edT.focus();
   edT.select();
 }

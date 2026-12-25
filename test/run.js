@@ -4,7 +4,20 @@ const fs = require('fs'),
   vm = require('vm'),
   path = require('path'),
   root = path.join(__dirname, '..');
-const FILES = ['core/util', 'core/bus', 'core/state', 'song/lyrics', 'song/part', 'song/timing', 'song/edit', 'song/merge', 'song/sections', 'song/subs', 'song/check', 'song/online'];
+const FILES = [
+  'core/util',
+  'core/bus',
+  'core/state',
+  'song/lyrics',
+  'song/part',
+  'song/timing',
+  'song/edit',
+  'song/merge',
+  'song/sections',
+  'song/subs',
+  'song/check',
+  'song/online'
+];
 /* 每条测试都用一份全新的环境 */
 function fresh() {
   const c = vm.createContext({ console, Intl, TextDecoder, setTimeout, clearTimeout });
@@ -70,16 +83,24 @@ test('SRT 只改了结束时间，也算改了', $ => {
   same($('S.lines[1].e'), 12.5);
 });
 test('同一个时间的三行，一行都不丢', $ => {
-  same($(`parse('[00:01.00]君を見つけた\\n[00:01.00]kimi wo mitsuketa\\n[00:01.00]找到了你\\n[00:05.00]次の行').map(x => [x.text, x.tr])`), [
-    ['君を見つけた', 'kimi wo mitsuketa / 找到了你'],
-    ['次の行', '']
-  ]);
+  same(
+    $(`parse('[00:01.00]君を見つけた\\n[00:01.00]kimi wo mitsuketa\\n[00:01.00]找到了你\\n[00:05.00]次の行').map(x => [x.text, x.tr])`),
+    [
+      ['君を見つけた', 'kimi wo mitsuketa / 找到了你'],
+      ['次の行', '']
+    ]
+  );
 });
 test('作词作曲写成 0 秒，不会混进译文，也不会吞掉第一句', $ => {
-  same($(`parse('[00:00.00]晴天 - 某人\\n[00:00.00]作词：甲\\n[00:00.00]作曲：乙\\n[00:00.00]第一句\\n[00:05.00]第二句').map(x => [x.text, x.tr])`), [
-    ['第一句', ''],
-    ['第二句', '']
-  ]);
+  same(
+    $(
+      `parse('[00:00.00]晴天 - 某人\\n[00:00.00]作词：甲\\n[00:00.00]作曲：乙\\n[00:00.00]第一句\\n[00:05.00]第二句').map(x => [x.text, x.tr])`
+    ),
+    [
+      ['第一句', ''],
+      ['第二句', '']
+    ]
+  );
 });
 const MIX = 'Baby tell me why you go\\n我还在原地等着你\\nNever let the music stop\\n转身就是另一个世界';
 test('一句英文一句中文：默认当译文，说了是唱的就各算一句', $ => {
@@ -96,7 +117,8 @@ test('多数是中文、夹几句英文的歌，中文不会被当成译文', $ 
 test('片段的字幕不会超出片段', $ => {
   $(`put('${LRC}')`);
   for (const b of [8.12, 8.25, 9, 13.04])
-    if ($(`subLines({ a: 4, b: ${b} }).some(x => x.end > ${b} - 4 + 1e-6 || x.t >= x.end || x.W.some(w => w.t > x.end))`)) throw Error('片段到 ' + b + ' 秒时越界');
+    if ($(`subLines({ a: 4, b: ${b} }).some(x => x.end > ${b} - 4 + 1e-6 || x.t >= x.end || x.W.some(w => w.t > x.end))`))
+      throw Error('片段到 ' + b + ' 秒时越界');
 });
 test('全部替换：时间不动，整句都是它的不清空', $ => {
   $(`put('${LRC}\\n[00:23.00]你')`);
@@ -121,7 +143,9 @@ test('时间按人声对准过的，换成文件里没写逐字的新时间，�
   same($('S.lines[1].heard'), true);
 });
 test('整首歌拉匀时，每个成片版本的片段也跟着挪', $ => {
-  $(`put('${LRC}'); S.clip = { a: 3, b: 13 }; S.outs = [{ ratio: 'h', safe: '', clip: null }, { ratio: 'v', safe: '', clip: { a: 8, b: 18 } }]; mapTimes(t => t + 2)`);
+  $(
+    `put('${LRC}'); S.clip = { a: 3, b: 13 }; S.outs = [{ ratio: 'h', safe: '', clip: null }, { ratio: 'v', safe: '', clip: { a: 8, b: 18 } }]; mapTimes(t => t + 2)`
+  );
   same($('[S.clip, S.outs[0].clip, S.outs[1].clip]'), [{ a: 5, b: 15 }, null, { a: 10, b: 20 }]);
 });
 test('导出前能查出：没时间、没听清、排在歌外面、切断', $ => {
@@ -150,12 +174,19 @@ test('网上找的歌词：长短对得上才用里面的时间，纯音乐和�
       { trackName: '无', duration: 180, instrumental: true, plainLyrics: 'x' },
       { trackName: 1, duration: '3', plainLyrics: '丙' }, null
     ], 180).map(x => [x.n, x.fits, x.text.split('\\n').length, x.text[0]])`),
-    [['近', true, 2, '['], ['远', false, 2, '甲'], ['', false, 1, '丙']]
+    [
+      ['近', true, 2, '['],
+      ['远', false, 2, '甲'],
+      ['', false, 1, '丙']
+    ]
   );
   same($('rankLyrics({ error: 1 }, 180)'), []);
 });
 test('只做一段：带时间的按时间挑、从头算起；没时间的按选的句子；本来就是这一段的不再挑', $ => {
-  same($(`partLines(parse('${LRC}'), { a: 7, b: 14 }).map(x => [x.text, x.t])`), $(`parse('${LRC}').slice(1, 3).map(x => [x.text, x.t - 7])`));
+  same(
+    $(`partLines(parse('${LRC}'), { a: 7, b: 14 }).map(x => [x.text, x.t])`),
+    $(`parse('${LRC}').slice(1, 3).map(x => [x.text, x.t - 7])`)
+  );
   same($(`partLines(parse('甲\\n乙\\n丙\\n丁'), { a: 30, b: 60 }, 1, 2).map(x => x.text)`), ['乙', '丙']);
   same($(`partLines(parse('${LRC}'), { a: 40, b: 80 }).length`), 4);
   same($(`partLines(parse('${LRC}'), null).length`), 4);
@@ -174,8 +205,9 @@ test('读歌曲文件里的封面：有好几张时用正面的', $ => {
     f = [...B('fLaC'), 134, 0, 0, F.length, ...F];
   same($(`(() => { const p = tags(new Uint8Array(${JSON.stringify(f)}).buffer).pic; return [p.length, p[0]]; })()`), [150, 5]);
 });
-/* 下面两条查页面和代码对不对得上。改界面时删了按钮、写错消息名，浏览器里往往不报错，只是点了没反应 */
-const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(f => (f.isDirectory() ? walk(path.join(d, f.name)) : [path.join(d, f.name)])),
+/* 下面三条查页面和代码对不对得上。改界面时删了按钮、写错消息名，浏览器里往往不报错，只是点了没反应 */
+const walk = d =>
+    fs.readdirSync(d, { withFileTypes: true }).flatMap(f => (f.isDirectory() ? walk(path.join(d, f.name)) : [path.join(d, f.name)])),
   CODE = walk(path.join(root, 'js')).map(f => [path.basename(f), fs.readFileSync(f, 'utf8')]),
   HTML = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 test('代码里用到的每个按钮、输入框，页面上都有，而且没有重名', () => {
@@ -189,6 +221,28 @@ test('发出去的消息都有人听，听的消息都有人发', () => {
     sent = pick(/\bemit\('([^']+)'/g),
     heard = pick(/\bbus\.on\('([^']+)'/g);
   same([[...sent].filter(x => !heard.has(x)), [...heard].filter(x => !sent.has(x))], [[], []]);
+});
+test('没有闲着的东西：每个文件都用上了，起了名字的函数、按钮、图片都有人用', () => {
+  const all = CODE.map(([, t]) => t).join('\n'),
+    css = fs
+      .readdirSync(path.join(root, 'css'))
+      .map(f => fs.readFileSync(path.join(root, 'css', f), 'utf8'))
+      .join('\n'),
+    files = walk(path.join(root, 'js')).map(f => path.relative(root, f).split(path.sep).join('/')),
+    names = [...all.matchAll(/^(?:async )?(?:function|const|let) (\w+)/gm)].map(m => m[1]),
+    ids = [...HTML.matchAll(/ id="([^"]+)"/g)].map(m => m[1]),
+    count = (t, w) => t.split(new RegExp(`(?<![\\w$-])${w}(?![\\w-])`)).length - 1,
+    pics = fs.readdirSync(path.join(root, 'img')),
+    tpl = [...fs.readFileSync(path.join(root, 'js/picture/templates.js'), 'utf8').matchAll(/^    id: '(\w+)'/gm)].map(m => m[1]);
+  same(
+    [
+      files.filter(f => !HTML.includes(`src="${f}"`)),
+      names.filter(w => count(all, w) < 2),
+      ids.filter(i => !i.startsWith('v-') && !count(all, i) && !css.includes('#' + i) && count(HTML, i) < 2),
+      pics.filter(f => !HTML.includes('img/' + f) && !tpl.includes(f.replace('.webp', '')))
+    ],
+    [[], [], [], []]
+  );
 });
 console.log(bad ? `\n${n} 条里有 ${bad} 条没过` : `\n${n} 条全部通过`);
 process.exit(bad ? 1 : 0);

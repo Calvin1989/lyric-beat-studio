@@ -104,7 +104,10 @@ async function takeDown(id) {
   if (!r) return false;
   /* 歌和素材全都放稳了，才从架子上去掉 */
   if (r.ok && !r.lost && !unkept.size) await throwAway(id);
-  say(r.ok ? (P.draft ? '换过来了。上次还有一份没更新的歌词，在这里。' : '换过来了，接着做。') : '这个项目里的歌读不出来，请重新选一下歌曲。', 1);
+  say(
+    r.ok ? (P.draft ? '换过来了。上次还有一份没更新的歌词，在这里。' : '换过来了，接着做。') : '这个项目里的歌读不出来，请重新选一下歌曲。',
+    1
+  );
   return true;
 }
 async function throwAway(id) {

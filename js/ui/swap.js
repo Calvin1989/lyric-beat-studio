@@ -1,12 +1,6 @@
-/* 换音源的按钮和换完的提示 */
-$('swapBtn').onclick = () => {
-  $('mPrj').hidePopover();
-  if (!busy) $('fSwap').click();
-};
-$('fSwap').onchange = async e => {
-  const f = e.target.files[0];
-  e.target.value = '';
-  if (!f) return;
+/* 换音源，和换完的提示 */
+$('swapBtn').onclick = () => $('fSwap').click();
+onFiles('fSwap', async ([f]) => {
   const d = await readSong(f);
   if (!d) return;
   const r = await swapSong(d);
@@ -19,9 +13,13 @@ $('fSwap').onchange = async e => {
     return;
   }
   say(
-    (Math.abs(r.d) > 0.02 ? `换好了。新音源${r.d > 0 ? '晚' : '早'}了 ${Math.abs(r.d).toFixed(2)} 秒，歌词已经跟着挪好。` : '换好了，时间正好对得上。') +
-      '原来的收进了“我的项目”。',
+    (Math.abs(r.d) > 0.02
+      ? `换好了。新音源${r.d > 0 ? '晚' : '早'}了 ${Math.abs(r.d).toFixed(2)} 秒，歌词已经跟着挪好。`
+      : '换好了，时间正好对得上。') + '原来的收进了“我的项目”。',
     1
   );
-};
-bus.on('state edited', () => ($('swapBtn').disabled = S.demo || !buf || !S.lines.length || working));
+});
+bus.on('state edited', () => {
+  $('swapBtn').disabled = S.demo || !buf || !S.lines.length || working;
+  $('prjLyr').disabled = S.demo;
+});

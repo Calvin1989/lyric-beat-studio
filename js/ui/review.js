@@ -1,4 +1,4 @@
-/* 校对清单：把每一句的问题收在一起，列表、时间轴、“本句”都从这里问 */
+/* 校对清单：把每一句的问题收在一起，列表、时间轴、右边都从这里问 */
 const WHY = {
   none: ['没有时间', '还没有时间，不会出现在视频和字幕里'],
   weak: ['没听清', '这一句没听清，时间可能不准'],
@@ -79,7 +79,7 @@ function nextBad(hear = true) {
   for (let k = 1; k <= n; k++) {
     const i = (Math.max(sel, -1) + k + n) % n;
     if (!bad.has(i)) continue;
-    if (page !== 'lyrics') go('lyrics');
+    showLine();
     select(i);
     if (hear && S.lines[i].t != null) hearLine();
     return true;
@@ -107,7 +107,7 @@ function dodgeAll() {
   const I = badFit(),
     n = I.filter(dodge).length;
   if (!n) {
-    say('没找到合适的位置，可以在“文字”里把字调小一点。');
+    say('没找到合适的位置，可以在“整个视频”里把字调小一点。');
     return;
   }
   after();

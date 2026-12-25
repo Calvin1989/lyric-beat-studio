@@ -1,25 +1,28 @@
-/* 外壳：换页面、标签、提示、菜单、撤销按钮。每一块的内容在各自的文件里。
-   page：home 放歌，pick 选模板，export 导出；lyrics、look、photo 都是编辑器，差别只在左边开着哪一栏：
-   lyrics 是歌词，look 是模板、文字、背景、装饰，photo 是背景里的“我的素材”。画面、右边的这一句、时间轴一直都在 */
-let toastT = 0,
-  page = 'home',
-  back_ = { p: 'lyrics', k: 'tpl' }; /* 从哪个标签去的导出，回来还在那里 */
+/* 外壳：换页面、左边的栏、提示、菜单、撤销按钮。每一块的内容在各自的文件里。
+   page：boot 正在打开上次的项目，home 首页，song 歌曲和歌词，pick 选模板，edit 编辑器，export 导出（盖在编辑器上的一层）。
+   side：编辑器左边开着哪一栏。list 歌词，tpl 模板，fx 动画，bg 内置背景，photo 自己的素材，more 装饰，track 歌曲；
+   窄屏放不下右边那一栏，它也成了一个标签，叫 line */
+let page = 'boot',
+  side = 'list',
+  bgSide = 'bg' /* “背景”上次看的是内置的还是自己的素材 */,
+  toastT = 0;
 const narrow = matchMedia('(max-width:899px)');
 bus.on('say', (s, stay) => {
-  const e = $('toast');
-  if (page === 'home') {
+  if (page === 'song') {
     $('goNote').textContent = s;
     return;
   }
+  const e = $('toast');
   e.textContent = s;
   e.hidden = !s;
   clearTimeout(toastT);
   toastT = setTimeout(() => (e.hidden = true), stay ? 9000 : 5000);
 });
-const onWork = () => page !== 'home' && page !== 'pick',
-  onEdit = () => onWork() && page !== 'export',
+const onEdit = () => page === 'edit',
+  onWork = () => onEdit() || page === 'export',
+  sideOn = (...K) => onEdit() && K.includes(side),
   ready = () => !!buf && show.length > 0,
-  canGo = p => p === 'home' || (!!buf && S.lines.length > 0 && (p === 'pick' || p === 'lyrics' || (ready() && !working)));
+  canGo = p => ['home', 'song'].includes(p) || (!!buf && S.lines.length > 0 && (p !== 'export' || (ready() && !working)));
 /* 换页面。歌和歌词没齐，后面的去不了 */
 function go(p) {
   if (p === 'home' && S.demo) {
@@ -31,18 +34,18 @@ function go(p) {
   flush();
   const old = page;
   if (p !== old) {
-    if (p === 'home' || p === 'pick' || p === 'export') stop();
+    if (p !== 'edit') stop();
     $('toast').hidden = true;
   }
-  if (p === 'export' && onEdit()) back_ = { p: old, k: subNow() };
   const change = () => {
     page = p;
     $('app').dataset.page = p;
+    $('veil').hidden = p !== 'export';
+    for (const e of document.querySelectorAll('header,#tabs,#left,#look,#props,.tools,#time')) e.inert = p === 'export';
     /* 编辑器里总有一句是选中的，右边不会空着 */
     if (onEdit() && sel < 0 && show.length) {
       const x = lineAt(now()) || show[0];
       setSel(x.i);
-      if (p !== 'lyrics' && !playing && now() < show[0].t) cue(show[0].t + 0.001);
       bus.emit('select', x.i, { moved: true, go: false });
     }
     setFine();
@@ -53,74 +56,78 @@ function go(p) {
   if (p === old) change();
   else {
     glideView(change);
-    if (p === 'home') enter(document.querySelector('.card'), { y: 14 });
-    else if (p === 'pick') enter($('pick').firstElementChild, { y: 14 });
+    const e = { home: 'start', song: 'song', pick: 'pick' }[p];
+    if (e) enter($(e).firstElementChild, { y: 14 });
   }
   requestAnimationFrame(paint);
 }
-const goBackEdit = () => {
-  if (back_.p === 'look') openSub(back_.k);
-  else go(back_.p);
-};
-for (const b of document.querySelectorAll('[data-x]')) b.onclick = goBackEdit;
+$('expQ').onclick = $('veil').onclick = () => go('edit');
 
-/* 左边的图标栏。歌词、模板、文字、背景、装饰，“背景”里又分内置的和自己的素材。
-   窄屏上右边那一栏放不下，“本句”也成了一个标签，看的是列表还是本句记在 data-m 里 */
-let bgKind = 'bg';
-const LOOK = { tpl: ['模板', '用到整首'], fx: ['文字', ''], bg: ['背景', ''], more: ['装饰', '用到整首'] };
-const tabNow = () =>
-  page === 'lyrics' ? (narrow.matches && $('app').dataset.m === 'line' ? 'line' : 'list') : page === 'photo' ? 'bg' : page === 'look' ? subNow() : '';
-function setM(m) {
-  $('app').dataset.m = m;
-  tabForm();
+/* 左边的栏 */
+const SIDES = {
+  tpl: ['模板', '用到整首'],
+  fx: ['动画', ''],
+  bg: ['背景', ''],
+  photo: ['背景', ''],
+  more: ['装饰', '用到整首'],
+  track: ['歌曲', '']
+};
+/* 画面的几栏要等每句都有了时间才打得开 */
+const canSide = k => canGo('edit') && (['list', 'line', 'track'].includes(k) || (ready() && !working));
+function openSide(k) {
+  if (k === 'line' && !narrow.matches) k = 'list';
+  if (busy || !canSide(k)) return;
+  if (!onEdit()) go('edit');
+  if (!onEdit() || side === k) return;
+  flush();
+  side = k;
+  if (k === 'bg' || k === 'photo') bgSide = k;
+  $('look').scrollTop = 0;
+  bus.emit('side');
+  reform();
+  paint();
 }
-function openTab(t) {
-  if (t === 'list') {
-    if (page !== 'lyrics') go('lyrics');
-    setM('list');
-    return;
-  }
-  if (t === 'line') {
-    setM('line');
-    go('lyrics');
-  } else if (t === 'bg' && bgKind === 'photo') {
-    $('look').dataset.sub = 'bg';
-    go('photo');
-  } else openSub(t);
-}
-function tabForm() {
-  const t = tabNow();
-  [$('lookT').textContent, $('lookN').textContent] = LOOK[subNow()] || LOOK.tpl;
+function sideForm() {
+  $('app').dataset.side = side;
+  [$('lookT').textContent, $('lookN').textContent] = SIDES[side] || ['', ''];
   for (const b of $('tabs').children) {
-    b.setAttribute('aria-selected', b.dataset.t === t);
-    b.disabled = busy || !canGo(['list', 'line'].includes(b.dataset.t) ? 'lyrics' : 'look');
+    b.setAttribute('aria-selected', b.dataset.t === (side === 'photo' ? 'bg' : side));
+    b.disabled = busy || !canSide(b.dataset.t);
   }
-  for (const b of document.querySelectorAll('.kind button')) press(b, b.dataset.k === bgKind);
+  for (const b of $('bgKind').children) press(b, b.dataset.v === side);
 }
-for (const b of $('tabs').children) b.onclick = () => openTab(b.dataset.t);
-for (const b of document.querySelectorAll('.kind button'))
-  b.onclick = () => {
-    bgKind = b.dataset.k;
-    openTab('bg');
-  };
-bus.on('step tab state', tabForm);
+for (const b of $('tabs').children) b.onclick = () => openSide(b.dataset.t === 'bg' ? bgSide : b.dataset.t);
+for (const b of $('bgKind').children) b.onclick = () => openSide(b.dataset.v);
+bus.on('step side state', sideForm);
+/* 要改某一句了：把歌词那一栏和右边的这一句都打开 */
+function showLine() {
+  if (!sideOn('list', 'line')) openSide('list');
+  openRight('line');
+}
+/* 右边的两个标签：选中的歌词、整个视频 */
+function openRight(k) {
+  $('props').dataset.tab = k;
+  for (const b of $('right').children) b.setAttribute('aria-selected', b.dataset.v === k);
+}
+for (const b of $('right').children) b.onclick = () => openRight(b.dataset.v);
+openRight('line');
 /* 折起来的几组，记住人的选择 */
-for (const id of ['fineD', 'secD']) {
+for (const id of ['fineD', 'emF', 'secD']) {
   const k = 'lyric-fold-' + id;
   $(id).open = mem(k) === '1';
   $(id).addEventListener('toggle', () => mem(k, $(id).open ? '1' : '0'));
 }
 narrow.onchange = () => {
-  tabForm();
+  if (side === 'line') openSide('line');
   setFine();
 };
 
-/* 时间轴：默认开着，自己收起过就记住。窄屏地方小，默认收着。导出时让给片段范围 */
+/* 时间轴：默认开着，自己收起过就记住。窄屏地方小，默认收着 */
 let fineOn = false;
 const TL = 'lyric-tl',
   wantTL = () => (narrow.matches ? $('app').dataset.tl === '1' : mem(TL) !== '0');
 function setFine() {
-  const on = onEdit() && wantTL();
+  const on = (onEdit() || (page === 'export' && !narrow.matches)) && wantTL();
   press($('fineBtn'), on);
   $('app').classList.toggle('fine', on);
   if (on === fineOn) return;
@@ -137,43 +144,30 @@ $('fineBtn').onclick = () => {
   });
   if (fineOn) enter($('time'), { y: 24 });
 };
-const navs = document.querySelectorAll('[data-p]');
 bus.on('state', () => {
-  for (const b of navs) {
-    const p = b.dataset.p;
-    if (p === page) b.setAttribute('aria-current', 'page');
-    else b.removeAttribute('aria-current');
-    b.disabled = busy || !canGo(p);
-  }
+  $('toExp').disabled = busy || !canGo('export');
+  $('home').disabled = busy;
   $('app').classList.toggle('busy', busy);
-  $('app').classList.toggle('none', !buf || !S.lines.length);
 });
-/* 顶上的点现在这一页什么也不做，正在填的东西不会没 */
-for (const b of navs)
-  b.onclick = () => {
-    if (!b.getAttribute('aria-current')) go(b.dataset.p);
-  };
+$('toExp').onclick = () => go('export');
+$('home').onclick = () => page !== 'home' && go('home');
 /* 一直撤销到放歌词之前：编辑器里已经没东西可改，回到放歌词那一页，说清楚怎么回来 */
-let undone = false;
 bus.on('history', () => {
-  undone = !!buf && !S.demo && !S.lines.length && hi < hist.length - 1;
+  const undone = !!buf && !S.demo && !S.lines.length && hi < hist.length - 1;
   if (undone && onWork()) {
-    go('home');
+    go('song');
     say('歌词已经全部撤销了。');
   }
   $('redoLy').hidden = !undone;
-  /* 编辑器里总有一句是选中的 */
   if (onEdit() && sel < 0 && show.length && !tap) select(show[0].i, false);
+  $('undo').disabled = hi <= 0;
+  $('redo').disabled = hi >= hist.length - 1;
 });
 $('redoLy').onclick = () => {
   while (!S.lines.length && hi < hist.length - 1) travel(1);
   say('');
-  go('lyrics');
+  openSide('list');
 };
-bus.on('history', () => {
-  $('undo').disabled = hi <= 0;
-  $('redo').disabled = hi >= hist.length - 1;
-});
 bus.on('saved', t => {
   $('saved').textContent = t;
   /* 手机上地方小，平安无事就不写，没存下才说 */
@@ -183,12 +177,13 @@ bus.on('twice', () => say('另一个窗口也打开了歌词卡点台，两边�
 bus.on('unkept', id => {
   persist();
   say(
-    `浏览器的空间不够，${id === 'song' ? '这首歌' : '有照片或视频'}没存下来，关掉网页就要重新选。可以点“项目”里的“保存成文件”。`,
+    `浏览器的空间不够，${id === 'song' ? '这首歌' : '有照片或视频'}没存下来，关掉网页就要重新选。可以点左上角的项目名，用“保存成文件”留一份。`,
     1
   );
 });
 $('undo').onclick = () => travel(-1);
 $('redo').onclick = () => travel(1);
+$('skin').onclick = () => setSkin(isDark() ? 'light' : 'dark');
 /* 小菜单贴着按钮打开。同一个菜单可能有好几个按钮能打开，记住刚点的是哪个 */
 let opener = null;
 addEventListener('click', e => (opener = e.target.closest('[popovertarget]') || opener), true);
@@ -204,4 +199,3 @@ for (const m of document.querySelectorAll('.menu'))
     });
   });
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close();
-$('skin').onclick = () => setSkin(isDark() ? 'light' : 'dark');

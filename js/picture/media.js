@@ -57,7 +57,11 @@ function tidyMedia() {
 }
 /* 整首歌用到的全部照片和视频 */
 const mediaIds = () =>
-  new Set([...S.lines.flatMap(x => (x.bg ? [x.bg, ...(x.bgs || [])] : [])), ...(S.logo.img ? [S.logo.img] : []), ...(/^m/.test(S.cover) ? [S.cover] : [])]);
+  new Set([
+    ...S.lines.flatMap(x => (x.bg ? [x.bg, ...(x.bgs || [])] : [])),
+    ...(S.logo.img ? [S.logo.img] : []),
+    ...(/^m/.test(S.cover) ? [S.cover] : [])
+  ]);
 /* 一段可以放好几张（bg 是第一张，bgs 是其余的），按拍子轮流出现 */
 const idsOf = x => {
     const l = x && S.lines[x.i];
@@ -143,7 +147,6 @@ function photo(x, L, t, b) {
   const m = mediaOf(x, t),
     W = cv.width,
     H = cv.height,
-    T = theme(),
     Ln = S.lines[x.i],
     P = PANS[panOf(x)],
     k = turnOf(x, t),
@@ -160,14 +163,7 @@ function photo(x, L, t, b) {
     t
   });
   g.restore();
-  if (T.tone) {
-    g.save();
-    g.globalCompositeOperation = 'color';
-    g.globalAlpha = T.tone[1];
-    g.fillStyle = 'rgb(' + hex(T.tone[0]) + ')';
-    g.fillRect(0, 0, W, H);
-    g.restore();
-  }
+  toneOver();
   const d = S.dim ?? 0.45,
     s = g.createLinearGradient(0, 0, 0, H);
   s.addColorStop(0, `rgba(8,6,10,${d * 0.55})`);

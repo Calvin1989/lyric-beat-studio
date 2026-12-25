@@ -10,9 +10,7 @@ function needInk() {
       await addScript('lib/strokes.js');
       const u = Uint8Array.from(atob(window.STROKE_DATA), c => c.charCodeAt(0));
       window.STROKE_DATA = null;
-      const raw = new Uint8Array(
-          await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
-        ),
+      const raw = new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),
         [n, no] = new Uint32Array(raw.buffer, 0, 3),
         ops = raw.subarray(12, 12 + no),
         co = raw.subarray(12 + no),
@@ -27,15 +25,9 @@ function needInk() {
       for (let i = 0; i < n; i++) {
         const o0 = o,
           ns = ops[o++];
-        let v = 0,
-          sh = 0,
-          b;
-        do {
-          b = co[c++];
-          v |= (b & 127) << sh;
-          sh += 7;
-        } while (b > 127);
-        code += (v >> 1) ^ -(v & 1);
+        const [v, z] = readInt(co, c);
+        c = z;
+        code += v;
         at.set(String.fromCharCode(code), [o0, c]);
         for (let s = 0; s < ns; s++) {
           while (ops[o] !== 5) skip(two[ops[o++]] * 2);
@@ -52,6 +44,18 @@ function needInk() {
     }
   })());
 }
+/* 从第 c 个字节起读一个长短不定的整数，返回 [数, 读到哪了] */
+function readInt(co, c) {
+  let v = 0,
+    sh = 0,
+    b;
+  do {
+    b = co[c++];
+    v |= (b & 127) << sh;
+    sh += 7;
+  } while (b > 127);
+  return [(v >> 1) ^ -(v & 1), c];
+}
 /* 取一个字。没有这个字返回 null，由调用的地方改用字体 */
 function hanOf(ch) {
   if (!inkAt) {
@@ -66,15 +70,9 @@ function hanOf(ch) {
     const { ops, co } = inkRaw;
     let [o, c] = p;
     const num = () => {
-        let v = 0,
-          sh = 0,
-          b;
-        do {
-          b = co[c++];
-          v |= (b & 127) << sh;
-          sh += 7;
-        } while (b > 127);
-        return (v >> 1) ^ -(v & 1);
+        const [v, z] = readInt(co, c);
+        c = z;
+        return v;
       },
       n = ops[o++];
     r = { S: [], len: 0, all: new Path2D() };

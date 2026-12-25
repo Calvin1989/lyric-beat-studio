@@ -1,7 +1,11 @@
-/* “换样子”的“颜色”和“字体”：整套配色、英文字体、中文字体。对整首歌生效 */
+/* “整个视频”里的配色和字体：整套配色、英文字体、中文字体。对整首歌生效 */
+/* 配色的五个代表色。没有自己颜色的那一套，用这五个 */
+const rampOf = T => (T && T.ramp) || ['#1d2a6d', '#e2452f', '#ff6b35', '#ffcf3f', '#f6e7cf'];
 $('themes').innerHTML = THEMES.map(
   T =>
-    `<button class="tile" data-v="${T.id}"><i class="sw">${(T.ramp || ['#1d2a6d', '#e2452f', '#ff6b35', '#ffcf3f', '#f6e7cf']).map(c => `<u style="background:${c}"></u>`).join('')}</i><span>${T.n}</span></button>`
+    `<button class="tile" data-v="${T.id}"><i class="sw">${rampOf(T)
+      .map(c => `<u style="background:${c}"></u>`)
+      .join('')}</i><span>${T.n}</span></button>`
 ).join('');
 const relook = () => {
   melt();
@@ -56,7 +60,7 @@ ZH.forEach((z, i) => {
 });
 
 function colorForm() {
-  if (page !== 'look') return;
+  if (!onEdit()) return;
   for (const b of $('themes').children) press(b, b.dataset.v === (S.theme || ''));
   for (const b of $('fonts').children) press(b, !S.own && b.dataset.v === String(S.font ?? ''));
   for (const b of $('zhs').children) press(b, !S.own && +b.dataset.v === (S.zh || 0));

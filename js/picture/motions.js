@@ -160,7 +160,7 @@ const MOTIONS = {
     len: 0.28,
     n: '故障',
     mood: 0.9,
-    draw(p, paint, look) {
+    draw(p, paint) {
       const on = p.a < 0.28 || (pen.beat.p > 0.55 && rnd(p.s + pen.beat.i) > 0.55);
       if (!on) {
         paint();

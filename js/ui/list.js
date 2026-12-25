@@ -3,8 +3,7 @@ function reveal(e) {
   const l = $('list'),
     a = e.offsetTop - l.offsetTop,
     h = l.clientHeight;
-  if (a < l.scrollTop + 20 || a + e.offsetHeight + 46 > l.scrollTop + h - 20)
-    l.scrollTo({ top: a - h * 0.3, behavior: 'smooth' });
+  if (a < l.scrollTop + 20 || a + e.offsetHeight + 46 > l.scrollTop + h - 20) l.scrollTo({ top: a - h * 0.3, behavior: 'smooth' });
 }
 /* 列表只改真正变了的那几行，不整个重画，所以滚动不会被打断 */
 let onAt = -1;
@@ -127,7 +126,8 @@ function guide() {
         : ['自动对时间', () => autoAlign()],
       ['跟唱打点', tapFrom]
     );
-  else if (S.est && canHear() && S.lines.some(x => !x.heard)) set('每句的时间来自歌词文件，字的时间是估算的。', ['按人声对准每个字', () => autoAlign()], null, true);
+  else if (S.est && canHear() && S.lines.some(x => !x.heard))
+    set('每句的时间来自歌词文件，字的时间是估算的。', ['按人声对准每个字', () => autoAlign()], null, true);
   else set('');
 }
 bus.on('play', guide);
@@ -159,18 +159,16 @@ bus.on('aligned', ({ only, some, n, bad: bad_, kept }) => {
       ? '这首歌的人声不太清楚，很多句没听清，可以跟着点一遍。'
       : `对好了 ${n} 句` + (kept ? `，你确认过的 ${kept} 句没有动。` : '。')
   );
-  if (!bad_ && page === 'lyrics') start(0);
+  if (!bad_ && onEdit()) start(0);
 });
 /* 点一下选中；手机上再点一下进去改。双击就在这一行里改字 */
 $('list').onclick = e => {
   const li = e.target.closest('li');
   if (!li || e.target === edL) return;
   const i = +li.dataset.i;
-  if (i !== sel) {
-    select(i);
-    if (page === 'export') go('lyrics');
-  } else if (narrow.matches) setM('line');
-  else if (page !== 'lyrics') go('lyrics');
+  openRight('line');
+  if (i !== sel) select(i);
+  else openSide('line');
 };
 $('list').ondblclick = e => {
   const li = e.target.closest('li');

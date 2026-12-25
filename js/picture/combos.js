@@ -31,11 +31,7 @@ function fxOf(L, kind) {
     c = comboOf(x.cb) || comboOf(L.fxa) || comboOf(x.fx) || comboOf('none');
   return {
     mo: MOTIONS[x.mo] ? x.mo : c.mo || kind || 'rise',
-    /* 水墨、信笺这类画面，没另外指定就写毛笔字 */ lk: LOOKS[x.lk]
-      ? x.lk
-      : c.id === 'none' && kind === 'strokes'
-        ? 'brush'
-        : c.lk,
+    /* 水墨、信笺这类画面，没另外指定就写毛笔字 */ lk: LOOKS[x.lk] ? x.lk : c.id === 'none' && kind === 'strokes' ? 'brush' : c.lk,
     ly: LAYOUTS[x.ly] ? x.ly : c.ly[(L.n || 0) % c.ly.length],
     id: c.id
   };

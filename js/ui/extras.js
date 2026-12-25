@@ -1,11 +1,7 @@
-/* “换样子”里的：水印、进度条、频谱 */
-const optionsOf = O =>
-  Object.entries(O)
-    .map(([k, n]) => `<option value="${k}">${n}</option>`)
-    .join('');
-$('logoAt').innerHTML = optionsOf(SPOTS);
-$('bar').innerHTML = optionsOf(BARS);
-$('spec').innerHTML = optionsOf(SPECS);
+/* “装饰”里的水印、进度条、频谱 */
+fillSelect('logoAt', SPOTS);
+fillSelect('bar', BARS);
+fillSelect('spec', SPECS);
 /* 改的时候画面跟着变，改完才记一步 */
 for (const [id, set, ev] of [
   ['logoT', e => (S.logo.t = e.value.trim()), 'oninput'],
@@ -41,21 +37,19 @@ for (const [id, set, ev] of [
   }
 }
 $('logoGo').onclick = () => $('fLogo').click();
-$('fLogo').onchange = async e => {
-  const f = e.target.files[0];
-  e.target.value = '';
-  const id = f && (await takeMedia(f));
+onFiles('fLogo', async ([f]) => {
+  const id = await takeMedia(f);
   if (!id) return;
   S.logo.img = id;
   after();
   tidyMedia();
-};
+});
 $('logoNo').onclick = () => {
   S.logo.img = '';
   after();
 };
 function extraForm() {
-  if (page !== 'look') return;
+  if (!sideOn('more')) return;
   const w = S.logo;
   if (document.activeElement !== $('logoT')) $('logoT').value = w.t;
   $('logoF').hidden = !w.t && !w.img;
@@ -69,4 +63,4 @@ function extraForm() {
   $('decoC').value = S.deco;
   $('decoF').hidden = !S.bar && !S.spec;
 }
-bus.on('step edited', extraForm);
+bus.on('step side edited', extraForm);

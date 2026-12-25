@@ -1,0 +1,142 @@
+/* “歌曲和歌词”那一页：新建时在这里放歌、贴歌词，以后换歌、改整篇歌词、换一段也在这里 */
+let zhAs = '' /* 中文行算什么。还没点“开始”，只记在这里 */,
+  opening = false; /* 正在换上一首歌，这一会儿还不能点“开始” */
+/* 页面上填的和现在用着的，是不是一个字没变 */
+const sameWords = () => S.lines.length > 0 && $('lyr').value.trim() === lyricText().trim() && !missedLines() && zhAs === S.zhAs;
+const keepDraft = () => {
+  const t = $('lyr').value;
+  if (!S.demo) putDraft(t.trim() && t.trim() !== lyricText().trim() ? t : '');
+};
+function songForm() {
+  if (page !== 'song') return;
+  const has = !!buf,
+    t = $('lyr').value.trim(),
+    old = has && S.lines.length > 0;
+  partForm();
+  const P = partNow(),
+    move = old && !sameCut(part, S.seg),
+    same = old && sameWords() && !move;
+  $('stT').textContent = old ? '歌曲和歌词' : '新建项目';
+  $('songPick').hidden = has;
+  $('songQ').textContent = S.file ? `没有找到“${S.file}”，请重新选一次` : '也可以直接拖进来';
+  $('songF').hidden = !has;
+  if (has) {
+    $('songN').textContent = S.ttl || S.file;
+    $('songL').textContent = [S.sub, fmt(songLen())].filter(Boolean).join('，');
+    drawArt($('songC'));
+  }
+  const T = !old && TEMPLATES.find(q => q.id === wantTpl);
+  $('tplN').textContent = T ? `会用“${T.n}”这套模板，之后随时能换。` : '';
+  $('go').disabled = opening || !has || !t || typeof P === 'string';
+  $('go').textContent = same ? '继续' : move ? (part ? '换成这一段' : '改成整首歌') : old ? '更新歌词' : '开始';
+  $('filmF').hidden = !S.film || old;
+  $('draftNo').hidden = !(old && !!draftOf());
+  /* 读到几句、有没有时间，点之前就让人知道 */
+  const L = has && t && !same ? parse(t, zhAs) : [],
+    n = L.filter(x => x.t != null).length;
+  $('lyrN').textContent = !L.length ? '' : !n ? `读到 ${L.length} 句` : `读到 ${L.length} 句，${n < L.length ? `${n} 句` : ''}自带时间`;
+  /* 一句英文一句中文的歌词，中文是译文还是也要唱，让人看一眼 */
+  const as = has ? zhAsNow($('lyr').value, zhAs) : '';
+  $('zhAsF').hidden = !as;
+  for (const b of $('zhAs').children) press(b, b.dataset.v === as);
+}
+for (const b of $('zhAs').children)
+  b.onclick = () => {
+    zhAs = b.dataset.v;
+    songForm();
+  };
+bus.on('state', songForm);
+bus.on('step', p => {
+  if (p !== 'song') return;
+  const d = draftOf(),
+    m = d ? 0 : missedLines();
+  $('lyr').value = d || lyricText();
+  zhAs = S.zhAs;
+  partOpen();
+  $('goNote').textContent =
+    d && S.lines.length ? '这是上次改了、还没更新的歌词。' : m ? `有 ${m} 行没写时间，以前漏掉了。点“更新歌词”补上。` : '';
+  songForm();
+});
+/* 放上一首读好的歌。lyr 是一起拖进来的歌词 */
+async function openSong(d, lyr) {
+  /* 歌还没选、先贴好的歌词要留着；换歌时上一首的歌词不留 */
+  const typed = page === 'song' && !buf ? $('lyr').value : '';
+  if (page !== 'song') go('song');
+  $('lyr').value = typed;
+  opening = true;
+  songForm();
+  const r = await loadSong(d);
+  opening = false;
+  if (!r) {
+    songForm();
+    return;
+  }
+  zhAs = S.zhAs;
+  partOpen();
+  if (r.again) {
+    openSide('list');
+    say('接着上次的进度，时间点都还在。');
+    return;
+  }
+  $('lyr').value = lyr || (typed.trim() ? typed : r.lyrics);
+  S.text = '';
+  keepDraft();
+  songForm();
+  if (lyr) begin();
+  else say(r.lyrics && !typed.trim() ? '歌曲文件里带了歌词，已经填好。' : $('lyr').value.trim() ? '' : '再把歌词贴进来就可以开始了。', 1);
+}
+function begin() {
+  if (!buf || !$('lyr').value.trim()) return;
+  mem(DRAFT, null);
+  if (sameWords() && sameCut(part, S.seg)) openSide('list');
+  else putLyrics($('lyr').value);
+}
+/* 把一份歌词用到现在这首歌上。在这一页上还要看选的是整首还是哪一段 */
+async function putLyrics(t) {
+  const had = S.lines.length > 0,
+    P = page === 'song' ? partNow() : { cut: S.seg },
+    tpl = had ? '' : wantTpl;
+  if (typeof P === 'string') return;
+  partStop();
+  let r;
+  if (sameCut(P.cut, S.seg)) r = loadLyrics(t, $('film').checked, zhAs, tpl, P);
+  else {
+    say(P.cut ? '正在取出这一段……' : '正在换回整首歌……', 1);
+    $('go').disabled = true;
+    r = await loadPart(t, $('film').checked, zhAs, tpl, P.cut, P);
+    if (!r) return;
+    say('');
+  }
+  if (r === 'out' || r === 'none') {
+    say(r === 'out' ? '这份歌词的时间，没有一句落在现在做的这一段里。' : '没有读到歌词，请检查一下。', 1);
+    return;
+  }
+  /* 要听歌的，趁这会儿选模板；时间已经有了的，直接进编辑器 */
+  if (['auto', 'tap'].includes(r)) go('pick');
+  else openSide('list');
+  const un = S.lines.length - show.length,
+    done = {
+      fit: P.cut ? '换好了，歌词的时间已经跟着挪好。' : '改回整首歌了，做好的句子都在原来的位置。',
+      grow: '补上了前后的歌词，做好的句子没有动。',
+      all: `正在听${P.cut ? '新的这一段' : '整首歌'}，歌词的样子都留着。`,
+      kept: '歌词更新了，每一句的时间都没有动。',
+      moved: `${movedN} 句换成了歌词里写的新时间，其余的没有动。`,
+      guess: '没改的句子都没有动。改过的标着“没听清”，点“跟唱打点”跟着点一遍就好。',
+      timed: `读到 ${S.lines.length} 句，时间用的是歌词里写的${un ? `，其中 ${un} 句没写时间` : ''}。${had ? '想退回原来的歌词，点“撤销”。' : ''}`
+    }[r];
+  if (done) say(done);
+  refreshState();
+}
+$('draftNo').onclick = () => {
+  putDraft('');
+  openSide('list');
+};
+$('songPick').onclick = $('swap').onclick = () => $('fSong').click();
+$('impLyr').onclick = () => $('fLyr').click();
+$('songX').onclick = () => (buf && S.lines.length ? openSide(side) : go('home'));
+$('go').onclick = begin;
+$('lyr').oninput = () => {
+  $('goNote').textContent = '';
+  songForm();
+  keepDraft();
+};

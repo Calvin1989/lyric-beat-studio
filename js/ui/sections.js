@@ -1,5 +1,5 @@
 /* “我的素材”里的小卡片，一段一张，画的就是这段成片的样子。点哪张就给哪段放照片 */
-const cardsOn = () => page === 'photo';
+const cardsOn = () => sideOn('photo');
 let cardT = 0,
   cardNo = 0;
 const big_ = mk('canvas');
@@ -25,7 +25,7 @@ function secCards() {
     const L = show.filter(s => s.sec === id);
     b.classList.toggle('cho', !!L[0].cho);
     const n = new Set(L.flatMap(({ i: j }) => (S.lines[j].bg ? [S.lines[j].bg, ...(S.lines[j].bgs || [])] : []))).size;
-    b.lastChild.textContent = `第 ${i + 1} 段 ${fmt(L[0].t)}–${fmt(lastOf(L).end)}${n ? ` · ${n} 个素材` : ''}`;
+    b.lastChild.textContent = `第 ${i + 1} 段 ${fmt(L[0].t)}–${fmt(lastOf(L).end)}${n ? `，${n} 个素材` : ''}`;
     b.title = S.lines[L[0].i].text;
   });
   markCard();
@@ -34,26 +34,25 @@ function secCards() {
 }
 /* 趁空闲一张一张画。样子没变的卡片不重画，放歌时放慢，导出时不画 */
 const cardKey = (s, v) =>
-    JSON.stringify([
-      S.theme,
-      fontKey(),
-      S.dim,
-      S.boost,
-      S.blend,
-      S.voice,
-      S.trOn,
-      S.trS,
-      S.moves,
-      S.who,
-      [S.mode, S.ink, S.spec, S.bar, S.deco, S.logo, !!MEDIA[S.logo.img]],
-      v,
-      S.lines[s.i],
-      s.st,
-      s.fxa,
-      s.cho,
-      !!MEDIA[S.lines[s.i].bg]
-    ]),
-  later = window.requestIdleCallback ? fn => requestIdleCallback(fn, { timeout: 300 }) : fn => setTimeout(fn, 30);
+  JSON.stringify([
+    S.theme,
+    fontKey(),
+    S.dim,
+    S.boost,
+    S.blend,
+    S.voice,
+    S.trOn,
+    S.trS,
+    S.moves,
+    S.who,
+    [S.mode, S.ink, S.spec, S.bar, S.deco, S.logo, !!MEDIA[S.logo.img]],
+    v,
+    S.lines[s.i],
+    s.st,
+    s.fxa,
+    s.cho,
+    !!MEDIA[S.lines[s.i].bg]
+  ]);
 function drawCards(no, i) {
   if (no !== cardNo || !cardsOn() || busy) return;
   const b = $('secs').children[i];
@@ -82,11 +81,10 @@ function markCard() {
   if (!show.length) return;
   const x = S.lines[hereI()];
   for (const b of $('secs').children) {
-    const on = x && +b.dataset.sec === x.sec;
-    press(b, on);
+    press(b, x && +b.dataset.sec === x.sec);
   }
 }
-bus.on('step edited look', () => {
+bus.on('step side edited look', () => {
   if (cardsOn()) secCards();
 });
 bus.on('select line', () => {

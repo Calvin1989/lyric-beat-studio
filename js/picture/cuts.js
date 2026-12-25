@@ -54,6 +54,15 @@ function blobs(u, seed, W, H, n) {
   return P;
 }
 const inkMask = document.createElement('canvas');
+/* 画出新的一段，只留下 mask 画到的地方 */
+const keepIn = (now, mask) =>
+  onSheet('cut', () => {
+    now();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = 'destination-in';
+    mask();
+  });
 const CUTS = {
   basic: { n: '简单换场', D: 0.45 },
   tear: {
@@ -237,11 +246,7 @@ const CUTS = {
       g.shadowBlur = 40;
       g.strokeText(o.ch, 0, 0);
       g.restore();
-      const c = onSheet('cut', () => {
-        now();
-        g.setTransform(1, 0, 0, 1, 0, 0);
-        g.globalAlpha = 1;
-        g.globalCompositeOperation = 'destination-in';
+      const c = keepIn(now, () => {
         shape();
         g.fillStyle = '#000000';
         g.fillText(o.ch, 0, 0);
@@ -263,11 +268,7 @@ const CUTS = {
         x = ((m.height = Math.ceil(H / k)), m.getContext('2d'));
       x.scale(1 / k, 1 / k);
       x.fill(blobs(u, o.seed, W, H, 4));
-      const c = onSheet('cut', () => {
-        now();
-        g.setTransform(1, 0, 0, 1, 0, 0);
-        g.globalAlpha = 1;
-        g.globalCompositeOperation = 'destination-in';
+      const c = keepIn(now, () => {
         g.imageSmoothingQuality = 'high';
         g.drawImage(m, 0, 0, W, H);
       });
@@ -280,7 +281,6 @@ const CUTS = {
     D: 0.42,
     draw(u, old, now, o) {
       const W = cv.width,
-        H = cv.height,
         d = o.seed % 2 < 1 ? 1 : -1,
         q = u < 0.5 ? 4 * u ** 3 : 1 - 4 * (1 - u) ** 3,
         v = Math.min(u, 1 - u) ** 2 * 4,

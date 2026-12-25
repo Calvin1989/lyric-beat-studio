@@ -1,5 +1,5 @@
 /* 现在改的是谁，只在这一处说了算：all 整首歌，sec 这一段，line 这一句。
-   “文字”和“背景”上面一直摆着这三个选项，选了就记住；素材按段来；模板和“装饰”总是整首。
+   “动画”和“背景”上面一直摆着这三个选项，选了就记住；素材按段来；别的几栏总是整首。
    选了一段或一句就锁住，歌放到别处也不会改错地方 */
 let scope = 'all',
   want_ = 'all';
@@ -7,8 +7,8 @@ const setScope = v => {
     want_ = v;
     aimNow();
   },
-  aimNow = () => (scope = page === 'photo' ? 'sec' : page === 'look' && ['fx', 'bg'].includes(subNow()) ? want_ : 'all');
-bus.on('step tab', aimNow);
+  aimNow = () => (scope = side === 'photo' ? 'sec' : ['fx', 'bg'].includes(side) ? want_ : 'all');
+bus.on('step side', aimNow);
 const aimed = () => scope !== 'all' && !!S.lines[sel];
 const hereI = () => {
   if (aimed()) return sel;
@@ -39,7 +39,7 @@ const applyTo = fn => {
   after();
   showOff();
 };
-/* 让右边的面板照现在的样子重新填一遍 */
+/* 让面板照现在的样子重新填一遍 */
 const reform = () => bus.emit('form');
 for (const b of $('scope').children)
   b.onclick = () => {
@@ -48,13 +48,13 @@ for (const b of $('scope').children)
     paint();
   };
 function aimForm() {
-  if (page !== 'look' || !show.length) return;
+  if (!sideOn('fx', 'bg') || !show.length) return;
   for (const b of $('scope').children) press(b, b.dataset.v === scope);
   const n = target().length,
     x = S.lines[hereI()];
   $('scNote').hidden = scope !== 'all';
   $('scNote').textContent = `会改到整首 ${n} 句`;
-  /* 这一步看不到歌词列表，改哪一句、哪一段就在这里挑 */
+  /* 这时候看不到歌词列表，改哪一句、哪一段就在这里挑 */
   const p = $('scPick');
   p.hidden = scope === 'all';
   if (scope !== 'all') {
@@ -72,16 +72,12 @@ function aimForm() {
     }
     p.value = scope === 'line' ? S.lines.indexOf(x) : S.lines.findIndex(q => q.sec === x.sec);
   }
-  /* 显示方式、颜色、字体是整首共用的，挑了一句或一段就先收起来，免得以为只改了这一处 */
-  $('whole').hidden = scope !== 'all';
-  $('wholeN').hidden = scope === 'all';
-  $('wholeN').textContent = rowsOn()
-    ? '现在是滚动或底部字幕，整首共用一个样子。点上面的“整首”来改。'
-    : '显示方式、颜色、字体、译文是整首共用的，点上面的“整首”来改。';
 }
 $('scPick').onchange = e => {
   select(+e.target.value);
   bus.emit('form');
 };
-bus.on('step tab edited select form', aimForm);
+bus.on('step side edited select form', aimForm);
 bus.on('line', () => playing && aimForm());
+/* 第 n 段，从 1 数起 */
+const secNo = x => [...new Set(S.lines.map(q => q.sec))].indexOf(x.sec) + 1;

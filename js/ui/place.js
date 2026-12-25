@@ -2,8 +2,8 @@
    开着“歌词”时只改选中的这一句；开着别的栏时跟着“应用范围”走，没选就是整首。滚动和底部字幕是整首共用一个位置，拖的就是整首 */
 let grab = null;
 const touchy = matchMedia('(hover:none)'),
-  onFx = () => page === 'look' && subNow() === 'fx',
-  boxFor = () => (rowsOn() ? 'all' : page === 'lyrics' ? 'line' : scope);
+  onLine = () => ['list', 'line'].includes(side),
+  boxFor = () => (rowsOn() ? 'all' : onLine() ? 'line' : scope);
 /* 画布在页面上的实际位置（四周可能有留黑） */
 function cvRect() {
   const w = cv.offsetWidth,
@@ -13,11 +13,22 @@ function cvRect() {
 }
 function showBox() {
   const b = $('tbox'),
-    on = !!(buf && !playing && !tap && !busy && !working && pen.box && onEdit() && (onFx() || !touchy.matches) && sel >= 0 && pen.box.i === sel),
+    on = !!(
+      buf &&
+      !playing &&
+      !tap &&
+      !busy &&
+      !working &&
+      pen.box &&
+      onEdit() &&
+      (side === 'fx' || !touchy.matches) &&
+      sel >= 0 &&
+      pen.box.i === sel
+    ),
     own = on && posOf({ i: sel }) !== HOLD;
   b.hidden = !on;
   /* 开着“歌词”时不占地方，正在拖、或者挪过了才出现；开着别的栏时一直说明拖的是谁 */
-  $('tbar').hidden = !on || !(page !== 'lyrics' || own || (grab && grab.moved));
+  $('tbar').hidden = !on || !(!onLine() || own || (grab && grab.moved));
   if (!on) return;
   $('tbar').firstChild.textContent = `拖动${{ line: '本句', sec: '本段', all: '整首' }[boxFor()]}的位置，拖右下角改大小`;
   $('treset').hidden = !own;
@@ -29,7 +40,7 @@ function showBox() {
   b.style.width = t.w * r.k + pad_ * 2 + 'px';
   b.style.height = t.h * r.k + pad_ * 2 + 'px';
 }
-bus.on('paint play select form step tab', showBox);
+bus.on('paint play select form step side', showBox);
 const scopeLines = () => ({ line: () => [S.lines[sel]], all: () => S.lines, sec: target })[boxFor()]();
 function setPos(p) {
   const k = rk(),

@@ -34,7 +34,8 @@ self.addEventListener('fetch', e => {
     root = new URL('./', self.registration.scope);
   if (e.request.method !== 'GET' || u.origin !== root.origin || !u.pathname.startsWith(root.pathname)) return;
   const path = u.pathname.slice(root.pathname.length);
-  if (path.startsWith('docs/')) return;
+  /* 说明里的图用不着存；视频是一段一段要的，存不了，断网时首页会显示封面图 */
+  if (/^docs\/|\.mp4$/.test(path)) return;
   const big = /^(engine|lib)\//.test(path),
     key = path === 'index.html' || !path ? './' : path;
   e.respondWith(

@@ -26,8 +26,7 @@ function dotsOf(P, word_) {
     x.restore();
   }
   const d = x.getImageData(0, 0, w, h).data;
-  for (let y = 0; y < h; y += 1)
-    for (let i = 0; i < w; i += 1) if (d[(y * w + i) * 4 + 3] > 120) out_.push([(i + 0.5) * q, (y + 0.5) * q]);
+  for (let y = 0; y < h; y += 1) for (let i = 0; i < w; i += 1) if (d[(y * w + i) * 4 + 3] > 120) out_.push([(i + 0.5) * q, (y + 0.5) * q]);
   return out_;
 }
 const thin = (A, n, s) => {
@@ -49,7 +48,7 @@ function prepBurst(p, x, look) {
   r.a = Math.min(r.a, x.t - 0.25);
   if (P1) {
     const I = P1.items.filter(o => o.w.t < x.t + 2.2),
-      T = I.map((o, i) => ({ o, D: dotsOf(P1, o.w) })),
+      T = I.map(o => ({ o, D: dotsOf(P1, o.w) })),
       sum = T.reduce((a, q) => a + q.D.length, 0) || 1,
       N = 1150;
     T.forEach(({ o, D }, i) => {

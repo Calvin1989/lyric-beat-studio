@@ -28,7 +28,7 @@ function voxForm() {
 }
 $('voxBtn').onclick = $('tapVox').onclick = soloVoice;
 bus.on('solo state', voxForm);
-/* 去导出、去开始页就换回原来的歌，免得以为声音坏了 */
-bus.on('step', n => {
+/* 去导出、去首页就换回原来的歌，免得以为声音坏了 */
+bus.on('step', () => {
   if (!onEdit()) setSolo(null);
 });

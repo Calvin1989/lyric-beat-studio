@@ -1,11 +1,9 @@
-/* 选模板：它在听歌，人在选。先点“使用这套模板”也行，听完自动打开工作区 */
+/* 选模板：它在听歌，人在选。先点“使用这套模板”也行，听完自动打开编辑器 */
 let chosen = false;
 function openFilm() {
   chosen = false;
-  if (ready()) {
-    go('lyrics');
-    start(0);
-  } else go('lyrics');
+  openSide('list');
+  if (ready()) start(0);
 }
 function pickForm() {
   if (page !== 'pick') return;

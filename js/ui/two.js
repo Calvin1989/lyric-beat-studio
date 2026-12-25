@@ -109,7 +109,7 @@ $('twoOk').onclick = () => {
   after();
   bus.emit('times');
   say(both ? '整首歌已经拉匀，听听看。不满意点“撤销”。' : '整首歌已经一起挪好，听听看。不满意点“撤销”。', 1);
-  if (page !== 'lyrics') go('lyrics');
+  showLine();
   start(Math.max(0, show[0].t - 1));
 };
 $('twoBtn').onclick = () => {

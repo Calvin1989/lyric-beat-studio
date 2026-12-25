@@ -18,21 +18,14 @@ function safeView() {
     })
   );
 }
-{
-  const e = $('rSafe');
-  e.innerHTML =
-    '<option value="">不显示</option>' +
-    Object.entries(SAFE)
-      .map(([k, s]) => `<option value="${k}">${s.n}（大致位置）</option>`)
-      .join('');
-  e.onchange = () => {
-    S.safe = e.value;
-    safeView();
-    commit();
-    bus.emit('safe');
-    review();
-    if (S.safe) say('红色的地方会被按钮和文案挡住。被挡住的句子会列进“待核对”。', 1);
-  };
-}
+fillSelect('rSafe', SAFE, [['', '不显示']]);
+$('rSafe').onchange = e => {
+  S.safe = e.target.value;
+  safeView();
+  commit();
+  bus.emit('safe');
+  review();
+  if (S.safe) say('红色的地方大致会被按钮和文案挡住。被挡住的句子会列进“待核对”。', 1);
+};
 new ResizeObserver(safeView).observe($('stage'));
 bus.on('step ratio refresh', safeView);

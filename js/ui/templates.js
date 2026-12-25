@@ -1,4 +1,4 @@
-/* 整套样子的那一格格。选模板那一页和“模板”标签用的是同一组，打开哪边就搬到哪边。
+/* 整套样子的那一格格。选模板那一页和左边的“模板”用的是同一组，打开哪边就搬到哪边。
    小图不是示意图，是拿现在这首歌的歌词真画出来的 */
 function wear(o) {
   const img = S.logo.img; /* 水印图片只在这个项目里，换风格不能丢 */
@@ -14,7 +14,7 @@ function dressed(n) {
   after();
   relook();
   showOff();
-  if (page === 'look') say(`已换成“${n}”，不满意可以撤销。`);
+  if (onEdit()) say(coverUsed() && !coverPic() ? '已换成“' + n + '”。还没有封面，在“歌曲”里选一张。' : `已换成“${n}”，不满意可以撤销。`);
 }
 for (const T of TPLS) {
   const b = mk('button', 'tile tpl'),
@@ -31,21 +31,16 @@ for (const T of TPLS) {
   $('tpls').append(b);
 }
 bus.on('step', p => {
-  const on = p === 'pick' || p === 'look';
-  if (on) $(p === 'pick' ? 'pickBox' : 'tplBox').append($('tpls'));
-  const first = v => {
-    const b = [...$('tpls').children].find(q => q.dataset.v === v);
-    if (b) $('tpls').prepend(b);
-    return b;
-  };
-  if (p === 'pick') {
-    /* 推荐的排第一个 */
-    for (const b of $('tpls').children) b.classList.remove('best');
-    first(suggestNow()).classList.add('best');
-  }
+  if (p === 'edit') $('tplBox').append($('tpls'));
+  if (p !== 'pick') return;
+  $('pickBox').append($('tpls'));
+  /* 推荐的排第一个 */
+  const v = suggestNow();
+  for (const b of $('tpls').children) b.classList.toggle('best', b.dataset.v === v);
+  $('tpls').prepend($('tpls').querySelector('.best'));
 });
 /* 现在的样子和这一套是不是一模一样。在它上面又改过的，标“改过” */
-const tplOn = () => (page === 'pick' || (page === 'look' && subNow() === 'tpl')) && S.lines.length > 0 && !!buf;
+const tplOn = () => (page === 'pick' || sideOn('tpl')) && S.lines.length > 0 && !!buf;
 function tplForm() {
   if (!tplOn()) return;
   const same = page === 'pick' || asTpl();
@@ -117,7 +112,7 @@ async function tplDraw() {
 bus.on('fonts', () => {
   for (const b of $('tpls').children) delete b.dataset.k;
 });
-bus.on('step edited look ratio fonts play tab form', () => {
+bus.on('step side edited look ratio fonts play form', () => {
   tplForm();
   tplSoon();
 });

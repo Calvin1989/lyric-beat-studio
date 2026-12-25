@@ -2,9 +2,7 @@
 /* 画一整块排好的字 */
 function words_(c, L, k, t, X, Y, f, colOf) {
   const D =
-      LAYOUTS[f.ly] && LAYOUTS[f.ly].dyn && c.items[0] && (c.items[0].z_ || c.items[0].all || c.items[0].starts)
-        ? LAYOUTS[f.ly].dyn
-        : null,
+      LAYOUTS[f.ly] && LAYOUTS[f.ly].dyn && c.items[0] && (c.items[0].z_ || c.items[0].all || c.items[0].starts) ? LAYOUTS[f.ly].dyn : null,
     I = c.items,
     F_ = pen.mix;
   const own = inkOf(L);
@@ -85,9 +83,7 @@ function pagesOf(L) {
         if (u > lim * 1.1 && s < e - 1) break;
         const stop_ =
             e < N
-              ? Math.min(0.9, (W[e].t - W[e - 1].t) * 1.1) +
-                (/[,，.。!！?？;；、]$/.test(W[e - 1].w) ? 0.5 : 0) -
-                (W[e].gl ? 4 : 0)
+              ? Math.min(0.9, (W[e].t - W[e - 1].t) * 1.1) + (/[,，.。!！?？;；、]$/.test(W[e - 1].w) ? 0.5 : 0) - (W[e].gl ? 4 : 0)
               : 0,
           c = C[s] + ((u - goal) / goal) ** 2 * 2.2 - stop_ + 0.35;
         if (c < C[e]) {

@@ -41,7 +41,7 @@ function textOnly(t) {
   if (!L && t < e) {
     g.save();
     g.globalAlpha = clamp((e - t) / 0.4);
-    title(show[0].st, t);
+    title(show[0].st);
     g.restore();
   }
   spectrum(t);
@@ -61,7 +61,7 @@ function scene(t) {
   pen.box = null;
   if (!x) {
     SCENES[S.style === 'auto' ? 0 : +S.style].draw(null, t, b);
-    title(0, t);
+    title(0);
     spectrum(t);
     finish(t);
     return;
@@ -72,7 +72,7 @@ function scene(t) {
     if (t < e) {
       g.save();
       g.globalAlpha = clamp((e - t) / 0.4);
-      title(x.st, t);
+      title(x.st);
       g.restore();
     }
     spectrum(t);
@@ -201,7 +201,7 @@ function titleInk(L) {
   titleMemo.set(L, { id, col });
   return col;
 }
-function title(k, t) {
+function title(k) {
   const W = cv.width,
     H = cv.height,
     box = S.card === 'box';

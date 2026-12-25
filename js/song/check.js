@@ -7,8 +7,16 @@ function checkUp(clip) {
     inn = show.filter(s => s.end > a && s.t < b),
     add = (k, I, t) => I.length && R.push({ k, n: I.length, i: I[0], I, t: t(I.length) }),
     where = f => inn.filter(f).map(s => s.i);
-  add('none', S.lines.flatMap((x, i) => (x.t == null ? [i] : [])), n => `${n} 句没有时间，不会出现在视频和字幕里`);
-  add('weak', where(s => S.lines[s.i].weak), n => `${n} 句没听清，时间可能不准`);
+  add(
+    'none',
+    S.lines.flatMap((x, i) => (x.t == null ? [i] : [])),
+    n => `${n} 句没有时间，不会出现在视频和字幕里`
+  );
+  add(
+    'weak',
+    where(s => S.lines[s.i].weak),
+    n => `${n} 句没听清，时间可能不准`
+  );
   add(
     'out',
     show.filter(s => s.t > dur - 0.2).map(s => s.i),

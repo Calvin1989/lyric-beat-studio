@@ -35,44 +35,22 @@ const ALIGNER_SRC =
       }
       return W;
     })();
-    function fft(re, im) {
-      const n = re.length;
-      for (let i = 1, j = 0; i < n; i++) {
-        let b = n >> 1;
-        for (; j & b; b >>= 1) j ^= b;
-        j ^= b;
-        if (i < j) {
-          let t = re[i];
-          re[i] = re[j];
-          re[j] = t;
-          t = im[i];
-          im[i] = im[j];
-          im[j] = t;
-        }
-      }
-      for (let s = 2; s <= n; s <<= 1) {
-        const h = s >> 1;
-        for (let k = 0; k < h; k++) {
-          const c = Math.cos((-2 * Math.PI * k) / s),
-            d = Math.sin((-2 * Math.PI * k) / s);
-          for (let i = k; i < n; i += s) {
-            const q = i + h,
-              x = re[q] * c - im[q] * d,
-              y = re[q] * d + im[q] * c;
-            re[q] = re[i] - x;
-            im[q] = im[i] - y;
-            re[i] += x;
-            im[i] += y;
-          }
-        }
+    /* 一小格声音，按 80 个高低音区各有多响存进 F */
+    const P = new Float64Array(257);
+    function bands(re, im, mel, F, at, log) {
+      fft(re, im);
+      for (let k = 0; k < 257; k++) P[k] = re[k] * re[k] + im[k] * im[k];
+      for (let i = 0; i < 80; i++) {
+        let s = 0;
+        for (const [k, v] of mel[i]) s += P[k] * v;
+        F[at + i] = log(s);
       }
     }
     function features(x) {
       const n = Math.floor(x.length / 160) + 1,
         F = new Float32Array(n * 80),
         re = new Float64Array(512),
-        im = new Float64Array(512),
-        P = new Float64Array(257);
+        im = new Float64Array(512);
       for (let t = 0; t < n; t++) {
         for (let k = 0; k < 512; k++) {
           const w = k - 56,
@@ -83,13 +61,7 @@ const ALIGNER_SRC =
               : 0;
           im[k] = 0;
         }
-        fft(re, im);
-        for (let k = 0; k < 257; k++) P[k] = re[k] * re[k] + im[k] * im[k];
-        for (let i = 0; i < 80; i++) {
-          let s = 0;
-          for (const [k, v] of mel[i]) s += P[k] * v;
-          F[t * 80 + i] = Math.log(s + 2 ** -24);
-        }
+        bands(re, im, mel, F, t * 80, s => Math.log(s + 2 ** -24));
       }
       return { F, n };
     }
@@ -111,19 +83,7 @@ const ALIGNER_SRC =
         Float64Array.from({ length: N / 2 }, (_, i) => Math.sin((2 * Math.PI * i) / N))
       ];
       const go = dir => {
-        for (let i = 1, j = 0; i < N; i++) {
-          let b = N >> 1;
-          for (; j & b; b >>= 1) j ^= b;
-          j ^= b;
-          if (i < j) {
-            let t = re[i];
-            re[i] = re[j];
-            re[j] = t;
-            t = im[i];
-            im[i] = im[j];
-            im[j] = t;
-          }
-        }
+        bits(re, im);
         for (let s = 2; s <= N; s <<= 1) {
           const h = s >> 1,
             st = N / s;
@@ -240,7 +200,6 @@ const ALIGNER_SRC =
         F = new Float32Array(n * 80),
         re = new Float64Array(512),
         im = new Float64Array(512),
-        P = new Float64Array(257),
         w = Float64Array.from({ length: 400 }, (_, i) => (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / 399)) ** 0.85),
         y = new Float64Array(400),
         L = x.length;
@@ -257,54 +216,44 @@ const ALIGNER_SRC =
         re.fill(0);
         im.fill(0);
         for (let k = 0; k < 400; k++) re[k] = (y[k] - m - 0.97 * (y[k ? k - 1 : 0] - m)) * w[k];
-        fft(re, im);
-        for (let k = 0; k < 257; k++) P[k] = re[k] * re[k] + im[k] * im[k];
-        for (let i = 0; i < 80; i++) {
-          let s = 0;
-          for (const [k, v] of melZ[i]) s += P[k] * v;
-          F[t * 80 + i] = Math.log(Math.max(s, 1.1920929e-7));
-        }
+        bands(re, im, melZ, F, t * 80, s => Math.log(Math.max(s, 1.1920929e-7)));
       }
       return { F, n };
     }
-    async function logitsZ(x, on) {
-      const { F, n } = featuresZ(x),
-        V = M.zh.tokens.length,
-        out = new Float32Array((Math.floor(n / 4) + 8) * V).fill(-30),
+    /* 模型一次听 24 秒，前后重叠 4 秒，拼起来。run 听从 st 开始的 m 格，太短就不听；没听到的地方填 none */
+    async function byParts(n, V, none, on, run) {
+      const lp = new Float32Array((Math.floor(n / 4) + 8) * V).fill(none),
         CH = 2400,
         OV = 400,
         total = Math.max(1, Math.ceil((n - OV) / (CH - OV)));
-      for (let t = 0; t < out.length; t += V) out[t] = 0;
+      for (let t = 0; none && t < lp.length; t += V) lp[t] = 0;
       for (let st = 0, c = 0; ; st += CH - OV, c++) {
-        const m = Math.min(CH, n - st);
-        if (m >= 60) {
-          const r = await M.zh.ses.run({
-              x: new ort.Tensor('float32', F.slice(st * 80, (st + m) * 80), [1, m, 80]),
-              x_lens: new ort.Tensor('int64', BigInt64Array.from([BigInt(m)]), [1])
-            }),
-            y = r.log_probs,
-            T = y.dims[1],
-            a0 = st ? OV / 8 : 0,
-            b = st / 4;
-          for (let t = a0; t < T; t++)
-            if ((b + t + 1) * V <= out.length) out.set(y.data.subarray(t * V, (t + 1) * V), (b + t) * V);
-        }
+        const y = await run(st, Math.min(CH, n - st));
+        if (y)
+          for (let t = st ? OV / 8 : 0; t < y.dims[1]; t++)
+            if ((st / 4 + t + 1) * V <= lp.length) lp.set(y.data.subarray(t * V, (t + 1) * V), (st / 4 + t) * V);
         on((c + 1) / total);
         await breathe();
-        if (st + CH >= n) break;
+        if (st + CH >= n) return { lp, T: Math.floor(n / 4) };
       }
-      return { lp: out, T: Math.floor(n / 4) };
     }
-    async function logits(x, on) {
-      const { F, n } = features(x),
-        V = M.en.tokens.length,
-        out = new Float32Array((Math.floor(n / 4) + 8) * V),
-        CH = 2400,
-        OV = 400,
-        total = Math.max(1, Math.ceil((n - OV) / (CH - OV)));
-      for (let st = 0, c = 0; ; st += CH - OV, c++) {
-        const m = Math.min(CH, n - st),
-          X = new Float32Array(80 * m);
+    const len = m => new ort.Tensor('int64', BigInt64Array.from([BigInt(m)]), [1]);
+    function logitsZ(x, on) {
+      const { F, n } = featuresZ(x);
+      return byParts(
+        n,
+        M.zh.tokens.length,
+        -30,
+        on,
+        async (st, m) =>
+          m >= 60 &&
+          (await M.zh.ses.run({ x: new ort.Tensor('float32', F.slice(st * 80, (st + m) * 80), [1, m, 80]), x_lens: len(m) })).log_probs
+      );
+    }
+    function logits(x, on) {
+      const { F, n } = features(x);
+      return byParts(n, M.en.tokens.length, 0, on, async (st, m) => {
+        const X = new Float32Array(80 * m);
         for (let i = 0; i < 80; i++) {
           let a = 0,
             b = 0;
@@ -314,20 +263,8 @@ const ALIGNER_SRC =
           b = Math.sqrt(b / m) + 1e-5;
           for (let t = 0; t < m; t++) X[i * m + t] = (F[(st + t) * 80 + i] - a) / b;
         }
-        const r = await M.en.ses.run({
-            audio_signal: new ort.Tensor('float32', X, [1, 80, m]),
-            length: new ort.Tensor('int64', BigInt64Array.from([BigInt(m)]), [1])
-          }),
-          y = r.logprobs,
-          T = y.dims[1],
-          a0 = st ? OV / 8 : 0,
-          b = st / 4;
-        for (let t = a0; t < T; t++) if ((b + t + 1) * V <= out.length) out.set(y.data.subarray(t * V, (t + 1) * V), (b + t) * V);
-        on((c + 1) / total);
-        await breathe();
-        if (st + CH >= n) break;
-      }
-      return { lp: out, T: Math.floor(n / 4) };
+        return (await M.en.ses.run({ audio_signal: new ort.Tensor('float32', X, [1, 80, m]), length: len(m) })).logprobs;
+      });
     }
     const ONES =
         'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(
@@ -335,11 +272,7 @@ const ALIGNER_SRC =
         ),
       TENS = '  twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
     const num = n =>
-      n < 20
-        ? ONES[n]
-        : n < 100
-          ? TENS[(n / 10) | 0] + (n % 10 ? ' ' + ONES[n % 10] : '')
-          : [...String(n)].map(d => ONES[d]).join(' ');
+      n < 20 ? ONES[n] : n < 100 ? TENS[(n / 10) | 0] + (n % 10 ? ' ' + ONES[n % 10] : '') : [...String(n)].map(d => ONES[d]).join(' ');
     function tokEn(w) {
       const r = [],
         ids = M.en.ids;
@@ -500,11 +433,7 @@ const ALIGNER_SRC =
     function layout(langs) {
       const z = M.zh ? M.zh.tokens.length : 0,
         e = M.en.tokens.length;
-      return langs === 'zh'
-        ? { V: z, blk: 0, en: 0 }
-        : langs === 'en'
-          ? { V: e, blk: e - 1, en: 0 }
-          : { V: z + e, blk: 0, en: z };
+      return langs === 'zh' ? { V: z, blk: 0, en: 0 } : langs === 'en' ? { V: e, blk: e - 1, en: 0 } : { V: z + e, blk: 0, en: z };
     }
     const KEEP = { en: 0.15, zh: 0.5 }; /* 原曲占多少，其余看分离出来的人声 */
     /* 分出来的人声留一份，压成 16 位，给“只听人声”用 */
@@ -517,8 +446,7 @@ const ALIGNER_SRC =
         run = (l, x, on) => (l === 'zh' ? logitsZ : logits)(x, on),
         A = [],
         B = [];
-      for (const [i, l] of Ls.entries())
-        A.push(await run(l, d.x, P('正在听歌', (0.25 * i) / Ls.length, (0.25 * (i + 1)) / Ls.length)));
+      for (const [i, l] of Ls.entries()) A.push(await run(l, d.x, P('正在听歌', (0.25 * i) / Ls.length, (0.25 * (i + 1)) / Ls.length)));
       const v = await vocals(d.L, d.R, P('正在分离人声', 0.25, two ? 0.6 : 0.7)),
         a0 = two ? 0.6 : 0.7;
       for (const [i, l] of Ls.entries())

@@ -8,7 +8,8 @@ function putOn(id) {
   S.tpl = T ? id : '';
   worn = S.baked ? '' : lookOf(S);
 }
-const suggestNow = () => (S.film && S.lines.some(x => x.bg === S.film) ? 'film' : suggest(S.lines, bpmNow(), MEDIA[S.cover] ? 'cover' : 'dusk'));
+const suggestNow = () =>
+  S.film && S.lines.some(x => x.bg === S.film) ? 'film' : suggest(S.lines, bpmNow(), MEDIA[S.cover] ? 'cover' : 'dusk');
 bus.on('settled', () => {
   if (worn && lookOf(S) === worn) putOn(S.tpl);
   worn = '';

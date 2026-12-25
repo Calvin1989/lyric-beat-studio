@@ -15,10 +15,7 @@ const ICON = {
     ['b', 'M58-58L64-42L80-38L64-32L58-16L52-32L36-38L52-42Z']
   ],
   sun: [
-    [
-      'b',
-      'M0-96L16-62L52-80L50-42L88-34L64-2L92 28L54 38L56 78L20 62L0 96L-20 62L-56 78L-54 38L-92 28L-64-2L-88-34L-50-42L-52-80L-16-62Z'
-    ],
+    ['b', 'M0-96L16-62L52-80L50-42L88-34L64-2L92 28L54 38L56 78L20 62L0 96L-20 62L-56 78L-54 38L-92 28L-64-2L-88-34L-50-42L-52-80L-16-62Z'],
     ['a', 'M0-48A48 48 0 1 0 1-48Z']
   ],
   cloud: [['a', 'M-60 42A36 36 0 0 1-58-28A46 46 0 0 1 28-42A34 34 0 0 1 62 42Z']],
@@ -51,9 +48,7 @@ const ICON = {
     ['a', 'M4-92C10-50 62-30 62 24A62 62 0 0 1-62 24C-62-6-40-18-36-46C-20-36-14-26-14-14C6-34 10-62 4-92Z'],
     ['b', 'M2-4C10 14 32 24 30 48A30 30 0 0 1-30 48C-30 30-6 26 2-4Z']
   ],
-  bird: [
-    ['a', 'M-90-10C-50-60-14-44 0-8C20-52 58-64 92-40C52-34 40 6 10 26C-6 38-30 36-44 22C-30 18-24 10-26 2C-46-16-66-18-90-10Z']
-  ],
+  bird: [['a', 'M-90-10C-50-60-14-44 0-8C20-52 58-64 92-40C52-34 40 6 10 26C-6 38-30 36-44 22C-30 18-24 10-26 2C-46-16-66-18-90-10Z']],
   butterfly: [
     [
       'a',
@@ -81,10 +76,7 @@ const ICON = {
   bike: [
     ['a', 'M-54 0A38 38 0 1 0-53 0ZM54 0A38 38 0 1 0 55 0Z'],
     ['c', 'M-54 14A24 24 0 1 0-53 14ZM54 14A24 24 0 1 0 55 14Z'],
-    [
-      'b',
-      'M-58 36L-26-24H22L18-42H40V-34H30L58 36L50 40L24-14L0 40H-56ZM-18-14L-42 30H-6ZM-10-14L4 24L18-14ZM-38-38H-10V-30H-38Z'
-    ]
+    ['b', 'M-58 36L-26-24H22L18-42H40V-34H30L58 36L50 40L24-14L0 40H-56ZM-18-14L-42 30H-6ZM-10-14L4 24L18-14ZM-38-38H-10V-30H-38Z']
   ],
   phone: [
     ['c', 'M-46-92H46Q54-92 54-82V82Q54 92 46 92H-46Q-54 92-54 82V-82Q-54-92-46-92Z'],
@@ -259,12 +251,7 @@ const WORDS = [
   ['drop', 'fall', /^(rain\w*|tears?|cry|cries|cried|crying|storm\w*|weep\w*)$/, /雨|泪|哭/],
   ['umbrella', 'pop', /^umbrellas?$/, /伞/],
   ['leaf', 'fall', /^(autumn|fall|leaf|leaves|september|october|november)$/, /秋|落叶/],
-  [
-    'flower',
-    'pop',
-    /^(flowers?|roses?|bloom\w*|daisy|daisies|lil(y|ies)|spring|garden\w*|petals?|bouquet|lavender)$/,
-    /花|玫瑰|春天/
-  ],
+  ['flower', 'pop', /^(flowers?|roses?|bloom\w*|daisy|daisies|lil(y|ies)|spring|garden\w*|petals?|bouquet|lavender)$/, /花|玫瑰|春天/],
   ['tree', 'pop', /^(trees?|forests?|woods|branches)$/, /树|森林/],
   ['star', 'fall', /^(stars?|starlight|wish\w*|shine|shining|sparkl\w*|glitter\w*|shimmer\w*)$/, /星|闪耀|愿望/],
   ['moon', 'pop', /^(moon\w*|nights?|midnight|tonight|evening)$/, /月亮|月光|夜/],

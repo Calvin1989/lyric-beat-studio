@@ -1,16 +1,4 @@
-/* 外观的几个标签：tpl 模板，fx 文字，bg 背景，more 更多 */
-let emAt = -1;
-const subNow = () => $('look').dataset.sub;
-function openSub(k) {
-  $('look').dataset.sub = k;
-  if (k === 'bg') bgKind = 'bg';
-  if (page !== 'look') go('look');
-  if (page !== 'look') return;
-  bus.emit('tab');
-  bus.emit('form');
-  $('look').scrollTop = 0;
-}
-/* 改完这一句，觉得好就用到整段、整首 */
+/* 左边的“动画”和“背景”。改完这一句，觉得好就用到整段、整首 */
 function spread(v) {
   const x = S.lines[hereI()];
   if (!x) return;
@@ -21,7 +9,7 @@ function spread(v) {
       if (x[k] == null) delete y[k];
       else y[k] = x[k];
   });
-  bus.emit('form');
+  reform();
   say(v === 'all' ? '整首都用上了，不满意可以撤销。' : '这一段都用上了，不满意可以撤销。');
 }
 $('aimSec').onclick = () => spread('sec');
@@ -64,54 +52,13 @@ $('fxAuto').onclick = () => {
 $('fxDice').onclick = () => {
   melt();
   S.fseed = (S.fseed || 0) + 1;
-  for (const x of S.lines)
-    if (scope === 'all' || target().includes(x)) for (const k of ['fx', 'cb', 'mo', 'lk', 'ly']) delete x[k];
+  for (const x of S.lines) if (scope === 'all' || target().includes(x)) for (const k of ['fx', 'cb', 'mo', 'lk', 'ly']) delete x[k];
   build();
   bus.emit('settled');
   after();
   showOff();
   say('换了一批，不喜欢可以再点，也可以撤销。');
 };
-/* 重点词 */
-const EM = { big: '放大', line: '描边', glow: '发光', box: '色块' };
-$('ems').innerHTML =
-  '<button data-e="">恢复</button>' +
-  Object.entries(EM)
-    .map(([k, n]) => `<button data-e="${k}">${n}</button>`)
-    .join('');
-for (const b of $('ems').children)
-  b.onclick = () => {
-    const x = S.lines[hereI()];
-    if (emAt < 0 || !x) return;
-    x.em = { ...(x.em || {}) };
-    if (b.dataset.e) x.em[emAt] = b.dataset.e;
-    else delete x.em[emAt];
-    after();
-    showOff();
-  };
-function emForm() {
-  const i = hereI(),
-    x = S.lines[i],
-    s = show.find(q => q.i === i);
-  $('emF').hidden = !s;
-  $('emN').textContent = s ? `这一句：${x.text}` : '';
-  if ($('emF').hidden) return;
-  if (emAt >= s.W.length) emAt = -1;
-  const c = $('wchips');
-  c.textContent = '';
-  s.W.forEach((w, k) => {
-    const b = mk('button', x.em && x.em[k] ? 'em' : '', w.w);
-    press(b, k === emAt);
-    b.onclick = () => {
-      emAt = k === emAt ? -1 : k;
-      emForm();
-    };
-    c.append(b);
-  });
-  $('ems').hidden = emAt < 0;
-  for (const b of $('ems').children) press(b, ((x.em && x.em[emAt]) || '') === b.dataset.e);
-}
-
 /* 背景 */
 $('bgAuto').onclick = () =>
   applyTo(x => {
@@ -122,7 +69,7 @@ SCENES.forEach((c, k) => {
       applyTo(x => {
         x.style = k;
         /* 选了背景就是不要照片了 */
-        for (const q of ['bg', 'bgs', 'bgy', 'vin']) delete x[q];
+        noMedia(x);
       })
     ),
     T = tiles.get(b);
@@ -144,7 +91,7 @@ $('shuffle').onclick = () => {
 };
 /* 面板跟着现在的选择刷新 */
 function styleForm() {
-  if (page !== 'look' || !show.length) return;
+  if (!sideOn('fx', 'bg') || !show.length) return;
   const i = hereI(),
     x = S.lines[i],
     s = show.find(q => q.i === i),
@@ -170,7 +117,6 @@ function styleForm() {
     const v = same_(k);
     for (const b of $(p).children) press(b, (v ?? (v === null ? '' : '?')) === b.dataset.v);
   }
-  emForm();
   const st = same_('style'),
     bg = same_('bg');
   press($('bgAuto'), bg === null && st === null);
@@ -180,7 +126,5 @@ function styleForm() {
     b.classList.toggle('now', !!s && !x.bg && String(s.st) === b.dataset.v);
   }
 }
-bus.on('step edited select form', styleForm);
-bus.on('line', () => {
-  if (page === 'look' && playing) styleForm();
-});
+bus.on('step side edited select form', styleForm);
+bus.on('line', () => playing && styleForm());

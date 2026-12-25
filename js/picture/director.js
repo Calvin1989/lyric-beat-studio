@@ -8,47 +8,58 @@ const bare = w =>
     .replace(/in'$/, 'ing')
     .replace(/'(s|ll|d|re|ve|m)$/, '');
 let plan = { groups: [], secs: [] };
-/* 画面和小动画选定后就记在每一句上（pick、ai），之后改时间、改字都不会牵动别的句子 */
-function direct() {
-  const secs = [];
+/* 按段分开：每段的编号 id、里面的句子 L、有哪些不同的歌词 keys、平均多响 e */
+function secList() {
+  const A = [];
   for (const x of show) {
-    let s = secs[secs.length - 1];
-    if (!s || s.id !== x.sec) secs.push((s = { id: x.sec, L: [] }));
+    let s = lastOf(A);
+    if (!s || s.id !== x.sec) A.push((s = { id: x.sec, L: [], keys: new Set() }));
     s.L.push(x);
+    s.keys.add(keyOf(S.lines[x.i].text));
   }
-  const loud = (a, b) => {
-    let s = 0,
+  for (const s of A) {
+    let e = 0,
       n = 0;
-    for (let i = (a * 100) | 0; i < b * 100 && i < peaks.length; i += 5) {
-      s += peaks[i];
+    for (let i = (s.L[0].t * 100) | 0; i < lastOf(s.L).end * 100 && i < peaks.length; i += 5) {
+      e += peaks[i];
       n++;
     }
-    return n ? s / n : 0;
-  };
+    s.e = n ? e / n : 0;
+  }
+  return A;
+}
+/* 两段歌词有一半以上一样，就当是同一段在重复 */
+const sameSec = (a, b) => {
+  const c = [...a].filter(k => b.has(k)).length;
+  return c >= 2 && c >= Math.min(a.size, b.size) * 0.5;
+};
+/* 把重复的段落归到一组 */
+function groupSecs(secs) {
+  const G = [];
+  for (const s of secs) {
+    let q = G.find(q => sameSec(s.keys, q.keys));
+    if (!q) G.push((q = { keys: new Set(), secs: [] }));
+    s.keys.forEach(k => q.keys.add(k));
+    q.secs.push(s);
+    s.g = q;
+  }
+  return G;
+}
+/* 画面和小动画选定后就记在每一句上（pick、ai），之后改时间、改字都不会牵动别的句子 */
+function direct() {
+  const secs = secList();
   if (show.some(x => S.lines[x.i].pick == null)) {
     for (const s of secs) {
-      s.keys = new Set(s.L.map(x => keyOf(S.lines[x.i].text)));
       s.txt = s.L.map(x => S.lines[x.i].text).join(' ');
       s.zh = s.L.map(x => S.lines[x.i].tr || '').join(' ') + (cjn(s.txt) ? s.txt : '');
-      s.e = loud(s.L[0].t, s.L[s.L.length - 1].end);
       s.had = s.L.map(x => S.lines[x.i].pick).find(p => p != null);
     }
     const es = secs.map(s => s.e),
       lo = Math.min(...es),
       hiE = Math.max(...es),
-      G = [],
+      G = groupSecs(secs),
       seed = S.seed || 0;
-    for (const s of secs) {
-      s.n = hiE - lo > 0.02 ? ((s.e - lo) / (hiE - lo)) * 2 - 1 : 0;
-      let q = G.find(q => {
-        const c = [...s.keys].filter(k => q.keys.has(k)).length;
-        return c >= 2 && c >= Math.min(s.keys.size, q.keys.size) * 0.5;
-      });
-      if (!q) G.push((q = { keys: new Set(), secs: [] }));
-      s.keys.forEach(k => q.keys.add(k));
-      q.secs.push(s);
-      s.g = q;
-    }
+    for (const s of secs) s.n = hiE - lo > 0.02 ? ((s.e - lo) / (hiE - lo)) * 2 - 1 : 0;
     const used = {},
       words = s => (s.txt.match(/[\w'’]+/g) || []).map(bare),
       had = q => q.secs.map(s => s.had).find(p => p != null);
@@ -70,9 +81,7 @@ function direct() {
         SCENES.forEach((c, k) => {
           if (c.key || c.own || (c.zh_ && !han)) return;
           const hit = ws.filter(w => c.en.test(w)).length / q.secs.length + ((zh.match(c.zh) || []).length * 0.5) / q.secs.length,
-            near_ = secs.some(
-              (s, j) => s.g === q && [secs[j - 1], secs[j + 1]].some(o => o && o.g !== q && (o.had ?? o.g.st) === k)
-            );
+            near_ = secs.some((s, j) => s.g === q && [secs[j - 1], secs[j + 1]].some(o => o && o.g !== q && (o.had ?? o.g.st) === k));
           const v =
             Math.log2(1 + hit) * 1.1 +
             c.mood * (sol ? -1.2 : en * 0.8 + rep) +
@@ -156,31 +165,8 @@ function findIcon(Ln, x, last) {
 }
 /* 认副歌：歌词重复出现的段落里，重复次数多、声音又大的那一组 */
 function markChorus() {
-  const secs = [];
-  for (const x of show) {
-    let s = secs[secs.length - 1];
-    if (!s || s.id !== x.sec) secs.push((s = { id: x.sec, L: [], keys: new Set() }));
-    s.L.push(x);
-    s.keys.add(keyOf(S.lines[x.i].text));
-  }
-  const G = [];
-  for (const s of secs) {
-    let e = 0,
-      n = 0;
-    for (let i = (s.L[0].t * 100) | 0; i < s.L[s.L.length - 1].end * 100 && i < peaks.length; i += 5) {
-      e += peaks[i];
-      n++;
-    }
-    s.e = n ? e / n : 0;
-    const q = G.find(q => {
-      const c = [...s.keys].filter(k => q.keys.has(k)).length;
-      return c >= 2 && c >= Math.min(s.keys.size, q.keys.size) * 0.5;
-    });
-    if (q) {
-      q.secs.push(s);
-      s.keys.forEach(k => q.keys.add(k));
-    } else G.push({ keys: new Set(s.keys), secs: [s] });
-  }
+  const secs = secList(),
+    G = groupSecs(secs);
   const top = Math.max(0.001, ...secs.map(s => s.e)),
     C = G.filter(q => q.secs.length > 1)
       .map(q => ({ q, v: Math.min(4, q.secs.length) + (3 * q.secs.reduce((a, s) => a + s.e, 0)) / q.secs.length / top }))

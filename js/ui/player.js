@@ -194,3 +194,5 @@ bus.on('refresh', () => {
   bus.emit('edited');
   refreshState();
 });
+/* 点画面播放、暂停 */
+cv.onclick = () => onWork() && !tap && !busy && $('play').click();

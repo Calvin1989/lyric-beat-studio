@@ -1,4 +1,4 @@
-/* “装饰”里的片头片尾、画面特效、小动画、节拍，“文字”里的译文，还有右边“选中的歌词”里的分段、副歌、谁唱 */
+/* “装饰”里的片头片尾、画面特效、小动画，“歌曲”里的节拍，右边的译文，还有选中的这一句的分段、副歌、谁唱 */
 /* 译文 */
 $('trOn').onchange = e => {
   melt();
@@ -12,13 +12,8 @@ $('trS').oninput = e => {
 };
 $('trS').onchange = () => after();
 
-/* 更多 */
-$('gap').innerHTML =
-  '<option value="">自动换着来</option>' +
-  Object.entries(ARTS)
-    .map(([k, a]) => `<option value="${k}">${a.n}</option>`)
-    .join('') +
-  '<option value="off">只留背景</option>';
+/* 片头、片尾、空着的地方 */
+fillSelect('gap', { ...ARTS, off: '只留背景' }, [['', '自动换着来']]);
 $('gap').onchange = e => {
   S.gap = e.target.value;
   const G = GAPS.filter(q => q.kind !== 'out').sort((a, b) => b.b - b.a - (a.b - a.a))[0];
@@ -52,9 +47,7 @@ for (const i of ['ttl', 'sub']) {
     commit();
   };
 }
-$('card').innerHTML = Object.entries(CARDS)
-  .map(([k, n]) => `<option value="${k}">${n}</option>`)
-  .join('');
+fillSelect('card', CARDS);
 $('card').onchange = e => {
   melt();
   S.card = e.target.value;
@@ -63,11 +56,7 @@ $('card').onchange = e => {
   commit();
 };
 /* 画面特效：改完马上放一段看得出区别的 */
-$('cut').innerHTML =
-  '<option value="">自动换着来</option>' +
-  Object.entries(CUTS)
-    .map(([k, c]) => `<option value="${k}">${c.n}</option>`)
-    .join('');
+fillSelect('cut', CUTS, [['', '自动换着来']]);
 const playPart = (a, b) => {
   stop();
   start(Math.max(0, a), Math.min(dur, b), Math.max(0, a));
@@ -129,11 +118,10 @@ for (const k of ['icons', 'moves'])
     S[k] = e.target.checked;
     after();
   };
-$('lic').innerHTML =
-  '<option value=""></option><option value="none">不要图案</option>' +
-  Object.entries(ICON_ZH)
-    .map(([k, n]) => `<option value="${k}">${n}</option>`)
-    .join('');
+fillSelect('lic', ICON_ZH, [
+  ['', '自动'],
+  ['none', '不要图案']
+]);
 $('lic').onchange = e => {
   const x = S.lines[hereI()];
   if (e.target.value) x.icon = e.target.value;
@@ -168,22 +156,24 @@ function setWho(i, next) {
   after();
   if (next && sel >= 0 && sel < S.lines.length - 1) select(sel + 1);
 }
+/* 一排“谁唱”的按钮：右边的面板和歌词列表的菜单都用它 */
+const whoBtns = (box_, now_, first, fn) =>
+  box_.replaceChildren(
+    ...[[first, null], ...S.who.map((q, i) => [q.n, i])].map(([n, i]) => {
+      const b = mk('button');
+      if (i != null) {
+        const d = mk('i');
+        d.style.background = S.who[i].c;
+        b.append(d);
+      }
+      b.append(n);
+      press(b, (now_ ?? null) === i);
+      b.onclick = () => fn(i);
+      return b;
+    })
+  );
 function whoForm() {
-  const x = S.lines[lineI()] || {},
-    w = $('whoF');
-  w.textContent = '';
-  [['不分色', null], ...S.who.map((q, i) => [q.n, i])].forEach(([n, i]) => {
-    const b = mk('button');
-    if (i != null) {
-      const d = mk('i');
-      d.style.background = S.who[i].c;
-      b.append(d);
-    }
-    b.append(n);
-    press(b, (x.who ?? null) === i);
-    b.onclick = () => setWho(i);
-    w.append(b);
-  });
+  whoBtns($('whoF'), (S.lines[lineI()] || {}).who, '不分色', setWho);
   const z = $('whoSet');
   if (z.contains(document.activeElement)) return;
   z.textContent = '';
@@ -222,12 +212,12 @@ function secForm() {
   $('brk').checked = i === 0 || x.sec !== S.lines[i - 1].sec;
   $('brk').disabled = i === 0;
   const q = S.who[x.who];
-  $('v-sec').textContent = [`第 ${[...new Set(S.lines.map(q => q.sec))].indexOf(x.sec) + 1} 段`, x.cho && '副歌', q && q.n].filter(Boolean).join(' · ');
+  $('v-sec').textContent = [`第 ${secNo(x)} 段`, x.cho && '副歌', q && q.n].filter(Boolean).join('，');
   whoForm();
 }
 bus.on('step edited select', secForm);
 function moreForm() {
-  if (page !== 'look' || !show.length) return;
+  if (!onEdit() || !show.length) return;
   const i = hereI(),
     x = S.lines[i],
     s = show.find(q => q.i === i);
@@ -251,5 +241,5 @@ function moreForm() {
   $('lic').options[0].textContent = '自动' + (s && s.ai ? `（现在是${ICON_ZH[s.ai]}）` : '（这句没有）');
   $('bpm').value = beats.length > 1 ? Math.round((60 * (beats.length - 1)) / (lastOf(beats) - beats[0])) : '';
 }
-bus.on('step edited select form', moreForm);
-bus.on('line', () => page === 'look' && playing && moreForm());
+bus.on('step side edited select form', moreForm);
+bus.on('line', () => playing && moreForm());

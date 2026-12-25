@@ -167,21 +167,13 @@ const LAYOUTS = {
       const G = [[]];
       for (const w of W) {
         const c = lastOf(G);
-        if (
-          c.length &&
-          !(w.gl && w.t - lastOf(c).t < 0.6) &&
-          (w.t - c[0].t > 0.42 || chars(c) + w.w.length > (wide_() ? 15 : 10))
-        )
+        if (c.length && !(w.gl && w.t - lastOf(c).t < 0.6) && (w.t - c[0].t > 0.42 || chars(c) + w.w.length > (wide_() ? 15 : 10)))
           G.push([w]);
         else c.push(w);
       }
-      let z = 1e9;
       const P = G.map(r => byRows(rowsOf(r, linesFor(r, 9)), { ...o, max: o.max * 1.5 }));
-      for (const c of P) z = Math.min(z, 1e9);
       const Z = Math.max(...P.map(c => c.z)),
-        items = P.flatMap((c, j) =>
-          c.items.map(q => ({ ...q, m: (q.m * c.z) / Z, a: G[j][0].t, z_: G[j + 1] ? G[j + 1][0].t : 1e9 }))
-        );
+        items = P.flatMap((c, j) => c.items.map(q => ({ ...q, m: (q.m * c.z) / Z, a: G[j][0].t, z_: G[j + 1] ? G[j + 1][0].t : 1e9 })));
       return { z: Z, h: Math.max(...P.map(c => c.h)), items };
     },
     dyn: (q, t) => ({

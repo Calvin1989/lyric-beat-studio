@@ -33,6 +33,8 @@
   --wave2: #86c5c0;
   --waveb: #e6f4f2;
   --beat: #c4e2df;
+  --pc: #ffe4d3;
+  --pct: #83370b;
   --seca: #d3d9e3;
   --secb: #bfc7d4;
   --cho: #f3c552;
@@ -70,6 +72,8 @@
   --wave2: #2f726f;
   --waveb: #20302f;
   --beat: #31504d;
+  --pc: #5b3826;
+  --pct: #ffd9c2;
   --seca: #3a414d;
   --secb: #4a5260;
   --cho: #a8863a;
@@ -92,9 +96,9 @@ body {
   background: var(--bg);
   color: var(--ink);
   font:
-    14px/1.55 "PingFang SC",
-    "Microsoft YaHei",
-    "Noto Sans CJK SC",
+    14px/1.55 'PingFang SC',
+    'Microsoft YaHei',
+    'Noto Sans CJK SC',
     system-ui,
     sans-serif;
   overflow: hidden;
@@ -400,11 +404,11 @@ input[type='color']::-moz-color-swatch {
   border: 0;
   border-radius: 50%;
 }
-
 progress {
   width: 100%;
   height: 6px;
 }
+
 /* 上面说明、下面控件的一组 */
 .f {
   display: block;
@@ -673,6 +677,7 @@ dd {
 .grid3 .tile {
   font-size: 12px;
 }
+
 /* 没有小图的格子 */
 .tile:is(.txt, .ft) {
   display: grid;

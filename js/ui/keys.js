@@ -20,7 +20,7 @@ const KEYS = [
   ['Ctrl + Z / Y', '撤销、重做'],
   ['双击歌词或 F2', '在列表里直接改这一句的字'],
   ['改字时', '回车存下，Shift + 回车从光标处拆成两句，在最前面按退格和上一句合并，Esc 不改了'],
-  ['Esc', '从导出返回编辑']
+  ['Esc', '关闭导出']
 ];
 $('keys').innerHTML = KEYS.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
 $('help').onclick = () => $('dHelp').showModal();
@@ -33,7 +33,7 @@ addEventListener('keydown', e => {
     return;
   }
   if (busy) return;
-  if (ctl && c === 'KeyF' && buf && S.lines.length && onWork() && page !== 'export') {
+  if (ctl && c === 'KeyF' && onEdit()) {
     e.preventDefault();
     openFind();
     return;
@@ -56,7 +56,7 @@ addEventListener('keydown', e => {
   }
   if (!onWork() || ctl || !buf || (c === 'Enter' && e.target.closest('button,li'))) return;
   /* 改句子的键，要看得见句子才管用。宽屏上选中的那句一直在右边；窄屏要开着歌词，或者时间轴 */
-  const two = onEdit() && (!narrow.matches || page === 'lyrics' || fineOn);
+  const two = onEdit() && (!narrow.matches || sideOn('list', 'line') || fineOn);
   if (two && sel >= 0 && /^(Digit|Numpad)[0-3]$/.test(c)) {
     e.preventDefault();
     const n = +c.slice(-1);
@@ -72,7 +72,7 @@ addEventListener('keydown', e => {
     ArrowLeft: () => seek(now() - (e.shiftKey ? 0.1 : 1)),
     ArrowRight: () => seek(now() + (e.shiftKey ? 0.1 : 1)),
     Enter: () => sel >= 0 && hearLine(),
-    Escape: () => (finding ? openFind(false) : page === 'export' && goBackEdit()),
+    Escape: () => (finding ? openFind(false) : page === 'export' && go('edit')),
     ...(onEdit() ? { KeyT: () => tapOne(), KeyN: () => nextBad() } : {}),
     ...(two
       ? {
@@ -86,7 +86,7 @@ addEventListener('keydown', e => {
           Backspace: () => $('delL').click()
         }
       : {}),
-    ...(fineOn
+    ...(fineOn && onEdit()
       ? {
           KeyZ: () => zoomLine(true),
           KeyS: () => $('splitL').click(),

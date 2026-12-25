@@ -79,11 +79,7 @@ function movFile(w, h, fps, parts, sizes) {
         minf
       )
     ),
-    moov = box(
-      'moov',
-      box('mvhd', u32(0, 0, 0, 600, len, 0x10000), u16(0x100, 0), u32(0, 0), same, u32(0, 0, 0, 0, 0, 0, 2)),
-      trak
-    );
+    moov = box('moov', box('mvhd', u32(0, 0, 0, 600, len, 0x10000), u16(0x100, 0), u32(0, 0), same, u32(0, 0, 0, 0, 0, 0, 2)), trak);
   return new Blob([ftyp, head, ...parts, moov], { type: 'video/quicktime' });
 }
 /* 从 a 秒到 z 秒，只画字 */

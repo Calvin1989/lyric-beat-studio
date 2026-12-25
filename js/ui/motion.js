@@ -39,11 +39,7 @@ ghost.hidden = true;
 let melting = null;
 function melt(ms = 260) {
   if (calm.matches || !buf || !cv.clientWidth || busy) return;
-  const k = Math.min(
-      1,
-      (cv.clientWidth * (devicePixelRatio || 1)) / cv.width,
-      (cv.clientHeight * (devicePixelRatio || 1)) / cv.height
-    ),
+  const k = Math.min(1, (cv.clientWidth * (devicePixelRatio || 1)) / cv.width, (cv.clientHeight * (devicePixelRatio || 1)) / cv.height),
     w = Math.max(2, Math.round(cv.width * k)),
     h = Math.max(2, Math.round(cv.height * k));
   if (melting) melting.cancel();

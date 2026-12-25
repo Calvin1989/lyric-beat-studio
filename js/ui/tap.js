@@ -12,7 +12,7 @@ const trusted = x => !S.lines[x.i].weak;
 function tapOne(queue) {
   if (tap || working || busy || S.demo) return;
   flush();
-  if (page !== 'lyrics') go('lyrics');
+  showLine();
   const Q = queue ? queue.slice() : sel >= 0 ? [sel] : [];
   if (!Q.length || !show.some(s => s.i === Q[0])) return;
   setLoop(false);
@@ -35,10 +35,7 @@ function openTap(i) {
     W: s.W.map(w => w.w),
     at: [],
     a: weak ? Math.max(before ? lastOf(before.W).t + 0.15 : 0, s.t - 4) : Math.max(show[n - 1] ? show[n - 1].t : 0, s.t - 1.8),
-    lim: Math.min(
-      dur - 0.1,
-      weak ? Math.max(s.end + 2, Math.min(later ? later.t + 0.4 : dur, s.end + 8)) : Math.max(s.end, s.t + 2) + 1.2
-    )
+    lim: Math.min(dur - 0.1, weak ? Math.max(s.end + 2, Math.min(later ? later.t + 0.4 : dur, s.end + 8)) : Math.max(s.end, s.t + 2) + 1.2)
   });
   playTap();
 }
@@ -75,8 +72,7 @@ function tapView() {
     $('tapT').textContent = `第 ${T.i + 1} 句，共 ${S.lines.length} 句`;
     $('tapPrev').textContent = p ? p.text : '';
     $('tapNext').textContent = n ? n.text : '这是最后一句';
-    if (T.words)
-      toks(x.text).forEach((w, k) => N.append(w.sp ? ' ' : '', mk(k === T.k ? 'b' : 'span', k < T.k ? 'hit' : '', w.w)));
+    if (T.words) toks(x.text).forEach((w, k) => N.append(w.sp ? ' ' : '', mk(k === T.k ? 'b' : 'span', k < T.k ? 'hit' : '', w.w)));
     else N.append(mk('b', '', x.text));
     btn('tapUndo', '退回上一句');
     btn('tapAgain', '');
@@ -214,8 +210,7 @@ async function finishTap() {
   T.near = await followWeak(T.i);
   if (tap !== T) return;
   tapHint(
-    (whole ? '听一下，对不对？' : '你少按了几下，已经按开头和结尾重新听过。对不对？') +
-      (T.near ? `旁边 ${T.near} 句也顺便重新听了。` : '')
+    (whole ? '听一下，对不对？' : '你少按了几下，已经按开头和结尾重新听过。对不对？') + (T.near ? `旁边 ${T.near} 句也顺便重新听了。` : '')
   );
   checkTap();
 }
@@ -265,7 +260,7 @@ function closeTap() {
 /* 从头点到尾 */
 function beginTap(words) {
   flush();
-  if (page !== 'lyrics') go('lyrics');
+  showLine();
   if (S.lines.some(x => x.t != null)) keepPast('重新打点之前');
   const from = sel > 0 && S.lines.slice(0, sel).every(x => x.t != null) ? sel : 0;
   setTap({ mode: 'all', words, i: from, k: 0, from, rate0: +$('rate').value, old: JSON.stringify(S.lines) });

@@ -105,7 +105,7 @@ const sceneTile = k => () => {
 let tileAt = 0;
 function tileLoop(ms) {
   requestAnimationFrame(tileLoop);
-  if (page !== 'look' || busy || document.hidden) return;
+  if (!sideOn('fx', 'bg') || busy || document.hidden) return;
   sample();
   const L = [...tiles].filter(([b, T]) => T.on && b.offsetParent).map(e => e[1]),
     look = S.theme + fontKey(),

@@ -1,4 +1,4 @@
-/* 放歌那一页的“只做一段”：在整首歌的波形上选一段，之后听歌、对时间、导出都只算这一段。
+/* “歌曲和歌词”那一页的“只做一段”：在整首歌的波形上选一段，之后听歌、对时间、导出都只算这一段。
    歌词自带时间的，选好声音就知道是哪几句；没有时间的，要人说一下从哪句唱到哪句 */
 let part = null /* { a, b } 选的是哪一段，空着就是整首 */,
   partA = 0,
@@ -81,12 +81,12 @@ function partOpts() {
   }
 }
 function partForm() {
-  const has = !!whole && !S.demo && songLen() > 45;
+  const has = !!whole && songLen() > 45;
   $('partF').hidden = !has;
   if (!has) part = null;
   $('partB').hidden = !part;
   for (const b of $('partS').children) press(b, !!part === !!b.dataset.v);
-  $('partN').textContent = part ? '' : '只发一小段时选右边，等得短，要核对的也少';
+  $('partN').hidden = !has || !!part;
   if (!part) return;
   partRead();
   const same = partSame(),
@@ -218,7 +218,7 @@ for (const b of $('partS').children)
       else quickPart(30);
     }
     partKey = '';
-    startForm();
+    songForm();
   };
 /* 约多少秒：找最响的一段。歌词带时间的，从一句的开头起，在一句的结尾收 */
 function quickPart(len) {
@@ -236,7 +236,7 @@ for (const b of $('partL').children)
   b.onclick = () => {
     partStop();
     quickPart(+b.dataset.v);
-    startForm();
+    songForm();
   };
 /* 选了哪句到哪句。歌词带时间的，声音跟着挪过去 */
 for (const id of ['partI', 'partJ'])
@@ -251,7 +251,7 @@ for (const id of ['partI', 'partJ'])
       partStop();
       if (x && y && x.t != null && y.t != null) setPart(x.t - 0.6, n ? Math.min(n.t - 0.2, y.t + 12) : Math.min(songLen(), y.t + 8));
     } else [partA, partZ] = [i, j];
-    startForm();
+    songForm();
   };
 const partT = e => clamp((e.clientX - cp.getBoundingClientRect().left) / cp.clientWidth) * songLen();
 cp.onpointerdown = e => {
@@ -279,7 +279,8 @@ cp.onpointermove = e => {
   if (!D) {
     if (!part) return;
     const r = (12 / cp.clientWidth) * songLen();
-    cp.style.cursor = Math.min(Math.abs(t - part.a), Math.abs(t - part.b)) < r ? 'ew-resize' : t > part.a && t < part.b ? 'grab' : 'pointer';
+    cp.style.cursor =
+      Math.min(Math.abs(t - part.a), Math.abs(t - part.b)) < r ? 'ew-resize' : t > part.a && t < part.b ? 'grab' : 'pointer';
     return;
   }
   const d = t - D.t;
@@ -289,7 +290,7 @@ cp.onpointermove = e => {
     const a = clamp(D.a + d, 0, songLen() - (D.b - D.a));
     part = { a, b: a + D.b - D.a };
   }
-  startForm();
+  songForm();
 };
 /* 松手就放一小段：动了哪一头就听哪一头，知道有没有切断 */
 cp.onpointerup = cp.onpointercancel = e => {
@@ -297,7 +298,7 @@ cp.onpointerup = cp.onpointercancel = e => {
   partDrag = null;
   if (!D || !part) return;
   partKey = partA < 0 ? '' : partKey;
-  startForm();
+  songForm();
   if (e.type !== 'pointerup') return;
   if (D.k === 'b') partHear(Math.max(part.a, part.b - 2.5), part.b);
   else partHear(part.a, Math.min(part.b, part.a + 3));
@@ -312,13 +313,13 @@ cp.onkeydown = e => {
     const a = clamp(part.a + d * 0.5, 0, songLen() - len);
     setPart(a, a + len);
   }
-  startForm();
+  songForm();
 };
 new ResizeObserver(drawPart).observe(cp);
 /* 打开这一页时，接着上次选的那一段；离开就不放了 */
 function partOpen() {
-  part = S.seg && !S.demo ? { ...S.seg } : null;
+  part = S.seg ? { ...S.seg } : null;
   partKey = '';
 }
-bus.on('step', p => p !== 'home' && partStop());
+bus.on('step', p => p !== 'song' && partStop());
 bus.on('skin', drawPart);

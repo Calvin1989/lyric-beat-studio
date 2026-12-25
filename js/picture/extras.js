@@ -148,9 +148,7 @@ function watermark(t) {
   g.font = trFont(f);
   const h = Math.max(ih, w.t ? f * 1.3 : 0),
     /* 竖屏上下两头会被平台的按钮挡住 */
-    y = top_
-      ? (v ? H * 0.095 : e) + h / 2
-      : Math.min(H * (v ? 0.78 : 1) - e, floorOf() - m * (S.mode === 'sub' ? 0.19 : 0.012)) - h / 2,
+    y = top_ ? (v ? H * 0.095 : e) + h / 2 : Math.min(H * (v ? 0.78 : 1) - e, floorOf() - m * (S.mode === 'sub' ? 0.19 : 0.012)) - h / 2,
     gap = w.t && ih ? f * 0.45 : 0,
     tw = w.t ? g.measureText(w.t).width : 0,
     x = right ? W - e - iw - gap - tw : e;

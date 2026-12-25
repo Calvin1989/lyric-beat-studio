@@ -1,5 +1,6 @@
 /* 节拍：找重音、估计速度、排出整首歌的拍点 */
-function fft(re, im) {
+/* 快速傅里叶变换。bits 先把次序排好，fft 正着变。听歌的后台线程也用这两个，在 align.js 里一起交过去 */
+function bits(re, im) {
   const n = re.length;
   for (let i = 1, j = 0; i < n; i++) {
     let b = n >> 1;
@@ -14,6 +15,10 @@ function fft(re, im) {
       im[j] = t;
     }
   }
+}
+function fft(re, im) {
+  const n = re.length;
+  bits(re, im);
   for (let s = 2; s <= n; s <<= 1) {
     const h = s >> 1,
       a = (-2 * Math.PI) / s;

@@ -53,11 +53,7 @@ const PANS = {
     per: 4,
     draw(m, W, H, o) {
       const F_ = o.all.length > 1 ? [0.5, o.fy] : FOCUS[o.k % 5],
-        z =
-          (o.all.length > 1 ? 1.06 : 1.08 + 0.34 * ((o.k * 2) % 3) * 0.5) +
-          0.16 * Math.exp(-o.a * 9) +
-          0.035 * o.b.p +
-          0.012 * o.a;
+        z = (o.all.length > 1 ? 1.06 : 1.08 + 0.34 * ((o.k * 2) % 3) * 0.5) + 0.16 * Math.exp(-o.a * 9) + 0.035 * o.b.p + 0.012 * o.a;
       g.save();
       g.translate(W / 2, H / 2);
       g.rotate((o.k % 2 ? 1 : -1) * 0.02 * Math.exp(-o.a * 6));
@@ -113,10 +109,7 @@ const PANS = {
           F_ = o.all.length > 1 ? [0.5, o.fy] : FOCUS[j % 5];
         g.save();
         g.globalAlpha *= clamp(a / 0.12);
-        g.translate(
-          W * (0.5 + [-0.26, 0.25, -0.04, 0.3, -0.31, 0.06][j % 6]),
-          H * (0.5 + [-0.1, 0.1, 0.16, -0.14, 0.14, -0.16][j % 6])
-        );
+        g.translate(W * (0.5 + [-0.26, 0.25, -0.04, 0.3, -0.31, 0.06][j % 6]), H * (0.5 + [-0.1, 0.1, 0.16, -0.14, 0.14, -0.16][j % 6]));
         g.rotate((rnd(j * 3 + 1) - 0.5) * 0.42 + (1 - out(a / 0.3)) * 0.3);
         g.scale(s, s);
         g.fillStyle = 'rgba(0,0,0,.35)';

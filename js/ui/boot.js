@@ -1,9 +1,9 @@
-/* 启动：有上次没做完的就接着做，没有就停在开始页 */
-bus.on('opened', () => go(S.lines.length && !draftOf() ? 'lyrics' : 'home'));
-/* 上次停在哪一页、哪一句、放到几秒 */
+/* 启动：有上次没做完的就接着做，没有就停在首页 */
+bus.on('opened', () => (S.lines.length && !draftOf() ? openSide('list') : go('song')));
+/* 上次开着哪一栏、停在哪一句、放到几秒 */
 const AT = 'lyric-at',
   keepAt = () => {
-    if (!S.demo && S.file) mem(AT, JSON.stringify({ f: S.file, s: page, k: subNow(), i: sel, p: now() }));
+    if (!S.demo && S.file) mem(AT, JSON.stringify({ f: S.file, side, i: sel, p: now() }));
   };
 addEventListener('pagehide', keepAt);
 document.addEventListener('visibilitychange', () => document.hidden && keepAt());
@@ -12,25 +12,29 @@ function goBack() {
   try {
     a = JSON.parse(mem(AT));
   } catch (e) {}
-  if (!a || a.f !== S.file) a = { s: 'lyrics', i: -1, p: 0 };
-  /* 有改了还没更新的歌词，先停在放歌词那一页让人看见 */
-  if (['tpl', 'fx', 'bg', 'more'].includes(a.k)) $('look').dataset.sub = a.k;
-  if (a.s === 'photo') bgKind = 'photo';
-  go(draftOf() ? 'home' : ['look', 'photo', 'export'].includes(a.s) ? a.s : 'lyrics');
+  if (!a || a.f !== S.file) a = {};
+  go('edit');
+  if (SIDES[a.side]) openSide(a.side);
   if (S.lines[a.i]) select(a.i, false);
   cue(clamp(a.p || 0, 0, dur));
   paint();
 }
 async function boot() {
-  setOpening(true);
-  go('home');
-  const had = await restore();
-  setOpening(false);
-  if (page === 'home') {
-    if (had && show.length) {
-      goBack();
-      say('接着上次的做。');
-    } else go('home');
+  let old = null;
+  try {
+    old = JSON.parse(localStorage.getItem(KEY));
+  } catch (e) {}
+  if (!old || !old.file) {
+    await restore();
+    go('home');
+    return;
   }
+  $('bootT').textContent = `正在打开“${nameOf(old)}”`;
+  const ok = await restore();
+  if (page !== 'boot') return; /* 等的时候已经拖了别的歌进来 */
+  /* 歌找不到了，或者有改了还没更新的歌词，先停在歌曲和歌词那一页让人看见 */
+  if (ok && show.length && !draftOf()) goBack();
+  else if (S.file) go('song');
+  else go('home');
 }
 boot();

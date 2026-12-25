@@ -2,8 +2,8 @@
 let kind = 'video',
   made = null;
 const KINDS = {
-  video: { t: '导出设置', go: '导出视频', note: '', try: 1 },
-  cover: { t: '封面图', go: '保存封面', note: '拖预览下面的进度条挑一帧，标题在这里改。', use: 'JPG' },
+  video: { t: '导出视频', go: '导出视频', note: '', try: 1 },
+  cover: { t: '封面图', go: '保存封面', note: '拖画面下面的进度条挑一帧，标题在这里改。', use: 'JPG' },
   sub: { t: '字幕文件', go: '保存字幕文件', note: '只要歌词和时间，放进剪映、Premiere 里用。', use: 'SRT、ASS、LRC' },
   clear: {
     t: '透明背景的字',
@@ -63,7 +63,7 @@ function expForm() {
   for (const e of $('eForm').querySelectorAll('[data-for]')) e.hidden = !e.dataset.for.split(' ').includes(kind);
   $('eNote').textContent = K.note;
   $('eNote').hidden = !K.note;
-  $('eSum').textContent = `${RATIOS[S.ratio][0]} ${SIZES[S.ratio].join(' × ')}${guess_(kind)}`;
+  $('eSum').textContent = SIZES[S.ratio].join(' × ') + guess_(kind);
   $('expGo').textContent = made && made.k === kind ? '再导出一次' : K.go;
   $('tryGo').hidden = !K.try;
   $('expSave').hidden = !made || made.k !== kind;
@@ -73,7 +73,13 @@ function expForm() {
     lost = kind === 'video' ? [...mediaIds()].filter(id => !MEDIA[id]).length : 0;
   if (lost) C.push({ k: 'media', t: `${lost} 张照片或视频找不到了` });
   /* 字是逐个亮起来的，字的时间却是估的，要让人知道。只存整句时间的字幕不受影响 */
-  if (S.est && canHear() && S.lines.some(x => !x.heard) && (kind !== 'sub' || ['ass', 'wlrc'].includes($('subF').value)))
+  if (
+    kind !== 'cover' &&
+    S.est &&
+    canHear() &&
+    S.lines.some(x => !x.heard) &&
+    (kind !== 'sub' || ['ass', 'wlrc'].includes($('subF').value))
+  )
     C.push({ k: 'est', t: '字的时间是估算的，可能踩不准' });
   const cut = show.filter(s => ['safe', 'wide'].some(k => badOf(s.i).includes(k)));
   if (kind !== 'sub' && cut.length) C.push({ k: 'fit', i: cut[0].i, t: `${cut.length} 句被按钮挡住或超出画面` });
@@ -130,8 +136,7 @@ function fixUp({ k, i }) {
     return;
   }
   if (k === 'media') {
-    bgKind = 'photo';
-    openTab('bg');
+    openSide('photo');
     return;
   }
   if (k === 'fit') {
@@ -139,7 +144,7 @@ function fixUp({ k, i }) {
     expForm();
     return;
   }
-  openTab('line');
+  showLine();
   if (k === 'est') autoAlign();
   else select(i);
 }
@@ -214,10 +219,7 @@ async function exportSubs() {
   const f = SUBS[$('subF').value],
     clip = useClip && S.clip /* 选了一段，字幕也只要那一段 */,
     ext = hosted ? f.ext.replace('.', '_').toUpperCase() + '.txt' : f.ext;
-  $('expMsg').textContent = await saveFile(
-    fileName(outTag() + ext),
-    f.make(subLines(clip, $('subTr').checked), cv.width, cv.height)
-  );
+  $('expMsg').textContent = await saveFile(fileName(outTag() + ext), f.make(subLines(clip, $('subTr').checked), cv.width, cv.height));
 }
 $('expGo').onclick = async () => {
   if (busy) return;
@@ -230,6 +232,4 @@ $('expSave').onclick = async () => {
 };
 $('expX').onclick = () => setQuit(true);
 $('subF').onchange = expForm;
-$('subF').innerHTML = Object.entries(SUBS)
-  .map(([k, f]) => `<option value="${k}">${f.n}</option>`)
-  .join('');
+fillSelect('subF', SUBS);

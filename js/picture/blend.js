@@ -246,10 +246,7 @@ const BLEND = {
           /* 只连最上面一行，线不从字中间穿过去 */
           const top = Math.min(...I.items.map(o => o.y)),
             R = I.items.filter(o => o.w.t + 0.35 <= t_ && o.y - top < z * 0.3),
-            P = R.map((o, i) => [
-              X + o.x + (rnd(i * 5 + 2) - 0.5) * o.q * 0.6,
-              Y + o.y - z * (o.m || 1) * (0.6 + 0.16 * rnd(i * 3 + 1))
-            ]);
+            P = R.map((o, i) => [X + o.x + (rnd(i * 5 + 2) - 0.5) * o.q * 0.6, Y + o.y - z * (o.m || 1) * (0.6 + 0.16 * rnd(i * 3 + 1))]);
           g.save();
           g.strokeStyle = g.fillStyle = '#ffd98f';
           g.lineWidth = Math.max(2, z * 0.014);

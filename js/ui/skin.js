@@ -24,6 +24,8 @@ function readSkin() {
     'wave2',
     'waveb',
     'beat',
+    'pc',
+    'pct',
     'seca',
     'secb',
     'cho',

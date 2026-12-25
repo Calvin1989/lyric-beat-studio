@@ -6,7 +6,6 @@
   --ease: cubic-bezier(0.22, 0.8, 0.24, 1);
   interpolate-size: allow-keywords;
 }
-
 /* 按钮：移上去变亮，按下去陷一点 */
 button {
   transition:
@@ -35,7 +34,6 @@ select {
 :is(input[type='text'], input[type='number'], textarea, select):focus {
   border-color: var(--act);
 }
-
 /* 选项条：底色滑过去 */
 .seg {
   position: relative;
@@ -52,8 +50,6 @@ select {
   transform: translateX(var(--tx, 0));
   opacity: 0;
   pointer-events: none;
-}
-.seg::before {
   top: 2px;
   bottom: 2px;
   background: var(--raise);
@@ -120,7 +116,6 @@ dialog:not([open]) {
     transform: scale(0.985);
   }
 }
-
 /* 折叠的内容慢慢展开，箭头原地转 */
 summary::after {
   transition: transform var(--mid) var(--ease);
@@ -138,7 +133,6 @@ details[open]::details-content {
   height: auto;
   opacity: 1;
 }
-
 /* 歌词列表 */
 #list li {
   transition:
@@ -153,7 +147,6 @@ details[open]::details-content {
   opacity: 0;
   pointer-events: none;
 }
-
 /* 小样和卡片画好了再淡入，不闪黑块 */
 :is(.tile, .seccard) canvas {
   opacity: 0;
@@ -162,7 +155,6 @@ details[open]::details-content {
 :is(.tile, .seccard) canvas.ok {
   opacity: 1;
 }
-
 /* 开关滑过去 */
 input[type='checkbox'] {
   transition: background-color var(--fast);
@@ -170,7 +162,6 @@ input[type='checkbox'] {
 input[type='checkbox']::after {
   transition: transform var(--mid) var(--ease);
 }
-
 /* 进度条平滑往前走 */
 progress {
   appearance: none;
@@ -190,7 +181,6 @@ progress::-webkit-progress-value {
 progress::-moz-progress-bar {
   background: var(--hot);
 }
-
 /* 系统里关掉了动画的，全部直接到位 */
 @media (prefers-reduced-motion: reduce) {
   *,

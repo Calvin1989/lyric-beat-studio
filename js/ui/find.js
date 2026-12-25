@@ -18,7 +18,7 @@ function findForm() {
 function openFind(on = true) {
   if (on && !onEdit()) return;
   /* 歌词列表只在“歌词”那一栏里 */
-  if (on) openTab('list');
+  if (on) openSide('list');
   finding = on;
   findForm();
   if (on) {
@@ -54,4 +54,4 @@ for (const id of ['fdQ', 'fdR'])
     }
   };
 bus.on('edited state', () => finding && findForm());
-bus.on('step', () => page !== 'lyrics' && finding && openFind(false));
+bus.on('step side', () => finding && !sideOn('list') && openFind(false));

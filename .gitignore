@@ -5,6 +5,7 @@ _to_delete/
 Claude outputs/
 # 自己做的视频、歌曲和项目文件，别误传
 *.mp4
+!img/hero.mp4
 *.webm
 *.mp3
 *.flac

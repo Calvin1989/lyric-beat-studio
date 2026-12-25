@@ -69,9 +69,9 @@ function tidy(L, how) {
 let head = '';
 /* 歌词里写了“男：”“女：”“合：”的，自动记成对唱，并去掉这几个字 */
 const WHO = [
-  /^[（(【\[]?\s*(男声?|Male|Boy)\s*[）)】\]]?\s*[:：]\s*/i,
-  /^[（(【\[]?\s*(女声?|Female|Girl)\s*[）)】\]]?\s*[:：]\s*/i,
-  /^[（(【\[]?\s*(合唱?|齐|All|Both)\s*[）)】\]]?\s*[:：]\s*/i
+  /^[（(【[]?\s*(男声?|Male|Boy)\s*[）)】\]]?\s*[:：]\s*/i,
+  /^[（(【[]?\s*(女声?|Female|Girl)\s*[）)】\]]?\s*[:：]\s*/i,
+  /^[（(【[]?\s*(合唱?|齐|All|Both)\s*[）)】\]]?\s*[:：]\s*/i
 ];
 function singers(L) {
   let now_ = null;
@@ -95,7 +95,12 @@ const parse = (t, how = S.zhAs) => {
   /* 说好中文也是唱的：已经当成译文的也拆出来，单独成一句。它没有自己的时间，等着听 */
   if (how === 'sung')
     L = L.flatMap(x =>
-      isEn(x) && x.tr && isZh({ text: x.tr }) ? [{ ...x, tr: '' }, { text: x.tr, tr: '', t: null, sec: x.sec }] : [x]
+      isEn(x) && x.tr && isZh({ text: x.tr })
+        ? [
+            { ...x, tr: '' },
+            { text: x.tr, tr: '', t: null, sec: x.sec }
+          ]
+        : [x]
     );
   return singers(tidy(L, how));
 };
@@ -155,7 +160,7 @@ function parse0(txt) {
       if (!ts.length) {
         /* 有的行忘了写时间：不丢掉，记在前一句后面，等着补时间。[ar:歌手] 这类说明不算 */
         const s = q.trim();
-        if (s && !/^[\[【(（][^\]】)）]*[\]】)）]$/.test(s)) (at ? at.after : top).push(s);
+        if (s && !/^[[【(（][^\]】)）]*[\]】)）]$/.test(s)) (at ? at.after : top).push(s);
         continue;
       }
       let raw = q
@@ -224,7 +229,7 @@ function parse0(txt) {
     gap = false;
   for (const q of txt.split('\n')) {
     const s = q.trim();
-    if (!s || /^[\[【(（][^\]】)）]*[\]】)）]$/.test(s)) {
+    if (!s || /^[[【(（][^\]】)）]*[\]】)）]$/.test(s)) {
       gap = true;
       continue;
     }
@@ -291,9 +296,7 @@ function build(snap = false, from = 0, to = 1e9) {
         p = w.t;
       });
       const end =
-        x.e != null
-          ? Math.min(nx, Math.max(p + 0.1, x.e + S.off))
-          : Math.min(nx, Math.max(p + 2.6, x.end != null ? x.end + S.off : 0));
+        x.e != null ? Math.min(nx, Math.max(p + 0.1, x.e + S.off)) : Math.min(nx, Math.max(p + 2.6, x.end != null ? x.end + S.off : 0));
       return { t, end, W, tr: S.trOn === false ? '' : x.tr, sec: x.sec, i: o.i, n };
     })
   );
@@ -355,11 +358,7 @@ function retime(oldT, oldW, newT, cap) {
     else M[i + 1][j] >= M[i][j + 1] ? i++ : j++;
   if (n === m)
     for (let k = 0; k < m; k++)
-      if (
-        r[k] == null &&
-        (!k || r[k - 1] == null || oldW[k] > r[k - 1]) &&
-        (r.slice(k + 1).find(t => t != null) ?? 1e9) > oldW[k]
-      )
+      if (r[k] == null && (!k || r[k - 1] == null || oldW[k] > r[k - 1]) && (r.slice(k + 1).find(t => t != null) ?? 1e9) > oldW[k])
         r[k] = oldW[k];
   if (r[0] == null) r[0] = oldW[0];
   for (let k = 1; k < m; k++) {
@@ -479,7 +478,7 @@ function tags(ab) {
         p += z;
       }
     } else if (str(4, 8) === 'ftyp') {
-      const walk = (a, b, path) => {
+      const walk = (a, b) => {
         while (a + 8 <= b) {
           const z = d.getUint32(a) || b - a,
             k = str(a + 4, a + 8);

@@ -181,7 +181,6 @@ function gapArt(t, b, q) {
   if (!G || S.gap === 'off') return;
   const W = cv.width,
     H = cv.height,
-    u = t - G.a,
     left = G.b - t;
   if (q.shade) pen.shade = q.shade;
   pen.accent = q.ac || [q.ic.a, contrast(q.ic.a)];
@@ -200,8 +199,7 @@ function gapArt(t, b, q) {
       id = S.gap && ARTS[S.gap] && L.includes(S.gap) ? S.gap : L[(G.n * 2 + n + (S.fseed || 0)) % L.length],
       one = id === S.gap;
     g.save();
-    g.globalAlpha *=
-      clamp((one ? v : f) / 0.5) * clamp((t1 - t) / 0.3) * (one || t1 - (t0 + n * 12) < 12.4 ? 1 : clamp((12 - f) / 0.4));
+    g.globalAlpha *= clamp((one ? v : f) / 0.5) * clamp((t1 - t) / 0.3) * (one || t1 - (t0 + n * 12) < 12.4 ? 1 : clamp((12 - f) / 0.4));
     g.translate(W / 2, y);
     ARTS[id].draw(t, b, q, w, h);
     g.restore();
