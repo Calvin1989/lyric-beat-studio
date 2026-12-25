@@ -9,7 +9,7 @@ const STY = 'lyric-studio-styles',
     }
   };
 /* 存自己的风格时，译文、片尾、水印这些习惯也一起记住 */
-const PICKS = [...LOOK_KEYS, 'endt', 'dim', 'trOn', 'trS', 'logo'];
+const PICKS = [...LOOK_KEYS, 'endt', 'dim', 'blur', 'trOn', 'trS', 'logo'];
 function takeStyle(n) {
   const o = { n, set: {}, cho: [], ver: [] };
   for (const k of PICKS) o.set[k] = structuredClone(S[k]);

@@ -109,12 +109,10 @@ const disc = (x, y, r) => {
   g.arc(x, y, Math.max(0, r), 0, 7);
   g.fill();
 };
-/* 一层的影子或光：只取形状，染成一种颜色，挪一点位置盖上去。
-   要柔就先缩小再放大，比画布自带的阴影快得多 */
+/* 把一层缩小 k 倍，再糊几遍，放大回去就是柔的，比画布自带的模糊快得多。返回那块小画布 */
 const casts = new Map();
-function castInk(c, col, blur, x, y, alpha = 1) {
-  const k = blur < 4 ? 1 : clamp(blur / 3.2, 2, 18),
-    w = Math.ceil(cv.width / k),
+function shrunk(c, k, times) {
+  const w = Math.ceil(cv.width / k),
     h = Math.ceil(cv.height / k),
     id = w + '|' + h;
   let t = casts.get(id);
@@ -129,10 +127,9 @@ function castInk(c, col, blur, x, y, alpha = 1) {
   q.globalCompositeOperation = 'copy';
   q.imageSmoothingQuality = 'medium';
   q.drawImage(c, 0, 0, w, h);
-  if (k > 3) {
-    /* 再糊一遍，看不出格子 */
-    q.globalCompositeOperation = 'source-over';
-    q.globalAlpha = 0.5;
+  q.globalCompositeOperation = 'source-over';
+  q.globalAlpha = 0.5;
+  for (let n = 0; n < times; n++)
     for (const [a, b] of [
       [1, 0],
       [-1, 0],
@@ -140,11 +137,30 @@ function castInk(c, col, blur, x, y, alpha = 1) {
       [0, -1]
     ])
       q.drawImage(t, a, b);
-    q.globalAlpha = 1;
+  q.globalAlpha = 1;
+  return t;
+}
+/* 把背景糊掉，字才跳得出来。v 从 0 到 1，越大越糊 */
+function blurred(v, draw) {
+  if (!v) {
+    draw();
+    return;
   }
+  const t = shrunk(onSheet('blur', draw), 1.5 + v * 12, 3);
+  g.save();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(t, 0, 0, cv.width, cv.height);
+  g.restore();
+}
+/* 一层的影子或光：只取形状，染成一种颜色，挪一点位置盖上去 */
+function castInk(c, col, blur, x, y, alpha = 1) {
+  const k = blur < 4 ? 1 : clamp(blur / 3.2, 2, 18),
+    t = shrunk(c, k, k > 3 ? 1 : 0),
+    q = t.getContext('2d');
   q.globalCompositeOperation = 'source-in';
   q.fillStyle = swapColor.fn(col);
-  q.fillRect(0, 0, w, h);
+  q.fillRect(0, 0, t.width, t.height);
   g.save();
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.globalAlpha *= alpha;

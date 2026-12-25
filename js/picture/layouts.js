@@ -5,8 +5,17 @@ function widthOf(w, k, c) {
   g.font = font(k, 100, c);
   return (g.measureText(w.w).width / 100) * sizeOf(w);
 }
-/* 把词分成差不多长的几行 */
+/* 按自己定的换行分开。没定过的返回空 */
+function brokenAt(words) {
+  if (!words.some((w, i) => i && w.br)) return null;
+  const R = [[]];
+  words.forEach((w, i) => (i && w.br ? R.push([w]) : lastOf(R).push(w)));
+  return R;
+}
+/* 把词分成差不多长的几行，自己定过换行的照自己定的 */
 function rowsOf(words, n) {
+  const own = brokenAt(words);
+  if (own) return own;
   const L = words.map(w => w.w.length + 1),
     T = L.reduce((a, b) => a + b, 0),
     per = T / n,
@@ -76,6 +85,8 @@ function byRows(R, { k, mw, mh, lh, max }, { fill = false, align = 'c', cap = 2.
   });
   return { z, h, items };
 }
+/* 竖排的一列列：自己定过换行的照自己定的，不然每列最多 per 个字 */
+const colsOf = (W, per) => brokenAt(W) || Array.from({ length: Math.ceil(W.length / per) }, (_, c) => W.slice(c * per, (c + 1) * per));
 const LAYOUTS = {
   block: { n: '居中成块', make: null },
   fill: { n: '满排海报', make: (W, o) => byRows(rowsOf(W, linesFor(W, wide_() ? 13 : 9)), { ...o, lh: 0.98 }, { fill: true }) },
@@ -92,6 +103,7 @@ const LAYOUTS = {
   key: {
     n: '一个词特别大',
     make: (W, o) => {
+      if (brokenAt(W)) return LAYOUTS.fill.make(W, o);
       let b = 0,
         v = -1;
       W.forEach((w, i) => {
@@ -166,9 +178,9 @@ const LAYOUTS = {
     make: (W, o) => {
       const G = [[]];
       for (const w of W) {
-        const c = lastOf(G);
-        if (c.length && !(w.gl && w.t - lastOf(c).t < 0.6) && (w.t - c[0].t > 0.42 || chars(c) + w.w.length > (wide_() ? 15 : 10)))
-          G.push([w]);
+        const c = lastOf(G),
+          full = c.length && (w.t - c[0].t > 0.42 || chars(c) + w.w.length > (wide_() ? 15 : 10));
+        if (c.length && (w.br || (full && !(w.gl && w.t - lastOf(c).t < 0.6)))) G.push([w]);
         else c.push(w);
       }
       const P = G.map(r => byRows(rowsOf(r, linesFor(r, 9)), { ...o, max: o.max * 1.5 }));
@@ -246,24 +258,24 @@ const LAYOUTS = {
       if (W.filter(w => isC(w.w)).length < W.length * 0.7) return LAYOUTS.left.make(W, o);
       W = W.filter(w => hasWord(w.w));
       const n = W.length,
-        cols = Math.ceil(n / (wide_() ? 5 : 7)),
-        per = Math.ceil(n / cols),
+        C = colsOf(W, Math.ceil(n / Math.ceil(n / (wide_() ? 5 : 7)))),
+        cols = C.length,
+        per = Math.max(...C.map(c => c.length)),
         z = Math.min(o.max, o.mh / per / 1.1, o.mw / cols / 1.7);
       return {
         z,
         h: per * z * 1.1,
-        items: W.map((w, i) => {
-          const c = Math.floor(i / per);
-          return {
+        items: C.flatMap((L, c) =>
+          L.map((w, r) => ({
             w,
             s: noPunct(w.w),
             x: ((cols - 1) / 2 - c) * z * 1.7,
-            y: ((i % per) - (per - 1) / 2) * z * 1.1,
+            y: (r - (per - 1) / 2) * z * 1.1,
             q: z,
             c: true,
             m: 1
-          };
-        })
+          }))
+        )
       };
     }
   },
@@ -273,24 +285,23 @@ const LAYOUTS = {
     make: (W, o) => {
       if (W.filter(w => isC(w.w)).length < W.length * 0.7) return LAYOUTS.tower.make(W, o);
       const n = W.length,
-        per = Math.min(n, Math.max(4, Math.ceil(n / Math.max(1, Math.round(n / 7))))),
-        cols = Math.ceil(n / per),
+        C = colsOf(W, Math.min(n, Math.max(4, Math.ceil(n / Math.max(1, Math.round(n / 7)))))),
+        cols = C.length,
+        per = Math.max(...C.map(c => c.length)),
         z = Math.min(o.max, o.mh / per / 1.08, o.mw / cols / 1.35);
       return {
         z,
         h: per * z * 1.08,
-        items: W.map((w, i) => {
-          const c = Math.floor(i / per),
-            r = i % per;
-          return {
+        items: C.flatMap((L, c) =>
+          L.map((w, r) => ({
             w,
             x: ((cols - 1) / 2 - c) * z * 1.35,
             y: (r - (per - 1) / 2) * z * 1.08 + (c % 2) * z * 0.3,
             q: z,
             c: true,
             m: 1
-          };
-        })
+          }))
+        )
       };
     }
   }

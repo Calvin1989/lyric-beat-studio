@@ -293,6 +293,7 @@ function build(snap = false, from = 0, to = 1e9) {
         const h = x.wt && x.wt[k] != null;
         if (h) q = x.wt[k] + S.off;
         w.t = k ? Math.max(p + 0.07, sn(q, h ? 0.06 : 0.09)) : t;
+        if (k && x.br && x.br[k]) w.br = 1;
         p = w.t;
       });
       const end =
@@ -324,7 +325,7 @@ function settle(snap, from = 0, to = 1e9) {
   bus.emit('settled');
   build();
 }
-/* 改文字后，重点词跟着原来的词走 */
+/* 改文字后，重点词、换行跟着原来的词走 */
 function moveEm(oldT, em, newT) {
   if (!em) return em;
   const r = {};

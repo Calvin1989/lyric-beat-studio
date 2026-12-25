@@ -16,7 +16,17 @@ const headOf = i => {
 };
 const rowKey = (i, s, h) => {
   const x = S.lines[i];
-  return JSON.stringify([!s && working, x.text, x.tr, s && listTime(s.t), h, x.who != null && S.who[x.who], !!x.fix, badOf(i), onlyBad]);
+  return JSON.stringify([
+    !s && working,
+    withBreaks(x),
+    x.tr,
+    s && listTime(s.t),
+    h,
+    x.who != null && S.who[x.who],
+    !!x.fix,
+    badOf(i),
+    onlyBad
+  ]);
 };
 function fillRow(li, i, s, h) {
   const x = S.lines[i],
@@ -30,7 +40,7 @@ function fillRow(li, i, s, h) {
     c.title = S.who[x.who].n;
     d.append(c);
   }
-  d.append(mk('span', '', x.text));
+  d.append(mk('span', '', withBreaks(x)));
   if (x.tr) d.append(mk('small', '', x.tr));
   if (K.length) {
     const w = mk('i', onlyBad ? '' : 'dot', onlyBad ? WHY[K[0]][0] : '');

@@ -39,25 +39,39 @@ function boxIn(L, z, mw, left) {
   cache.set(id, c);
   return c;
 }
-/* 写一句。at(w) 返回这个词的透明度、放大多少、颜色 */
+/* 颜色从左往右扫过一个词。p 扫到几成，w 多宽，z 字号；a、b 是唱过的和没唱的颜色，k 是没唱的有多淡。边上留一点过渡，不是一刀切 */
+function sweep(p, w, z, a, b, k) {
+  const e = Math.min(z * 0.4, w * 0.5),
+    x = -w / 2 + (w + e) * p,
+    G = g.createLinearGradient(x - e, 0, x, 0),
+    q = swapColor.fn(b);
+  G.addColorStop(0, swapColor.fn(a));
+  G.addColorStop(1, `rgba(${q[0] === '#' ? hex(q) : q.match(/[\d.]+/g).slice(0, 3)},${k})`);
+  return G;
+}
+/* 写一句。at(n) 返回第 n 个词唱到几成 p，唱过和没唱的颜色 c、c0，透明度 a、a0，译文的透明度 tr */
 const rowText = (L, ...a) => withInk(inkFor(L), () => textIn(L, ...a));
 function textIn(L, c, x, y, mw, left, at) {
   const k = fk(ROW_FONT),
     y0 = y - c.h / 2 + c.lh / 2,
     put = rim =>
-      c.items.forEach(o => {
-        const v = at(o.w);
-        if (v.a <= 0) return;
-        const z = c.z * sizeOf(o.w);
+      c.items.forEach((o, i) => {
+        const v = at(i),
+          z = c.z * sizeOf(o.w),
+          part = !rim && v.p > 0 && v.p < 1;
         g.save();
-        g.globalAlpha *= v.a;
-        g.translate(x + o.x, y0 + o.y);
-        if (v.s && v.s !== 1) g.scale(v.s, v.s);
+        g.globalAlpha *= part ? v.a : v.a0 + (v.a - v.a0) * v.p;
+        /* 唱到的字轻轻抬起来一点 */
+        g.translate(x + o.x, y0 + o.y - z * 0.05 * ease(v.p) * v.up);
         g.font = font(k, z, o.c);
         g.textAlign = 'center';
         g.textBaseline = 'middle';
         if (rim) edge(o.w.w, z * rim.w, rim.c);
-        else face(o.w.w, o.w.em && o.w.em !== 'big' ? '#ffd76a' : v.c);
+        else {
+          const own = o.w.em && o.w.em !== 'big' && '#ffd76a',
+            [c1, c0] = [own || v.c, own || v.c0];
+          face(o.w.w, part ? sweep(v.p, o.q, z, c1, c0, v.a0 / v.a) : v.p ? c1 : c0);
+        }
         g.restore();
       }),
     rim = rimOf() || (S.mode === 'sub' ? { c: '#000000d9', w: 0.13 } : null);
@@ -66,7 +80,7 @@ function textIn(L, c, x, y, mw, left, at) {
   if (!c.tz) return;
   let tz = c.tz;
   g.save();
-  g.globalAlpha *= at(c.items[0].w).tr ?? 0.8;
+  g.globalAlpha *= at(0).tr;
   g.font = trFont(tz);
   const w = g.measureText(L.tr).width;
   if (w > mw) g.font = trFont((tz *= mw / w));
@@ -84,6 +98,8 @@ function textIn(L, c, x, y, mw, left, at) {
   g.fillText(L.tr, X, Y);
   g.restore();
 }
+/* 第 n 个词唱到几成了 */
+const sungOf = (L, n, t) => clamp((t - L.W[n].t) / holdOf(L, n));
 /* 没有歌词的地方已经有跳动的图形了，滚动的歌词让一让 */
 function rollShown(t) {
   if (!show.length) return 0;
@@ -160,21 +176,14 @@ function roll(t) {
       foot = cy + (d + c.h / 2) * p.s,
       dim = clamp(1 - (far_ - H * rm.sp) / (H * rm.sp)) * 0.36 * (low ? clamp((low - foot) / z + 0.4) : 1),
       s = 0.9 + 0.1 * on,
-      col = rowInk(L);
+      col = rowInk(L),
+      a1 = dim + (1 - dim) * on,
+      a0 = j < i ? a1 : dim + (1 - dim) * on * 0.16;
     if (dim + on <= 0.01) continue;
     g.save();
     g.translate(left ? (-mw / 2) * (1 - s) : 0, d);
     g.scale(s, s);
-    rowText(L, c, 0, 0, mw, left, w => {
-      const v = t - w.t,
-        r = clamp(v / 0.12);
-      return {
-        a: dim + (1 - dim) * on * (j < i ? 1 : 0.16 + 0.84 * r),
-        s: v > 0 && v < 0.3 ? 1 + 0.08 * on * Math.sin((v / 0.3) * Math.PI) : 1,
-        c: col,
-        tr: dim + (0.85 - dim) * on
-      };
-    });
+    rowText(L, c, 0, 0, mw, left, n => ({ p: sungOf(L, n, t), a: a1, a0, c: col, c0: col, up: on, tr: dim + (0.85 - dim) * on }));
     g.restore();
   }
   g.restore();
@@ -207,15 +216,7 @@ function sub(L0, t) {
     a = clamp((t - L.t + 0.02) / 0.1) * clamp((L.end - t) / 0.12);
   withPos(L0, W / 2, y, { x: -c.w / 2, y: -c.h / 2, w: c.w, h: c.h }, () => {
     g.globalAlpha *= a;
-    rowText(L, c, W / 2, y, mw, false, w => {
-      const v = t - w.t;
-      return {
-        a: 1,
-        c: v >= 0 ? hot : '#ffffff',
-        s: v > 0 && v < 0.24 ? 1 + 0.07 * Math.sin((v / 0.24) * Math.PI) : 1,
-        tr: 0.92
-      };
-    });
+    rowText(L, c, W / 2, y, mw, false, n => ({ p: sungOf(L, n, t), a: 1, a0: 1, c: hot, c0: '#ffffff', up: 1, tr: 0.92 }));
   });
 }
 function rows(L, t) {

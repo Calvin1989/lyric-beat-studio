@@ -5,7 +5,7 @@ const fitKey = s => {
   const x = S.lines[s.i];
   return JSON.stringify([
     [S.ratio, S.ink.s, S.theme, fontKey(), S.trOn, S.trS, s.st, s.fxa],
-    ['text', 'tr', 'cb', 'mo', 'lk', 'ly', 'style', 'pos', 'bg', 'em', 'ink'].map(k => x[k] ?? null)
+    ['text', 'br', 'tr', 'cb', 'mo', 'lk', 'ly', 'style', 'pos', 'bg', 'em', 'ink'].map(k => x[k] ?? null)
   ]);
 };
 const fitKnown = s => fitMemo.get(fitKey(s));

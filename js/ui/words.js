@@ -49,7 +49,7 @@ function dropEdit() {
 function fillEdit() {
   if (edX) return;
   const x = cur();
-  edT.value = x ? x.text : '';
+  edT.value = x ? withBreaks(x) : '';
   edR.value = x ? x.tr || '' : '';
   edT.disabled = edR.disabled = working;
 }
@@ -61,9 +61,9 @@ for (const e of edB) {
 }
 edT.oninput = edL.oninput = e => {
   if (!edX) beginEdit();
-  const v = e.target.value.replace(/\n/g, ' ');
-  if (e.target === edL) edT.value = v;
-  if (!setText(v)) return;
+  if (e.target === edL) edT.value = edL.value;
+  const { text, br } = takeBreaks(e.target.value);
+  if (!setText(text, br)) return;
   paint();
   saveSoon();
 };
@@ -75,12 +75,27 @@ edR.oninput = () => {
   paint();
   saveSoon();
 };
+/* 在光标处换行 */
+function breakHere(e) {
+  e.focus();
+  e.setRangeText('\n', e.selectionStart, e.selectionEnd, 'end');
+  e.dispatchEvent(new Event('input'));
+}
+/* 点按钮时光标要留在原来的地方 */
+$('edBr').onpointerdown = e => e.preventDefault();
+$('edBr').onclick = () => breakHere(edT);
 edT.onkeydown =
   edR.onkeydown =
   edL.onkeydown =
     e => {
       /* 输入法正在选词，回车和 Esc 是给输入法的 */
       if (e.isComposing || e.keyCode === 229) return;
+      if (e.key === 'Enter' && e.target !== edR && (e.altKey || (e.shiftKey && e.target === edT))) {
+        e.preventDefault();
+        e.stopPropagation();
+        breakHere(e.target);
+        return;
+      }
       if (e.target === edL && !e.repeat) {
         const a = edL.selectionStart;
         if (e.key === 'Enter' && e.shiftKey) {
@@ -109,9 +124,9 @@ function editRow(i, at) {
   if (i !== sel) select(i, false);
   flush();
   const li = $('list').children[i];
-  li.querySelector('.x > span').after(edL, mk('p', 'leh', '回车存下，Shift + 回车拆成两句，Esc 不改了'));
+  li.querySelector('.x > span').after(edL, mk('p', 'leh', '回车存下，Alt + 回车换行，Shift + 回车拆成两句，Esc 不改了'));
   li.classList.add('ed');
-  edL.value = cur().text;
+  edL.value = withBreaks(cur());
   edL.focus();
   if (at == null) edL.select();
   else edL.setSelectionRange(at, at);
@@ -139,8 +154,9 @@ function splitAt(a) {
     return;
   }
   let p = 0;
-  const T = toks(x.text).map(w => {
-      const q = x.text.indexOf(w.w, p);
+  const v = withBreaks(x),
+    T = toks(x.text).map(w => {
+      const q = v.indexOf(w.w, p);
       p = q + w.w.length;
       return q;
     }),
@@ -159,7 +175,7 @@ function splitAt(a) {
 function joinUp() {
   doneEdit();
   select(sel - 1, false);
-  const n = cur().text.length;
+  const n = withBreaks(cur()).length;
   setWord(-1);
   joinLine();
   after();

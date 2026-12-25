@@ -6,6 +6,41 @@ const twins = () => {
     k = x && keyOf(x.text);
   return x ? show.filter(q => q.i !== sel && keyOf(S.lines[q.i].text) === k && q.W.length === toks(x.text).length) : [];
 };
+/* 自己定的换行记在 br 里：{ 第几个词: 1 } 表示在这个词前面换行。text 里不放换行符，对时间、存字幕都不用管它。
+   withBreaks 把它变成带换行的文字，改字和列表里看到的就是这个；takeBreaks 反过来，把改好的文字拆成两样 */
+function withBreaks(x) {
+  if (!x.br) return x.text;
+  let p = 0,
+    s = '';
+  toks(x.text).forEach((w, k) => {
+    const q = x.text.indexOf(w.w, p);
+    s += (k && x.br[k] ? '\n' : x.text.slice(p, q)) + w.w;
+    p = q + w.w.length;
+  });
+  return s + x.text.slice(p);
+}
+/* 两截文字接起来：中文直接接，英文中间空一格 */
+const glue = (a, b) => a + (a && !(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af，。！？、：；”』」）]$/.test(a) && isC(b[0])) ? ' ' : '') + b;
+function takeBreaks(v) {
+  const br = {};
+  let text = '';
+  for (const s of v.split('\n').map(s => s.trim())) {
+    if (!s) continue;
+    if (text) br[toks(text).length] = 1;
+    text = glue(text, s);
+  }
+  return { text, br };
+}
+/* 按词记的东西（重点词、换行）在第 k 个词那里分成两份 */
+const cutAtWord = (m, k) => {
+  const a = {},
+    b = {};
+  for (const q in m || {})
+    if (+q < k) a[q] = m[q];
+    else b[q - k] = m[q];
+  return [a, b];
+};
+const joinWords = (a, b, n) => ({ ...a, ...Object.fromEntries(Object.entries(b || {}).map(([q, v]) => [+q + n, v])) });
 /* 复制一句的样子（画面、花样、位置）给新的一句 */
 const SEC_LOOK = [
     'pick',
@@ -15,6 +50,8 @@ const SEC_LOOK = [
     'bgy',
     'pan',
     'vin',
+    'dim',
+    'blur',
     'ink',
     'cho',
     'style',
@@ -46,14 +83,11 @@ function splitLine(k) {
       wt: s.W.slice(k).map(w => w.t - S.off),
       e: x.e,
       fix: true
-    },
-    em_ = x.em || {};
+    };
   delete x.pin;
-  x.em = {};
-  y.em = {};
-  for (const q in em_)
-    if (+q < k) x.em[q] = em_[q];
-    else y.em[q - k] = em_[q];
+  [x.em, y.em] = cutAtWord(x.em, k);
+  [x.br, y.br] = cutAtWord(x.br, k);
+  delete y.br[0];
   x.text = txt_(T.slice(0, k));
   x.wt = s.W.slice(0, k).map(w => w.t - S.off);
   x.e = null;
@@ -69,18 +103,15 @@ function joinLine() {
     a = live_(),
     b = show.find(q => q.i === sel + 1);
   if (!y) return;
-  const cjk = isC(x.text.slice(-1)) && isC(y.text[0]);
+  const n = toks(x.text).length;
   delete x.pin;
-  if (y.em) {
-    x.em = { ...x.em };
-    const n0 = toks(x.text).length;
-    for (const q in y.em) x.em[+q + n0] = y.em[q];
-  }
+  x.em = joinWords(x.em, y.em, n);
+  x.br = joinWords(x.br, y.br, n);
   if (a && b) {
     x.wt = [...a.W, ...b.W].map(w => w.t - S.off);
     x.e = y.e ?? null;
   } else x.wt = null;
-  x.text += (cjk ? '' : ' ') + y.text;
+  x.text = glue(x.text, y.text);
   x.tr = [x.tr, y.tr].filter(Boolean).join(' ');
   delete x.ai;
   mark(x);
@@ -151,10 +182,11 @@ function freeze() {
       }
     : null;
 }
-function setText(v) {
+function setText(v, br) {
   const x = cur();
   if (!x || !v.trim()) return false;
   if (!editBase || editBase.i !== sel) freeze();
+  x.br = br || moveEm(toks(x.text), x.br, toks(v));
   x.text = v;
   if (editBase) {
     const T = toks(v);
@@ -182,9 +214,7 @@ function replaceAll(a, b) {
     if (c && !v) left++;
     else if (c && v !== x.text) {
       setSel(i);
-      freeze();
-      if (editBase) setText(v);
-      else x.text = v;
+      setText(v);
       thaw();
       n += c;
     }

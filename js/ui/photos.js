@@ -12,7 +12,7 @@ async function takeMedia(f) {
 }
 /* 这一句不用照片了 */
 const noMedia = x => {
-  for (const k of ['bg', 'bgs', 'bgt', 'bgy', 'pan', 'vin']) delete x[k];
+  for (const k of ['bg', 'bgs', 'bgt', 'bgy', 'pan', 'vin', 'dim', 'blur']) delete x[k];
 };
 /* 一个一个读进来，读不出来的跳过 */
 async function takeAll(fs) {
@@ -87,11 +87,22 @@ async function spreadMedia(fs) {
   tidyMedia();
   say(`${ids.length} 个文件已经分给 ${G.length} 组段落。想换某一段，点那一段的小图。`);
 }
-$('dim').oninput = e => {
-  S.dim = +e.target.value;
-  paint();
+/* 压暗、模糊：每段各调各的，没调过的跟着整首 */
+const SOFT = ['dim', 'blur'];
+for (const k of SOFT) {
+  $(k).oninput = e => {
+    for (const x of target()) x[k] = +e.target.value;
+    paint();
+  };
+  $(k).onchange = () => after();
+}
+$('softAll').onclick = () => {
+  for (const k of SOFT) {
+    S[k] = +$(k).value;
+    for (const x of S.lines) delete x[k];
+  }
+  after();
 };
-$('dim').onchange = () => commit();
 
 /* 和现在这一句用着同一组照片的句子，一起改 */
 const here_ = () => S.lines[hereI()],
@@ -276,6 +287,7 @@ function photoForm() {
   $('cutAuto').hidden = !own;
   $('pan').value = x.pan || '';
   $('bgy').value = x.bgy || '';
-  $('dim').value = S.dim ?? 0.45;
+  for (const k of SOFT) $(k).value = x[k] ?? S[k];
+  $('softAll').hidden = !S.lines.some(y => SOFT.some(k => y[k] != null));
 }
 bus.on('step side edited select line look', photoForm);

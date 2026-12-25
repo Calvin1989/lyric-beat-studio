@@ -1,4 +1,6 @@
 /* 把一句歌词画出来：排版（layouts）→ 每个词的动作（motions）→ 字的样子（looks） */
+/* 这句第 n 个词唱多久：到下一个词为止，最多算 1.2 秒 */
+const holdOf = (L, n) => clamp((L.W[n + 1] ? L.W[n + 1].t : L.end - 0.1) - L.W[n].t, 0.08, 1.2);
 /* 画一整块排好的字 */
 function words_(c, L, k, t, X, Y, f, colOf) {
   const D =
@@ -10,8 +12,6 @@ function words_(c, L, k, t, X, Y, f, colOf) {
   if (F_ && F_.back) F_.back(c, L, t, X, Y, colOf, c.z);
   const one = (o, i) => {
     const n = L.W.indexOf(o.w),
-      nx = L.W[n + 1],
-      d = Math.min(1.2, (nx ? nx.t : L.end - 0.1) - o.w.t),
       v = D && D(o, t);
     if (v && (v.hide || v.al === 0)) return;
     g.save();
@@ -30,7 +30,7 @@ function words_(c, L, k, t, X, Y, f, colOf) {
       if (v.ghost) pre = 1;
     }
     if (F_ && F_.from && t >= o.w.t && !o.w.snap) y += (1 - out((t - o.w.t) / F_.ms)) * F_.from(y + o.y);
-    word(o, k, c.z, t, x, y, f, colOf(i, n), n, Math.max(0.08, d), pre);
+    word(o, k, c.z, t, x, y, f, colOf(i, n), n, holdOf(L, n), pre);
     g.restore();
   };
   /* 描边先整句画一遍垫在下面，字再盖上来，后一个字的边不会压到前一个字 */
@@ -77,7 +77,10 @@ function pagesOf(L) {
         if (u > lim * 1.1 && s < e - 1) break;
         const stop_ =
             e < N
-              ? Math.min(0.9, (W[e].t - W[e - 1].t) * 1.1) + (/[,，.。!！?？;；、]$/.test(W[e - 1].w) ? 0.5 : 0) - (W[e].gl ? 4 : 0)
+              ? Math.min(0.9, (W[e].t - W[e - 1].t) * 1.1) +
+                (/[,，.。!！?？;；、]$/.test(W[e - 1].w) ? 0.5 : 0) +
+                (W[e].br ? 1.5 : 0) -
+                (W[e].gl ? 4 : 0)
               : 0,
           c = C[s] + ((u - goal) / goal) ** 2 * 2.2 - stop_ + 0.35;
         if (c < C[e]) {

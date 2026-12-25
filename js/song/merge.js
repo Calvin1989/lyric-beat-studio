@@ -104,6 +104,7 @@ function mergeLines(A, B, keepBreaks, was = []) {
     delete o.pin;
     delete o.ai;
     o.em = moveEm(T0, x.em, T1);
+    o.br = moveEm(T0, x.br, T1);
     if (x.wt && x.wt.length === T0.length) {
       o.wt = retime(T0, x.wt, T1, (nx && nx.t != null ? nx.t : dur) - 0.1);
       o.t = o.wt[0];

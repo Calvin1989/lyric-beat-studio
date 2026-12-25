@@ -91,6 +91,8 @@ function fit(key, words, k, mw, mh, lh = 1.02, max = 430) {
   let c = cache.get(id);
   if (c) return c;
   const cx = words.some(w => isC(w.w));
+  /* 自己定了换行的，就只在那里换，放不下宁可缩小；滚动的歌词字号固定，还是会多换几行 */
+  const own = mh < 1e6 && brokenAt(words);
   const wrap = z => {
     g.font = font(k, z, cx);
     const sp = Math.max(z * 0.24, g.measureText(' ').width),
@@ -99,7 +101,11 @@ function fit(key, words, k, mw, mh, lh = 1.02, max = 430) {
     for (const w of words) {
       const q = g.measureText(w.w).width * sizeOf(w),
         s = x && w.sp ? sp : 0;
-      if (x && x + s + q > mw) {
+      if (x && w.br) {
+        R.push([]);
+        x = 0;
+      } else if (x && x + s + q > mw) {
+        if (own) return null;
         const o = R[R.length - 1],
           mv = [];
         if (w.gl) {

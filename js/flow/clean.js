@@ -33,6 +33,7 @@ function cleanProject(d) {
   R.seed = num(d.seed, 0, 1e6, 0);
   R.fseed = num(d.fseed, 0, 1e6, 0);
   R.dim = num(d.dim, 0, 0.85, 0.45);
+  R.blur = num(d.blur, 0, 1, 0);
   R.bpm = num(d.bpm, 40, 220);
   R.shift = d.shift ? 1 : 0;
   R.theme = THEMES.some(t => t.id === d.theme) ? d.theme : '';
@@ -96,6 +97,7 @@ function cleanProject(d) {
         o.pin = {};
         for (const k in x.pin) if (+k < n) o.pin[+k] = 1;
       }
+      if (x.br && typeof x.br === 'object') for (const k in x.br) if (+k > 0 && +k < n) o.br = { ...o.br, [+k]: 1 };
       for (const [k, T] of [
         ['mo', MOTIONS],
         ['lk', LOOKS],
@@ -106,6 +108,8 @@ function cleanProject(d) {
       if (id(x.bg)) {
         o.bg = x.bg;
         if (['top', 'mid', 'low'].includes(x.bgy)) o.bgy = x.bgy;
+        if (num(x.dim, 0, 0.85) != null) o.dim = num(x.dim, 0, 0.85);
+        if (num(x.blur, 0, 1) != null) o.blur = num(x.blur, 0, 1);
         if (Array.isArray(x.bgs)) o.bgs = x.bgs.filter(id).slice(0, 40);
         if (Object.hasOwn(PANS, x.pan || '')) o.pan = x.pan;
         if (Array.isArray(x.bgt))

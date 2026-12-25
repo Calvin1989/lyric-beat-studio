@@ -335,7 +335,6 @@ tl.onpointerdown = e => {
     pickMore(h.s.i, e.shiftKey);
     return;
   }
-  if (playing) stop();
   const was = sel === h.s.i,
     /* 选中了好几句，按住其中一句拖，就是一起拖 */
     all = many() && also.has(h.s.i);
@@ -368,6 +367,8 @@ tl.onpointermove = e => {
   }
   if (!drag.moved && Math.abs(x - drag.x) < 3) return;
   if (drag.k === 'word') setWord(drag.w);
+  /* 点一下接着放，真的拖起来才停声 */
+  if (playing) stop();
   drag.moved = true;
   drag.alt = e.altKey;
   const d = (x - drag.x) / pps,

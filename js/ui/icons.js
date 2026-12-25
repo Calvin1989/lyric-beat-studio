@@ -23,6 +23,7 @@ const LINES_ = {
   pause: '<path d="M6 4.5h3v11H6zM11.5 4.5h3v11h-3z" fill="currentColor" stroke="none"/>',
   prev: '<path d="M14.5 5v10L7 10zM5.5 5v10"/>',
   next: '<path d="M5.5 5v10l7.5-5zM14.5 5v10"/>',
+  wrap: '<path d="M3.500 5h13M3.500 9.500H14a2.750 2.750 0 0 1 0 5.500h-3M12.800 13L11 15l1.800 2M3.500 14.500H7"/>',
   undo: '<path d="M7.5 4.5L4 8l3.5 3.5M4 8h7.5a4 4 0 0 1 0 8H8"/>',
   redo: '<path d="M12.5 4.5L16 8l-3.5 3.5M16 8H8.5a4 4 0 0 0 0 8H12"/>',
   split: '<path d="M10 3v14M7 6.5H3.5v7H7M13 6.5h3.5v7H13"/>',

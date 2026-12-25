@@ -68,9 +68,8 @@ function hitShot(x) {
   return r && { k: 'pic', s: r.s };
 }
 /* 换照片就是要踩在鼓点上，所以一直会吸；按住 Alt 不吸。先找听出来的重音，没有再找拍子 */
-function toBeat(t) {
-  const r = 14 / pps,
-    q = near(onsets, t, r);
+function toBeat(t, r = 14 / pps) {
+  const q = near(onsets, t, r);
   return q === t ? near(beats, t, r) : q;
 }
 /* 把这一段的切换点换成 A。和这一句用同一组照片的一起换。A 为空就回到自动 */
@@ -105,8 +104,10 @@ function addCut(t) {
   /* “胶片滚动”是连着走的，没有切换点，先换成一张一张切的 */
   const film = PANS[panOf(s)].per > 1e8;
   if (film) for (const q of show) if (q.sec === s.sec) S.lines[q.i].pan = 'beat';
-  const A = swapsIn(s),
-    v = toBeat(t);
+  /* 边听边按：人会按早按晚一点，吸得远一些；自动排在后面的先去掉，从这里起按一下换一张 */
+  const own = !!S.lines[s.i].bgt,
+    A = swapsIn(s).filter(q => own || !playing || q < t),
+    v = toBeat(t, playing ? 0.18 : undefined);
   if ([s.s0, s.s1, ...A].some(q => Math.abs(q - v) < 0.15)) return '这里离旁边的切换点太近了。';
   setSwaps(
     s,
@@ -114,7 +115,8 @@ function addCut(t) {
   );
   shotCut = { s, t: v };
   after();
-  if (film) say('这一段原来是“胶片滚动”，连着走没有切换点，已经换成“跟着鼓点切”。');
+  if (playing && !own) say('这一段从这里起由你来定：边听边按 B，按一下换一张。');
+  else if (film) say('这一段原来是“胶片滚动”，连着走没有切换点，已经换成“跟着鼓点切”。');
 }
 /* 去掉点中的那条线。没有点中的返回假 */
 function dropCut() {

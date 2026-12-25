@@ -65,7 +65,7 @@ const big3 = mk('canvas'),
     const x = tplLine();
     return JSON.stringify([
       S.ratio,
-      x.text,
+      withBreaks(x),
       x.tr,
       x.t == null,
       x.bg,

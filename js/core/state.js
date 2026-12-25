@@ -34,6 +34,7 @@ const blank = () => ({
   voice: 'soft',
   seal: '',
   dim: 0.45,
+  blur: 0,
   clip: null,
   outs: [],
   out: 0,

@@ -115,6 +115,22 @@ test('多数是中文、夹几句英文的歌，中文不会被当成译文', $ 
     8
   );
 });
+test('自己定的换行：改字、拆句、合并、替换以后还在原来的词前面', $ => {
+  $(`put('[00:03.00]你说明天会很晴朗\\n[00:08.00]We sing it loud tonight'); setSel(0)`);
+  $(`var q = takeBreaks('你说明天\\n会很晴朗\\n'); setText(q.text, q.br); thaw()`);
+  same($('[S.lines[0].text, S.lines[0].br, withBreaks(S.lines[0])]'), ['你说明天会很晴朗', { 4: 1 }, '你说明天\n会很晴朗']);
+  same($('[...S.lines[0].wt.keys()].length'), 8);
+  $(`replaceAll('明天', '后来')`);
+  same($('withBreaks(S.lines[0])'), '你说后来\n会很晴朗');
+  $(`setSel(0); joinLine()`);
+  same($('withBreaks(S.lines[0])'), '你说后来\n会很晴朗 We sing it loud tonight');
+  $(`splitLine(2)`);
+  same($('S.lines.map(withBreaks)'), ['你说', '后来\n会很晴朗 We sing it loud tonight']);
+});
+test('换行处是标点或英文时，接回去不多空格也不少空格', $ => {
+  same($(`takeBreaks('你好，\\n世界')`), { text: '你好，世界', br: { 2: 1 } });
+  same($(`takeBreaks(' We sing \\n\\n it loud ')`), { text: 'We sing it loud', br: { 2: 1 } });
+});
 test('片段的字幕不会超出片段', $ => {
   $(`put('${LRC}')`);
   for (const b of [8.12, 8.25, 9, 13.04])

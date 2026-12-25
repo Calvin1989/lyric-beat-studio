@@ -38,6 +38,7 @@ const cardKey = (s, v) =>
     S.theme,
     fontKey(),
     S.dim,
+    S.blur,
     S.boost,
     S.blend,
     S.voice,

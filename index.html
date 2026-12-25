@@ -271,6 +271,7 @@
             </button>
             <div class="row" id="tapDo">
               <button id="tapUndo"></button>
+              <button id="tapStop" title="快捷键 P"></button>
               <button id="tapAgain">再听一次</button>
               <button id="tapOk" class="main big"></button>
             </div>
@@ -348,7 +349,10 @@
             <span id="pSt"></span>
           </div>
           <div class="edit">
-            <textarea id="edT" rows="2" aria-label="歌词"></textarea>
+            <div class="edt">
+              <textarea id="edT" rows="2" aria-label="歌词"></textarea>
+              <button id="edBr" class="quiet" data-i="wrap" data-only title="在光标处换行 Shift + 回车">换行</button>
+            </div>
             <input type="text" id="edR" placeholder="译文（可不填）" aria-label="译文">
           </div>
           <div id="fixF" class="note" hidden>
@@ -375,7 +379,7 @@
             <button id="hear" data-i="play">试听</button>
             <button id="tapOne" data-i="tap" title="放慢这一句，跟着按空格重新对时间 T">跟唱打点</button>
           </div>
-          <button id="okLine" class="main wide"></button>
+          <button id="okLine" class="main wide" title="快捷键 K"></button>
           <p class="dim" id="push" role="status"></p>
           <details id="fineD">
             <summary>
@@ -777,7 +781,7 @@
                 <button id="bgMore">再加几张</button>
               </div>
               <div class="row" id="cutF">
-                <button id="cutAdd">在播放头换一张</button>
+                <button id="cutAdd" title="边听边按 B 也行">在播放头换一张</button>
                 <button id="cutAuto" class="quiet">切换点恢复自动</button>
               </div>
               <label class="f">
@@ -794,9 +798,14 @@
                 </select>
               </label>
               <label class="f">
-                压暗一点，让字更清楚
+                压暗
                 <input type="range" id="dim" min="0" max="0.85" step="0.01">
               </label>
+              <label class="f">
+                模糊
+                <input type="range" id="blur" min="0" max="1" step="0.02">
+              </label>
+              <button id="softAll" class="wide" hidden>压暗和模糊用到整首</button>
               <button id="bgDel" class="wide">去掉这一段的照片</button>
             </div>
           </div>

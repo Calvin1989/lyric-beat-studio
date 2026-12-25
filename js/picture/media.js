@@ -164,20 +164,22 @@ function photo(x, L, t, b) {
     P = PANS[panOf(x)],
     k = turnOf(x, t),
     b0 = k ? swapsOf(x)[k - 1] : x.s0;
-  g.save();
-  P.draw(m, W, H, {
-    all: idsOf(x).map(id => MEDIA[id]),
-    p: clamp((t - x.s0) / Math.max(4, x.s1 - x.s0)),
-    dir: x.sec % 3,
-    fy: { top: 0.12, mid: 0.5, low: 0.88 }[Ln.bgy] ?? 0.4,
-    b,
-    k,
-    a: Math.max(0, t - b0),
-    t
+  blurred(Ln.blur ?? S.blur, () => {
+    g.save();
+    P.draw(m, W, H, {
+      all: idsOf(x).map(id => MEDIA[id]),
+      p: clamp((t - x.s0) / Math.max(4, x.s1 - x.s0)),
+      dir: x.sec % 3,
+      fy: { top: 0.12, mid: 0.5, low: 0.88 }[Ln.bgy] ?? 0.4,
+      b,
+      k,
+      a: Math.max(0, t - b0),
+      t
+    });
+    g.restore();
   });
-  g.restore();
   toneOver();
-  const d = S.dim ?? 0.45,
+  const d = Ln.dim ?? S.dim,
     s = g.createLinearGradient(0, 0, 0, H);
   s.addColorStop(0, `rgba(8,6,10,${d * 0.55})`);
   s.addColorStop(0.5, `rgba(8,6,10,${d})`);

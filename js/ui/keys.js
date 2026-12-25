@@ -4,8 +4,10 @@ const KEYS = [
   ['↑ ↓', '上一句、下一句'],
   ['Shift + ↑ ↓', '一次选好几句。按住 Shift 或 Ctrl 点歌词也行，Ctrl + A 全选'],
   ['← →', '后退、前进 1 秒，按住 Shift 是 0.1 秒'],
+  [', .', '后退、前进一帧，看准卡没卡上'],
   ['T', '跟唱打点：重新对准选中的这句'],
-  ['N', '下一处待核对'],
+  ['N / K', '下一处待核对；K 是这一处没问题，再看下一处'],
+  ['V', '只听人声'],
   ['L', '循环播放选中的一句'],
   ['Enter', '听选中的一句'],
   ['[ ]', '选中的句子或一个词，提前、延后 0.05 秒'],
@@ -13,6 +15,7 @@ const KEYS = [
   ['Z', '时间轴放大到选中的句子'],
   ['拖动时按住 Alt', '只按你放的位置，不重新听、不吸附'],
   ['S / M', '在播放头拆开这一句、和下一句合并'],
+  ['B', '在播放头换一张照片，可以边听边按'],
   ['Delete', '删除选中的句子，或者点中的照片切换点'],
   ['+ −', '放大、缩小时间轴'],
   ['1 2 3', '这一句由谁唱；0 取消'],
@@ -20,10 +23,16 @@ const KEYS = [
   ['Ctrl + S', '把项目保存成文件'],
   ['Ctrl + Z / Y', '撤销、重做'],
   ['双击歌词或 F2', '在列表里直接改这一句的字'],
-  ['改字时', '回车存下，Shift + 回车从光标处拆成两句，在最前面按退格和上一句合并，Esc 不改了'],
+  ['改字时', '回车存下，Alt + 回车换行，Shift + 回车从光标处拆成两句，在最前面按退格和上一句合并，Esc 不改了'],
+  ['打点时', '空格打一下，退格退一下，Shift + 退格重来，从头打点按 P 暂停'],
   ['Esc', '只留一句选中；关闭导出']
 ];
 $('keys').innerHTML = KEYS.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
+/* 停下来，走到前一帧或后一帧 */
+function frameStep(d) {
+  if (playing) stop();
+  seek((Math.round(now() * 30) + d) / 30);
+}
 $('help').onclick = () => $('dHelp').showModal();
 addEventListener('keydown', e => {
   if (document.querySelector('dialog[open],.menu:popover-open')) return;
@@ -79,11 +88,14 @@ addEventListener('keydown', e => {
     ArrowRight: () => seek(now() + (e.shiftKey ? 0.1 : 1)),
     Enter: () => sel >= 0 && hearLine(),
     Escape: () => (finding ? openFind(false) : page === 'export' ? go('edit') : many() && select(sel, false)),
-    ...(onEdit() ? { KeyT: () => tapOne(), KeyN: () => nextBad() } : {}),
+    Comma: () => frameStep(-1),
+    Period: () => frameStep(1),
+    ...(onEdit() ? { KeyT: () => tapOne(), KeyN: () => nextBad(), KeyV: soloVoice, KeyB: () => $('cutAdd').click() } : {}),
     ...(two
       ? {
           F2: () => editNow(),
           KeyL: () => $('loop').click(),
+          KeyK: () => (bad.has(sel) ? passLine() : nextBad()),
           BracketLeft: () => sel >= 0 && shiftLine(-0.05),
           BracketRight: () => sel >= 0 && shiftLine(0.05),
           KeyI: () => edgeHere(false),

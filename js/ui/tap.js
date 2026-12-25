@@ -59,11 +59,13 @@ function tapView() {
     box_ = $('tapbox');
   N.textContent = '';
   box_.dataset.phase = T.mode === 'all' ? 'all' : T.phase;
-  for (const b of $('tapRate').children) press(b, +b.dataset.r === tapSpeed);
+  for (const b of $('tapRate').children) press(b, +b.dataset.r === (T.mode === 'all' ? rate : tapSpeed));
   const btn = (id, t) => {
     $(id).hidden = !t;
     if (t) $(id).textContent = t;
   };
+  $('tapStop').hidden = T.mode !== 'all';
+  $('tapStop').textContent = T.held ? '继续' : '暂停';
   if (T.mode === 'all') {
     const x = S.lines[T.i],
       p = S.lines[T.i - 1],
@@ -74,10 +76,11 @@ function tapView() {
     $('tapNext').textContent = n ? n.text : '这是最后一句';
     if (T.words) toks(x.text).forEach((w, k) => N.append(w.sp ? ' ' : '', mk(k === T.k ? 'b' : 'span', k < T.k ? 'hit' : '', w.w)));
     else N.append(mk('b', '', x.text));
-    btn('tapUndo', '退回上一句');
+    btn('tapUndo', T.k ? '退一个词' : '退回上一句');
     btn('tapAgain', '');
     btn('tapOk', T.i > T.from ? '先到这里' : '');
-    tapHint(T.words ? '唱到标出来的词，按空格或点上面' : '唱到这一句的开头，按空格或点上面');
+    if (T.held) tapHint('暂停了。点“继续”接着来，会从前面一两秒放起');
+    else tapHint(T.words ? '唱到标出来的词，按空格或点上面' : '唱到这一句的开头，按空格或点上面');
     return;
   }
   const n = show.findIndex(s => s.i === T.i),
@@ -144,6 +147,10 @@ function tapTick() {
 /* 按一下 */
 function hit() {
   const T = tap;
+  if (T && T.held) {
+    holdTap();
+    return;
+  }
   if (!T || !playing) return;
   const p = $('tapPad');
   p.classList.remove('beat');
@@ -155,7 +162,7 @@ function hit() {
   }
   if (T.phase !== 'tap') return;
   T.at.push(Math.max(0, now() - lag * rate));
-  if (T.at.length === 1) tapHint('');
+  if (T.at.length === 1) tapHint(touchy.matches ? '' : '按多了，按退格退一下');
   if (T.at.length >= T.W.length) finishTap();
   else tapView();
 }
@@ -278,6 +285,7 @@ function hitAll() {
   const T = tap,
     t = Math.max(0, now() - lag * rate - S.off),
     x = S.lines[T.i];
+  T.last = now();
   if (T.words) {
     const n = toks(x.text).length;
     if (!T.k) {
@@ -321,6 +329,31 @@ function endAll() {
   commit();
   say(n ? `记下了 ${n} 句。` : '没有打点，时间保持不变。');
 }
+/* 从头打点时停下来歇一会儿，再接着打。接着放时退回一两秒，但不退到打过的词前面去 */
+function holdTap() {
+  const T = tap;
+  T.held = !T.held;
+  if (T.held) stop();
+  else start(Math.max(T.last || 0, now() - 1.5));
+  tapView();
+}
+/* 按多了，退一下。歌接着放，不用从头来。没有可退的返回假 */
+function unhit() {
+  const T = tap;
+  if (T.mode === 'one') {
+    if (T.phase !== 'tap' || !T.at.length) return false;
+    T.at.pop();
+  } else {
+    if (!T.k) return false;
+    const x = S.lines[T.i];
+    x.wt[--T.k] = null;
+    if (!T.k) x.t = x.wt = null;
+    build();
+  }
+  tapView();
+  return true;
+}
+/* 重来：这一句从头打；还没开始打，就从更早的地方放 */
 function tapBack() {
   const T = tap;
   if (T.mode === 'one') {
@@ -336,9 +369,11 @@ function tapBack() {
   x.wt = null;
   T.k = 0;
   build();
-  tapView();
   const p = S.lines[T.i - 1];
-  start(p ? Math.max(0, p.t + S.off - 0.3) : 0);
+  T.held = false;
+  T.last = p && p.t != null ? Math.max(0, p.t + S.off - 0.3) : 0;
+  tapView();
+  start(T.last);
 }
 const quitTap = () => {
   if (!tap) return;
@@ -355,7 +390,8 @@ $('tapPad').onpointerdown = e => {
   if (tap && tap.phase === 'check') checkTap();
   else hit();
 };
-$('tapUndo').onclick = tapBack;
+$('tapUndo').onclick = () => (tap.mode === 'all' && unhit()) || tapBack();
+$('tapStop').onclick = holdTap;
 $('tapAgain').onclick = checkTap;
 $('tapOk').onclick = () => {
   const T = tap;
@@ -369,7 +405,14 @@ for (const b of $('tapRate').children)
     tapSpeed = +b.dataset.r;
     mem('lyric-tap-rate', tapSpeed);
     if (tap.mode === 'one' && tap.phase === 'tap') playTap();
-    else tapView();
+    else {
+      if (tap.mode === 'all') {
+        const t = now();
+        setRate(tapSpeed);
+        if (playing) start(t);
+      }
+      tapView();
+    }
   };
 /* 点的时候键盘只归它管 */
 function tapKey(e) {
@@ -383,7 +426,9 @@ function tapKey(e) {
     } else hit();
   } else if (c === 'Backspace') {
     e.preventDefault();
-    tapBack();
+    if (e.shiftKey || !unhit()) tapBack();
+  } else if (c === 'KeyP' && T.mode === 'all') {
+    if (!e.repeat) holdTap();
   } else if (c === 'Enter' && T.mode === 'one' && T.phase === 'check') {
     e.preventDefault();
     nextTap();

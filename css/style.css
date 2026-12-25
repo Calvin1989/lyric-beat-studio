@@ -252,9 +252,20 @@
   display: grid;
   gap: 8px;
 }
+.edt {
+  position: relative;
+}
 .edit textarea {
+  display: block;
   resize: none;
   font-size: 14px;
+  padding-right: 34px;
+}
+#edBr {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  min-height: 28px;
 }
 #fixF {
   display: flex;
