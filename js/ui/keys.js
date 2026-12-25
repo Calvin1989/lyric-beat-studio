@@ -8,10 +8,11 @@ const KEYS = [
   ['L', '循环播放选中的一句'],
   ['Enter', '听选中的一句'],
   ['[ ]', '选中的一句或一个词，提前、延后 0.05 秒'],
+  ['I / O', '把这一句的开头、结尾放到播放头，边放边按也行'],
   ['Z', '时间轴放大到选中的句子'],
   ['拖动时按住 Alt', '只按你放的位置，不重新听、不吸附'],
   ['S / M', '在播放头拆开这一句、和下一句合并'],
-  ['Delete', '删除选中的一句'],
+  ['Delete 或退格', '删除选中的一句'],
   ['+ −', '放大、缩小时间轴'],
   ['1 2 3', '这一句由谁唱；0 取消'],
   ['Ctrl + F', '在歌词里查找、替换'],
@@ -77,7 +78,10 @@ addEventListener('keydown', e => {
             KeyL: () => $('loop').click(),
             BracketLeft: () => sel >= 0 && shiftLine(-0.05),
             BracketRight: () => sel >= 0 && shiftLine(0.05),
-            Delete: () => $('delL').click()
+            KeyI: () => edgeHere(false),
+            KeyO: () => edgeHere(true),
+            Delete: () => $('delL').click(),
+            Backspace: () => $('delL').click()
           }
         : {}),
       ...(fineOn

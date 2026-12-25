@@ -122,7 +122,7 @@ SCENES.forEach((c, k) => {
       applyTo(x => {
         x.style = k;
         /* 选了背景就是不要照片了 */
-        for (const q of ['bg', 'bgs', 'bgy']) delete x[q];
+        for (const q of ['bg', 'bgs', 'bgy', 'vin']) delete x[q];
       })
     ),
     T = tiles.get(b);

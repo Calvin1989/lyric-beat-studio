@@ -15,10 +15,11 @@ Drop in a song, paste the lyrics, and get a lyric video timed to every word.
 
 <img src="docs/hero.webp" width="100%" alt="The workspace: lyrics on the left, preview in the middle, text styles on the right, timeline below">
 
-Add a song, pick a template, and the video is ready to watch. Lyrics, preview, properties and timeline sit in one workspace, so you click a line and change it. Songs and lyrics are processed on your own computer. Nothing is uploaded and no account is needed. The interface is in Chinese.
+Add a song, pick a template, and the video is ready to watch. Lyrics, preview, properties and timeline sit in one workspace, so you click a line and change it. Songs are processed on your own computer and never uploaded, and no account is needed. The interface is in Chinese.
 
 ## Features
 
+- **Lyrics search**: no lyrics at hand? Search a public lyrics library by title and use what you find
 - **Automatic timing** for every word, in English, Mandarin, or a mix of both
 - **A checklist of lines to review**: missing or unsure timing, lines too short to read, and lines hidden by platform buttons are listed for you
 - **Easy fixes**: tap the space bar along with a line. Edit the lyrics and the other lines keep their timing. Find and replace fixes a repeated typo in one go
@@ -26,7 +27,7 @@ Add a song, pick a template, and the video is ready to watch. Lyrics, preview, p
 - **Swap the audio**: replace the track with an HD or instrumental version and keep the lyrics and timing
 - **Vocals only**: mute the backing track while you check the timing
 - **Eight templates**, with one suggested from the lyrics. Switch the whole song at once, or change a single line or section
-- **Your own material**: photos, videos, fonts and a watermark
+- **Your own material**: photos, videos (starting from any second), fonts and a watermark
 - **Chinese calligraphy** drawn in real stroke order, with vertical letters and seals
 - **Four aspect ratios**: 16:9, 9:16, 3:4 and 1:1
 - **Several versions of one song**: a full 16:9 video and a 9:16 chorus can share the same lyrics and timing
@@ -61,7 +62,7 @@ To fix a line, select it and click 跟唱打点 (Tap along). The song slows down
 
 **Does it work for other languages?** You can still make a video, but you time it yourself by tapping along.
 
-**Can it write the lyrics for me?** No. Paste them in, or import an LRC or SRT file.
+**Can it write the lyrics for me?** It cannot transcribe, but after you add a song you can click 在网上找歌词 to search by title, paste lyrics in, or import an LRC or SRT file. A search sends only the title and artist you typed to lrclib.net, never the song.
 
 **Can I use the videos commercially?** The bundled fonts, models and visuals allow it. You need your own rights for the song, lyrics, photos and any font you import.
 

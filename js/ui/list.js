@@ -42,6 +42,11 @@ function fillRow(li, i, s, h) {
     w.title = '已确认';
     P.push(w);
   }
+  const m = mk('button', 'lm quiet', '⋯');
+  m.title = '分段、副歌、谁唱……';
+  m.setAttribute('aria-label', `第 ${i + 1} 句的更多操作`);
+  m.tabIndex = -1;
+  P.push(m);
   li.replaceChildren(...P);
 }
 function renderList() {
@@ -127,7 +132,7 @@ function guide() {
 bus.on('play', guide);
 bus.on('job', (s, v) => {
   $('job').hidden = !s;
-  $('jobT').textContent = s ? `${s} ${Math.round(v * 100)}%` : '';
+  $('jobT').textContent = s ? jobText(s, v) : '';
   $('jobP').value = v;
 });
 $('jobX').onclick = () => {
@@ -166,4 +171,4 @@ $('list').onclick = e => {
   } else if (narrow.matches) setM('line');
   else if (page !== 'lyrics') go('lyrics');
 };
-$('list').ondblclick = e => e.target.closest('li') && !working && editNow();
+$('list').ondblclick = e => e.target.closest('li') && !e.target.closest('.lm') && !working && editNow();

@@ -7,7 +7,7 @@ const twins = () => {
   return x ? show.filter(q => q.i !== sel && keyOf(S.lines[q.i].text) === k && q.W.length === toks(x.text).length) : [];
 };
 /* 复制一句的样子（画面、花样、位置）给新的一句 */
-const SEC_LOOK = ['pick', 'bg', 'bgs', 'bgy', 'pan', 'cho', 'style', 'fx', 'cb', 'mo', 'lk', 'ly'] /* 这些是一整段共用的 */,
+const SEC_LOOK = ['pick', 'bg', 'bgs', 'bgy', 'pan', 'vin', 'cho', 'style', 'fx', 'cb', 'mo', 'lk', 'ly'] /* 这些是一整段共用的 */,
   styleOf = x => {
     const o = {};
     for (const k of ['sec', 'who', ...SEC_LOOK]) if (x[k] != null) o[k] = x[k];

@@ -15,6 +15,10 @@ function giveMedia(x, ids) {
   x.bg = ids[0];
   if (ids.length > 1) x.bgs = ids.slice(1);
   else delete x.bgs;
+  /* 换掉了的视频，记着的起点也不要了 */
+  const V = Object.entries(x.vin || {}).filter(([k]) => ids.includes(k));
+  if (V.length) x.vin = Object.fromEntries(V);
+  else delete x.vin;
 }
 $('pan').innerHTML =
   '<option value="">自动</option>' +
@@ -35,6 +39,7 @@ $('bgDel').onclick = () =>
     delete x.bg;
     delete x.bgs;
     delete x.bgy;
+    delete x.vin;
   });
 $('bgy').onchange = e => {
   const v = e.target.value;
@@ -111,7 +116,7 @@ function setIds(ids) {
   melt();
   for (const x of L)
     if (ids.length) giveMedia(x, ids);
-    else for (const k of ['bg', 'bgs', 'bgy', 'pan']) delete x[k];
+    else for (const k of ['bg', 'bgs', 'bgy', 'pan', 'vin']) delete x[k];
   after();
   tidyMedia();
 }
@@ -136,14 +141,14 @@ function photoCard(id, i, n) {
   d.title = id === S.film ? '歌曲自带的画面' : m ? m.name : '这个文件不在了，请重新选择';
   d.tabIndex = 0;
   d.setAttribute('role', 'listitem');
-  d.setAttribute('aria-label', `第 ${i + 1} 张，${d.title}。按左右方向键换顺序，按 Delete 去掉`);
+  d.setAttribute('aria-label', `第 ${i + 1} 张，${d.title}。按左右方向键换顺序，按 Delete 或退格去掉`);
   if (m && m.v) d.append(mk('b', '', '视频'));
   if (!m) d.append(mk('b', '', '找不到'));
   setIcon(x, 'del', '去掉这一张');
   x.onclick = () => setIds(idsNow().filter((_, k) => k !== i));
   d.onkeydown = e => {
     const to = { ArrowLeft: i - 1, ArrowRight: i + 1 }[e.key];
-    if (e.key === 'Delete') x.onclick();
+    if (e.key === 'Delete' || e.key === 'Backspace') x.onclick();
     else if (to == null) return;
     else moveId(i, to);
     e.preventDefault();
@@ -190,6 +195,7 @@ $('bgFilm').onclick = () => {
   melt();
   for (const x of S.lines) {
     delete x.bgs;
+    delete x.vin;
     Object.assign(x, FILM_BG());
   }
   after();
@@ -197,11 +203,55 @@ $('bgFilm').onclick = () => {
 };
 $('bgNone').onclick = () => {
   melt();
-  for (const x of S.lines) for (const k of ['bg', 'bgs', 'bgy', 'pan']) delete x[k];
+  for (const x of S.lines) for (const k of ['bg', 'bgs', 'bgy', 'pan', 'vin']) delete x[k];
   after();
   tidyMedia();
 };
-let phKey = '';
+/* 每段视频从第几秒放起。拖的时候画面停在那一刻，松手才记一步 */
+function vinRow(m) {
+  const d = mk('label', 'f'),
+    t = mk('span'),
+    r = mk('input'),
+    top_ = Math.max(0, m.v.duration - 0.5),
+    say_ = v => (t.textContent = `“${m.name}”从 ${fmt(v)}.${Math.floor((v % 1) * 10)} 放起，全长 ${fmt(m.v.duration)}`);
+  t.className = 'vn';
+  r.type = 'range';
+  r.min = 0;
+  r.max = top_.toFixed(1);
+  r.step = 0.1;
+  /* 撤销、换段以后，滑块跟着变 */
+  d.sync = () => {
+    r.value = vinOf(here_(), m);
+    say_(+r.value);
+  };
+  r.setAttribute('aria-label', '视频从第几秒放起');
+  r.oninput = () => {
+    const v = +r.value;
+    for (const x of sameSet()) {
+      const o = { ...(x.vin || {}) };
+      if (v) o[m.id] = v;
+      else delete o[m.id];
+      if (Object.keys(o).length) x.vin = o;
+      else delete x.vin;
+    }
+    say_(v);
+    if (playing) stop();
+    /* 停到这段视频刚出来的那一刻，看到的就是起点 */
+    const s = show.find(q => q.i === hereI());
+    for (let q = s ? s.s0 + 0.02 : 1; s && q < s.s1; q += 0.1)
+      if (mediaOf(lineAt(q) || s, q) === m) {
+        cue(q);
+        break;
+      }
+    paint();
+  };
+  r.onchange = () => after();
+  d.append(t, r);
+  d.sync();
+  return d;
+}
+let phKey = '',
+  vinKey = '';
 function photoForm() {
   if (page !== 'photo' || !show.length) return;
   const x = here_(),
@@ -216,6 +266,12 @@ function photoForm() {
   if (k !== phKey || !$('phL').firstChild) {
     phKey = k;
     $('phL').replaceChildren(...ids.map((id, i) => photoCard(id, i, ids.length)));
+  }
+  /* 视频没换就只更新数字，不重画，手里拖着的滑块才不会断 */
+  if (vinKey === k) for (const d of $('vinL').children) d.sync();
+  else {
+    vinKey = k;
+    $('vinL').replaceChildren(...ids.filter(id => id !== S.film && MEDIA[id] && MEDIA[id].v && MEDIA[id].v.duration > 1).map(id => vinRow(MEDIA[id])));
   }
   $('phN').textContent = ids.length > 1 ? `这一段有 ${ids.length} 张，跟着拍子换。拖动可以换顺序。` : '再加几张，会跟着拍子换。';
   $('pan').value = x.pan || '';

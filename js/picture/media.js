@@ -17,7 +17,7 @@ async function addMedia(id, file) {
     v.onseeked = () => {
       if (!playing && !busy) paint();
     };
-    MEDIA[id] = { v, w: v.videoWidth, h: v.videoHeight, name: file.name, file };
+    MEDIA[id] = { id, v, w: v.videoWidth, h: v.videoHeight, name: file.name, file };
   } else {
     let b = await createImageBitmap(file);
     const k = Math.min(1, 2600 / Math.max(b.width, b.height));
@@ -30,7 +30,7 @@ async function addMedia(id, file) {
       b.close();
       b = s;
     }
-    MEDIA[id] = { b, w: b.width, h: b.height, name: file.name };
+    MEDIA[id] = { id, b, w: b.width, h: b.height, name: file.name };
   }
   return MEDIA[id];
 }
@@ -73,11 +73,13 @@ function mediaOf(x, t) {
   const A = idsOf(x);
   return A.length ? MEDIA[A[t == null || A.length < 2 ? 0 : turnOf(x, t) % A.length]] : null;
 }
-/* 视频从这一段的开头播起，放完了从头再来；和歌是同一个文件的，跟整首歌走 */
-const loopT = (m, x, t) => {
-  const q = S.film && m === MEDIA[S.film] ? t : t - x.s0;
-  return Math.max(0, q) % m.v.duration;
-};
+/* 视频从这一段的开头播起，从选好的那一秒放，放完了回到那一秒；和歌是同一个文件的，跟整首歌走 */
+const vinOf = (l, m) => (l && l.vin && l.vin[m.id] ? clamp(l.vin[m.id], 0, Math.max(0, m.v.duration - 0.5)) : 0),
+  loopT = (m, x, t) => {
+    if (S.film && m === MEDIA[S.film]) return Math.max(0, t) % m.v.duration;
+    const a = vinOf(S.lines[x.i], m);
+    return a + (Math.max(0, t - x.s0) % (m.v.duration - a));
+  };
 /* 预览时让视频跟着歌走 */
 function syncMedia(x, t) {
   const m = mediaOf(x, t);

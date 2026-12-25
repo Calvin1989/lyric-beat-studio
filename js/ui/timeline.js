@@ -51,6 +51,50 @@ function zoomBy(k, cx = anchor()) {
   const v = clamp(pps * k, Math.max(1, box.clientWidth / dur), 400);
   slideTo(v, Math.max(0, T(cx) - cx / v));
 }
+/* 画哪一份波形：只听人声时画人声的，起音才看得清 */
+const soloWave = new WeakMap();
+function waveNow() {
+  if (!solo) return peaks;
+  let P = soloWave.get(solo);
+  if (!P) {
+    const x = solo.getChannelData(0),
+      n = solo.sampleRate / 100;
+    P = Array.from({ length: Math.ceil(solo.duration * 100) }, (_, k) => {
+      let m = 0;
+      for (let j = Math.floor(k * n), z = Math.min(x.length, j + n); j < z; j++) m = Math.max(m, Math.abs(x[j]));
+      return m;
+    });
+    soloWave.set(solo, P);
+  }
+  return P;
+}
+bus.on('solo', () => fineOn && drawTL());
+/* 每个字够不够宽，能不能一个一个拖。只看字挨着字的那一段，句尾的留白不算 */
+const roomy = s => ((lastOf(s.W).t - s.t) / Math.max(1, s.W.length - 1)) * pps > 20;
+/* 拖的时候，把现在的时间写在手边；吸到鼓点上，那一根线亮起来 */
+function dragTip() {
+  if (!drag || !drag.moved || drag.k === 'seek') return;
+  const s = show.find(q => q.i === drag.i);
+  if (!s) return;
+  const w = drag.k === 'word' ? s.W[drag.w] : null,
+    at = w ? w.t : drag.k === 'r' ? s.end : s.t,
+    x = X(at),
+    t = w ? `${w.w}  ${stamp(at)}` : `${stamp(at)}  长 ${(s.end - s.t).toFixed(2)} 秒`;
+  if (drag.hit != null && Math.abs(drag.hit - at) < 0.006) {
+    c2.fillStyle = '#ffcf3f';
+    c2.fillRect(x - 1, RU, 2, TH - RU);
+  }
+  c2.font = '12px system-ui,"Microsoft YaHei",sans-serif';
+  const z = c2.measureText(t).width + 16,
+    a = clamp(x - z / 2, 2, Math.max(2, box.clientWidth - z - 2));
+  c2.fillStyle = '#e9ebee';
+  c2.beginPath();
+  c2.roundRect(a, 1, z, 21, 5);
+  c2.fill();
+  c2.fillStyle = '#17181b';
+  c2.textAlign = 'left';
+  c2.fillText(t, a + 8, 12);
+}
 function drawTL() {
   const d = devicePixelRatio || 1,
     w = box.clientWidth;
@@ -83,17 +127,20 @@ function drawTL() {
   c2.fillRect(0, WY, w, WH);
   if (pps > 14) {
     c2.fillStyle = '#2c2f36';
-    for (const q of beats) if (q >= a && q <= b) c2.fillRect(X(q), WY, 1, WH);
+    /* 开着吸附时，画的就是会吸上去的那些鼓点 */
+    for (const q of S.snap && pps > 40 ? onsets : beats) if (q >= a && q <= b) c2.fillRect(X(q), WY, 1, WH);
   }
-  const mx = peaks.mx || (peaks.mx = peaks.reduce((m, v) => Math.max(m, v), 0.01));
+  const pk = waveNow(),
+    mx = pk.mx || (pk.mx = pk.reduce((m, v) => Math.max(m, v), 0.01)),
+    ink = solo ? ['#9be0be', '#5a8b77'] : ['#a9afba', '#5b606b'];
   for (let x = 0; x < w; x += 3) {
     const i = Math.floor(T(x) * 100),
       j = Math.max(i + 1, Math.floor(T(x + 3) * 100));
     if (x + box.scrollLeft > dur * pps) break;
     let m = 0;
-    for (let k = i; k < j; k += Math.max(1, (j - i) >> 4)) m = Math.max(m, peaks[k] || 0);
+    for (let k = i; k < j; k += Math.max(1, (j - i) >> 4)) m = Math.max(m, pk[k] || 0);
     const h = (m / mx) * (WH - 10) + 1;
-    c2.fillStyle = X(t) > x ? '#a9afba' : '#5b606b';
+    c2.fillStyle = ink[X(t) > x ? 0 : 1];
     c2.fillRect(x, WY + WH / 2 - h / 2, 2, h);
   }
   for (const s of show) {
@@ -113,7 +160,7 @@ function drawTL() {
       c2.clip();
       c2.fillStyle = on ? '#1b0d06' : '#e6e8ec';
       const L = S.lines[s.i];
-      if (on && z / s.W.length > 26) {
+      if (on && roomy(s)) {
         c2.font = '12px system-ui,"Microsoft YaHei",sans-serif';
         s.W.forEach((q, k) => {
           const xx = X(q.t);
@@ -173,6 +220,23 @@ function drawTL() {
   c2.lineTo(px + 6, 0);
   c2.lineTo(px, 9);
   c2.fill();
+  dragTip();
+}
+/* 把第 t 秒挪进窗口里看 */
+function lookAt(t, k = 0) {
+  sliding();
+  hold = Date.now() + 2500;
+  box.scrollLeft = Math.max(0, t * pps - box.clientWidth * k);
+  drawTL();
+}
+/* 刚打开时的大小：一屏大约 30 秒，每一句的字都看得清。看全曲有上面那条总览 */
+function homeZoom() {
+  const w = box.clientWidth,
+    s = show.find(q => q.i === sel) || show[0];
+  if (!w) return;
+  setZoom(Math.max(w / 30, 40), 0);
+  box.scrollLeft = Math.max(0, (now() > 0.05 || !s ? now() : s.t) * pps - w * 0.2);
+  drawTL();
 }
 function follow() {
   if (!playing || drag || Date.now() < hold) return;
@@ -189,7 +253,7 @@ function hitTL(x, y) {
       b = X(s.end);
     if (x < a - (s === on ? e : 0) || x > b + (s === on ? e : 0)) continue;
     const q = Math.min(9, (b - a) / 4);
-    if (s === on && (b - a) / s.W.length > 26) {
+    if (s === on && roomy(s)) {
       const k = s.W.findIndex((w, i) => i && Math.abs(X(w.t) - x) < 5);
       if (k > 0) return { k: 'word', s, w: k };
     }
@@ -254,7 +318,12 @@ tl.onpointermove = e => {
   drag.alt = e.altKey;
   const d = (x - drag.x) / pps,
     B = drag.B,
-    sn = t => (S.snap && !e.altKey ? near(onsets, t, 5 / pps) : t);
+    sn = t => {
+      const q = S.snap && !e.altKey ? near(onsets, t, 5 / pps) : t;
+      drag.hit = q === t ? null : q;
+      return q;
+    };
+  drag.hit = null;
   if (drag.k === 'move') drag.R ? rippleTo(drag.R, B, sn(B.s.t + d) - B.s.t) : moveTo(B, sn(B.s.t + d) - B.s.t);
   else if (drag.k === 'r') endTo(B, B.s.end + d);
   else if (drag.k === 'l') startTo(B, sn(B.s.t + d));
@@ -287,13 +356,14 @@ tl.onpointerup = tl.onpointercancel = () => {
     if (!g_.was && !fitted) zoomLine();
   }
 };
-/* 句子在时间轴上太窄、不好拖的时候，放大到它占窗口四成左右 */
+/* 按 Z：放大到这一句占窗口四成左右。平时点中一句，只有窄得点不准才放大一点，不会忽大忽小 */
+const THIN = 60;
 function zoomLine(force) {
   const s = show.find(q => q.i === sel),
     w = box.clientWidth;
   if (!s || !w) return;
-  if (force || (s.end - s.t) * pps < 170) {
-    const v = clamp((w * 0.42) / (s.end - s.t), 40, 260);
+  if (force || (s.end - s.t) * pps < THIN) {
+    const v = clamp((force ? w * 0.42 : 170) / (s.end - s.t), 40, 260);
     slideTo(v, Math.max(0, s.t - (w * 0.28) / v));
     hold = Date.now() + 2500;
   }
@@ -333,14 +403,14 @@ bus.on('select', (i, { go }) => {
     const x = X(s.t);
     if (!playing && !fitted) zoomLine();
     if (x < 0 || x > box.clientWidth * 0.85)
-      if (playing || fitted || (s.end - s.t) * pps >= 170) slideTo(pps, Math.max(0, s.t - (box.clientWidth * 0.2) / pps));
+      if (playing || fitted || (s.end - s.t) * pps >= THIN) slideTo(pps, Math.max(0, s.t - (box.clientWidth * 0.2) / pps));
   }
   drawTL();
 });
 bus.on('song', () => {
   lastView = null;
-  if (box.clientWidth) setZoom(0);
   fitted = true;
+  homeZoom();
 });
 /* 收起、去导出再回来，放大了多少、看到哪里都还在 */
 let lastView = null;
@@ -355,7 +425,8 @@ bus.on('fine', on => {
       setZoom(V.pps, 0);
       box.scrollLeft = V.x;
       drawTL();
-    } else setZoom(0);
+    } else if (V) setZoom(0);
+    else homeZoom();
   });
 });
 bus.on('bad', () => fineOn && drawTL());

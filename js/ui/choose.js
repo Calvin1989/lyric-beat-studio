@@ -23,7 +23,7 @@ bus.on('step', p => {
 bus.on('state', pickForm);
 bus.on('job', (s, v) => {
   if (!s) return;
-  $('pickJ').children[0].textContent = `${s} ${Math.round(v * 100)}%`;
+  $('pickJ').children[0].textContent = jobText(s, v);
   $('pickJ').children[1].value = v;
 });
 $('pickJ').lastChild.onclick = () => $('jobX').click();

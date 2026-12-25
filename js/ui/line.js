@@ -117,6 +117,33 @@ function shiftLine(d, end) {
   seek((end ? Math.max(s.t, now_ - 0.6) : now_) + 0.001);
   previewLine(end);
 }
+/* 按 I、O：只把这一头放到播放头，另一头不动。正在放歌时不打断 */
+function edgeHere(end) {
+  const s = live_(),
+    t = now();
+  if (working) return;
+  if (!s) {
+    if (cur() && !end) $('here').click();
+    return;
+  }
+  const n = show.indexOf(s),
+    p = show[n - 1],
+    q = show[n + 1];
+  if (end ? t < s.t + 0.2 || (q && t > lastOf(q.W).t) : t > s.end - 0.15 || (p && t < p.t + 0.2)) {
+    say(end ? '播放头不在这一句后面，没法放结尾。' : '播放头不在这一句前面或里面，没法放开头。');
+    return;
+  }
+  nudge = null;
+  const B = shot(sel);
+  end ? endTo(B, t) : startTo(B, t);
+  after();
+  bus.emit('times');
+  if (playing) return;
+  settleDrag(sel, end ? 'r' : 'l', 0).then(ok => {
+    if (ok) $('push').textContent = '中间的词已经重新听过，贴回人声了。';
+    previewLine(end);
+  });
+}
 const readTime = v => {
   const m = v
     .trim()

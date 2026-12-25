@@ -105,6 +105,10 @@ function cleanProject(d) {
         if (['top', 'mid', 'low'].includes(x.bgy)) o.bgy = x.bgy;
         if (Array.isArray(x.bgs)) o.bgs = x.bgs.filter(id).slice(0, 40);
         if (Object.hasOwn(PANS, x.pan || '')) o.pan = x.pan;
+        /* 视频从第几秒放起，只留这一段真用到的 */
+        if (x.vin && typeof x.vin === 'object')
+          for (const k of [o.bg, ...(o.bgs || [])])
+            if (Object.hasOwn(x.vin, k) && num(x.vin[k], 0, 1e5)) o.vin = { ...o.vin, [k]: x.vin[k] };
       }
       if (idx(x.who, 3) != null) o.who = x.who;
       if (x.pos) o.pos = pos_(x.pos);

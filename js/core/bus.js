@@ -10,7 +10,8 @@ const bus = {
   }
 };
 const say = (text, stay) => bus.emit('say', text, stay); /* 给人看的一句提示，stay 为真时多停一会儿 */
-const job = (text, v = 0) => bus.emit('job', text, v); /* 进度，text 为空表示结束 */
+const job = (text, v = 0) => bus.emit('job', text, v) /* 进度，text 为空表示结束 */,
+  jobText = (s, v) => (/MB$/.test(s) ? s : `${s} ${Math.round(v * 100)}%`); /* 已经写了下载多少的，不再写百分比 */
 const paint = () => bus.emit('paint'); /* 时间或画面变了，重画一帧 */
 const refresh = () => bus.emit('refresh'); /* 项目内容整个变了 */
 const flush = () => bus.emit('flush'); /* 要换句子、换页、关网页了：谁手上有没收尾的修改，先收好 */

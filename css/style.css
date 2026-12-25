@@ -302,7 +302,7 @@ header {
   color: var(--ink);
 }
 /* 还没走到的，不摆点不动的按钮 */
-.app:is([data-page="home"], [data-page="pick"]) :is(#undo, #redo, #saved, #toExp),
+.app:is([data-page="home"], [data-page="pick"]) :is(#help, #undo, #redo, #saved, #toExp),
 .app:not([data-page="home"]) #shelfGo,
 [data-page="pick"] #prjBtn,
 [data-page="home"].none #prjBtn {
@@ -323,14 +323,14 @@ header {
 main {
   grid-area: mid;
 }
-.app:is([data-page="home"], [data-page="pick"]) :is(main, #tabs, #time),
+.app:is([data-page="home"], [data-page="pick"]) :is(main, #tabs, .trans, #time),
 aside {
   display: none;
 }
 .app:not([data-page="home"], [data-page="pick"]) {
   grid-template-columns: clamp(230px, 21vw, 320px) minmax(0, 1fr) clamp(290px, 25vw, 360px);
-  grid-template-rows: 56px 46px minmax(0, 1fr) auto;
-  grid-template-areas: "top top top" "list mid tabs" "list mid panel" "time time time";
+  grid-template-rows: 56px 46px minmax(0, 1fr) auto auto;
+  grid-template-areas: "top top top" "list mid tabs" "list mid panel" "ctl ctl ctl" "time time time";
 }
 .app:not([data-page="home"], [data-page="pick"]) #left {
   display: flex;
@@ -724,7 +724,7 @@ body.drop .card {
 }
 #list li {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto;
+  grid-template-columns: 44px minmax(0, 1fr) auto 22px;
   gap: 0 8px;
   padding: 7px 10px;
   cursor: pointer;
@@ -742,6 +742,77 @@ body.drop .card {
   padding: 0 10px;
   color: var(--dim);
   font-size: 12px;
+}
+/* “⋯”平时藏着，指到这一句或选中它才出现 */
+#list .lm {
+  grid-column: 4;
+  align-self: start;
+  width: 26px;
+  min-height: 22px;
+  margin: 0 -6px 0 -2px;
+  padding: 0;
+  border-radius: 6px;
+  opacity: 0;
+}
+#list li:is(:hover, .sel) .lm {
+  opacity: 1;
+}
+#list .lm:hover {
+  background: #ffffff1f;
+}
+#mLine {
+  min-width: 232px;
+}
+#mlT {
+  padding: 2px 13px 4px;
+  color: var(--dim);
+  font-size: 13px;
+  font-weight: 400;
+}
+#mLine .who {
+  margin: 2px 4px;
+}
+#mLine .who button {
+  display: flex;
+  text-align: center;
+}
+#netF {
+  margin: -4px 0 14px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--panel);
+}
+/* 找歌词时歌词框先让一让，结果不用往下翻 */
+#lyrF:has(#netF:not([hidden])) #lyr {
+  height: 92px;
+}
+#netF .row {
+  flex-wrap: nowrap;
+}
+#netF p {
+  margin-top: 8px;
+}
+#netN:empty {
+  display: none;
+}
+#netL {
+  max-height: 240px;
+  overflow-y: auto;
+  margin-top: 6px;
+}
+#netL .lrow span {
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#netL .lrow span small {
+  margin-left: 10px;
+}
+#netL .lrow > small {
+  flex: none;
+}
+.vn {
+  overflow-wrap: anywhere;
 }
 #list time {
   color: var(--dim);
@@ -930,44 +1001,71 @@ main {
   touch-action: none;
   display: block;
 }
+/* 控制条：播放键在正中间，左右各占一半 */
 .trans {
-  flex: none;
+  grid-area: ctl;
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
   gap: 8px;
-  padding: 0 10px 10px 16px;
+  padding: 4px 10px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  white-space: nowrap;
 }
-.trans > div {
+.trans > div,
+.tl > div,
+.rt > div {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
+}
+.trans button {
+  min-height: 32px;
+}
+.trans button:not([data-only]) {
+  font-size: 13px;
+  padding: 4px 8px;
+}
+.trans [data-only] {
+  padding: 4px 6px;
+}
+.trans > .rt {
+  justify-content: flex-end;
+}
+.zm {
+  padding-left: 6px;
+  margin-left: 4px;
+  border-left: 1px solid var(--line);
+}
+/* 收起时间轴、去导出时，改句子和缩放的按钮用不上 */
+.app:not(.fine) .trans :is(.ed, .zm) {
+  display: none;
 }
 .tm {
   font-variant-numeric: tabular-nums;
+  padding: 0 6px;
 }
 #durT {
   color: var(--dim);
+  margin-left: 3px;
 }
 #durT::before {
   content: "/ ";
 }
-.tr {
-  justify-content: flex-end;
-}
-#play {
+.trans #play {
   background: var(--ink);
   color: #17181b;
-  width: 42px;
-  height: 42px;
+  width: 38px;
+  height: 38px;
   padding: 0;
   border-radius: 50%;
   margin: 0 6px;
 }
-#play:hover {
+.trans #play:hover {
   background: #fff;
 }
-[data-page="export"] .tr > :is(#loop, #voxBtn, #fineBtn) {
+[data-page="export"] .trans :is(#nextBad, #loop, #voxBtn, #fineBtn) {
   display: none;
 }
 #rate {
@@ -976,10 +1074,7 @@ main {
   padding: 4px 0;
   color: #c9cdd4;
 }
-#ratBtn {
-  padding: 4px 8px;
-}
-.tr [aria-pressed="true"] {
+.rt [aria-pressed="true"] {
   background: var(--softer);
   color: var(--ink);
 }
@@ -1103,20 +1198,12 @@ main {
 .fine #time {
   display: block;
 }
-#time .bar {
-  display: flex;
-  white-space: nowrap;
-  align-items: center;
-  gap: 2px;
-  padding: 5px 10px;
-}
-#time .bar button {
-  font-size: 13px;
-  min-height: 32px;
-  padding: 4px 9px;
-}
-#time .bar [data-only] {
-  padding: 4px 6px;
+/* 全曲总览 */
+#mini {
+  display: block;
+  width: 100%;
+  height: 20px;
+  touch-action: none;
 }
 .cut {
   width: 1px;
@@ -1130,10 +1217,10 @@ main {
 #tlbox {
   overflow-x: auto;
   overflow-y: hidden;
-  height: 156px;
+  height: 142px;
   background: var(--bg);
-  scrollbar-width: thin;
-  scrollbar-color: #4a4e58 var(--bg);
+  /* 左右移动用总览上的方框或滚轮 */
+  scrollbar-width: none;
 }
 #tl {
   position: sticky;
@@ -1607,36 +1694,40 @@ dd {
   margin-bottom: 12px;
 }
 
-/* 窄一点的电脑屏幕：播放条上的次要按钮让一让 */
+/* 窄一点的电脑屏幕：控制条上的次要按钮让一让 */
 @media (max-width: 1180px) {
   #durT,
   #ratN {
     display: none;
   }
   .trans {
-    grid-template-columns: 1fr auto 1fr;
     gap: 4px;
-    padding-left: 12px;
   }
-  .tr {
+  /* 只留图标，名字在提示里 */
+  .trans .ed button {
+    font-size: 0;
     gap: 0;
-  }
-  .tr button {
     padding: 4px 6px;
   }
-  #rate {
-    width: 56px;
+  #zoom {
+    display: none;
+  }
+}
+/* “下一处待核对”在列表上面和右边都有，放不下就先收起来 */
+@media (max-width: 1500px) {
+  #nextBad {
+    display: none;
   }
 }
 /* 手机和窄窗口：预览在上，下面用标签切换，歌词列表也是一个标签 */
 @media (max-width: 899px) {
   .app:not([data-page="home"], [data-page="pick"]) {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 52px minmax(230px, 42fr) auto 44px minmax(0, 58fr);
-    grid-template-areas: "top" "mid" "time" "tabs" "panel";
+    grid-template-rows: 52px minmax(230px, 42fr) auto auto 44px minmax(0, 58fr);
+    grid-template-areas: "top" "mid" "ctl" "time" "tabs" "panel";
   }
   .app[data-page="export"] {
-    grid-template-rows: 52px minmax(230px, 40fr) auto 0 minmax(0, 60fr) !important;
+    grid-template-rows: 52px minmax(230px, 40fr) auto auto 0 minmax(0, 60fr) !important;
   }
   #tabs,
   aside {
@@ -1662,7 +1753,7 @@ dd {
     border: 0;
   }
   #exp {
-    grid-row: 4/6;
+    grid-row: 5/7;
     grid-column: 1;
     border-top: 1px solid var(--line);
   }
@@ -1672,18 +1763,46 @@ dd {
   .fine #skF {
     display: block;
   }
+  /* 第一行播放，打开时间轴后第二行改句子和缩放 */
   .trans {
-    padding: 0 6px 6px 12px;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    padding: 4px 6px;
+    border-top: 0;
+    background: #121316;
   }
-  #time .bar {
+  .trans > :is(.tl, .rt) {
+    display: contents;
+  }
+  .tl > .sp,
+  #help,
+  #mini {
+    display: none;
+  }
+  .trans :is(.tm, .tc, .tr, #fineBtn) {
+    grid-row: 1;
+  }
+  .trans .tr {
+    grid-column: 3;
+    justify-content: flex-end;
+    padding-right: 34px;
+  }
+  .trans #fineBtn {
+    grid-column: 3;
+    justify-self: end;
+  }
+  .trans .ed {
+    grid-area: 2/1/3/3;
     overflow-x: auto;
     scrollbar-width: none;
-    -webkit-mask: linear-gradient(90deg, #000 calc(100% - 36px), #0000);
-    mask: linear-gradient(90deg, #000 calc(100% - 36px), #0000);
-    padding-right: 36px;
   }
-  #time .bar > * {
-    flex: none;
+  .trans .zm {
+    grid-area: 2/3;
+    justify-content: flex-end;
+  }
+  #tlbox {
+    height: 156px;
+    scrollbar-width: thin;
+    scrollbar-color: #4a4e58 var(--bg);
   }
   .stp button {
     min-height: 42px;
@@ -1768,16 +1887,13 @@ dd {
     padding: 3px 4px;
   }
   .trans {
-    grid-template-columns: auto auto 1fr;
     gap: 2px;
   }
-  .tr {
-    gap: 0;
+  .trans [data-only],
+  .trans #ratBtn {
+    padding: 4px;
   }
-  .tr button {
-    padding: 4px 5px;
-  }
-  #play {
+  .trans #play {
     margin: 0 2px;
   }
   #rate {

@@ -13,6 +13,48 @@ const addScript = u =>
     s.onerror = () => no(Error('load ' + u));
     document.head.append(s);
   });
+/* 在线版下载模型：边下边报下了多少；半天没动静或者断了，自动再试两次 */
+async function getScript(u, on) {
+  for (let n = 0; ; n++)
+    try {
+      if (!on) return await addScript(u);
+      const stop_ = new AbortController();
+      let z = 0,
+        idle = 0;
+      const wake = () => {
+        clearTimeout(idle);
+        idle = setTimeout(() => stop_.abort(), 30000);
+      };
+      wake();
+      try {
+        const r = await fetch(u, { signal: stop_.signal });
+        if (!r.ok) throw Error(r.status);
+        const q = r.body.getReader(),
+          P = [];
+        for (;;) {
+          const { done, value } = await q.read();
+          if (done) break;
+          wake();
+          P.push(value);
+          on((z += value.length));
+        }
+        const b = URL.createObjectURL(new Blob(P, { type: 'text/javascript' }));
+        try {
+          return await addScript(b);
+        } finally {
+          URL.revokeObjectURL(b);
+        }
+      } finally {
+        clearTimeout(idle);
+      }
+    } catch (e) {
+      if (!canKeep || n > 1) throw Error('load ' + u);
+      await new Promise(r => setTimeout(r, 1000 + n * 3000));
+    }
+}
+/* 每一块多大，单位是字节。大多数一样，只记不一样的 */
+const PART_Z = { 'part-4': 2971549, 'part-5': 5065364, 'part-11': 3784411, 'zh-11': 4618690 },
+  partSize = f => PART_Z[f.replace(/^engine\/|\.js$/g, '')] || 5600031;
 /* 一次只处理一个请求：取消后重来时，旧结果不会被当成新结果 */
 let turn = Promise.resolve();
 const ask = (w, m, tr, on) => {
@@ -52,7 +94,7 @@ function helper(langs = '') {
   engineP =
     engineP ||
     (async () => {
-      await addScript('engine/runtime.js');
+      await getScript('engine/runtime.js');
       const w = new Worker(URL.createObjectURL(new Blob([ENGINE.runtime + '\n' + ALIGNER_SRC], { type: 'text/javascript' })));
       await ask(w, { type: 'init', tokens: ENGINE.tokens }, []);
       return w;
@@ -65,7 +107,7 @@ function helper(langs = '') {
     zhP ||
     (zhP = engineP
       .then(async w => {
-        await addScript('engine/zh.js');
+        await getScript('engine/zh.js');
         await ask(w, { type: 'zh', tokens: ENGINE.zh.tokens, same: ENGINE.zh.same }, []);
         return w;
       })
@@ -92,9 +134,14 @@ function engine(langs) {
       if (!F_.length) return w;
       const first = !(await modelKept(F_[F_.length - 1]));
       if (first) holdOn();
-      for (const [i, f] of F_.entries()) {
-        job(first ? '第一次用，正在下载识别模型' : '正在载入识别模型', (0.3 * i) / F_.length);
-        await addScript(f);
+      const all = F_.reduce((a, f) => a + partSize(f), 0),
+        mb = v => Math.round(v / 1e6);
+      let done = 0;
+      for (const f of F_) {
+        const on = z => job(first ? `第一次用，正在下载识别模型 ${mb(done + z)} / ${mb(all)} MB` : '正在载入识别模型', (0.3 * (done + z)) / all);
+        on(0);
+        await getScript(f, first && on);
+        done += partSize(f);
       }
       job('正在启动识别模型', 0.3);
       const has = k => ENGINE.parts.some(p => p[0] === k);
@@ -293,7 +340,9 @@ const failed = (e, only) => {
   console.warn(e);
   say(
     /load/.test(e.message)
-      ? '识别模型没有载入，请确认 engine 文件夹完整，再试一次。'
+      ? canKeep
+        ? '识别模型没有下载完，请检查网络，再试一次。'
+        : '识别模型没有载入，请确认 engine 文件夹完整，再试一次。'
       : only
         ? '这一段没有对上，试试“跟唱打点”。'
         : '自动对齐没有成功，可以再试一次，或用“逐句打点”。',

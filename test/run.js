@@ -4,7 +4,7 @@ const fs = require('fs'),
   vm = require('vm'),
   path = require('path'),
   root = path.join(__dirname, '..');
-const FILES = ['core/util', 'core/bus', 'core/state', 'song/lyrics', 'song/timing', 'song/edit', 'song/merge', 'song/sections', 'song/subs', 'song/check'];
+const FILES = ['core/util', 'core/bus', 'core/state', 'song/lyrics', 'song/timing', 'song/edit', 'song/merge', 'song/sections', 'song/subs', 'song/check', 'song/online'];
 /* 每条测试都用一份全新的环境 */
 function fresh() {
   const c = vm.createContext({ console, Intl, TextDecoder, setTimeout, clearTimeout });
@@ -129,6 +129,30 @@ test('导出前能查出：没时间、没听清、排在歌外面、切断', $ 
   same($('checkUp().map(x => x.k)'), ['none', 'weak', 'out']);
   same($('checkUp().map(x => x.I)'), [[0], [1], [4]]);
   same($('checkUp({ a: 13.5, b: 30 }).some(x => x.k === "cut")'), true);
+});
+test('按 I、O 只改一头：另一头和别的词不动', $ => {
+  $(`put('${LRC}')`);
+  const a = $('show[1].W.map(w => w.t)'),
+    e = $('show[1].end');
+  $(`startTo(shot(1), 7.6); build()`);
+  same($('[show[1].t, show[1].end]'), [7.6, e]);
+  same($('show[1].W.slice(1).map(w => w.t)'), a.slice(1));
+  $(`endTo(shot(1), show[1].end - 0.5); build()`);
+  same($('show[1].t'), 7.6);
+});
+test('网上找的歌词：长短对得上才用里面的时间，纯音乐和重复的不要', $ => {
+  const L = '[00:01.00]甲\\n[00:05.00]乙';
+  same(
+    $(`rankLyrics([
+      { trackName: '远', duration: 200, syncedLyrics: '${L}' },
+      { trackName: '近', duration: 181, syncedLyrics: '${L}' },
+      { trackName: '近', duration: 181, syncedLyrics: '${L}' },
+      { trackName: '无', duration: 180, instrumental: true, plainLyrics: 'x' },
+      { trackName: 1, duration: '3', plainLyrics: '丙' }, null
+    ], 180).map(x => [x.n, x.fits, x.text.split('\\n').length, x.text[0]])`),
+    [['近', true, 2, '['], ['远', false, 2, '甲'], ['', false, 1, '丙']]
+  );
+  same($('rankLyrics({ error: 1 }, 180)'), []);
 });
 console.log(bad ? `\n${n} 条里有 ${bad} 条没过` : `\n${n} 条全部通过`);
 process.exit(bad ? 1 : 0);

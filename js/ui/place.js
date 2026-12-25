@@ -1,5 +1,9 @@
-/* 在预览上直接拖歌词：拖动移动位置，拖右下角改大小 */
+/* 在预览上直接拖歌词：拖动移动位置，拖右下角改大小；只点一下是播放。
+   开着“文字”时跟着“应用范围”走；开着别的标签时只改选中的这一句。滚动和底部字幕是整首共用一个位置，拖的就是整首 */
 let grab = null;
+const touchy = matchMedia('(hover:none)'),
+  onFx = () => page === 'look' && subNow() === 'fx',
+  boxFor = () => (onFx() ? scope : rowsOn() ? 'all' : 'line');
 /* 画布在页面上的实际位置（四周可能有留黑） */
 function cvRect() {
   const w = cv.offsetWidth,
@@ -9,9 +13,14 @@ function cvRect() {
 }
 function showBox() {
   const b = $('tbox'),
-    on = !!(buf && !playing && !tap && !busy && !working && pen.box && page === 'look' && subNow() === 'fx' && sel >= 0 && pen.box.i === sel);
-  b.hidden = $('tbar').hidden = !on;
+    on = !!(buf && !playing && !tap && !busy && !working && pen.box && onEdit() && (onFx() || !touchy.matches) && sel >= 0 && pen.box.i === sel),
+    own = on && posOf({ i: sel }) !== HOLD;
+  b.hidden = !on;
+  /* 平时不占地方，在“文字”里、正在拖、或者挪过了才出现 */
+  $('tbar').hidden = !on || !(onFx() || own || (grab && grab.moved));
   if (!on) return;
+  $('tbar').firstChild.textContent = `拖动${{ line: '本句', sec: '本段', all: '整首' }[boxFor()]}的位置，拖右下角改大小`;
+  $('treset').hidden = !own;
   const r = cvRect(),
     t = pen.box,
     pad_ = 10;
@@ -20,11 +29,8 @@ function showBox() {
   b.style.width = t.w * r.k + pad_ * 2 + 'px';
   b.style.height = t.h * r.k + pad_ * 2 + 'px';
 }
-bus.on('paint play select form', showBox);
-/* 拖的是谁，跟着“应用范围”走，写在上面 */
-bus.on('form tab', () => ($('tbar').firstChild.textContent = `拖动${{ line: '本句', sec: '本段', all: '整首' }[scope]}的位置，拖右下角改大小`));
-/* 改哪些句子，跟着右边“改哪里”走 */
-const scopeLines = () => target();
+bus.on('paint play select form step tab', showBox);
+const scopeLines = () => ({ line: () => [S.lines[sel]], all: () => S.lines, sec: target })[boxFor()]();
 function setPos(p) {
   const k = rk(),
     plain = Math.abs(p.x) < 1e-4 && Math.abs(p.y) < 1e-4 && Math.abs(p.s - 1) < 1e-3;
@@ -84,17 +90,18 @@ $('tbox').onpointermove = e => {
   $('gy').style.top = r.y + (H * r.k) / 2 + 'px';
   setPos({ ...G.p, x: G.p.x + (mx - G.t.x - G.t.w / 2) / W, y: G.p.y + (my - G.t.y - G.t.h / 2) / H });
 };
-$('tbox').onpointerup = $('tbox').onpointercancel = () => {
-  const m = grab && grab.moved;
+$('tbox').onpointerup = $('tbox').onpointercancel = e => {
+  const m = grab && grab.moved,
+    tapped = grab && !m && !grab.size && e.type === 'pointerup';
   grab = null;
   setHeld('');
   $('stage').dataset.guide = '';
   if (m) {
     commit();
     paint();
-  }
+  } else if (tapped) $('play').click();
 };
-$('tbox').ondblclick = $('treset').onclick = () => {
+$('treset').onclick = () => {
   setPos(HOLD);
   commit();
 };
