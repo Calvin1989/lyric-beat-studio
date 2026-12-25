@@ -132,6 +132,13 @@ test('换行处是标点或英文时，接回去不多空格也不少空格', $ 
   same($(`takeBreaks('你好，\\n世界')`), { text: '你好，世界', br: { 2: 1 } });
   same($(`takeBreaks(' We sing \\n\\n it loud ')`), { text: 'We sing it loud', br: { 2: 1 } });
 });
+test('两列对照：没变的对得上，新加的是 -1，前后不乱', $ => {
+  same($(`matchUp(['a', 'b', 'c'], ['a', 'x', 'c', 'b'])`), [0, -1, 2, -1]);
+  same($(`matchUp([], ['a'])`), [-1]);
+});
+test('挤在一起的词往后让开', $ => {
+  same($(`apart([1, 1, 2, 1.5]).map(t => +t.toFixed(2))`), [1, 1.07, 2, 2.07]);
+});
 const picOf = "t => { const h = picsIn(t, '', toks(t))[0]; return h ? WORDS[h.k][0] : ''; }";
 test('小图案按整个词配，不按单个字', $ => {
   const L = {

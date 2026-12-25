@@ -29,8 +29,7 @@ function frame(t) {
 function textOnly(t) {
   const b = (pen.beat = beatAt(t)),
     L = lineAt(t),
-    on = L && t < L.end ? L : null,
-    e = titleEnd();
+    on = L && t < L.end ? L : null;
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.globalAlpha = 1;
   g.clearRect(0, 0, cv.width, cv.height);
@@ -39,12 +38,7 @@ function textOnly(t) {
   pen.big = on && on.cho && S.boost !== 'off' ? 1.16 : 1;
   if (!on || !rowsOn()) lyric(on, t, b, { ...KEY_TEXT(on), shade: 1 });
   pen.big = 1;
-  if (!L && t < e) {
-    g.save();
-    g.globalAlpha = clamp((e - t) / 0.4);
-    title(show[0].st);
-    g.restore();
-  }
+  if (!L) titleOut(t, show[0].st);
   spectrum(t);
   if (rowsOn()) rows(on, t);
 }
@@ -69,13 +63,7 @@ function scene(t) {
   }
   if (i < 0) {
     stage(x, null, t, b);
-    const e = titleEnd();
-    if (t < e) {
-      g.save();
-      g.globalAlpha = clamp((e - t) / 0.4);
-      title(x.st);
-      g.restore();
-    }
+    titleOut(t, x.st);
     spectrum(t);
     keyed(x) || finish(t);
     return;
@@ -201,6 +189,15 @@ function titleInk(L) {
     col = (p && p.col) || '#ffffff';
   titleMemo.set(L, { id, col });
   return col;
+}
+/* 第一句之前的片头，快到时间就淡出 */
+function titleOut(t, k) {
+  const e = titleEnd();
+  if (t >= e) return;
+  g.save();
+  g.globalAlpha = clamp((e - t) / 0.4);
+  title(k);
+  g.restore();
 }
 function title(k) {
   const W = cv.width,

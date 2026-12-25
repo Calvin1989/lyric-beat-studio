@@ -5,7 +5,7 @@ const edT = $('edT'),
   edL = mk('textarea', 'le'),
   edB = [edT, edR, edL];
 edL.rows = 1;
-edL.setAttribute('aria-label', '歌词，回车存下，Shift 加回车拆成两句');
+edL.setAttribute('aria-label', '歌词，回车存下，Shift 加回车换行，Ctrl 加回车拆成两句');
 let edX = null /* 正在改哪一句 */,
   edWas = '',
   endEdit = null;
@@ -90,26 +90,26 @@ edT.onkeydown =
     e => {
       /* 输入法正在选词，回车和 Esc 是给输入法的 */
       if (e.isComposing || e.keyCode === 229) return;
-      if (e.key === 'Enter' && e.target !== edR && (e.altKey || (e.shiftKey && e.target === edT))) {
+      if (e.key === 'Enter' && e.target !== edR && (e.shiftKey || e.altKey || e.ctrlKey || e.metaKey)) {
         e.preventDefault();
         e.stopPropagation();
-        breakHere(e.target);
+        if (e.shiftKey || e.altKey) breakHere(e.target);
+        else if (!e.repeat) splitAt(e.target.selectionStart);
         return;
       }
-      if (e.target === edL && !e.repeat) {
-        const a = edL.selectionStart;
-        if (e.key === 'Enter' && e.shiftKey) {
-          e.preventDefault();
-          e.stopPropagation();
-          splitAt(a);
-          return;
-        }
-        if (e.key === 'Backspace' && a === 0 && edL.selectionEnd === 0 && edL.value.trim() && sel > 0) {
-          e.preventDefault();
-          e.stopPropagation();
-          joinUp();
-          return;
-        }
+      if (
+        e.key === 'Backspace' &&
+        e.target === edL &&
+        !e.repeat &&
+        !edL.selectionStart &&
+        !edL.selectionEnd &&
+        edL.value.trim() &&
+        sel > 0
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+        joinUp();
+        return;
       }
       if (e.key !== 'Enter' && e.key !== 'Escape') return;
       e.preventDefault();
@@ -124,7 +124,7 @@ function editRow(i, at) {
   if (i !== sel) select(i, false);
   flush();
   const li = $('list').children[i];
-  li.querySelector('.x > span').after(edL, mk('p', 'leh', '回车存下，Alt + 回车换行，Shift + 回车拆成两句，Esc 不改了'));
+  li.querySelector('.x > span').after(edL, mk('p', 'leh', '回车存下，Shift + 回车换行，Ctrl + 回车拆成两句，Esc 不改了'));
   li.classList.add('ed');
   edL.value = withBreaks(cur());
   edL.focus();
@@ -155,7 +155,7 @@ function splitAt(a) {
   }
   const k = toks(withBreaks(x)).findIndex(w => w.at >= a);
   if (k <= 0) {
-    say('把光标放在两个词中间，再按 Shift + 回车拆开。');
+    say('把光标放在两个词中间，再按 Ctrl + 回车拆开。');
     editRow(sel, a);
     return;
   }

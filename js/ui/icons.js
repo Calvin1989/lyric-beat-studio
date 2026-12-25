@@ -11,13 +11,11 @@ const LINES_ = {
   moon: '<path d="M16 11.800A6.500 6.500 0 0 1 8.200 4a6.500 6.500 0 1 0 7.800 7.800z"/>',
   close: '<path d="M5.500 5.500l9 9M14.500 5.500l-9 9"/>',
   back: '<path d="M12 4.500L6.500 10l5.500 5.500"/>',
-  star: '<path d="M10 3.500l2 4.300 4.700.500-3.500 3.200 1 4.600L10 13.700l-4.200 2.400 1-4.600L3.300 8.300 8 7.800z"/>',
   mic: '<rect x="7.500" y="3" width="5" height="8.500" rx="2.500"/><path d="M4.500 9.500a5.500 5.500 0 0 0 11 0M10 15v2.500M7.500 17.500h5"/>',
   note: '<path d="M8 14.5V5l8-1.5v9"/><circle cx="6" cy="14.5" r="2"/><circle cx="14" cy="12.5" r="2"/>',
   loop: '<path d="M5 10V8.500a2.500 2.500 0 0 1 2.500-2.500H15M12.500 3.500L15 6l-2.500 2.500M15 10v1.500a2.500 2.500 0 0 1-2.500 2.500H5M7.500 16.500L5 14l2.500-2.500"/>',
   tline: '<path d="M3 5.500h14M3 9h6v5H3zM11 9h6v5h-6z"/>',
   find: '<circle cx="9" cy="9" r="4.800"/><path d="M12.600 12.600l3.900 3.900"/>',
-  ok: '<path d="M4.5 10.5l3.7 3.7 7.3-8"/>',
   pen: '<path d="M4 16l.8-3.4L13.2 4.200l2.600 2.600L7.400 15.200zM11.500 6l2.600 2.600"/>',
   play: '<path d="M7 4.5v11l9-5.5z" fill="currentColor" stroke="none"/>',
   pause: '<path d="M6 4.5h3v11H6zM11.5 4.5h3v11h-3z" fill="currentColor" stroke="none"/>',
@@ -32,7 +30,6 @@ const LINES_ = {
   del: '<path d="M4 6h12M8 6V4h4v2M5.5 6l.8 10h7.4l.8-10M8.5 9v4.5M11.5 9v4.5"/>',
   wand: '<path d="M4 16l8-8M13.5 3.5v3M15 5h-3M16 9.5v2M17 10.5h-2M8 3.5v2M9 4.5H7"/>',
   opt: '<path d="M4 6.5h7M15 6.5h1M4 13.5h1M9 13.5h7"/><circle cx="13" cy="6.5" r="1.8"/><circle cx="7" cy="13.5" r="1.8"/>',
-  clip: '<path d="M5 4v12M15 4v12M5 7h10M5 13h10"/>',
   focus: '<path d="M4 7V4h3M13 4h3v3M16 13v3h-3M7 16H4v-3M7.5 10h5"/>',
   fit: '<path d="M3 10h14M6 7l-3 3 3 3M14 7l3 3-3 3"/>',
   full: '<path d="M4 7.5V4h3.5M12.5 4H16v3.5M16 12.5V16h-3.5M7.5 16H4v-3.5"/>',
@@ -45,7 +42,6 @@ const LINES_ = {
   out: '<path d="M5 10h10"/>',
   in: '<path d="M10 5v10M5 10h10"/>',
   tap: '<rect x="3" y="8" width="14" height="6" rx="1.5"/><path d="M7 11h6"/>',
-  ear: '<path d="M4 10v0M7 7v6M10 4.5v11M13 7v6M16 10v0"/>',
   redo1: '<path d="M15.5 8A6 6 0 1 0 16 11M15.5 4v4h-4"/>'
 };
 /* label 为空时只显示图标，名字放进提示和朗读标签 */

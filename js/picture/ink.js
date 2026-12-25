@@ -1,6 +1,7 @@
-/* 字的颜色、描边、大小、字体。整首有一套，某一句也可以有自己的（x.ink）：c 字色，o 描边色，w 描边粗细，s 大小，f 英文字体，z 中文字体。
+/* 字的颜色、描边、大小、字体。整首有一套，某一句也可以有自己的（x.ink）：c 字色，o 描边色，w 描边粗细，s 大小，b 底框颜色，d 底框多浓，f 英文字体，z 中文字体。
    画哪一句之前用 withInk 说一声，后面要字体、描边的地方就会先用这一句的，没定的才用整首的 */
 let inked = null;
+const PLATE_D = 0.5; /* 底框平时多浓 */
 const inkFor = L => (L && S.lines[L.i] && S.lines[L.i].ink) || null;
 function withInk(ink, fn) {
   const was = inked;
@@ -22,6 +23,11 @@ const inkOf = L => {
     const o = inked?.o ?? S.ink.o;
     return o ? { c: o + 'ff', w: (inked?.w ?? S.ink.w) * 2 } : null;
   },
+  /* 字下面垫的底框，没有就是空的。小样里不垫 */
+  plateOf = L => {
+    const c = S.lines[L.i] && (inked?.b ?? S.ink.b);
+    return c ? { c: c + 'ff', d: inked?.d ?? S.ink.d ?? PLATE_D } : null;
+  },
   /* 放大多少。小样里的字不跟着变；滚动和底部字幕的字号由 rows.js 自己算 */
   inkSize = L => inkFor(L)?.s ?? S.ink.s,
   sizeUp = L => (L && S.lines[L.i] && !S.mode ? inkSize(L) : 1);
@@ -41,6 +47,8 @@ function cleanInk(k) {
   has('o', v => v === '' || col(v));
   has('w', num(0.02, 0.16));
   has('s', num(0.5, 1.5));
+  has('b', v => v === '' || col(v));
+  has('d', num(0.1, 1));
   has('f', idx(F));
   has('z', idx(ZH));
   return Object.keys(o).length ? o : undefined;

@@ -47,19 +47,19 @@
 | 左边：歌词 | `list.js`，`linemenu.js` 右键菜单，`find.js` 查找替换，`review.js` 待核对的清单 |
 | 左边：模板、动画、背景 | `templates.js`、`mystyle.js`，`style.js`，`photos.js`、`sections.js` 自己的素材 |
 | 左边：装饰、歌曲 | `more.js`、`extras.js`、`motif.js` 小图案，`art.js`、`swap.js` |
-| 中间 | `player.js`、`ratio.js` 尺寸、`place.js` 拖歌词、`safe.js` 平台按钮、`tap.js` 跟唱打点 |
+| 中间 | `player.js`、`ratio.js` 尺寸、`place.js` 拖歌词、`crop.js` 拖照片、`safe.js` 平台按钮、`tap.js` 跟唱打点 |
 | 右边：选中的歌词 | `words.js` 改字、`line.js` 时间、`emphasis.js` 重点词、`ink.js` 单独的颜色和字体、`more.js` 分段和谁唱 |
 | 右边：整个视频 | `mode.js` 显示方式、`colors.js` 配色、`ink.js` 颜色大小和字体、`myfont.js` |
-| 下面 | `timeline.js`、`shots.js` 画面那一行、`minimap.js` 全曲总览、`two.js` 整首校准、`vocals.js` 只听人声 |
+| 下面 | `timeline.js`、`split.js` 调高度、`shots.js` 画面那一行、`minimap.js` 全曲总览、`two.js` 整首校准、`vocals.js` 只听人声 |
 | 顶上 | `project.js` 项目菜单、`past.js` 以前的版本、`skin.js` 深浅色 |
 
-选进来、拖进来的文件都先到 `intake.js`，看是歌、歌词、照片还是项目，再交出去。“现在改的是整首、哪一段还是哪一句”只由 `aim.js` 决定。
+选进来、拖进来的文件都先到 `intake.js`，看是歌、歌词、照片还是项目，再交出去。“现在改的是整首、哪一段还是哪一句”只由 `aim.js` 决定：动画和背景、在画面上拖歌词、单独的颜色和字体，三处都问它。
 
 样式也分开：`css/base.css` 是两套颜色和通用控件，想换界面的颜色只改它的开头；`layout.css` 是版面怎么分、手机上怎么摆；`pages.css` 是首页、歌曲和歌词、选模板；`style.css` 是编辑器里的每一块；`motion.css` 是界面动画。`fonts.css` 和 `zh-*.css` 是视频里用的字体。
 
 ## 画面
 
-一帧的画法是一层套一层：`frame.js` 画一帧，`text.js` 画一句，`word.js` 画一个词。某一句有自己的颜色、字体、大小，记在这一句的 `ink` 里，由 `picture/ink.js` 换上。自己定的换行记在 `br` 里，`text` 里没有换行符，`song/edit.js` 的 `withBreaks`、`takeBreaks` 管来回换。花样都写成清单，照着任意一条写一条新的，界面里会自动出现：
+一帧的画法是一层套一层：`frame.js` 画一帧，`text.js` 画一句，`word.js` 画一个词。某一句有自己的颜色、底框、字体、大小，记在这一句的 `ink` 里，由 `picture/ink.js` 换上。自己定的换行记在 `br` 里，`text` 里没有换行符，`song/edit.js` 的 `withBreaks`、`takeBreaks` 管来回换。花样都写成清单，照着任意一条写一条新的，界面里会自动出现：
 
 | 文件 | 内容 |
 |---|---|

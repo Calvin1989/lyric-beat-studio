@@ -1,19 +1,6 @@
 /* 改了歌词再放进来时，和原来的一句一句对照：没改的句子连时间带样子原样留下，
    改了几个字的保住没改的词，新加的句子跟着旁边的样子走，时间等着重新听 */
-function pairUp(A, B) {
-  const n = A.length,
-    m = B.length,
-    a = A.map(x => keyOf(x.text)),
-    b = B.map(x => keyOf(x.text)),
-    M = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1)),
-    P = Array(m).fill(-1);
-  for (let i = n - 1; i >= 0; i--)
-    for (let j = m - 1; j >= 0; j--) M[i][j] = a[i] === b[j] ? M[i + 1][j + 1] + 1 : Math.max(M[i + 1][j], M[i][j + 1]);
-  for (let i = 0, j = 0; i < n && j < m;)
-    if (a[i] === b[j]) P[j++] = i++;
-    else M[i + 1][j] >= M[i][j + 1] ? i++ : j++;
-  return P;
-}
+const textKey = x => keyOf(x.text);
 /* 两句有没有一半的词一样，有就当成同一句改了字 */
 const alike = (x, y) => {
   const a = toks(x).map(w => keyOf(w.w)),
@@ -40,7 +27,7 @@ function takeTime(o, y, same) {
    was 是上次放进来的那份：时间和那份一样的，说明没改时间，保留现在调好的；不一样的才是新时间 */
 function mergeLines(A, B, keepBreaks, was = []) {
   if (!A.some(x => x.t != null) || A.length * B.length > 4e6) return null;
-  const P = pairUp(A, B),
+  const P = matchUp(A.map(textKey), B.map(textKey)),
     hit = P.filter(i => i >= 0).length;
   if (hit < Math.max(1, Math.min(A.length, B.length) * 0.3)) return null;
   const edit = Array(B.length).fill(-1);
@@ -61,7 +48,7 @@ function mergeLines(A, B, keepBreaks, was = []) {
     j = e - 1;
   }
   const from = j => (P[j] >= 0 ? P[j] : edit[j]),
-    Q = was.length * B.length > 4e6 ? [] : pairUp(was, B),
+    Q = was.length * B.length > 4e6 ? [] : matchUp(was.map(textKey), B.map(textKey)),
     near_ = (a, b) => Math.abs(a - b) < 0.015,
     sameWt = (a, b) =>
       (!a && !b) || (a && b && a.length === b.length && a.every((t, k) => t === b[k] || (t != null && b[k] != null && near_(t, b[k])))),

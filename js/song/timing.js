@@ -1,4 +1,9 @@
 /* 改时间的算法：移动一句、改头尾、挪一个词。只改数据，不碰页面 */
+/* 两个词至少隔开 0.07 秒，挤在一起的往后让。直接改 W，也返回它 */
+function apart(W) {
+  for (let k = 1; k < W.length; k++) W[k] = Math.max(W[k], W[k - 1] + 0.07);
+  return W;
+}
 /* 第 t 秒唱到哪一句 */
 const lineAt = t => {
   let x = null;

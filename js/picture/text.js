@@ -111,6 +111,35 @@ const pageAt = (L, t) => {
   for (let i = 1; i < P.length; i++) if (P[i].t <= t) k = i;
   return P[k];
 };
+/* 译文有多宽，太长的会缩到 mw */
+const trWidth = (L, z, mw) => {
+  if (!L.tr) return 0;
+  g.font = trFont(z);
+  return Math.min(mw, g.measureText(L.tr).width);
+};
+const trSize = () => (cv.height > cv.width ? 50 : 46) * (S.trS || 1);
+/* 歌词的底框。x0 到 x1、y0 到 y1 是字占的地方，z 字号，a 有多显。
+   字单独画在一层上时，底框直接画到下面的画面上，不跟着字发光、映进水里 */
+function plate(L, x0, y0, x1, y1, z, a = 1) {
+  const p = plateOf(L);
+  if (!p || a <= 0) return;
+  const T = g.getTransform(),
+    al = g.globalAlpha,
+    m = Math.min(z * 0.32, 56),
+    n = Math.min(z * 0.2, 34);
+  onBase(() => {
+    g.save();
+    g.setTransform(T);
+    g.globalAlpha = al * a * p.d;
+    g.fillStyle = p.c;
+    g.beginPath();
+    g.roundRect(x0 - m, y0 - n, x1 - x0 + m * 2, y1 - y0 + n * 2, Math.min(z * 0.24, 30));
+    g.fill();
+    g.restore();
+  });
+}
+/* 底框跟着这一句淡入淡出 */
+const plateIn = (L, t) => clamp((t - L.t + 0.05) / 0.15) * clamp((L.end - t) / 0.13);
 /* 摆放一句歌词。有小图标时把文字让开一块，图标放在对应的词上方，等唱到那个词再弹出来 */
 function lyric(L, t, b, q) {
   weather(t, q.col, L);
@@ -193,6 +222,8 @@ function lineArt(L, t, b, q) {
     top_ = -c.h / 2,
     bot = L.tr ? Math.max(c.h / 2, ty - y + 30) : c.h / 2;
   withPos(L, W / 2, y, { x: lo, y: top_, w: hi_ - lo, h: bot - top_ }, () => {
+    const w = trWidth(L, trSize(), q.mw) / 2;
+    plate(L, W / 2 + Math.min(lo, -w), y + top_, W / 2 + Math.max(hi_, w), y + bot, c.z, plateIn(L, t));
     if (M && !M.P.wide) icon_('back');
     g.save();
     const x = clamp((L.end - t) / 0.13);
@@ -246,7 +277,7 @@ function tr(L, y, col, mw, halo) {
   if (!L.tr) return;
   const rim = S.lines[L.i] && rimOf();
   col = inkOf(L) || col;
-  let z = (cv.height > cv.width ? 50 : 46) * (S.trS || 1);
+  let z = trSize();
   g.font = trFont(z);
   const w = g.measureText(L.tr).width;
   if (w > mw) {

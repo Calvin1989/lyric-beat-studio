@@ -27,10 +27,14 @@ function usePast(k) {
   keepPast('退回之前');
   setState({ ...blank(), ...JSON.parse(p.j), file: S.file, film: S.film });
   setSel(-1);
+  turnedBack();
+  return true;
+}
+/* 换回去之后，各处跟着更新 */
+function turnedBack() {
   bus.emit('tempo');
   refresh();
   commit();
   bus.emit('words');
   bus.emit('back');
-  return true;
 }

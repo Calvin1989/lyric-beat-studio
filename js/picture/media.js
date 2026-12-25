@@ -55,10 +55,12 @@ function tidyMedia() {
   for (const id in MEDIA) if (!used.has(id)) dropMedia(id);
   if (!S.demo) pruneKept(used);
 }
+/* 这一句写着要用的每一张，不管文件还在不在 */
+const allIds = x => (x.bg ? [x.bg, ...(x.bgs || [])] : []);
 /* 整首歌用到的全部照片和视频 */
 const mediaIds = () =>
   new Set([
-    ...S.lines.flatMap(x => (x.bg ? [x.bg, ...(x.bgs || [])] : [])),
+    ...S.lines.flatMap(allIds),
     ...S.lines.map(x => x.icon).filter(v => v && ownPic(v)),
     ...(S.logo.img ? [S.logo.img] : []),
     ...(/^m/.test(S.cover) ? [S.cover] : [])
@@ -66,7 +68,7 @@ const mediaIds = () =>
 /* 一段可以放好几张（bg 是第一张，bgs 是其余的），按拍子轮流出现 */
 const idsOf = x => {
     const l = x && S.lines[x.i];
-    return l && l.bg ? [l.bg, ...(l.bgs || [])].filter(id => MEDIA[id]) : [];
+    return l ? allIds(l).filter(id => MEDIA[id]) : [];
   },
   panOf = x => {
     const l = S.lines[x.i],
@@ -157,6 +159,10 @@ async function mediaAt(t, seq) {
 }
 /* 这一句用的是不是黑底、绿幕。是的话四角压暗、颗粒、闪白都不加，底色才干净 */
 const keyed = x => !!SCENES[x.st].key && !mediaOf(x);
+/* 照片露出哪一部分，两个数从 0 到 1，0 是最左、最上。在预览上拖过的记在这一句的 foc 里，每张各记各的；
+   bgy 是早先只有上、中、下三档时留下的，旧项目还认 */
+const OLD_Y = { top: 0.12, mid: 0.5, low: 0.88 },
+  picAt = (l, q, auto) => l.foc?.[q.id] || auto || [0.5, OLD_Y[l.bgy] ?? 0.4];
 function photo(x, L, t, b) {
   const m = mediaOf(x, t),
     W = cv.width,
@@ -171,7 +177,7 @@ function photo(x, L, t, b) {
       all: idsOf(x).map(id => MEDIA[id]),
       p: clamp((t - x.s0) / Math.max(4, x.s1 - x.s0)),
       dir: x.sec % 3,
-      fy: { top: 0.12, mid: 0.5, low: 0.88 }[Ln.bgy] ?? 0.4,
+      at: (q, auto) => picAt(Ln, q, auto),
       b,
       k,
       a: Math.max(0, t - b0),

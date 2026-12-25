@@ -1,15 +1,16 @@
 /* 快捷键 */
 const KEYS = [
   ['空格', '播放或暂停'],
-  ['↑ ↓', '上一句、下一句'],
+  ['↑ ↓ 或 Q E', '上一句、下一句'],
   ['Shift + ↑ ↓', '一次选好几句。按住 Shift 或 Ctrl 点歌词也行，Ctrl + A 全选'],
-  ['← →', '后退、前进 1 秒，按住 Shift 是 0.1 秒'],
+  ['← → 或 A D', '后退、前进 1 秒，按住 Shift 是 0.1 秒'],
   [', .', '后退、前进一帧，看准卡没卡上'],
   ['T', '跟唱打点：重新对准选中的这句'],
   ['N / K', '下一处待核对；K 是这一处没问题，再看下一处'],
   ['V', '只听人声'],
   ['L', '循环播放选中的一句'],
-  ['Enter', '听选中的一句'],
+  ['Enter 或 R', '听选中的一句'],
+  ['W / F', '只听这一句的开头、结尾'],
   ['[ ]', '选中的句子或一个词，提前、延后 0.05 秒'],
   ['I / O', '把这一句的开头、结尾放到播放头，边放边按也行'],
   ['Z', '时间轴放大到选中的句子'],
@@ -23,7 +24,7 @@ const KEYS = [
   ['Ctrl + S', '把项目保存成文件'],
   ['Ctrl + Z / Y', '撤销、重做'],
   ['双击歌词或 F2', '在列表里直接改这一句的字'],
-  ['改字时', '回车存下，Alt + 回车换行，Shift + 回车从光标处拆成两句，在最前面按退格和上一句合并，Esc 不改了'],
+  ['改字时', '回车存下，Shift + 回车换行，Ctrl + 回车从光标处拆成两句，在列表里最前面按退格和上一句合并，Esc 不改了'],
   ['打点时', '空格打一下，退格退一下，Shift + 退格重来，从头打点按 P 暂停'],
   ['Esc', '只留一句选中；关闭导出']
 ];
@@ -33,6 +34,9 @@ function frameStep(d) {
   if (playing) stop();
   seek((Math.round(now() * 30) + d) / 30);
 }
+let tabbed = false; /* 光标是不是用 Tab 走过来的 */
+addEventListener('pointerdown', () => (tabbed = false), true);
+addEventListener('keydown', e => e.key === 'Tab' && (tabbed = true), true);
 $('help').onclick = () => $('dHelp').showModal();
 addEventListener('keydown', e => {
   if (document.querySelector('dialog[open],.menu:popover-open')) return;
@@ -48,7 +52,14 @@ addEventListener('keydown', e => {
     openFind();
     return;
   }
-  if (e.target.closest('input:not([type=range]):not([type=checkbox]),textarea,select')) return;
+  if (e.target.closest('input:not([type=range]):not([type=checkbox]),textarea')) return;
+  /* 用鼠标选过的下拉框还占着光标，这时按空格是想放歌，不是想再打开它。用 Tab 走过来的不抢 */
+  const s = e.target.closest('select');
+  if (s) {
+    /* 选项正展开着，键盘归它管 */
+    if (tabbed || !onWork() || e.target !== s) return;
+    s.blur();
+  }
   if (ctl && c === 'KeyZ') {
     e.preventDefault();
     travel(e.shiftKey ? 1 : -1);
@@ -78,15 +89,28 @@ addEventListener('keydown', e => {
     setWho(n ? n - 1 : null, true);
     return;
   }
+  const up = () => step(-1, e.shiftKey && two),
+    down = () => step(1, e.shiftKey && two),
+    back = () => seek(now() - (e.shiftKey ? 0.1 : 1)),
+    ahead = () => seek(now() + (e.shiftKey ? 0.1 : 1)),
+    hear = () => sel >= 0 && hearLine();
   const f = {
     Space: () => {
       if (!e.repeat) $('play').click();
     },
-    ArrowUp: () => step(-1, e.shiftKey && two),
-    ArrowDown: () => step(1, e.shiftKey && two),
-    ArrowLeft: () => seek(now() - (e.shiftKey ? 0.1 : 1)),
-    ArrowRight: () => seek(now() + (e.shiftKey ? 0.1 : 1)),
-    Enter: () => sel >= 0 && hearLine(),
+    ArrowUp: up,
+    ArrowDown: down,
+    ArrowLeft: back,
+    ArrowRight: ahead,
+    Enter: hear,
+    /* 左手管走和听，右手一直握着鼠标 */
+    KeyQ: up,
+    KeyE: down,
+    KeyA: back,
+    KeyD: ahead,
+    KeyR: hear,
+    KeyW: () => sel >= 0 && hearHead(),
+    KeyF: () => sel >= 0 && hearLine(true),
     Escape: () => (finding ? openFind(false) : page === 'export' ? go('edit') : many() && select(sel, false)),
     Comma: () => frameStep(-1),
     Period: () => frameStep(1),

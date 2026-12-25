@@ -1,14 +1,8 @@
 /* 在预览上直接拖歌词：拖动移动位置，拖右下角改大小；只点一下是播放。
-   拖的是本句、本段还是整首，在画面上方选，选了就一直是它，和左边开着哪一栏没有关系。滚动和底部字幕是整首共用一个位置，只能一起拖 */
-let grab = null,
-  posFor = 'line';
+   拖的是本句、本段还是整首，在画面下方选，见 aim.js。滚动和底部字幕是整首共用一个位置，只能一起拖 */
+let grab = null;
 const touchy = matchMedia('(hover:none)'),
-  boxFor = () => (rowsOn() ? 'all' : posFor);
-for (const b of $('tFor').children)
-  b.onclick = () => {
-    posFor = b.dataset.v;
-    showBox();
-  };
+  posLines = () => linesOf(rowsOn() ? 'all' : reachOf('pos'));
 /* 画布在页面上的实际位置（四周可能有留黑） */
 function cvRect() {
   const w = cv.offsetWidth,
@@ -26,6 +20,7 @@ function showBox() {
       !working &&
       pen.box &&
       onEdit() &&
+      side !== 'photo' &&
       (['fx', 'line'].includes(side) || !touchy.matches) &&
       sel >= 0 &&
       pen.box.i === sel
@@ -36,8 +31,7 @@ function showBox() {
   if (!on) return;
   $('tFor').hidden = rowsOn();
   $('tAll').hidden = !rowsOn();
-  for (const b of $('tFor').children) press(b, b.dataset.v === posFor);
-  $('tFor').firstElementChild.textContent = lineWord();
+  reachForm('tFor', reachOf('pos'));
   $('treset').hidden = !own;
   const r = cvRect(),
     t = pen.box,
@@ -48,12 +42,10 @@ function showBox() {
   b.style.height = t.h * r.k + pad_ * 2 + 'px';
 }
 bus.on('paint play select picks form step side', showBox);
-const scopeLines = () =>
-  ({ line: () => picks().map(i => S.lines[i]), all: () => S.lines, sec: () => S.lines.filter(x => x.sec === cur().sec) })[boxFor()]();
 function setPos(p) {
   const k = rk(),
     plain = Math.abs(p.x) < 1e-4 && Math.abs(p.y) < 1e-4 && Math.abs(p.s - 1) < 1e-3;
-  for (const x of scopeLines()) {
+  for (const x of posLines()) {
     const o = { ...(x.pos || {}) };
     if (plain) delete o[k];
     else o[k] = { ...p };
@@ -125,7 +117,7 @@ $('treset').onclick = () => {
   commit();
 };
 $('tbox').onkeydown = e => {
-  const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  const d = arrowOf(e);
   if (!d) return;
   e.preventDefault();
   e.stopPropagation();

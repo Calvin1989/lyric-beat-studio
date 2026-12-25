@@ -87,6 +87,11 @@ function hearLine(end) {
   const w = selW > 0 ? s.W[selW].t : s.t;
   start(Math.max(0, w - 0.5), Math.min(dur, selW > 0 ? w + 1.2 : s.end + 0.1), w + 0.001);
 }
+/* 只听开头，看第一个字卡没卡准 */
+function hearHead() {
+  const s = show.find(q => q.i === sel);
+  if (s) start(Math.max(0, s.t - 0.5), Math.min(s.end, s.t + 0.8), s.t + 0.001);
+}
 function previewLine(end, force) {
   hush();
   if (S.preview === false && !force) return;

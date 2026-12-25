@@ -191,7 +191,7 @@ async function finishTap() {
       return Math.min(t, z);
     });
   }
-  for (let k = 1; k < n; k++) W[k] = Math.max(W[k], W[k - 1] + 0.07);
+  apart(W);
   L.e = null;
   delete L.pin;
   makeRoom(T.i, W[0], lastOf(W));

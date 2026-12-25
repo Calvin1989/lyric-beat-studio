@@ -11,13 +11,7 @@ function openTwo(note = '') {
     ['twoA', 0],
     ['twoB', show.length - 1]
   ]) {
-    $(id).replaceChildren(
-      ...show.map((s, k) => {
-        const o = mk('option', '', `${fmt(s.t)}  ${S.lines[s.i].text}`);
-        o.value = k;
-        return o;
-      })
-    );
+    $(id).replaceChildren(...lineOpts());
     $(id).value = n;
   }
   $('twoN').textContent = note || '歌词整体早了、晚了，或者越到后面越不准，用这个。';

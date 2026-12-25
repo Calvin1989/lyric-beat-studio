@@ -46,9 +46,7 @@ function snapshot() {
     const a = mk_(S.ratio),
       c = mk_();
     onCanvas(a, () => frame(Math.max(s.t, s.end - 0.2)));
-    c.height = 180;
-    c.width = Math.round((180 * a.width) / a.height);
-    c.getContext('2d').drawImage(a, 0, 0, c.width, c.height);
+    shrinkTo(c, a, 180);
     return c.toDataURL('image/jpeg', 0.8);
   } catch (e) {
     return '';

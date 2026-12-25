@@ -1,32 +1,48 @@
-/* 现在改的是谁，只在这一处说了算：all 整首歌，sec 这一段，line 这一句。
-   “动画”和“背景”上面一直摆着这三个选项，选了就记住；素材按段来；别的几栏总是整首。
-   选了一段或一句就锁住，歌放到别处也不会改错地方 */
+/* 现在改的是谁，只在这一处说了算：line 这一句（选中了好几句就是它们），sec 这一段，all 整首歌，cho 全部副歌。
+   “本句、本段”三处共用一份：动画和背景（look）、在画面上拖歌词（pos）、单独的颜色和字体（ink），在哪里选都一样。
+   “整首”和“全部副歌”只在选的那一处算数，记在 wide 里：给整首换了动画，再去画面上拖，拖的还是本句或本段。
+   素材按段来；别的几栏总是整首。选了一段或一句就锁住，歌放到别处也不会改错地方 */
 let scope = 'all',
-  want_ = 'all';
-const setScope = v => {
-    want_ = v;
-    aimNow();
-  },
-  aimNow = () => (scope = side === 'photo' ? 'sec' : ['fx', 'bg'].includes(side) ? want_ : 'all');
+  reach_ = 'line';
+const wide = new Map([['look', 'all']]),
+  reachOf = at => wide.get(at) || reach_,
+  aimNow = () => (scope = side === 'photo' ? 'sec' : ['fx', 'bg'].includes(side) ? reachOf('look') : 'all');
+function setReach(at, v) {
+  if (v === 'line' || v === 'sec') {
+    reach_ = v;
+    wide.clear();
+  } else wide.set(at, v);
+  aimNow();
+  reform();
+  paint();
+}
 bus.on('step side', aimNow);
+/* I 是哪几句，返回按 v 要改到的句子 */
+const linesOf = (v, I = picks()) => {
+  const L = I.map(i => S.lines[i]).filter(Boolean),
+    secs = new Set(L.map(x => x.sec));
+  return v === 'all' ? S.lines : v === 'line' ? L : S.lines.filter(x => (v === 'cho' ? x.cho : secs.has(x.sec)));
+};
 const aimed = () => scope !== 'all' && !!S.lines[sel];
 const hereI = () => {
   if (aimed()) return sel;
   const x = playing || sel < 0 ? lineAt(now()) || show[0] : show.find(s => s.i === sel);
   return x ? x.i : 0;
 };
-const target = () => {
-  const c = S.lines[hereI()];
-  return !c
-    ? []
-    : scope === 'all'
-      ? S.lines
-      : scope === 'sec'
-        ? S.lines.filter(x => x.sec === c.sec)
-        : many()
-          ? picks().map(i => S.lines[i])
-          : [c];
-};
+const target = () => linesOf(scope, aimed() && side !== 'photo' ? picks() : [hereI()]);
+/* 三处的选项长得一样：前两格写清楚会改几句，亮着的是现在选的 v */
+function reachForm(id, v) {
+  const [a, b] = $(id).children;
+  a.textContent = lineWord();
+  b.textContent = `本段 ${linesOf('sec').length} 句`;
+  for (const q of $(id).children) press(q, q.dataset.v === v);
+}
+for (const [id, at] of [
+  ['scope', 'look'],
+  ['tFor', 'pos'],
+  ['inkFor', 'ink']
+])
+  for (const b of $(id).children) b.onclick = () => setReach(at, b.dataset.v);
 /* 选中的这些句子，某一项是不是都一样。不一样返回 undefined */
 const same_ = k => {
   const L = target(),
@@ -51,16 +67,9 @@ const applyTo = fn => {
 };
 /* 让面板照现在的样子重新填一遍 */
 const reform = () => bus.emit('form');
-for (const b of $('scope').children)
-  b.onclick = () => {
-    setScope(b.dataset.v);
-    bus.emit('form');
-    paint();
-  };
 function aimForm() {
   if (!sideOn('fx', 'bg') || !show.length) return;
-  for (const b of $('scope').children) press(b, b.dataset.v === scope);
-  $('scope').firstElementChild.textContent = lineWord();
+  reachForm('scope', scope);
   const n = target().length,
     x = S.lines[hereI()];
   const some = scope === 'line' && many();

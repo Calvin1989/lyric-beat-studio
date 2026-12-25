@@ -12,7 +12,7 @@ async function takeMedia(f) {
 }
 /* 这一句不用照片了 */
 const noMedia = x => {
-  for (const k of ['bg', 'bgs', 'bgt', 'bgy', 'pan', 'vin', 'dim', 'blur']) delete x[k];
+  for (const k of ['bg', 'bgs', 'bgt', 'bgy', 'foc', 'pan', 'vin', 'dim', 'blur']) delete x[k];
 };
 /* 一个一个读进来，读不出来的跳过 */
 async function takeAll(fs) {
@@ -23,15 +23,20 @@ async function takeAll(fs) {
   }
   return ids;
 }
+/* 按照片记的东西（视频起点 vin、构图 foc）换一份，空了就不留。fn 收到现在的，返回新的 [编号, 值] */
+function keepOf(x, k, fn) {
+  const E = fn(x[k] || {});
+  if (E.length) x[k] = Object.fromEntries(E);
+  else delete x[k];
+}
+const setOf = (x, k, id, v) => keepOf(x, k, m => Object.entries({ ...m, [id]: v }).filter(e => e[1]));
 /* 第一张是这一段的主图，其余的跟着拍子轮流出来 */
 function giveMedia(x, ids) {
   x.bg = ids[0];
   if (ids.length > 1) x.bgs = ids.slice(1);
   else delete x.bgs;
-  /* 换掉了的视频，记着的起点也不要了 */
-  const V = Object.entries(x.vin || {}).filter(([k]) => ids.includes(k));
-  if (V.length) x.vin = Object.fromEntries(V);
-  else delete x.vin;
+  /* 换掉了的，记着的起点和构图也不要了 */
+  for (const k of ['vin', 'foc']) keepOf(x, k, m => Object.entries(m).filter(([id]) => ids.includes(id)));
 }
 fillSelect('pan', PANS, [['', '自动']]);
 $('pan').onchange = e => {
@@ -44,13 +49,6 @@ $('pan').onchange = e => {
 $('bgOne').onclick = () => $('fBg1').click();
 $('bgAll').onclick = () => $('fBg').click();
 $('bgDel').onclick = () => applyTo(noMedia);
-$('bgy').onchange = e => {
-  const v = e.target.value;
-  for (const x of target())
-    if (v) x.bgy = v;
-    else delete x.bgy;
-  after();
-};
 onFiles('fBg1', async fs => {
   const L = target(),
     ids = await takeAll(fs);
@@ -106,11 +104,8 @@ $('softAll').onclick = () => {
 
 /* 和现在这一句用着同一组照片的句子，一起改 */
 const here_ = () => S.lines[hereI()],
-  idsNow = () => (here_() && here_().bg ? [here_().bg, ...(here_().bgs || [])] : []),
-  sameSet = () => {
-    const k = idsNow().join();
-    return target().filter(x => x.bg && [x.bg, ...(x.bgs || [])].join() === k);
-  };
+  idsNow = () => (here_() ? allIds(here_()) : []),
+  sameSet = (x = here_()) => S.lines.filter(q => q.sec === x.sec && q.bg && allIds(q).join() === allIds(x).join());
 function setIds(ids) {
   const L = sameSet();
   melt();
@@ -230,13 +225,7 @@ function vinRow(m) {
   r.setAttribute('aria-label', '视频从第几秒放起');
   r.oninput = () => {
     const v = +r.value;
-    for (const x of sameSet()) {
-      const o = { ...(x.vin || {}) };
-      if (v) o[m.id] = v;
-      else delete o[m.id];
-      if (Object.keys(o).length) x.vin = o;
-      else delete x.vin;
-    }
+    for (const x of sameSet()) setOf(x, 'vin', m.id, v);
     say_(v);
     if (playing) stop();
     /* 停到这段视频刚出来的那一刻，看到的就是起点 */
@@ -286,7 +275,7 @@ function photoForm() {
   $('cutF').hidden = ids.length < 2;
   $('cutAuto').hidden = !own;
   $('pan').value = x.pan || '';
-  $('bgy').value = x.bgy || '';
+  $('focN').hidden = !still_(show.find(q => q.i === hereI()));
   for (const k of SOFT) $(k).value = x[k] ?? S[k];
   $('softAll').hidden = !S.lines.some(y => SOFT.some(k => y[k] != null));
 }

@@ -47,6 +47,7 @@ const SEC_LOOK = [
     'bgs',
     'bgt',
     'bgy',
+    'foc',
     'pan',
     'vin',
     'dim',

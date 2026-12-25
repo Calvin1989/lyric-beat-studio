@@ -344,19 +344,25 @@ function moveEm(oldT, em, newT) {
     });
   return r;
 }
+/* 两列东西对照着看：B 里每一个是 A 里的第几个，新加的是 -1。前后顺序不乱，对上的尽量多 */
+function matchUp(A, B) {
+  const n = A.length,
+    m = B.length,
+    M = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1)),
+    P = Array(m).fill(-1);
+  for (let i = n - 1; i >= 0; i--)
+    for (let j = m - 1; j >= 0; j--) M[i][j] = A[i] === B[j] ? M[i + 1][j + 1] + 1 : Math.max(M[i + 1][j], M[i][j + 1]);
+  for (let i = 0, j = 0; i < n && j < m;)
+    if (A[i] === B[j]) P[j++] = i++;
+    else M[i + 1][j] >= M[i][j + 1] ? i++ : j++;
+  return P;
+}
 /* 改文字时保住时间：没改的词原样不动，新加的词插在前后两个词中间 */
 function retime(oldT, oldW, newT, cap) {
   const n = oldT.length,
     m = newT.length,
-    A = oldT.map(w => keyOf(w.w)),
-    B = newT.map(w => keyOf(w.w)),
-    M = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
-  for (let i = n - 1; i >= 0; i--)
-    for (let j = m - 1; j >= 0; j--) M[i][j] = A[i] === B[j] ? M[i + 1][j + 1] + 1 : Math.max(M[i + 1][j], M[i][j + 1]);
-  const r = Array(m).fill(null);
-  for (let i = 0, j = 0; i < n && j < m;)
-    if (A[i] === B[j]) r[j++] = oldW[i++];
-    else M[i + 1][j] >= M[i][j + 1] ? i++ : j++;
+    key = w => keyOf(w.w),
+    r = matchUp(oldT.map(key), newT.map(key)).map(i => (i < 0 ? null : oldW[i]));
   if (n === m)
     for (let k = 0; k < m; k++)
       if (r[k] == null && (!k || r[k - 1] == null || oldW[k] > r[k - 1]) && (r.slice(k + 1).find(t => t != null) ?? 1e9) > oldW[k])

@@ -48,7 +48,7 @@ function sweep(p, w, z, a, b, k) {
   G.addColorStop(1, `rgba(${rgbOf(swapColor.fn(b))},${k})`);
   return G;
 }
-/* 写一句。at(n) 返回第 n 个词唱到几成 p，唱过和没唱的颜色 c、c0，透明度 a、a0，译文的透明度 tr */
+/* 写一句。at(n) 返回第 n 个词唱到几成 p，唱过和没唱的颜色 c、c0，透明度 a、a0，译文的透明度 tr，up 有多突出，底框也按它来 */
 const rowText = (L, ...a) => withInk(inkFor(L), () => textIn(L, ...a));
 function textIn(L, c, x, y, mw, left, at) {
   const k = fk(ROW_FONT),
@@ -74,6 +74,11 @@ function textIn(L, c, x, y, mw, left, at) {
         g.restore();
       }),
     rim = rimOf() || (S.mode === 'sub' ? { c: '#000000d9', w: 0.13 } : null);
+  if (plateOf(L)) {
+    const w = Math.max(c.w, c.tz && trWidth(L, c.tz, mw)),
+      x0 = left ? x - mw / 2 : x - w / 2;
+    plate(L, x0, y - c.h / 2, x0 + w, y + c.h / 2, c.z, at(0).up);
+  }
   if (rim) put(rim);
   put(null);
   if (!c.tz) return;

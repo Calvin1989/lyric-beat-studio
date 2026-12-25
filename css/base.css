@@ -195,7 +195,6 @@ button:disabled {
   pointer-events: none;
 }
 button svg,
-label svg,
 span svg {
   flex: none;
   display: block;
@@ -450,7 +449,7 @@ progress {
 .seg button:hover {
   color: var(--ink);
 }
-.seg :is([aria-pressed='true'], [aria-selected='true'], [aria-current]) {
+.seg :is([aria-pressed='true'], [aria-selected='true']) {
   background: var(--raise);
   color: var(--ink);
   font-weight: 500;

@@ -1,16 +1,22 @@
 /* 导出：逐帧编码 MP4；浏览器不支持时改为实时录制 */
+/* 清晰度。k 是画面缩到几成，v 是每秒给多少数据，标准是 1 */
+const QUALITY = {
+  '': { n: '1080p，标准', k: 1, v: 1 },
+  fine: { n: '1080p，更清晰，文件大', k: 1, v: 2.5 },
+  small: { n: '720p，文件小，方便发微信', k: 2 / 3, v: 0.5 }
+};
 let quit = false;
 const setQuit = v => (quit = v);
 const fileName = (x, d = S) => ((d.name || d.ttl || '歌词视频').replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || '歌词视频') + x;
-async function vcfg(w, h, FPS) {
+async function vcfg(w, h, FPS, q = QUALITY['']) {
   if (!window.VideoEncoder || !window.AudioEncoder || !window.Mp4Muxer) return null;
   let v = null,
     a = null;
   for (const c of ['avc1.64002a', 'avc1.640028', 'avc1.4d002a', 'avc1.42e02a']) {
-    const q = { codec: c, width: w, height: h, bitrate: FPS > 30 ? 12e6 : 8e6, framerate: FPS };
+    const o = { codec: c, width: w, height: h, bitrate: (FPS > 30 ? 12e6 : 8e6) * q.v, framerate: FPS };
     try {
-      if ((await VideoEncoder.isConfigSupported(q)).supported) {
-        v = q;
+      if ((await VideoEncoder.isConfigSupported(o)).supported) {
+        v = o;
         break;
       }
     } catch (e) {}
@@ -64,16 +70,28 @@ function fileSink() {
     }
   };
 }
-async function offline(c, FPS, on, a, z) {
+/* 交给编码器的画布。要缩小的另开一块，每画好一帧就缩一次；不缩就是预览那一块 */
+function outCanvas(q) {
+  if (q.k === 1) return { c: cv, draw() {} };
+  const c = document.createElement('canvas'),
+    x = c.getContext('2d', { alpha: false });
+  c.width = Math.round(cv.width * q.k);
+  c.height = Math.round(cv.height * q.k);
+  x.imageSmoothingQuality = 'high';
+  return { c, draw: () => x.drawImage(cv, 0, 0, c.width, c.height) };
+}
+/* 是不是只导出一段，是的话开头结尾要淡入淡出 */
+const isPart = (a, z) => a > 0 || z < dur - 0.01 || !!S.seg;
+async function offline(c, O, FPS, on, a, z) {
   const len = z - a,
-    part = a > 0 || z < dur - 0.01 || !!S.seg;
-  const N = Math.ceil(len * FPS),
+    part = isPart(a, z),
+    N = Math.ceil(len * FPS),
     sink = fileSink(),
     mux = new Mp4Muxer.Muxer({
       target: sink.target,
       /* 声音每块 960 或 1024 个采样，按多的算，再留一点余量 */
       fastStart: { expectedVideoChunks: N, expectedAudioChunks: Math.ceil((len * 48000) / 960) + 20 },
-      video: { codec: 'avc', width: cv.width, height: cv.height, frameRate: FPS },
+      video: { codec: 'avc', width: O.c.width, height: O.c.height, frameRate: FPS },
       audio: { codec: c.a.m, numberOfChannels: 2, sampleRate: 48000 }
     });
   let err = null;
@@ -121,7 +139,8 @@ async function offline(c, FPS, on, a, z) {
       await mediaAt(a + i / FPS, true);
       frame(a + i / FPS);
       if (part) dimEnd(len - i / FPS);
-      const f = new VideoFrame(cv, { timestamp: Math.round((i / FPS) * 1e6), duration: Math.round(1e6 / FPS) });
+      O.draw();
+      const f = new VideoFrame(O.c, { timestamp: Math.round((i / FPS) * 1e6), duration: Math.round(1e6 / FPS) });
       V.encode(f, { keyFrame: i % (FPS * 2) === 0 });
       f.close();
       while (V.encodeQueueSize > 6 && !err) await tick();
@@ -138,9 +157,9 @@ async function offline(c, FPS, on, a, z) {
     for (const x of [V, A]) if (x.state !== 'closed') x.close();
   }
 }
-async function live(FPS, on, a, z) {
+async function live(O, FPS, on, a, z, q) {
   const len = z - a,
-    part = a > 0 || z < dur - 0.01 || !!S.seg;
+    part = isPart(a, z);
   const ty = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(
     x => window.MediaRecorder && MediaRecorder.isTypeSupported(x)
   );
@@ -148,8 +167,8 @@ async function live(FPS, on, a, z) {
   const c = AC();
   await c.resume();
   const d = c.createMediaStreamDestination(),
-    st = new MediaStream([...cv.captureStream(FPS).getVideoTracks(), ...d.stream.getAudioTracks()]),
-    R = new MediaRecorder(st, { mimeType: ty, videoBitsPerSecond: 8e6 }),
+    st = new MediaStream([...O.c.captureStream(FPS).getVideoTracks(), ...d.stream.getAudioTracks()]),
+    R = new MediaRecorder(st, { mimeType: ty, videoBitsPerSecond: 8e6 * q.v }),
     P = [];
   R.ondataavailable = e => P.push(e.data);
   const s = c.createBufferSource();
@@ -157,16 +176,18 @@ async function live(FPS, on, a, z) {
   const z0 = c.currentTime + 0.1;
   s.connect(fadeTo(c, d, z0, len, part));
   frame(a);
+  O.draw();
   R.start(1000);
   s.start(z0, a);
   await new Promise(r => {
     const f = () => {
       const t = c.currentTime - z0;
       if (quit || t >= len) return r();
-      const q = a + clamp(t, 0, len);
-      syncMedia(lineAt(q) || show[0], q);
-      frame(q);
+      const p = a + clamp(t, 0, len);
+      syncMedia(lineAt(p) || show[0], p);
+      frame(p);
       if (part) dimEnd(len - t);
+      O.draw();
       on(t / len, len - t);
       requestAnimationFrame(f);
     };
@@ -183,22 +204,29 @@ async function live(FPS, on, a, z) {
   return new Blob(P, { type: ty });
 }
 
-/* 只导出一段时，声音开头淡入、结尾淡出，画面最后也渐暗 */
+/* 只导出一段时，声音开头淡入、结尾淡出，画面最后也渐暗。多长记在 S.fade，0 就是不要 */
 function fadeTo(c, to, t0, len, on) {
   const v = c.createGain();
   v.connect(to);
   if (on) {
-    v.gain.setValueAtTime(0, t0);
-    v.gain.linearRampToValueAtTime(1, t0 + 0.12);
-    v.gain.setValueAtTime(1, Math.max(t0 + 0.13, t0 + len - 0.9));
-    v.gain.linearRampToValueAtTime(0, t0 + len);
+    const a = Math.min(S.fade.a, len / 2),
+      z = Math.min(S.fade.z, len / 2);
+    if (a) {
+      v.gain.setValueAtTime(0, t0);
+      v.gain.linearRampToValueAtTime(1, t0 + a);
+    }
+    if (z) {
+      v.gain.setValueAtTime(1, t0 + len - z);
+      v.gain.linearRampToValueAtTime(0, t0 + len);
+    }
   }
   return v;
 }
 function dimEnd(left) {
-  if (left < 0.6) {
+  const n = S.fade.z / 1.5;
+  if (left < n) {
     g.save();
-    g.globalAlpha = 1 - Math.max(0, left) / 0.6;
+    g.globalAlpha = 1 - Math.max(0, left) / n;
     g.fillStyle = '#000000';
     g.fillRect(0, 0, cv.width, cv.height);
     g.restore();

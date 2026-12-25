@@ -46,6 +46,12 @@ const SIZES = { h: [1920, 1080], v: [1080, 1920], p: [1080, 1440], s: [1080, 108
 function sizeCanvas(v, c = cv) {
   [c.width, c.height] = SIZES[v] || SIZES.h;
 }
+/* 把画好的大图 a 缩进 c，高 h，宽按比例 */
+function shrinkTo(c, a, h) {
+  c.height = h;
+  c.width = Math.round((h * a.width) / a.height);
+  c.getContext('2d').drawImage(a, 0, 0, c.width, c.height);
+}
 /* 现在画的是哪种画幅。缩略图的大小不一样，所以按长宽比认 */
 const shapeOf = () => {
   const k = cv.width / cv.height;

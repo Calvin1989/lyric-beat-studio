@@ -170,12 +170,7 @@ function dressUp(P, o) {
       if (cleanInk(a.ink)) x.ink = cleanInk(a.ink);
       if (comboOf(a.cb)) x.cb = a.cb;
       if (SCENES[st]) x.style = st;
-      for (const [k, T] of [
-        ['mo', MOTIONS],
-        ['lk', LOOKS],
-        ['ly', LAYOUTS]
-      ])
-        if (Object.hasOwn(T, a[k] || '')) x[k] = a[k];
+      takeFx(a, x);
     }
   }
 }

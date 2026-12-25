@@ -10,6 +10,10 @@ const mk = (tag, cls, text) => {
 /* 下拉框的选项。O 里的值可以直接是名字，也可以是带 n 的一条；first 是排在最前面的几项 */
 const fillSelect = (id, O, first = []) =>
   $(id).replaceChildren(...[...first, ...Object.entries(O).map(([k, v]) => [k, v.n || v])].map(([k, n]) => new Option(n, k)));
+/* 下拉框里列出每一句，值是第几个 */
+const lineOpts = () => show.map((s, n) => new Option(`${fmt(s.t)}  ${S.lines[s.i].text}`, n));
+/* 按的是哪个方向键，返回往哪边 [x, y]；别的键返回空 */
+const arrowOf = e => ({ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] })[e.key];
 /* 点按钮选文件。选过的马上清掉，同一个文件才能再选一次 */
 function onFiles(id, fn) {
   $(id).onchange = e => {

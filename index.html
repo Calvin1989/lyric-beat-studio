@@ -24,7 +24,7 @@
       <header>
         <div class="hl">
           <h1>
-            <button id="home" class="quiet" data-p="home">
+            <button id="home" class="quiet">
               <img src="icon.svg" width="26" height="26" alt="">
               <span class="hn">歌词卡点台</span>
               <span class="hb" data-i="back">我的项目</span>
@@ -41,7 +41,7 @@
           <button id="demoX" hidden>退出示例</button>
           <button id="skin" class="quiet"></button>
           <button id="help" class="quiet" data-i="keys" data-only>快捷键</button>
-          <button id="toExp" class="main" data-p="export">导出</button>
+          <button id="toExp" class="main">导出</button>
         </div>
       </header>
 
@@ -292,7 +292,12 @@
           <i id="gx" class="guide"></i>
           <i id="gy" class="guide"></i>
           <div id="tbox" hidden tabindex="0" role="group" aria-label="歌词位置，拖动或用方向键移动"><i id="tgrip" title="拖动改大小"></i></div>
-          <div id="tbar" hidden>
+          <div id="pbox" hidden tabindex="0" role="group" aria-label="照片露出哪一部分，拖动或用方向键调整"></div>
+          <div id="pbar" class="cbar" hidden>
+            <span>拖动照片，选露出哪一部分</span>
+            <button id="preset" class="quiet">恢复</button>
+          </div>
+          <div id="tbar" class="cbar" hidden>
             <span>拖动</span>
             <div class="seg" id="tFor" role="group" aria-label="在画面上拖的是谁">
               <button data-v="line">本句</button>
@@ -362,7 +367,7 @@
           <div class="edit">
             <div class="edt">
               <textarea id="edT" rows="2" aria-label="歌词"></textarea>
-              <button id="edBr" class="quiet" data-i="wrap" data-only title="在光标处换行 Shift + 回车">换行</button>
+              <button id="edBr" class="quiet" data-i="wrap" data-only title="在光标处换行 Shift + 回车；拆成两句按 Ctrl + 回车">换行</button>
             </div>
             <input type="text" id="edR" placeholder="译文（可不填）" aria-label="译文">
           </div>
@@ -476,6 +481,12 @@
               <button id="rimNo" class="quiet" hidden>不要</button>
               <input type="range" id="rimW" min="0.02" max="0.16" step="0.01" aria-label="描边粗细">
               <input type="color" id="rimC" aria-label="描边颜色">
+            </div>
+            <div class="pick">
+              <span>底框</span>
+              <button id="padNo" class="quiet" hidden>不要</button>
+              <input type="range" id="padO" min="0.1" max="1" step="0.05" aria-label="底框多浓">
+              <input type="color" id="padC" aria-label="底框颜色">
             </div>
             <label class="f">
               <span>
@@ -819,15 +830,7 @@
                 照片怎么动
                 <select id="pan"></select>
               </label>
-              <label class="f">
-                保留哪一部分
-                <select id="bgy">
-                  <option value="">自动</option>
-                  <option value="top">偏上</option>
-                  <option value="mid">中间</option>
-                  <option value="low">偏下</option>
-                </select>
-              </label>
+              <p class="dim" id="focN">停下来的时候，在预览上直接拖照片，选露出哪一部分。</p>
               <label class="f">
                 压暗
                 <input type="range" id="dim" min="0" max="0.85" step="0.01">
@@ -846,6 +849,7 @@
 
       <!-- 时间轴的工具：改句子、听人声、缩放。时间轴收起时一起收起 -->
       <section class="tools" aria-label="时间轴工具">
+        <div id="split" role="separator" aria-orientation="horizontal" aria-label="时间轴高度，上下键调整" tabindex="0" title="上下拖动改时间轴的高度，双击恢复"></div>
         <div class="ed">
           <button id="splitL" class="quiet" data-i="split" title="在播放头的位置分成两句 S">拆开</button>
           <button id="joinL" class="quiet" data-i="join" title="和下一句合并 M">合并</button>
@@ -928,7 +932,27 @@
               <p class="dim">会尽量在整句处开始和结束。也可以拖画面下面黄色的那一段。</p>
             </div>
           </div>
+          <div id="fadeF" class="fades">
+            <label class="f">
+              <span>
+                声音淡入
+                <b id="fadeAv"></b>
+              </span>
+              <input type="range" id="fadeA" min="0" max="3" step="0.02">
+            </label>
+            <label class="f">
+              <span>
+                声音淡出
+                <b id="fadeZv"></b>
+              </span>
+              <input type="range" id="fadeZ" min="0" max="5" step="0.1">
+            </label>
+          </div>
           <div data-for="video">
+            <label class="f">
+              清晰度
+              <select id="outQ"></select>
+            </label>
             <label class="chk">
               <input type="checkbox" id="fps60">
               60 帧，更流畅，但要多等一倍时间
@@ -1265,6 +1289,7 @@
     <script src="js/ui/tap.js"></script>
     <script src="js/ui/timeline.js"></script>
     <script src="js/ui/shots.js"></script>
+    <script src="js/ui/split.js"></script>
     <script src="js/ui/minimap.js"></script>
     <script src="js/ui/place.js"></script>
     <script src="js/ui/aim.js"></script>
@@ -1276,6 +1301,7 @@
     <script src="js/ui/more.js"></script>
     <script src="js/ui/motif.js"></script>
     <script src="js/ui/photos.js"></script>
+    <script src="js/ui/crop.js"></script>
     <script src="js/ui/myfont.js"></script>
     <script src="js/ui/mode.js"></script>
     <script src="js/ui/extras.js"></script>

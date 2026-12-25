@@ -116,6 +116,7 @@ const SCENES = [
             ty = H - m * 2.4;
           spotAt(L, c, W / 2, y, 0, fg);
           withPos(L, W / 2, y, { x: l_, y: -c.h / 2, w: r_ - l_, h: L.tr ? ty - y + 30 + c.h / 2 : c.h }, () => {
+            plate(L, W / 2 + l_, y - c.h / 2, W / 2 + r_, L.tr ? ty + 30 : y + c.h / 2, c.z, plateIn(L, t));
             if (M && !M.P.wide) icon_('back');
             g.fillStyle = fg;
             words_(c, L, 0, t, W / 2, y, f_, () => fg);

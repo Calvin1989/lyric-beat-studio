@@ -17,24 +17,24 @@ const KINDS = {
 /* 上次导出量出来的：一秒成片有多大、要等多久。有了才估，不瞎猜 */
 const RATE_ = 'lyric-out-rate',
   is60 = k => k === 'video' && $('fps60').checked,
-  rateOf = k => {
+  qualOf = k => QUALITY[(k === 'video' && $('outQ').value) || ''],
+  rates = () => {
     try {
-      const o = JSON.parse(mem(RATE_)) || {},
-        q = o[k + S.ratio];
-      /* 60 帧没量过，就按 30 帧的推：等两倍时间，文件大一半 */
-      return is60(k) ? o[k + S.ratio + '60'] || (q && [q[0] * 1.5, q[1] * 2]) : q;
+      return JSON.parse(mem(RATE_)) || {};
     } catch (e) {
-      return null;
+      return {};
     }
   },
-  learn = (r, sec) => {
-    let o = {};
-    try {
-      o = JSON.parse(mem(RATE_)) || {};
-    } catch (e) {}
-    o[(r.clear ? 'clear' : 'video') + S.ratio + (is60(r.clear ? 'clear' : 'video') ? '60' : '')] = [r.f.size / sec, r.ms / 1000 / sec];
-    mem(RATE_, JSON.stringify(o));
+  rateKey = k => k + S.ratio + (is60(k) ? '60' : '') + (k === 'video' ? $('outQ').value : ''),
+  rateOf = k => {
+    const o = rates(),
+      q = o[k + S.ratio],
+      f = is60(k) ? [1.5, 2] : [1, 1];
+    /* 这样的没量过，就按标准 30 帧的推：60 帧等两倍时间、文件大一半；清晰度只改大小 */
+    return o[rateKey(k)] || (q && [q[0] * f[0] * qualOf(k).v, q[1] * f[1]]);
   },
+  learn = (r, sec) =>
+    mem(RATE_, JSON.stringify({ ...rates(), [rateKey(r.clear ? 'clear' : 'video')]: [r.f.size / sec, r.ms / 1000 / sec] })),
   guess_ = k => {
     const q = rateOf(k),
       [a, b] = range();
@@ -57,6 +57,11 @@ for (const k in KINDS)
     $('eMore').append(b);
   }
 $('expB').onclick = () => setKind('video');
+const FADES = [
+    ['fadeA', 'fadeAv', 'a'],
+    ['fadeZ', 'fadeZv', 'z']
+  ],
+  fadeSay = (id, v) => ($(id).textContent = v ? `${+v.toFixed(2)} 秒` : '不要');
 function expForm() {
   const K = KINDS[kind];
   $('expT').textContent = K.t;
@@ -64,7 +69,13 @@ function expForm() {
   for (const e of $('eForm').querySelectorAll('[data-for]')) e.hidden = !e.dataset.for.split(' ').includes(kind);
   $('eNote').textContent = K.note;
   $('eNote').hidden = !K.note;
-  $('eSum').textContent = SIZES[S.ratio].join(' × ') + guess_(kind);
+  $('eSum').textContent = SIZES[S.ratio].map(n => Math.round(n * qualOf(kind).k)).join(' × ') + guess_(kind);
+  /* 只导出一段才有淡入淡出 */
+  $('fadeF').hidden = kind !== 'video' || !isPart(...range());
+  for (const [id, b, k] of FADES) {
+    $(id).value = S.fade[k];
+    fadeSay(b, S.fade[k]);
+  }
   $('expGo').textContent = made && made.k === kind ? '再导出一次' : K.go;
   $('tryGo').hidden = !K.try;
   $('allGo').hidden = !K.try || S.outs.length < 2;
@@ -132,6 +143,23 @@ bus.on('bad', () => page === 'export' && !busy && expForm());
 /* 换帧数、拖片段、撤销，都会让做好的那份和现在的设置对不上 */
 bus.on('clip history', () => (made ? redoExp() : page === 'export' && !busy && expForm()));
 $('fps60').onchange = redoExp;
+/* 清晰度跟着人走，不跟着项目走 */
+const OUTQ = 'lyric-out-q';
+fillSelect('outQ', QUALITY);
+$('outQ').value = Object.hasOwn(QUALITY, mem(OUTQ) || '') ? mem(OUTQ) || '' : '';
+$('outQ').onchange = e => {
+  mem(OUTQ, e.target.value || null);
+  redoExp();
+};
+/* 声音淡入、淡出多久 */
+for (const [id, b, k] of FADES) {
+  $(id).oninput = e => fadeSay(b, +e.target.value);
+  $(id).onchange = e => {
+    S.fade = { ...S.fade, [k]: +e.target.value };
+    commit();
+    redoExp();
+  };
+}
 function fixUp({ k, i }) {
   if (k === 'cut') {
     const L = show.filter(s => s.end > S.clip.a + 0.1 && s.t < S.clip.b - 0.1);
@@ -175,19 +203,21 @@ async function make(clear, a, b) {
   /* 毛笔字的笔顺、字体都到齐了再开始 */
   await loadFonts();
   try {
-    const c = !clear && (await vcfg(cv.width, cv.height, FPS));
+    const q = qualOf('video'),
+      O = outCanvas(clear ? QUALITY[''] : q),
+      c = !clear && (await vcfg(O.c.width, O.c.height, FPS, q));
     let f;
     if (clear) f = await clearVideo(FPS, on, a, b);
     else if (c)
       try {
-        f = await offline(c, FPS, on, a, b);
+        f = await offline(c, O, FPS, on, a, b);
       } catch (e) {
         if (e.quit) throw e;
         console.warn(e);
         slow = true;
-        f = await live(FPS, on, a, b);
+        f = await live(O, FPS, on, a, b, q);
       }
-    else f = await live(FPS, on, a, b);
+    else f = await live(O, FPS, on, a, b, q);
     r = { f, clear, ms: performance.now() - t0 };
     learn(r, b - a);
     $('expMsg').textContent = '';

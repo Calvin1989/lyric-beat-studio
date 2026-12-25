@@ -1,7 +1,7 @@
 /* 每一组标题的右边，写着现在用的是什么 */
 const NOW_ = {
   mode: () => MODES[S.mode],
-  col: () => (S.ink.c || S.ink.o ? '自定义' : S.theme ? THEMES.find(t => t.id === S.theme).n : '跟随模板'),
+  col: () => (S.ink.c || S.ink.o || S.ink.b ? '自定义' : S.theme ? THEMES.find(t => t.id === S.theme).n : '跟随模板'),
   font: () => (S.own ? S.own.n : ZH[S.zh || 0].n),
   mark: () => (S.logo.t || S.logo.img ? '有水印' : '没有水印'),
   mine: () => (styles_().length ? `${styles_().length} 套` : '')

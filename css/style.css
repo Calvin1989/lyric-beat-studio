@@ -327,11 +327,6 @@
   color: var(--tipt);
   box-shadow: var(--shade);
 }
-#pLine h3 small {
-  font-weight: 400;
-  margin-left: 6px;
-}
-/* 音量和全屏：鼠标移到画面上才出现，和一般的播放器一样 */
 /* 跟着点：占满预览，只剩要唱的这一句 */
 #tapbox {
   position: absolute;
@@ -503,9 +498,6 @@
 [data-side='track'] #p-track {
   display: block;
 }
-.pane > h3:first-child {
-  margin-top: 4px;
-}
 .who {
   display: flex;
   flex-wrap: wrap;
@@ -517,10 +509,6 @@
   padding: 2px 4px;
   font-size: 13px;
   border: 0;
-}
-.who [aria-pressed='true'] {
-  background: var(--acs);
-  box-shadow: inset 0 0 0 2px var(--act);
 }
 .who i {
   flex: none;
@@ -544,7 +532,17 @@
     0 0 0 1px #14204d80,
     inset 0 0 0 1px #14204d40;
 }
-#tbar {
+/* 照片整块都能拖 */
+#pbox {
+  position: absolute;
+  cursor: grab;
+  touch-action: none;
+}
+#pbox:active {
+  cursor: grabbing;
+}
+/* 画面下边的小条：拖歌词时选拖谁，拖照片时说怎么拖 */
+.cbar {
   position: absolute;
   bottom: 10px;
   left: 50%;
@@ -562,7 +560,10 @@
   opacity: 0;
   transition: opacity var(--mid, 0.2s);
 }
-#tbar > span {
+#pbar {
+  padding-right: 12px;
+}
+.cbar > span {
   color: var(--dim);
 }
 #tFor button {
@@ -617,11 +618,6 @@
 }
 .opt small {
   color: var(--dim);
-}
-.opt [aria-pressed='true'] {
-  background: var(--acs);
-  box-shadow: inset 0 0 0 2px var(--act);
-  color: var(--act);
 }
 .opt i {
   border: 2px solid currentColor;
@@ -695,14 +691,6 @@
   position: relative;
   height: 100%;
 }
-#cprev {
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  max-width: 100%;
-  max-height: 100%;
-  border-radius: 4px;
-}
 #csafe {
   position: absolute;
   inset: 12.5% 0;
@@ -762,7 +750,6 @@
 }
 .seccard {
   display: block;
-  text-align: center;
   min-height: 0;
   background: var(--field);
   overflow: hidden;
@@ -967,11 +954,6 @@
   width: 34px;
   height: 34px;
 }
-.pst[aria-pressed='true'] {
-  background: var(--acs);
-  box-shadow: inset 0 0 0 2px var(--act);
-  color: var(--act);
-}
 #picC {
   width: 48px;
   height: 48px;
@@ -1013,10 +995,17 @@
   border: 0;
   border-radius: 8px;
 }
-.mode[aria-pressed='true'] {
+/* 一格一格挑的，选中的样子都一样：显示方式、画幅、图案画法、谁唱 */
+:is(.who, .opt) [aria-pressed='true'],
+:is(.pst, .mode)[aria-pressed='true'] {
   background: var(--acs);
   box-shadow: inset 0 0 0 2px var(--act);
+}
+.opt [aria-pressed='true'],
+:is(.pst, .mode)[aria-pressed='true'] {
   color: var(--act);
+}
+.mode[aria-pressed='true'] {
   font-weight: 500;
 }
 .mode i {
@@ -1067,7 +1056,6 @@
   gap: 10px;
   min-height: 40px;
 }
-.pick .chk,
 .pick span {
   flex: none;
   margin-right: auto;
@@ -1078,11 +1066,9 @@
 }
 /* 播放条上的画幅按钮和它的小菜单 */
 #ratBtn i {
-  border: 1.6px solid currentColor;
-  border-radius: 3px;
-  zoom: 0.45;
-  border-width: 3.5px;
+  border: 3.5px solid currentColor;
   border-radius: 7px;
+  zoom: 0.45;
 }
 #voxBtn[aria-pressed='true'],
 #tapVox[aria-pressed='true'] {
@@ -1234,17 +1220,17 @@
 #pSt:empty {
   display: none;
 }
-#fxBox > details:first-child,
 .pane > details:first-child {
   border-top: 0;
 }
-#stage:hover #tbar,
+#stage:hover .cbar,
 #tbox:focus ~ #tbar,
-#tbar:focus-within {
+#pbox:focus ~ #pbar,
+.cbar:focus-within {
   opacity: 1;
 }
 @media (hover: none) {
-  #tbar {
+  .cbar {
     opacity: 1;
   }
 }
@@ -1299,6 +1285,12 @@
 }
 #eSum {
   margin-top: 8px;
+}
+.fades {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
 }
 .lh {
   justify-content: space-between;

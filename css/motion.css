@@ -1,8 +1,7 @@
-/* 界面动效的样式，和 js/ui/motion.js 是一套。想整体调快或调慢，改下面三个时间 */
+/* 界面动效的样式，和 js/ui/motion.js 是一套。想整体调快或调慢，改下面两个时间 */
 :root {
   --fast: 0.13s;
   --mid: 0.24s;
-  --slow: 0.38s;
   --ease: cubic-bezier(0.22, 0.8, 0.24, 1);
   interpolate-size: allow-keywords;
 }
@@ -62,7 +61,7 @@ select {
     transform var(--mid) var(--ease),
     width var(--mid) var(--ease);
 }
-.seg.slid :is([aria-pressed='true'], [aria-selected='true'], [aria-current]) {
+.seg.slid :is([aria-pressed='true'], [aria-selected='true']) {
   background: transparent;
 }
 /* 提示、菜单、对话框、跟着点：淡入，也淡出 */

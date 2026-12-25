@@ -2,7 +2,7 @@
 function spread(v) {
   const x = S.lines[hereI()];
   if (!x) return;
-  setScope(v);
+  setReach('look', v);
   applyTo(y => {
     if (y === x) return;
     for (const k of LINE_KEYS)
@@ -25,10 +25,10 @@ for (const c of COMBOS)
       delete x.ly;
     })
   );
-for (const [box_, T, key, base] of [
-  ['mos', MOTIONS, 'mo', { cb: 'none' }],
-  ['lks', LOOKS, 'lk', { cb: 'none', mo: 'pop' }],
-  ['lys', LAYOUTS, 'ly', { cb: 'none', mo: 'pop' }]
+for (const [box_, key, base] of [
+  ['mos', 'mo', { cb: 'none' }],
+  ['lks', 'lk', { cb: 'none', mo: 'pop' }],
+  ['lys', 'ly', { cb: 'none', mo: 'pop' }]
 ]) {
   const none = mk('button', 'tile txt', '跟随模板');
   none.dataset.v = '';
@@ -37,8 +37,8 @@ for (const [box_, T, key, base] of [
       delete x[key];
     });
   $(box_).append(none);
-  for (const id in T)
-    tile($(box_), id, T[id].n, textTile({ ...base, [key]: id }), () =>
+  for (const id in FX[key])
+    tile($(box_), id, FX[key][id].n, textTile({ ...base, [key]: id }), () =>
       applyTo(x => {
         x[key] = id;
       })

@@ -48,8 +48,8 @@ The song slows down and you press space on each word. It does not have to be exa
 | **Edit lyrics** | Double-click to edit in place, choose where a line wraps, split or merge lines, replace a repeated typo everywhere. Untouched lines keep their timing |
 | **Karaoke sweep** | In scrolling lyrics, album cover, vinyl and subtitles, color sweeps across each word as it is sung |
 | **Hear the vocals** | Mute the backing track while you check timing |
-| **Use your own material** | Photos, videos, fonts and a watermark. Photos are spread over the sections and change on the beat. Drag a cut on the timeline to move it to another beat, or press B while listening. Each section can be dimmed or blurred so the words stand out |
-| **Style the chorus on its own** | A chorus, section or single line can have its own color, font and size |
+| **Use your own material** | Photos, videos, fonts and a watermark. Photos are spread over the sections and change on the beat. Drag a cut on the timeline to move it to another beat, or press B while listening. Drag a photo in the preview to choose which part shows. Each section can be dimmed or blurred so the words stand out |
+| **Style the chorus on its own** | A chorus, section or single line can have its own color, backing box, font and size |
 | **Pictures that follow the words** | A train rolls by on "train", rain falls on "rain", and "falling" drops into place, in Chinese and English. 167 pictures in 5 styles, or use an emoji or your own image |
 | **Album cover** | Reads the cover art in the song file and builds the background from its colors |
 | **Chinese calligraphy** | Brush strokes in real stroke order, vertical letters and seals |

@@ -15,14 +15,7 @@ function rangeForm() {
   const k = JSON.stringify(show.map(s => [fmt(s.t), S.lines[s.i].text]));
   if (k !== optKey) {
     optKey = k;
-    for (const id of ['cFrom', 'cTo'])
-      $(id).replaceChildren(
-        ...show.map((s, n) => {
-          const o = mk('option', '', `${fmt(s.t)}  ${S.lines[s.i].text}`);
-          o.value = n;
-          return o;
-        })
-      );
+    for (const id of ['cFrom', 'cTo']) $(id).replaceChildren(...lineOpts());
   }
   const [i, j] = clipLines(S.clip);
   $('cFrom').value = i;

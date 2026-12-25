@@ -22,16 +22,15 @@ function tile(parent, id, name, draw, pick_) {
   seen_.observe(b);
   return b;
 }
-/* 小样里的字用现在这句歌词的头几个词 */
-let sampleKey = '',
-  sampleW = [];
+/* 小样里的字用现在这句歌词的头几个词。同一句换回来要给同一份词：排好的位置是按词记着的，换成新的就对不上了 */
+const samples = new Map();
+let sampleKey = '';
 function sample() {
   const x = S.lines[hereI()],
     T = x ? toks(x.text) : [],
     c = x && isC(x.text),
-    k = x ? x.text : '';
-  if (k !== sampleKey || !sampleW.length) {
-    sampleKey = k;
+    k = (sampleKey = x ? x.text : '');
+  if (!samples.has(k)) {
     let n = 0;
     const W = [];
     for (const w of T.length ? T : toks('Sing it loud')) {
@@ -39,9 +38,12 @@ function sample() {
       if (W.length && (n > (c ? 6 : 15) || W.length >= (c ? 6 : 4))) break;
       W.push(w);
     }
-    sampleW = W.map((w, i) => ({ w: w.w, sp: w.sp, t: 0.15 + i * Math.min(0.36, 1.3 / W.length) }));
+    samples.set(
+      k,
+      W.map((w, i) => ({ w: w.w, sp: w.sp, t: 0.15 + i * Math.min(0.36, 1.3 / W.length) }))
+    );
   }
-  return sampleW;
+  return samples.get(k);
 }
 const BGS = ['#26324f', '#4a2440', '#1f4440', '#543026', '#2c2a55', '#30303a'],
   CS = [

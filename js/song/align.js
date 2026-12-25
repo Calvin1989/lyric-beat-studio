@@ -352,6 +352,33 @@ const failed = (e, only) => {
     1
   );
 };
+/* 第 i 到 j 句能在哪一段声音里找：前一句有时间的后面，后一句有时间的前面 */
+function spanOf(L, i, j) {
+  const p = L.slice(0, i)
+      .reverse()
+      .find(x => x.t != null),
+    n = L.slice(j + 1).find(x => x.t != null);
+  return { i, j, a: p ? lastW(p) + 0.08 : 0, b: n ? n.t + S.off : dur };
+}
+const spanJobs = (L, spans) => spans.map(q => ({ words: L.slice(q.i, q.j + 1).flatMap(wordsOf), a: q.a, b: q.b }));
+/* 听出来的有多吻合，越大越好。低于 -13 就是没听出来 */
+const scoreOf = r => {
+    const q = r ? r.sc.filter((_, k) => r.st[k] != null) : [];
+    return q.length ? q.reduce((x, y) => x + y, 0) / q.length : -99;
+  },
+  heardWell = r => scoreOf(r) >= -13;
+/* 听歌的进度。me 是第几次，后来又开了新的，旧的就不再报 */
+const telling = me => (v, n) => me === runNo && job(n, 0.3 + 0.7 * v);
+function beginRun() {
+  setWorking(true);
+  refreshState();
+}
+function endRun(me) {
+  if (me !== runNo) return;
+  setWorking(false);
+  job('');
+  refreshState();
+}
 /* only 为空时对整首歌，已确认的句子保持不动；给了 [头, 尾] 就只对这几句；
    给了 some（一组句子编号）就只对这些，别的一概不动。
    join 为真时和放歌词算作同一步，撤销一次就回到放歌词之前 */
@@ -366,11 +393,7 @@ async function autoAlign(only, some, join) {
     if (free(i)) {
       let j = i;
       while (j + 1 < L.length && free(j + 1)) j++;
-      const p = L.slice(0, i)
-          .reverse()
-          .find(x => x.t != null),
-        n = L.slice(j + 1).find(x => x.t != null);
-      spans.push({ i, j, a: p ? lastW(p) + 0.08 : 0, b: n ? n.t + S.off : dur });
+      spans.push(spanOf(L, i, j));
       i = j;
     }
   if (!spans.length) {
@@ -378,13 +401,9 @@ async function autoAlign(only, some, join) {
     return;
   }
   if (!only && !some && L.some(x => x.t != null)) keepPast('重新对时间之前');
-  setWorking(true);
-  refreshState();
+  beginRun();
   try {
-    const r = await listen(
-      spans.map(q => ({ words: L.slice(q.i, q.j + 1).flatMap(wordsOf), a: q.a, b: q.b })),
-      { near: !!only, alive: () => me === runNo, on: (v, n) => me === runNo && job(n, 0.3 + 0.7 * v) }
-    );
+    const r = await listen(spanJobs(L, spans), { near: !!only, alive: () => me === runNo, on: telling(me) });
     if (me !== runNo || L !== S.lines || b0 !== buf) return;
     if (!r || r.every(x => !x)) throw Error('empty');
     spans.forEach((q, k) => r[k] && writeBack(L, q.i, q.j, r[k], q.a, q.b));
@@ -399,11 +418,7 @@ async function autoAlign(only, some, join) {
   } catch (e) {
     if (me === runNo) failed(e, only);
   } finally {
-    if (me === runNo) {
-      setWorking(false);
-      job('');
-      refreshState();
-    }
+    endRun(me);
   }
 }
 /* 你给出大概位置，它去听每个词具体在哪。
@@ -419,19 +434,13 @@ async function relisten(i, { hint, sg, a, b, end = null, quiet = true, near: nea
     /* 按键总会比歌声慢一点或快一点，所以几种偏差都试，取听起来最吻合的 */
     const R = await listen(
         shifts.map(d => ({ words: wordsOf(L), a: Math.max(0, a), b: Math.min(dur, b), prior: hint.map(t => t + 0.03 + d), sg })),
-        { already: !near_, near: near_, on: (v, n) => me === runNo && job(n, 0.3 + 0.7 * v) }
+        { already: !near_, near: near_, on: telling(me) }
       ),
-      fit_ = r => {
-        const q = r ? r.sc.filter((_, k) => r.st[k] != null) : [];
-        return q.length ? q.reduce((x, y) => x + y, 0) / q.length : -99;
-      },
-      r = R && R.map((r, k) => ({ r, v: fit_(r) - Math.abs(shifts[k]) })).sort((x, y) => y.v - x.v)[0].r;
+      r = R && R.map((r, k) => ({ r, v: scoreOf(r) - Math.abs(shifts[k]) })).sort((x, y) => y.v - x.v)[0].r;
     job('');
     if (!r || me !== runNo || S.lines[i] !== L || JSON.stringify([L.text, L.wt]) !== W0) return false;
-    const ok = r.sc.filter((_, k) => r.st[k] != null);
-    if (!ok.length || ok.reduce((x, y) => x + y, 0) / ok.length < -13) return false;
-    const W = r.st.map((t, k) => (pin[k] ? s.W[k].t : t == null ? hint[k] : t - 0.03));
-    for (let k = 1; k < W.length; k++) W[k] = Math.max(W[k], W[k - 1] + 0.07);
+    if (!heardWell(r)) return false;
+    const W = apart(r.st.map((t, k) => (pin[k] ? s.W[k].t : t == null ? hint[k] : t - 0.03)));
     makeRoom(i, W[0], W[W.length - 1]);
     place(shot(i), W, end);
     L.heard = true;
@@ -495,19 +504,10 @@ async function followWeak(i) {
     [a, i - 1],
     [i + 1, z]
   ])
-    if (f <= t) {
-      const p = L.slice(0, f)
-          .reverse()
-          .find(x => x.t != null),
-        n = L.slice(t + 1).find(x => x.t != null);
-      spans.push({ i: f, j: t, a: p ? lastW(p) + 0.08 : 0, b: n ? n.t + S.off : dur });
-    }
+    if (f <= t) spans.push(spanOf(L, f, t));
   if (!spans.length) return 0;
   const was = JSON.stringify(L),
-    r = await listen(
-      spans.map(q => ({ words: L.slice(q.i, q.j + 1).flatMap(wordsOf), a: q.a, b: q.b })),
-      { already: true }
-    ).catch(() => null);
+    r = await listen(spanJobs(L, spans), { already: true }).catch(() => null);
   if (!r || me !== runNo || L !== S.lines || JSON.stringify(L) !== was) return 0;
   let n = 0;
   spans.forEach((q, k) => {
@@ -561,8 +561,7 @@ async function relistenEdited() {
   }
   const me = ++runNo,
     L = S.lines;
-  setWorking(true);
-  refreshState();
+  beginRun();
   try {
     const Q = I.map(i => {
         const s = show.find(q => q.i === i),
@@ -582,19 +581,17 @@ async function relistenEdited() {
       }),
       r = await listen(
         Q.map(q => q.job),
-        { on: (v, n) => me === runNo && job(n, 0.3 + 0.7 * v) }
+        { on: telling(me) }
       );
     if (me !== runNo || L !== S.lines) return;
     if (!r) throw Error('empty');
     let n = 0;
     Q.forEach((q, k) => {
       if (JSON.stringify(L[q.i]) !== q.was) return;
-      const x = r[k],
-        ok = x && x.sc.filter((_, j) => x.st[j] != null);
-      if (!x || !ok.length || ok.reduce((a, b) => a + b, 0) / ok.length < -13) return;
+      const x = r[k];
+      if (!heardWell(x)) return;
       const pin = L[q.i].pin || {},
-        W = x.st.map((t, j) => (pin[j] || t == null ? q.s.W[j].t : t - 0.03));
-      for (let j = 1; j < W.length; j++) W[j] = Math.max(W[j], W[j - 1] + 0.07);
+        W = apart(x.st.map((t, j) => (pin[j] || t == null ? q.s.W[j].t : t - 0.03)));
       place(shot(q.i), W, L[q.i].e == null ? null : q.s.end);
       build();
       n++;
@@ -606,10 +603,6 @@ async function relistenEdited() {
   } catch (e) {
     if (me === runNo) failed(e, true);
   } finally {
-    if (me === runNo) {
-      setWorking(false);
-      job('');
-      refreshState();
-    }
+    endRun(me);
   }
 }

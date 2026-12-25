@@ -287,11 +287,7 @@ async function pastPart(k) {
   setSel(-1);
   if (!(await useBuffer(whole))) return false;
   forgetSteps();
-  bus.emit('tempo');
-  refresh();
-  commit();
-  bus.emit('words');
-  bus.emit('back');
+  turnedBack();
   return true;
 }
 function closeSong() {

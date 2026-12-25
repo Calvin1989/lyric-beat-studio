@@ -6,15 +6,23 @@ const tl = $('tl'),
 let pps = 60,
   drag = null,
   hotW = null /* 鼠标停在哪个字上 */,
+  hotT = null /* 鼠标停着的那个字、那一头在第几秒 */,
   fitted = true;
 const RU = 24,
   LY = 26,
   LH = 58,
   PY = 90,
   PH = 24,
-  WY = 120,
-  WH = 48,
+  WY = 120;
+/* 歌声那一行有多高，整个跟着多高。拖画面和时间轴中间的线来改，见 split.js */
+let WH = 48,
   TH = 174;
+function setTall(h) {
+  WH = h;
+  TH = WY + h + 6;
+  $('time').style.setProperty('--wave-h', h + 'px');
+  if (fineOn) drawTL();
+}
 /* 一句的方块分两行：上面是整句，下面一个字一格 */
 const CY = LY + 29,
   CH = 25,
@@ -64,16 +72,7 @@ const soloWave = new WeakMap();
 function waveNow() {
   if (!solo) return peaks;
   let P = soloWave.get(solo);
-  if (!P) {
-    const x = solo.getChannelData(0),
-      n = solo.sampleRate / 100;
-    P = Array.from({ length: Math.ceil(solo.duration * 100) }, (_, k) => {
-      let m = 0;
-      for (let j = Math.floor(k * n), z = Math.min(x.length, j + n); j < z; j++) m = Math.max(m, Math.abs(x[j]));
-      return m;
-    });
-    soloWave.set(solo, P);
-  }
+  if (!P) soloWave.set(solo, (P = peaksOf(solo.getChannelData(0), solo.sampleRate, solo.duration)));
   return P;
 }
 bus.on('solo', () => fineOn && drawTL());
@@ -89,6 +88,18 @@ function chipsOf(s) {
     return { k, x, z: Math.min(nx - x - 1, Math.max(26, c2.measureText(q.w).width + 14)) };
   }).filter(o => o.z >= 4);
 }
+/* 从歌词一直画到歌声的细虚线：看一眼就知道这个字落在哪个起音上 */
+function plumb(t) {
+  const x = Math.round(X(t)) + 0.5;
+  c2.strokeStyle = skin.act;
+  c2.lineWidth = 1;
+  c2.setLineDash([4, 3]);
+  c2.beginPath();
+  c2.moveTo(x, LY);
+  c2.lineTo(x, WY + WH);
+  c2.stroke();
+  c2.setLineDash([]);
+}
 /* 拖的时候，把现在的时间写在手边；吸到鼓点上，那一根线亮起来 */
 function dragTip() {
   if (!drag || !drag.moved || drag.k === 'seek') return;
@@ -101,7 +112,7 @@ function dragTip() {
   if (drag.hit != null && Math.abs(drag.hit - at) < 0.006) {
     c2.fillStyle = skin.clip;
     c2.fillRect(x - 1, RU, 2, TH - RU);
-  }
+  } else plumb(at);
   c2.font = '12px system-ui,"Microsoft YaHei",sans-serif';
   const z = c2.measureText(t).width + 16,
     a = clamp(x - z / 2, 2, Math.max(2, box.clientWidth - z - 2));
@@ -117,9 +128,9 @@ function drawTL() {
   const d = devicePixelRatio || 1,
     w = box.clientWidth;
   if (!w) return;
-  if (tl.width !== Math.round(w * d)) {
+  if (tl.width !== Math.round(w * d) || tl.height !== Math.round(TH * d)) {
     tl.width = Math.round(w * d);
-    tl.height = TH * d;
+    tl.height = Math.round(TH * d);
     tl.style.width = w + 'px';
     tl.style.height = TH + 'px';
   }
@@ -243,6 +254,7 @@ function drawTL() {
   }
   font(12);
   drawShots(a, b);
+  if (hotT != null && !drag) plumb(hotT);
   const px = X(t);
   c2.fillStyle = skin.ink;
   c2.fillRect(px - 0.75, 0, 1.5, TH - 6);
@@ -326,7 +338,7 @@ tl.onpointerdown = e => {
   /* 点画面那一行：打开背景那一栏，改的就是这一段 */
   if (h.k === 'pic') {
     select(h.s.i, !playing);
-    setScope('sec');
+    setReach('look', 'sec');
     openSide(mediaOf(h.s) ? 'photo' : 'bg');
     return;
   }
@@ -348,9 +360,11 @@ tl.onpointermove = e => {
   const [x, y] = xy(e);
   if (!drag) {
     const h = buf && hitTL(x, y),
-      w = h && h.k === 'word' ? { i: h.s.i, k: h.w } : null;
-    if ((w && w.i + '.' + w.k) !== (hotW && hotW.i + '.' + hotW.k)) {
+      w = h && h.k === 'word' ? { i: h.s.i, k: h.w } : null,
+      t = !h || !h.s || h.k === 'pic' ? null : w ? h.s.W[w.k].t : h.k === 'r' ? h.s.end : h.k === 'cut' ? h.t : h.s.t;
+    if (t !== hotT || (w && w.i + '.' + w.k) !== (hotW && hotW.i + '.' + hotW.k)) {
       hotW = w;
+      hotT = t;
       drawTL();
     }
     tl.style.cursor = { l: 'ew-resize', r: 'ew-resize', cut: 'ew-resize', word: 'grab', move: 'grab' }[h && h.k] || 'pointer';
@@ -468,9 +482,17 @@ bus.on('paint', () => {
 });
 bus.on('word picks', () => fineOn && drawTL());
 tl.onpointerleave = () => {
-  if (!hotW) return;
-  hotW = null;
+  if (hotT == null) return;
+  hotW = hotT = null;
   drawTL();
+};
+/* 在一句上点右键：和歌词列表里是同一个菜单 */
+tl.oncontextmenu = e => {
+  const h = buf && canMenu() && hitTL(...xy(e));
+  if (!h || !h.s || h.k === 'cut' || h.k === 'pic') return;
+  e.preventDefault();
+  openRight('line');
+  lineMenu(h.s.i, e.clientX, e.clientY);
 };
 bus.on('select', (i, { go }) => {
   const s = show.find(q => q.i === i);

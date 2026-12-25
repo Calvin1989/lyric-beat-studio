@@ -87,6 +87,19 @@ function byRows(R, { k, mw, mh, lh, max }, { fill = false, align = 'c', cap = 2.
 }
 /* 竖排的一列列：自己定过换行的照自己定的，不然每列最多 per 个字 */
 const colsOf = (W, per) => brokenAt(W) || Array.from({ length: Math.ceil(W.length / per) }, (_, c) => W.slice(c * per, (c + 1) * per));
+/* 竖着排：C 是一列一列的词，从右往左。v 字距，h 列距，都是几成字号；drop 隔一列往下错开多少 */
+function upright(C, o, v, h, drop = 0) {
+  const cols = C.length,
+    per = Math.max(...C.map(c => c.length)),
+    z = Math.min(o.max, o.mh / per / v, o.mw / cols / h);
+  return {
+    z,
+    h: per * z * v,
+    items: C.flatMap((L, c) =>
+      L.map((w, r) => ({ w, x: ((cols - 1) / 2 - c) * z * h, y: (r - (per - 1) / 2) * z * v + (c % 2) * z * drop, q: z, c: true, m: 1 }))
+    )
+  };
+}
 const LAYOUTS = {
   block: { n: '居中成块', make: null },
   fill: { n: '满排海报', make: (W, o) => byRows(rowsOf(W, linesFor(W, wide_() ? 13 : 9)), { ...o, lh: 0.98 }, { fill: true }) },
@@ -259,24 +272,9 @@ const LAYOUTS = {
       W = W.filter(w => hasWord(w.w));
       const n = W.length,
         C = colsOf(W, Math.ceil(n / Math.ceil(n / (wide_() ? 5 : 7)))),
-        cols = C.length,
-        per = Math.max(...C.map(c => c.length)),
-        z = Math.min(o.max, o.mh / per / 1.1, o.mw / cols / 1.7);
-      return {
-        z,
-        h: per * z * 1.1,
-        items: C.flatMap((L, c) =>
-          L.map((w, r) => ({
-            w,
-            s: noPunct(w.w),
-            x: ((cols - 1) / 2 - c) * z * 1.7,
-            y: (r - (per - 1) / 2) * z * 1.1,
-            q: z,
-            c: true,
-            m: 1
-          }))
-        )
-      };
+        c = upright(C, o, 1.1, 1.7);
+      for (const q of c.items) q.s = noPunct(q.w.w);
+      return c;
     }
   },
   /* 中文竖排，从右往左；英文没法竖着念，就一词一行 */
@@ -286,23 +284,8 @@ const LAYOUTS = {
       if (W.filter(w => isC(w.w)).length < W.length * 0.7) return LAYOUTS.tower.make(W, o);
       const n = W.length,
         C = colsOf(W, Math.min(n, Math.max(4, Math.ceil(n / Math.max(1, Math.round(n / 7)))))),
-        cols = C.length,
-        per = Math.max(...C.map(c => c.length)),
-        z = Math.min(o.max, o.mh / per / 1.08, o.mw / cols / 1.35);
-      return {
-        z,
-        h: per * z * 1.08,
-        items: C.flatMap((L, c) =>
-          L.map((w, r) => ({
-            w,
-            x: ((cols - 1) / 2 - c) * z * 1.35,
-            y: (r - (per - 1) / 2) * z * 1.08 + (c % 2) * z * 0.3,
-            q: z,
-            c: true,
-            m: 1
-          }))
-        )
-      };
+        c = upright(C, o, 1.08, 1.35, 0.3);
+      return c;
     }
   }
 };

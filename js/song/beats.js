@@ -189,9 +189,13 @@ async function analyse(b, live) {
   }
   EV.bl = bl;
   track(bl);
-  peaks = Array.from({ length: Math.ceil(b.duration * 100) }, (_, k) => {
+  peaks = peaksOf(x, R, b.duration, 3);
+}
+/* 每百分之一秒最响有多响，画波形用。x 声音，R 一秒多少个数，step 隔几个看一眼 */
+function peaksOf(x, R, len, step = 1) {
+  return Array.from({ length: Math.ceil(len * 100) }, (_, k) => {
     let m = 0;
-    for (let j = Math.floor((k * R) / 100), z = Math.min(x.length, j + R / 100); j < z; j += 3) m = Math.max(m, Math.abs(x[j]));
+    for (let j = Math.floor((k * R) / 100), z = Math.min(x.length, j + R / 100); j < z; j += step) m = Math.max(m, Math.abs(x[j]));
     return m;
   });
 }

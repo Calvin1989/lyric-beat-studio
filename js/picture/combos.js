@@ -24,6 +24,11 @@ const COMBOS = [
   { id: 'stamp', n: '印章题字', mo: 'press', lk: 'seal', ly: ['block', 'sides'], mood: 0.5, zh: true },
   { id: 'none', n: '跟着背景走', mo: null, lk: 'plain', ly: ['block'], mood: 0 }
 ];
+/* 单独改过的三样：mo 怎么出场，lk 字的样子，ly 怎么排。takeFx 把 x 里认识的抄到 o 上 */
+const FX = { mo: MOTIONS, lk: LOOKS, ly: LAYOUTS };
+function takeFx(x, o) {
+  for (const k in FX) if (typeof x[k] === 'string' && Object.hasOwn(FX[k], x[k])) o[k] = x[k];
+}
 const comboOf = id => COMBOS.find(c => c.id === id);
 /* 这一句最终用什么：单独改过的优先，其次是选的一套，最后是自动搭配的 */
 function fxOf(L, kind) {

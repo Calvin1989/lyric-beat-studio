@@ -79,7 +79,7 @@ function tween(ms, fn, end) {
 /* 选项条上的底色滑到新选的那一格。没有选中的就收起来 */
 for (const s of document.querySelectorAll('.seg')) {
   const put = () => {
-    const b = [...s.children].find(b => b.matches('[aria-pressed=true],[aria-selected=true],[aria-current]'));
+    const b = [...s.children].find(b => b.matches('[aria-pressed=true],[aria-selected=true]'));
     if (!b || !b.offsetWidth) {
       s.classList.remove('slid');
       return;
@@ -91,7 +91,7 @@ for (const s of document.querySelectorAll('.seg')) {
   new MutationObserver(put).observe(s, {
     subtree: true,
     attributes: true,
-    attributeFilter: ['aria-pressed', 'aria-selected', 'aria-current']
+    attributeFilter: ['aria-pressed', 'aria-selected']
   });
   new ResizeObserver(put).observe(s);
 }

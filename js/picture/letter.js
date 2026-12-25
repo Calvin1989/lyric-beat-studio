@@ -104,6 +104,7 @@ function letterOn(L, t, G, q) {
       const one = (o, i) => {
         word(o, q.k, z, t, cx, cy, f, col, i, holdOf(L, i));
       };
+      plate(L, x0, y0, x1, y1, z, plateIn(L, t));
       pen.rim = rimOf();
       if (pen.rim) J.forEach(one);
       pen.rim = null;

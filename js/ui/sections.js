@@ -24,7 +24,7 @@ function secCards() {
     b.dataset.sec = id;
     const L = show.filter(s => s.sec === id);
     b.classList.toggle('cho', !!L[0].cho);
-    const n = new Set(L.flatMap(({ i: j }) => (S.lines[j].bg ? [S.lines[j].bg, ...(S.lines[j].bgs || [])] : []))).size;
+    const n = new Set(L.flatMap(s => allIds(S.lines[s.i]))).size;
     b.lastChild.textContent = `第 ${i + 1} 段 ${fmt(L[0].t)}–${fmt(lastOf(L).end)}${n ? `，${n} 个素材` : ''}`;
     b.title = S.lines[L[0].i].text;
   });
@@ -71,9 +71,7 @@ function drawCards(no, i) {
   }
   sizeCanvas(v, big_);
   onCanvas(big_, () => frame(goodAt(s)));
-  c.height = 136;
-  c.width = Math.round((136 * big_.width) / big_.height);
-  c.getContext('2d').drawImage(big_, 0, 0, c.width, c.height);
+  shrinkTo(c, big_, 136);
   c.classList.add('ok');
   b.dataset.k = key;
   next(playing ? 220 : 16);

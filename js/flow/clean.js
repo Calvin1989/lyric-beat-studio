@@ -52,7 +52,15 @@ function cleanProject(d) {
   R.deco = col(d.deco) || B.deco;
   const k_ = d.ink || {},
     l_ = d.logo || {};
-  R.ink = { c: col(k_.c), o: col(k_.o), w: num(k_.w, 0.02, 0.16, B.ink.w), s: num(k_.s, 0.5, 1.5, 1) };
+  R.ink = {
+    c: col(k_.c),
+    o: col(k_.o),
+    w: num(k_.w, 0.02, 0.16, B.ink.w),
+    s: num(k_.s, 0.5, 1.5, 1),
+    b: col(k_.b),
+    d: num(k_.d, 0.1, 1, B.ink.d)
+  };
+  R.fade = { a: num(d.fade?.a, 0, 5, B.fade.a), z: num(d.fade?.z, 0, 5, B.fade.z) };
   R.logo = {
     t: str(l_.t, 40),
     img: id(l_.img) || '',
@@ -102,16 +110,11 @@ function cleanProject(d) {
         for (const k in x.pin) if (+k < n) o.pin[+k] = 1;
       }
       if (x.br && typeof x.br === 'object') for (const k in x.br) if (+k > 0 && +k < n) o.br = { ...o.br, [+k]: 1 };
-      for (const [k, T] of [
-        ['mo', MOTIONS],
-        ['lk', LOOKS],
-        ['ly', LAYOUTS]
-      ])
-        if (typeof x[k] === 'string' && Object.hasOwn(T, x[k])) o[k] = x[k];
+      takeFx(x, o);
       for (const k of ['fx', 'cb']) if (comboOf(x[k])) o[k] = x[k];
       if (id(x.bg)) {
         o.bg = x.bg;
-        if (['top', 'mid', 'low'].includes(x.bgy)) o.bgy = x.bgy;
+        if (Object.hasOwn(OLD_Y, x.bgy || '')) o.bgy = x.bgy;
         if (num(x.dim, 0, 0.85) != null) o.dim = num(x.dim, 0, 0.85);
         if (num(x.blur, 0, 1) != null) o.blur = num(x.blur, 0, 1);
         if (Array.isArray(x.bgs)) o.bgs = x.bgs.filter(id).slice(0, 40);
@@ -121,10 +124,14 @@ function cleanProject(d) {
             .filter(t => num(t, 0, 1e5) != null)
             .slice(0, 300)
             .sort((a, b) => a - b);
-        /* 视频从第几秒放起，只留这一段真用到的 */
-        if (x.vin && typeof x.vin === 'object')
-          for (const k of [o.bg, ...(o.bgs || [])])
-            if (Object.hasOwn(x.vin, k) && num(x.vin[k], 0, 1e5)) o.vin = { ...o.vin, [k]: x.vin[k] };
+        /* 视频从第几秒放起、照片露出哪一部分，只留这一段真用到的 */
+        for (const k of [o.bg, ...(o.bgs || [])]) {
+          const v = num(x.vin?.[k], 0, 1e5),
+            f = x.foc?.[k];
+          if (v) o.vin = { ...o.vin, [k]: v };
+          if (Array.isArray(f) && num(f[0], 0, 1) != null && num(f[1], 0, 1) != null)
+            o.foc = { ...o.foc, [k]: [num(f[0], 0, 1), num(f[1], 0, 1)] };
+        }
       }
       if (idx(x.who, 3) != null) o.who = x.who;
       if (x.pos) o.pos = pos_(x.pos);
