@@ -49,6 +49,7 @@ function letterOn(L, t, G, q) {
   const f = fxOf(L, 'strokes');
   if (f.ly !== 'column' && f.id !== 'none') return false;
   if (L.W.filter(w => isC(w.w)).length < L.W.length * 0.5 || L.W.some(w => !isC(w.w) && w.w.length > G.per * 1.6)) return false;
+  weather(t, q.col, L);
   const P = letterPlan(L, G),
     me = P.find(p => p.i === L.i),
     z = G.z,
@@ -101,8 +102,7 @@ function letterOn(L, t, G, q) {
     { x: x0 - cx, y: y0 - cy, w: x1 - x0, h: y1 - y0 },
     () => {
       const one = (o, i) => {
-        const nx = L.W[i + 1];
-        word(o, q.k, z, t, cx, cy, f, col, i, Math.max(0.08, Math.min(1.2, (nx ? nx.t : L.end - 0.1) - o.w.t)));
+        word(o, q.k, z, t, cx, cy, f, col, i, holdOf(L, i));
       };
       pen.rim = rimOf();
       if (pen.rim) J.forEach(one);

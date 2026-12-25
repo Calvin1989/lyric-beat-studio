@@ -153,14 +153,7 @@ function splitAt(a) {
     say('这一句还没有时间，先对好时间再拆开。');
     return;
   }
-  let p = 0;
-  const v = withBreaks(x),
-    T = toks(x.text).map(w => {
-      const q = v.indexOf(w.w, p);
-      p = q + w.w.length;
-      return q;
-    }),
-    k = T.findIndex(q => q >= a);
+  const k = toks(withBreaks(x)).findIndex(w => w.at >= a);
   if (k <= 0) {
     say('把光标放在两个词中间，再按 Shift + 回车拆开。');
     editRow(sel, a);

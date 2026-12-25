@@ -13,9 +13,8 @@ function withBreaks(x) {
   let p = 0,
     s = '';
   toks(x.text).forEach((w, k) => {
-    const q = x.text.indexOf(w.w, p);
-    s += (k && x.br[k] ? '\n' : x.text.slice(p, q)) + w.w;
-    p = q + w.w.length;
+    s += (k && x.br[k] ? '\n' : x.text.slice(p, w.at)) + w.w;
+    p = w.at + w.w.length;
   });
   return s + x.text.slice(p);
 }

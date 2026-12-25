@@ -59,6 +59,7 @@ function tidyMedia() {
 const mediaIds = () =>
   new Set([
     ...S.lines.flatMap(x => (x.bg ? [x.bg, ...(x.bgs || [])] : [])),
+    ...S.lines.map(x => x.icon).filter(v => v && ownPic(v)),
     ...(S.logo.img ? [S.logo.img] : []),
     ...(/^m/.test(S.cover) ? [S.cover] : [])
   ]);

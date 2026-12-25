@@ -43,10 +43,9 @@ function boxIn(L, z, mw, left) {
 function sweep(p, w, z, a, b, k) {
   const e = Math.min(z * 0.4, w * 0.5),
     x = -w / 2 + (w + e) * p,
-    G = g.createLinearGradient(x - e, 0, x, 0),
-    q = swapColor.fn(b);
+    G = g.createLinearGradient(x - e, 0, x, 0);
   G.addColorStop(0, swapColor.fn(a));
-  G.addColorStop(1, `rgba(${q[0] === '#' ? hex(q) : q.match(/[\d.]+/g).slice(0, 3)},${k})`);
+  G.addColorStop(1, `rgba(${rgbOf(swapColor.fn(b))},${k})`);
   return G;
 }
 /* 写一句。at(n) 返回第 n 个词唱到几成 p，唱过和没唱的颜色 c、c0，透明度 a、a0，译文的透明度 tr */

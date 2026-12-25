@@ -76,7 +76,9 @@ function onSheet(i, fn) {
     if (sheets.size > 11) sheets.delete(sheets.keys().next().value);
     sheets.set(id, s);
   }
-  const x = s.x;
+  const x = s.x,
+    base = pen.base;
+  pen.base = i === 'ink' ? { cv: a, g: b } : null;
   x.setTransform(1, 0, 0, 1, 0, 0);
   x.globalAlpha = 1;
   x.globalCompositeOperation = 'source-over';
@@ -91,8 +93,21 @@ function onSheet(i, fn) {
     x.restore();
     cv = a;
     g = b;
+    pen.base = base;
   }
   return s.c;
+}
+/* 字单独画在一层上时，有些东西（下雨）不该跟着字走，要直接画到下面的画面上 */
+function onBase(fn) {
+  const a = cv,
+    b = g;
+  if (pen.base) ({ cv, g } = pen.base);
+  try {
+    fn();
+  } finally {
+    cv = a;
+    g = b;
+  }
 }
 /* 把一层盖到画面上 */
 function lay(c, alpha = 1, op) {

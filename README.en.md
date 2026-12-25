@@ -50,6 +50,7 @@ The song slows down and you press space on each word. It does not have to be exa
 | **Hear the vocals** | Mute the backing track while you check timing |
 | **Use your own material** | Photos, videos, fonts and a watermark. Photos are spread over the sections and change on the beat. Drag a cut on the timeline to move it to another beat, or press B while listening. Each section can be dimmed or blurred so the words stand out |
 | **Style the chorus on its own** | A chorus, section or single line can have its own color, font and size |
+| **Pictures that follow the words** | A train rolls by on "train", rain falls on "rain", and "falling" drops into place, in Chinese and English. 167 pictures in 5 styles, or use an emoji or your own image |
 | **Album cover** | Reads the cover art in the song file and builds the background from its colors |
 | **Chinese calligraphy** | Brush strokes in real stroke order, vertical letters and seals |
 | **Four sizes** | 16:9, 9:16, 3:4 and 1:1. In 9:16, lines hidden by Douyin or Xiaohongshu buttons are found and moved in one click |

@@ -17,7 +17,8 @@ const FILES = [
   'song/sections',
   'song/subs',
   'song/check',
-  'song/online'
+  'song/online',
+  'picture/meaning'
 ];
 /* 每条测试都用一份全新的环境 */
 function fresh() {
@@ -130,6 +131,47 @@ test('自己定的换行：改字、拆句、合并、替换以后还在原来�
 test('换行处是标点或英文时，接回去不多空格也不少空格', $ => {
   same($(`takeBreaks('你好，\\n世界')`), { text: '你好，世界', br: { 2: 1 } });
   same($(`takeBreaks(' We sing \\n\\n it loud ')`), { text: 'We sing it loud', br: { 2: 1 } });
+});
+const picOf = "t => { const h = picsIn(t, '', toks(t))[0]; return h ? WORDS[h.k][0] : ''; }";
+test('小图案按整个词配，不按单个字', $ => {
+  const L = {
+    火车穿过隧道: 'train',
+    花光所有的运气: '',
+    咖啡凉了还没喝完: 'cup',
+    奶茶三分糖去冰: 'tea',
+    我相信你: '',
+    雨落在窗前: 'drop',
+    地铁上的陌生人: 'metro',
+    猫在窗台晒太阳: 'cat',
+    马上就要毕业了: 'cap',
+    'I miss the rain tonight': 'drop'
+  };
+  same($(`${JSON.stringify(Object.keys(L))}.map(${picOf})`), Object.values(L));
+});
+test('中文的字按词意动，只动那个词', $ => {
+  const f = t => $(`((t, W) => movesIn(t, W).map((m, i) => (m ? W[i].w + m : '')).join(''))('${t}', toks('${t}'))`);
+  same(
+    [f('流星坠落在海里'), f('转身离开'), f('我飞快地跑'), f('falling down')],
+    ['坠drop落drop', '转spin身spin离fade开fade', '跑dash', 'fallingdropdowndrop']
+  );
+});
+test('词表里的图案都有图，出现的方式都有写法，同一个词不写两遍', $ => {
+  const T = f => fs.readFileSync(path.join(root, f), 'utf8'),
+    pics = [...T('lib/pictures.js').matchAll(/^  (\w+): \['/gm)].map(m => m[1]),
+    puts = [...(T('js/picture/motifs.js').split('const PUTS')[1] + T('js/picture/weather.js')).matchAll(/^  (\w+): \{/gm)].map(m => m[1]),
+    W = $('WORDS.map(w => [w[0], w[1], w[3]])'),
+    M = $('MOVES.map(m => m[2])'),
+    twice = A => A.filter((w, i) => A.indexOf(w) !== i);
+  same(
+    [
+      W.filter(w => !pics.includes(w[0])).map(w => w[0]),
+      pics.filter(p => !W.some(w => w[0] === p)),
+      W.flatMap(w => w[1].split(' ')).filter(p => p && !puts.includes(p)),
+      twice(W.flatMap(w => w[2].split(' '))),
+      twice(M.flatMap(m => m.split(' ')))
+    ],
+    [[], [], [], [], []]
+  );
 });
 test('片段的字幕不会超出片段', $ => {
   $(`put('${LRC}')`);

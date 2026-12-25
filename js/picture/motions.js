@@ -6,6 +6,7 @@ const spring = (a, f = 13, k = 6) => 1 - Math.exp(-k * a) * Math.cos(f * a);
 const MOTIONS = {
   strokes: {
     n: '毛笔逐笔写',
+    write: true,
     mood: -0.4,
     draw(p, paint) {
       const A = [...p.txt],
@@ -107,6 +108,7 @@ const MOTIONS = {
     }
   },
   ink: {
+    write: true,
     n: '一笔写出',
     mood: -0.7,
     draw(p, paint) {

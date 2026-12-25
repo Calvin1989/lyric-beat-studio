@@ -99,7 +99,7 @@ function pagesOf(L) {
         n: (L.n || 0) + i,
         pg: i,
         fin: L.fin && i === B.length - 1,
-        m: L.m && L.m.mode !== 'pop' ? L.m : L.m && L.m.wi >= a && L.m.wi < z ? { ...L.m, wi: L.m.wi - a } : null
+        m: L.m && (PUTS[L.m.put] || {}).wide ? L.m : L.m && L.m.wi >= a && L.m.wi < z ? { ...L.m, wi: L.m.wi - a } : null
       }));
   }
   pageMemo.set(L, { v, P });
@@ -113,11 +113,28 @@ const pageAt = (L, t) => {
 };
 /* 摆放一句歌词。有小图标时把文字让开一块，图标放在对应的词上方，等唱到那个词再弹出来 */
 function lyric(L, t, b, q) {
+  weather(t, q.col, L);
   if (!L) {
     gapArt(t, b, q);
     return;
   }
   withInk(inkFor(L), () => lineArt(pageAt(L, t), t, b, q));
+}
+/* 有的背景先画字、再画海浪和花丛。图案要等它们画完再画，不然会被挡住 */
+function afterFront(fn) {
+  if (!pen.later) {
+    fn();
+    return;
+  }
+  const T = g.getTransform(),
+    al = g.globalAlpha;
+  pen.later.push(() => {
+    g.save();
+    g.setTransform(T);
+    g.globalAlpha = al;
+    fn();
+    g.restore();
+  });
 }
 function lineArt(L, t, b, q) {
   const f = fxOf(L, q.kind),
@@ -139,11 +156,10 @@ function lineArt(L, t, b, q) {
   }
   const W = cv.width,
     H = cv.height,
-    m = L.m,
-    pop = m && m.mode === 'pop',
-    fix = pop && q.spot,
-    r = fix ? q.spot[L.n % q.spot.length] : 0;
-  let ih = pop && !fix && f.ly !== 'column' ? Math.min(H * (W > H ? 0.23 : 0.13), q.mh * 0.42) : 0;
+    M = motifOf(L, t, b, q.ic),
+    /* 有的背景留好了放图案的地方 */
+    fix = M && M.P === PUTS.pop && q.spot && q.spot[L.n % q.spot.length];
+  let ih = M && M.P.room && !fix && f.ly !== 'column' ? Math.min(H * (W > H ? 0.23 : 0.13), q.mh * 0.42) * M.P.room : 0;
   const lay = () =>
       arrange(f.ly, (q.id ?? q.k) + '|' + L.i + '|' + (L.pg || 0) + '|' + (ih ? 1 : 0) + '|' + up, L.W, {
         k: q.k,
@@ -163,22 +179,12 @@ function lineArt(L, t, b, q) {
     ih = 0;
     c = lay();
   }
-  const icon0 = pop && !fix && !ih,
-    y = q.y + ih / 2,
-    live = LAYOUTS[f.ly].live && L.W.length > 1;
-  if (m && !pop) flow(m, t, L.end, q.ic, b);
-  const icon_ = () => {
-    if (!pop || icon0) return;
-    const o = live ? { x: 0 } : c.items.find(o => o.w === L.W[m.wi]) || c.items[0],
-      R = fix ? r[2] : ih * 0.44,
-      x = fix ? r[0] : clamp(W / 2 + o.x, W / 2 - q.mw / 2 + R, W / 2 + q.mw / 2 - R),
-      yy = fix ? r[1] : y - c.h / 2 - R - ih * 0.04;
-    g.save();
-    g.globalAlpha *= clamp((L.end - t) / 0.2);
-    popIcon(m.id, x, yy, R, q.ic, t - m.t, t, b);
-    g.restore();
-  };
-  if (fix) pen.later ? pen.later.push(icon_) : icon_();
+  const y = q.y + ih / 2,
+    live = LAYOUTS[f.ly].live && L.W.length > 1,
+    /* 上面没让出地方的，就不画了 */
+    icon_ = M && !fix && (ih || !M.P.room) ? when => M.paint(when, c, W / 2, y, q.mw, ih, live) : () => {};
+  if (fix) afterFront(() => popIcon(L.m.id, ...fix, q.ic, t - L.m.t, t, b));
+  else if (M && M.P.wide) afterFront(() => icon_('back'));
   spotAt(L, c, W / 2, y, q.k, q.col, live ? f.ly : '');
   const n = c.items.filter(o => o.w.t <= t).length - 1,
     ty = q.ty ?? Math.min(H - 46, y + c.h / 2 + 48 + 28 * ((S.trS || 1) - 1)),
@@ -187,12 +193,13 @@ function lineArt(L, t, b, q) {
     top_ = -c.h / 2,
     bot = L.tr ? Math.max(c.h / 2, ty - y + 30) : c.h / 2;
   withPos(L, W / 2, y, { x: lo, y: top_, w: hi_ - lo, h: bot - top_ }, () => {
-    if (!fix) icon_();
+    if (M && !M.P.wide) icon_('back');
     g.save();
     const x = clamp((L.end - t) / 0.13);
     g.globalAlpha *= x;
     words_(c, L, q.k, t, W / 2, y, f, i => (q.hi && i === n && f.lk === 'plain' ? q.hi : q.col));
     g.restore();
+    if (M) afterFront(() => icon_('front'));
     tr(L, ty, q.tc || q.col, q.mw, q.halo);
     /* 一段唱完，盖个章落款 */
     const z = lastOf(L.W).t;

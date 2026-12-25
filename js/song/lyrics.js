@@ -20,7 +20,7 @@ function toks(s) {
   let m;
   TOK.lastIndex = 0;
   while ((m = TOK.exec(s))) {
-    const o = { w: m[0], sp: m.index > 0 && /\s/.test(s[m.index - 1]) };
+    const o = { w: m[0], at: m.index, sp: m.index > 0 && /\s/.test(s[m.index - 1]) };
     if (c && m.index && !o.sp && isC(m[0]) && !c.has(m.index)) o.gl = 1;
     r.push(o);
   }

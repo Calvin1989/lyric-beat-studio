@@ -80,6 +80,14 @@ const hex = h => {
   if (h.length === 3) h = [...h].map(c => c + c).join('');
   return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
 };
+/* '#rrggbb' 或者 'rgb(…)' 变成三个数 */
+const rgbOf = v =>
+  v[0] === '#'
+    ? hex(v)
+    : v
+        .match(/[\d.]+/g)
+        .slice(0, 3)
+        .map(Number);
 const RAW = new Set(['#c2272d']); /* 对唱的颜色、印章的红色不受整套配色影响 */
 let tints = new Map(),
   tintOf = '';

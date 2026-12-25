@@ -46,7 +46,7 @@
 |---|---|
 | 左边：歌词 | `list.js`，`linemenu.js` 右键菜单，`find.js` 查找替换，`review.js` 待核对的清单 |
 | 左边：模板、动画、背景 | `templates.js`、`mystyle.js`，`style.js`，`photos.js`、`sections.js` 自己的素材 |
-| 左边：装饰、歌曲 | `more.js`、`extras.js`，`art.js`、`swap.js` |
+| 左边：装饰、歌曲 | `more.js`、`extras.js`、`motif.js` 小图案，`art.js`、`swap.js` |
 | 中间 | `player.js`、`ratio.js` 尺寸、`place.js` 拖歌词、`safe.js` 平台按钮、`tap.js` 跟唱打点 |
 | 右边：选中的歌词 | `words.js` 改字、`line.js` 时间、`emphasis.js` 重点词、`ink.js` 单独的颜色和字体、`more.js` 分段和谁唱 |
 | 右边：整个视频 | `mode.js` 显示方式、`colors.js` 配色、`ink.js` 颜色大小和字体、`myfont.js` |
@@ -67,6 +67,9 @@
 | `looks.js` | 字的样子，17 种 |
 | `layouts.js` | 一句话怎么排，15 种 |
 | `combos.js` | 把上面三样配成一套 |
+| `meaning.js` | 哪个词配哪个图案、哪个词怎么动。想多认一个词，在那一行加上就行 |
+| `motifs.js` | 小图案的画法 `STYLE`、怎么出现 `PUTS`。图案的形状在 `lib/pictures.js` |
+| `weather.js` | 雨、雪、花瓣、落叶、流星 |
 | `scenes.js` | 背景。新的写在最后面：旧项目记的是第几个，插在中间会乱 |
 | `templates.js` | 整套模板。`set` 写整首的设置，`like` 写哪些歌词适合它，`ver`、`cho` 写主歌和副歌用哪种花样配哪张背景。再在 `img/` 里放一张同名的 `.webp` 小图，给首页用 |
 
@@ -75,7 +78,7 @@
 | 位置 | 内容 |
 |---|---|
 | `engine/` | 识别模型，不用改。`zh` 开头的是中文，歌词里有中文才载入 |
-| `lib/` | 生成 MP4 的库，9534 个汉字的笔顺 |
+| `lib/` | 生成 MP4 的库，9534 个汉字的笔顺，167 个小图案 |
 | `sw.js` | 让在线版断网也能用。换了 `engine/` 或 `lib/` 里的文件，要把里面 `BIG` 的编号加一，不然用过的人还是旧的 |
 | `img/`、`icon.svg` | 首页的样片和小图，图标 |
 | `THIRD_PARTY.md`、`licenses/` | 第三方内容清单和授权原文 |

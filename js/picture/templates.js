@@ -72,7 +72,7 @@ const TEMPLATES = [
     like: [/爱|想你|思念|吻|温柔|信|心|love|heart|kiss|baby|darling|letter|dear/i, 0.7],
     n: '手写情书',
     use: '抒情歌',
-    set: { font: 2, zh: 1, cut: 'page', boost: 'soft', burst: false },
+    set: { font: 2, zh: 1, cut: 'page', boost: 'soft', burst: false, pics: 'line' },
     ver: [
       ['letter', '手写信纸'],
       ['letter', '花园']
@@ -108,7 +108,7 @@ const TEMPLATES = [
     like: [/霓虹|夜|酒|舞|灯|城市|neon|night|club|danc|party|city|drunk|light/i, 1],
     n: '霓虹夜色',
     use: '流行、夜晚',
-    set: { cut: 'spin', boost: 'mid' },
+    set: { cut: 'spin', boost: 'mid', pics: 'line' },
     ver: [
       ['neon', '霓虹招牌'],
       ['glitch', '城市夜景']
@@ -127,6 +127,7 @@ const LOOK_KEYS = [
     'burst',
     'voice',
     'icons',
+    'pics',
     'moves',
     'gap',
     'card',

@@ -36,6 +36,7 @@ function cleanProject(d) {
   R.blur = num(d.blur, 0, 1, 0);
   R.bpm = num(d.bpm, 40, 220);
   R.shift = d.shift ? 1 : 0;
+  R.pics = Object.hasOwn(PICS, d.pics || '') ? d.pics || '' : '';
   R.theme = THEMES.some(t => t.id === d.theme) ? d.theme : '';
   R.font = idx(d.font, F.length);
   R.zh = idx(d.zh, ZH.length) || 0;
@@ -91,8 +92,11 @@ function cleanProject(d) {
       for (const k of ['cho', 'fix', 'weak', 'heard']) if (typeof x[k] === 'boolean') o[k] = x[k];
       for (const k of ['pick', 'style']) if (idx(x[k], SCENES.length) != null) o[k] = x[k];
       if (typeof x.seen === 'string' && /^[a-z,]{1,40}$/.test(x.seen)) o.seen = x.seen;
-      if (x.ai === '' || (typeof x.ai === 'string' && Object.hasOwn(ICON, x.ai))) o.ai = x.ai;
-      if (x.icon === 'none' || (typeof x.icon === 'string' && Object.hasOwn(ICON, x.icon))) o.icon = x.icon;
+      /* 早先的项目是按单个字配的图案，常配错，重新配一遍 */
+      if (typeof d.pics === 'string' && (x.ai === '' || (typeof x.ai === 'string' && Object.hasOwn(PICTURES, x.ai)))) o.ai = x.ai;
+      if (typeof x.icon === 'string' && (x.icon === 'none' || Object.hasOwn(PICTURES, x.icon) || id(x.icon) || isEmoji(x.icon)))
+        o.icon = x.icon;
+      if (typeof x.put === 'string' && (Object.hasOwn(PUTS, x.put) || Object.hasOwn(SKIES, x.put))) o.put = x.put;
       if (x.pin && typeof x.pin === 'object') {
         o.pin = {};
         for (const k in x.pin) if (+k < n) o.pin[+k] = 1;

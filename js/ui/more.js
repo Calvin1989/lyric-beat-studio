@@ -117,22 +117,6 @@ $('brk').onchange = e => {
   setBreak(e.target.checked);
   after();
 };
-for (const k of ['icons', 'moves'])
-  $(k).onchange = e => {
-    S[k] = e.target.checked;
-    after();
-  };
-fillSelect('lic', ICON_ZH, [
-  ['', '自动'],
-  ['none', '不要图案']
-]);
-$('lic').onchange = e => {
-  const x = S.lines[hereI()];
-  if (e.target.value) x.icon = e.target.value;
-  else delete x.icon;
-  after();
-  showOff();
-};
 $('bpm').onchange = e => {
   const v = +e.target.value;
   if (v < 40 || v > 220) {
@@ -222,10 +206,6 @@ function secForm() {
 bus.on('step edited select', secForm);
 function moreForm() {
   if (!onEdit() || !show.length) return;
-  const i = hereI(),
-    x = S.lines[i],
-    s = show.find(q => q.i === i);
-  if (!x) return;
   $('trOn').checked = S.trOn !== false;
   $('trS').value = S.trS || 1;
   $('trF').hidden = !S.lines.some(q => q.tr);
@@ -239,10 +219,6 @@ function moreForm() {
   if (document.activeElement !== $('seal')) $('seal').value = S.seal || '';
   const c = new Set(S.lines.filter(q => q.cho).map(q => q.sec)).size;
   $('choNote').textContent = c ? `认出 ${c} 段副歌，进度条上标了黄色。` : '没有找到重复的副歌，可以选中一句，在“分段、副歌、谁唱”里标。';
-  $('icons').checked = S.icons !== false;
-  $('moves').checked = S.moves !== false;
-  $('lic').value = x.icon || '';
-  $('lic').options[0].textContent = '自动' + (s && s.ai ? `（现在是${ICON_ZH[s.ai]}）` : '（这句没有）');
   $('bpm').value = beats.length > 1 ? Math.round((60 * (beats.length - 1)) / (lastOf(beats) - beats[0])) : '';
 }
 bus.on('step side edited select form', moreForm);

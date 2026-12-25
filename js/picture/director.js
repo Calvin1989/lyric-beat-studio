@@ -1,12 +1,5 @@
 /* 导演：决定每一段用什么画面、每一句配什么小动画、每个词怎么动。
    规则：歌词重复的段落（比如副歌）始终用同一种画面；其余段落按歌词内容和音乐强弱挑选 */
-const bare = w =>
-  w
-    .toLowerCase()
-    .replace(/[’‘]/g, "'")
-    .replace(/^[^a-z]+|[^a-z]+$/g, '')
-    .replace(/in'$/, 'ing')
-    .replace(/'(s|ll|d|re|ve|m)$/, '');
 let plan = { groups: [], secs: [] };
 /* 按段分开：每段的编号 id、里面的句子 L、有哪些不同的歌词 keys、平均多响 e */
 function secList() {
@@ -115,53 +108,37 @@ function direct() {
     }
   });
   mixFx(secs, loud);
-  let last = '';
+  let last = [],
+    put_ = '';
   for (const s of secs)
     for (const x of s.L) {
       const Ln = S.lines[x.i],
         sol = SOLEMN.test(Ln.text) || SOLEMN_ZH.test(Ln.tr || '');
       x.auto = Ln.pick ?? s.st;
       x.st = Ln.style != null ? Ln.style : S.style === 'auto' ? x.auto : +S.style;
-      for (const w of x.W) {
-        w.fx = null;
-        if (S.moves === false) continue;
-        const b = bare(w.w),
-          m = MOVES.find(m => m[1].test(b));
-        if (m && !(sol && m[0] !== 'fade')) w.fx = m[0];
-      }
-      x.ai = Ln.ai ?? (sol ? '' : findIcon(Ln, x, last));
-      last = x.ai;
+      const F = S.moves === false ? [] : movesIn(Ln.text, x.W);
+      x.W.forEach((w, i) => (w.fx = (!sol || F[i] === 'fade') && F[i]));
+      const H = picsIn(Ln.text, Ln.tr, x.W);
+      x.ai = Ln.ai ?? (sol ? '' : bestPic(H, last));
+      last = [x.ai, ...last].slice(0, 3);
       x.m = null;
       const id = Ln.icon || x.ai;
-      if (id === 'none' || !id || (S.icons === false && !Ln.icon)) continue;
-      const f = WORDS.find(w => w[0] === id);
-      let k = f ? x.W.findIndex(w => f[2].test(bare(w.w))) : -1;
-      if (k < 0 && f) {
-        const z = (Ln.tr || '') + (cjn(Ln.text) ? Ln.text : ''),
-          p = z.search(f[3]);
-        if (p >= 0) k = Math.min(x.W.length - 1, Math.floor((p / z.length) * x.W.length));
-      }
-      k = Math.max(0, k);
-      x.m = { id, mode: f ? f[1] : 'pop', wi: k, t: x.W[k]?.t ?? x.t };
+      if (!SKIES[Ln.put] && (id === 'none' || !id || (S.icons === false && !Ln.icon))) continue;
+      /* 自己挑的图案，歌词里没有对应的词，就对着第一个字 */
+      const h = H.find(q => WORDS[q.k][0] === id),
+        wi = h ? h.wi : 0,
+        A = ((h && WORDS[h.k][1]) || PUT_AUTO).split(' '),
+        n = Math.floor(rnd(x.i * 7 + S.fseed) * A.length),
+        put = Ln.put || (A[n] === put_ ? A[(n + 1) % A.length] : A[n]);
+      put_ = put;
+      x.m = { id, put, wi, t: x.W[wi].t };
     }
   plan = { secs };
 }
-function findIcon(Ln, x, last) {
-  let c = [];
-  for (const w of x.W) {
-    const b = bare(w.w);
-    WORDS.forEach((f, r) => {
-      if (f[2].test(b)) c.push([f[0], (WEAK.test(b) ? 1 : 3) - (f[0] === last ? 1.5 : 0) - r * 0.001]);
-    });
-  }
-  if (!c.some(q => q[1] > 1)) {
-    const z = (Ln.tr || '') + (cjn(Ln.text) ? Ln.text : '');
-    WORDS.forEach((f, r) => {
-      if (f[3].test(z)) c.push([f[0], 1.6 - (f[0] === last ? 1.5 : 0) - r * 0.001]);
-    });
-  }
-  c.sort((a, b) => b[1] - a[1]);
-  return c[0] && c[0][1] > 0.4 ? c[0][0] : '';
+/* 挑一个最合适的。前两句刚用过的不再用；太常见的词，上一句已经有图案了就不出 */
+function bestPic(H, last) {
+  const q = H.find(q => !last.slice(0, 2).includes(WORDS[q.k][0]) && (q.v > 1.5 || !last[0]));
+  return q ? WORDS[q.k][0] : '';
 }
 /* 认副歌：歌词重复出现的段落里，重复次数多、声音又大的那一组 */
 function markChorus() {
@@ -184,9 +161,5 @@ function keepPicks() {
   }
   if (show.length && show.every(x => S.lines[x.i].cho == null)) markChorus();
 }
-/* 太常见的词，只有在一句里没有更具体的词时才用 */
-const WEAK =
-  /^(time|times|see|saw|look|looks|looked|looking|always|wait\w*|call|called|hold|holding|tonight|fall|run|room|play|read|late|hot|power|wake|down|bright|class|town|street|fun|night|nights|world)$/;
-
 bus.on('built', direct);
 bus.on('settled', keepPicks);

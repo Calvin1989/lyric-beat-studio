@@ -34,8 +34,9 @@ function word(o, k, z, t, X, Y, f, col, n = 0, d = 0.4, pre = 0) {
   /* s 是排版时换过的写法，比如竖排去掉了标点 */
   const txt = o.s || o.w.w;
   const M = MOTIONS[f.mo] || MOTIONS.rise,
+    fx = !M.write && o.w.fx,
     room = Math.max(0.1, d * 0.9),
-    need = o.w.fx ? 0.45 : (M.len || 0) + (M.unit === 'letter' ? M.gap * (txt.length - 1) : 0),
+    need = fx ? 0.45 : (M.len || 0) + (M.unit === 'letter' ? M.gap * (txt.length - 1) : 0),
     a = (t - o.w.t) * Math.min(4, Math.max(1, need / room)) + (o.w.snap && t >= o.w.t ? 3 : 0);
   /* 快歌里词短，动作就跟着加快 */ if (a < 0 && !M.ghost && !pre) return;
   const e = o.w.em,
@@ -84,7 +85,8 @@ function word(o, k, z, t, X, Y, f, col, n = 0, d = 0.4, pre = 0) {
     g.restore();
     return;
   }
-  if (o.w.fx && senseMove(o.w.fx, a, t, zz, o, whole)) {
+  /* 正在一笔一笔写的字，先让它写完，不按词意动 */
+  if (fx && senseMove(fx, a, t, zz, o, whole)) {
     g.restore();
     return;
   }

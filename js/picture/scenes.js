@@ -90,12 +90,15 @@ const SCENES = [
             ac: [fg, bg],
             ic: { a: fg, b: bg, c: fg }
           });
-        else if (!L) gapArt(t, b, { k: 0, y: H * 0.5, mw: W * 0.88, mh: H * 0.6, col: fg, ac: [fg, bg], ic: { a: fg, b: bg, c: fg } });
-        else if (ch) {
-          const m_ = L.m,
-            wi = m_ && m_.mode === 'pop' ? ch.indexOf(L.W[m_.wi]) : -1,
-            ih = wi >= 0 ? H * (W > H ? 0.27 : 0.14) : 0,
-            mono = { a: fg, b: bg, c: fg },
+        else if (!L) {
+          weather(t, fg);
+          gapArt(t, b, { k: 0, y: H * 0.5, mw: W * 0.88, mh: H * 0.6, col: fg, ac: [fg, bg], ic: { a: fg, b: bg, c: fg } });
+        } else if (ch) {
+          weather(t, fg, L);
+          const m_ = motifOf(L, t, b, { a: fg, b: bg, c: fg }),
+            /* 这里一次只写几个词，图案跟着它那个词一起出来 */
+            M = m_ && (m_.P.wide || ch.includes(L.W[L.m.wi])) ? m_ : null,
+            ih = M && M.P.room ? H * (W > H ? 0.27 : 0.14) * M.P.room : 0,
             c = fit(
               '0|' + L.i + '|' + id,
               ch,
@@ -106,16 +109,17 @@ const SCENES = [
               430 * pen.big
             ),
             y = H * 0.46 + ih / 2;
-          if (m_ && m_.mode !== 'pop') flow(m_, t, L.end, mono, b);
+          const icon_ = when => M && M.paint(when, c, W / 2, y, W * 0.86, ih);
+          if (M && M.P.wide) icon_('back');
           const l_ = Math.min(...c.items.map(o => o.x - o.q / 2)),
             r_ = Math.max(...c.items.map(o => o.x + o.q / 2)),
             ty = H - m * 2.4;
           spotAt(L, c, W / 2, y, 0, fg);
           withPos(L, W / 2, y, { x: l_, y: -c.h / 2, w: r_ - l_, h: L.tr ? ty - y + 30 + c.h / 2 : c.h }, () => {
-            if (wi >= 0)
-              popIcon(m_.id, clamp(W / 2 + c.items[wi].x, W * 0.15, W * 0.85), y - c.h / 2 - ih * 0.5, ih * 0.46, mono, t - m_.t, t, b);
+            if (M && !M.P.wide) icon_('back');
             g.fillStyle = fg;
             words_(c, L, 0, t, W / 2, y, f_, () => fg);
+            icon_('front');
             tr(L, ty, fg, W * 0.86);
           });
         } else

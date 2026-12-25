@@ -11,6 +11,7 @@
 | 识别运行库 | `engine/runtime.js`、`part-5` | [onnxruntime-web](https://github.com/microsoft/onnxruntime) 1.31.1 | MIT（`onnxruntime.txt`、`onnxruntime-third-party.txt`） | 压缩分块 |
 | 视频封装 | `lib/mp4-muxer.js` | [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) 5.2.2 | MIT（`mp4-muxer.txt`） | |
 | 汉字笔顺 | `lib/strokes.js` | [hanzi-writer-data](https://github.com/chanind/hanzi-writer-data)，来自 [Make Me a Hanzi](https://github.com/skishore/makemeahanzi) 和文鼎楷体 | Arphic Public License（`ARPHICPL.TXT`） | 取整坐标、压缩重排，字形没有重画 |
+| 小图案 | `lib/pictures.js` | [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) 平面版，© Microsoft，经 [Iconify](https://github.com/iconify/icon-sets) 整理 | MIT（`fluent-emoji.txt`） | 挑了 167 个，坐标取到两位小数，三个太黑的换了颜色，咖啡杯是自己画的；跟配色、贴纸、线稿、套色的样子由程序现画 |
 
 ## 字体
 
@@ -30,7 +31,7 @@ OFL 字体可以免费用在商业视频里，也可以随软件一起分发，�
 
 ## 自己做的
 
-代码、界面、图标、小图案、全部背景和动画、示例音乐都是这个项目原创的，没有用任何素材库。
+代码、界面、图标、全部背景和动画、示例音乐都是这个项目原创的，没有用素材库。
 
 ## 不包括在内
 

@@ -951,6 +951,53 @@
   text-shadow: 0 1px 3px #000;
 }
 /* 歌词怎么放：四种，各画一个小样 */
+/* 小图案：画法的五个按钮，和挑选的格子 */
+#picS {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.pst {
+  flex-direction: column;
+  gap: 4px;
+  padding: 7px 2px 6px;
+  font-size: 12px;
+}
+.pst canvas {
+  width: 34px;
+  height: 34px;
+}
+.pst[aria-pressed='true'] {
+  background: var(--acs);
+  box-shadow: inset 0 0 0 2px var(--act);
+  color: var(--act);
+}
+#picC {
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  background: var(--softer);
+}
+#picP {
+  margin: 10px 0 4px;
+}
+#picG {
+  display: grid;
+  gap: 2px;
+  grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+  max-height: 226px;
+  overflow-y: auto;
+  margin: 8px 0;
+  scrollbar-width: thin;
+}
+#picG button {
+  padding: 5px;
+  min-height: 0;
+}
+#picG canvas {
+  width: 32px;
+  height: 32px;
+}
 .modes {
   display: grid;
   gap: 8px;

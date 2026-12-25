@@ -710,7 +710,7 @@
             </label>
           </details>
           <details>
-            <summary>小动画</summary>
+            <summary>小图案</summary>
             <label class="chk">
               <input type="checkbox" id="icons" checked>
               按词意出现小图案
@@ -719,10 +719,30 @@
               <input type="checkbox" id="moves" checked>
               按词意让文字动起来
             </label>
+            <p class="dim" id="picR">滚动和底部字幕里只会出现天气，不出图案。</p>
+            <h3>画法</h3>
+            <div id="picS" role="group" aria-label="画法"></div>
+            <h3 id="picN"></h3>
+            <div class="row">
+              <canvas id="picC" width="96" height="96" aria-hidden="true"></canvas>
+              <span id="picW"></span>
+              <span class="sp"></span>
+              <button id="picGo" aria-pressed="false">换一个</button>
+            </div>
+            <div id="picP" hidden>
+              <input type="text" id="picQ" placeholder="搜图案，或填一个 emoji" aria-label="搜图案，或填一个 emoji">
+              <div id="picG" role="group" aria-label="图案"></div>
+              <p class="dim" id="picX" hidden>没有这个图案，可以填一个 emoji，或者放自己的图片。</p>
+              <button id="picOwn" class="wide" data-i="add">放自己的图片</button>
+            </div>
             <label class="f">
-              现在这一句的小图案
-              <select id="lic"></select>
+              怎么出现
+              <select id="picPut"></select>
             </label>
+            <div class="row">
+              <button id="picNo">不要图案</button>
+              <button id="picAuto" hidden>恢复自动</button>
+            </div>
           </details>
         </div>
         <div class="pane" id="p-track">
@@ -1141,12 +1161,14 @@
     <input type="file" id="fBg1" hidden multiple accept="image/*,video/*">
     <input type="file" id="fBg2" hidden multiple accept="image/*,video/*">
     <input type="file" id="fLogo" hidden accept="image/*">
+    <input type="file" id="fPic" hidden accept="image/*">
     <input type="file" id="fArt" hidden accept="image/*">
     <input type="file" id="fFont" hidden accept=".ttf,.otf,.woff,.woff2">
     <input type="file" id="fPrj" hidden accept=".zip,application/zip">
     <input type="file" id="fLyr" hidden accept=".lrc,.srt,.vtt,.txt,.yrc,.ttml">
 
     <script src="lib/mp4-muxer.js"></script>
+    <script src="lib/pictures.js"></script>
     <!-- core 数据和播放 → song 歌词和识别 → picture 画面 → flow 放歌、存项目 → ui 页面。左边的不依赖右边的 -->
     <script src="js/core/util.js"></script>
     <script src="js/core/bus.js"></script>
@@ -1198,7 +1220,9 @@
     <script src="js/picture/reel.js"></script>
     <script src="js/picture/media.js"></script>
     <script src="js/picture/cover.js"></script>
+    <script src="js/picture/meaning.js"></script>
     <script src="js/picture/motifs.js"></script>
+    <script src="js/picture/weather.js"></script>
     <script src="js/picture/scenes.js"></script>
     <script src="js/picture/templates.js"></script>
     <script src="js/picture/director.js"></script>
@@ -1248,6 +1272,7 @@
     <script src="js/ui/colors.js"></script>
     <script src="js/ui/ink.js"></script>
     <script src="js/ui/more.js"></script>
+    <script src="js/ui/motif.js"></script>
     <script src="js/ui/photos.js"></script>
     <script src="js/ui/myfont.js"></script>
     <script src="js/ui/mode.js"></script>

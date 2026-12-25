@@ -10,11 +10,12 @@ function whereIs(L, t) {
     b = pen.beat;
   pen.spot = null;
   pen.big = L.cho && S.boost !== 'off' ? 1 + 0.16 * Math.min(1.3, BOOST[S.boost] || 1) : 1;
+  pen.mute = true;
   onSheet('probe', () => {
     g.setTransform(1, 0, 0, 1, 0, 0);
     stage(L, L, t, beatAt(t));
   });
-  Object.assign(pen, { box, big, beat: b });
+  Object.assign(pen, { box, big, beat: b, mute: false });
   return pen.spot;
 }
 /* 副歌加强：镜头随拍子推拉，开头闪白一次，之后每 16 拍轻闪一次（频率很低，不会晃眼） */
