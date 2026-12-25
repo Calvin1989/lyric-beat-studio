@@ -26,7 +26,7 @@ async function netFind() {
   $('netN').textContent = '正在找……';
   let L = null;
   try {
-    L = await findLyrics(q, dur);
+    L = await findLyrics(q, songLen());
   } catch (e) {
     console.warn(e);
   }
@@ -35,7 +35,7 @@ async function netFind() {
   $('netN').textContent = !L
     ? '没有连上歌词库，请检查网络，再试一次。'
     : L.length
-      ? `你的歌长 ${fmt(dur)}，长短越接近的排得越靠前。`
+      ? `你的歌长 ${fmt(songLen())}，长短越接近的排得越靠前。`
       : '没有找到。只写歌名再试一次，或者把歌词粘贴到上面。';
   for (const x of L || []) {
     const b = mk('button', 'lrow'),

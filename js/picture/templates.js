@@ -28,6 +28,24 @@ const TEMPLATES = [
     ver: [['none', '柔光']]
   },
   {
+    id: 'cover',
+    n: '专辑封面',
+    use: '发新歌、翻唱',
+    set: {
+      mode: 'left',
+      bar: 'time',
+      cut: 'basic',
+      voice: 'off',
+      blend: false,
+      burst: false,
+      icons: false,
+      gap: 'off',
+      card: 'off',
+      boost: 'off'
+    },
+    ver: [['none', '专辑封面']]
+  },
+  {
     id: 'vinyl',
     like: [/老歌|旧时光|记得|从前|回忆|唱片|那年|remember|memor|yesterday|old|song|radio/i, 0.8],
     n: '黑胶唱片',
@@ -178,9 +196,9 @@ function undress(P) {
   P.own = null;
   for (const x of P.lines) for (const k of LINE_KEYS) delete x[k];
 }
-/* 按歌词推荐一套：哪套的词出现在越多句里就推荐哪套；节奏很快的偏向海报 */
-function suggest(L, bpm = 0) {
-  let best = 'dusk',
+/* 按歌词推荐一套：哪套的词出现在越多句里就推荐哪套；节奏很快的偏向海报；都不像就用 none */
+function suggest(L, bpm = 0, none = 'dusk') {
+  let best = none,
     top = 0.02;
   for (const T of TEMPLATES) {
     if (!T.like) continue;

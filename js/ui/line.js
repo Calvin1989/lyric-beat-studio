@@ -28,6 +28,7 @@ function lineForm() {
   $('redo1').disabled = working || S.demo || !known(x.text);
   $('tapOne').disabled = working || S.demo || !s;
   $('fix').checked = !!x.fix;
+  $('v-fine').textContent = s ? `${stamp(s.t)} – ${stamp(s.end)}` : '未定';
   const c = $('chips');
   c.textContent = '';
   [['整句', -1], ...(s ? s.W : []).map((q, k) => [q.w, k])].forEach(([t, k]) => {

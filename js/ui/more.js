@@ -1,4 +1,4 @@
-/* “换样子”的“更多设置”和“片头片尾”：译文、片头片尾、画面特效、分段、小动画、对唱、节拍 */
+/* “装饰”里的片头片尾、画面特效、小动画、节拍，“文字”里的译文，还有“对歌词”里的分段、副歌、谁唱 */
 /* 译文 */
 $('trOn').onchange = e => {
   melt();
@@ -82,7 +82,7 @@ function demoBurst() {
   const A = show.filter((x, i) => x.cho && x.t === x.s0 && !(i && show[i - 1].cho && show[i - 1].sec === x.sec)),
     x = A.find(q => q.t > now() - 1) || A[0];
   if (x) playPart(x.t - 1.8, x.t + 2.6);
-  else say('还没有副歌。在“副歌和分段”里勾上“现在这一段是副歌”就会有。');
+  else say('还没有副歌。在“对歌词”里选一句，打开“分段、副歌、谁唱”，勾上“这一段是副歌”就会有。');
 }
 for (const [k, how] of [
   ['blend', () => showOff()],
@@ -115,12 +115,12 @@ $('boost').onchange = e => {
   commit();
 };
 $('cho').onchange = e => {
-  const c = S.lines[hereI()].sec;
+  const c = S.lines[lineI()].sec;
   for (const x of S.lines) if (x.sec === c) x.cho = e.target.checked;
   after();
 };
 $('brk').onchange = e => {
-  setSel(hereI());
+  setSel(lineI());
   setBreak(e.target.checked);
   after();
 };
@@ -159,9 +159,9 @@ $('shift').onclick = () => {
   paint();
   commit();
 };
-/* 对唱：给一句分配是谁唱的 */
+/* 对唱：给一句分配是谁唱的。面板上写的是选中的那句，就只改那句；放着歌按 1、2、3 改的是正在唱的 */
 function setWho(i, next) {
-  const x = S.lines[hereI()];
+  const x = S.lines[next ? hereI() : lineI()];
   if (!x) return;
   if (i == null) delete x.who;
   else x.who = i;
@@ -169,7 +169,7 @@ function setWho(i, next) {
   if (next && sel >= 0 && sel < S.lines.length - 1) select(sel + 1);
 }
 function whoForm() {
-  const x = S.lines[hereI()] || {},
+  const x = S.lines[lineI()] || {},
     w = $('whoF');
   w.textContent = '';
   [['不分色', null], ...S.who.map((q, i) => [q.n, i])].forEach(([n, i]) => {
@@ -211,6 +211,21 @@ function whoForm() {
     z.append(d);
   });
 }
+/* “对歌词”里这一句的分段、副歌、谁唱 */
+const lineI = () => (page === 'lyrics' && S.lines[sel] ? sel : hereI());
+function secForm() {
+  if (page !== 'lyrics' || !S.lines.length) return;
+  const i = lineI(),
+    x = S.lines[i];
+  if (!x) return;
+  $('cho').checked = !!x.cho;
+  $('brk').checked = i === 0 || x.sec !== S.lines[i - 1].sec;
+  $('brk').disabled = i === 0;
+  const q = S.who[x.who];
+  $('v-sec').textContent = [`第 ${[...new Set(S.lines.map(q => q.sec))].indexOf(x.sec) + 1} 段`, x.cho && '副歌', q && q.n].filter(Boolean).join(' · ');
+  whoForm();
+}
+bus.on('step edited select', secForm);
 function moreForm() {
   if (page !== 'look' || !show.length) return;
   const i = hereI(),
@@ -229,16 +244,12 @@ function moreForm() {
   $('voice').value = S.voice;
   if (document.activeElement !== $('seal')) $('seal').value = S.seal || '';
   const c = new Set(S.lines.filter(q => q.cho).map(q => q.sec)).size;
-  $('choNote').textContent = c ? `认出 ${c} 段副歌，进度条上标了黄色。` : '没有找到重复的副歌，可以在下面手动标。';
-  $('cho').checked = !!x.cho;
-  $('brk').checked = i === 0 || x.sec !== S.lines[i - 1].sec;
-  $('brk').disabled = i === 0;
+  $('choNote').textContent = c ? `认出 ${c} 段副歌，进度条上标了黄色。` : '没有找到重复的副歌，可以在“对歌词”里标。';
   $('icons').checked = S.icons !== false;
   $('moves').checked = S.moves !== false;
   $('lic').value = x.icon || '';
   $('lic').options[0].textContent = '自动' + (s && s.ai ? `（现在是${ICON_ZH[s.ai]}）` : '（这句没有）');
   $('bpm').value = beats.length > 1 ? Math.round((60 * (beats.length - 1)) / (lastOf(beats) - beats[0])) : '';
-  whoForm();
 }
 bus.on('step edited select form', moreForm);
 bus.on('line', () => page === 'look' && playing && moreForm());

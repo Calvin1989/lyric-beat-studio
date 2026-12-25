@@ -59,14 +59,11 @@ function fitSoon(ms = 500) {
 }
 function badForm() {
   const n = bad.size,
-    b = $('chkBtn'),
-    q = $('nextBad');
+    b = $('chkBtn');
   $('lyN').textContent = S.lines.length ? `${S.lines.length} 句` : '';
-  b.hidden = q.hidden = !S.lines.length || S.demo || working;
+  b.hidden = !S.lines.length || S.demo || working;
   b.textContent = !n ? '✓ 已核对' : onlyBad ? '显示全部' : `待核对 ${n}`;
-  q.textContent = n ? `下一处待核对 · ${n}` : '';
   b.disabled = !n;
-  if (!n) q.hidden = true;
   press(b, onlyBad);
   $('app').classList.toggle('hasBad', n > 0);
 }
@@ -87,10 +84,9 @@ function nextBad(hear = true) {
     if (hear && S.lines[i].t != null) hearLine();
     return true;
   }
-  say('都核对完了，可以导出了。');
+  say('都核对完了。接着“做画面”，或者直接导出。');
   return false;
 }
-$('nextBad').onclick = () => nextBad();
 /* 看过了，没问题。以后不再提这一条 */
 function passLine() {
   const x = cur(),

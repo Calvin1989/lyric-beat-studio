@@ -21,10 +21,10 @@ function goBack() {
   cue(clamp(a.p || 0, 0, dur));
   paint();
 }
-async function boot(d) {
+async function boot() {
   setOpening(true);
   go('home');
-  const had = await restore(d);
+  const had = await restore();
   setOpening(false);
   if (page === 'home') {
     if (had && show.length) {
@@ -33,5 +33,4 @@ async function boot(d) {
     } else go('home');
   }
 }
-window.claude?.hot?.snapshot?.(() => (S.demo ? null : S));
-window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot(window.claude?.hot?.data);
+boot();

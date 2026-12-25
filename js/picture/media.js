@@ -57,7 +57,7 @@ function tidyMedia() {
 }
 /* 整首歌用到的全部照片和视频 */
 const mediaIds = () =>
-  new Set([...S.lines.flatMap(x => (x.bg ? [x.bg, ...(x.bgs || [])] : [])), ...(S.logo.img ? [S.logo.img] : [])]);
+  new Set([...S.lines.flatMap(x => (x.bg ? [x.bg, ...(x.bgs || [])] : [])), ...(S.logo.img ? [S.logo.img] : []), ...(/^m/.test(S.cover) ? [S.cover] : [])]);
 /* 一段可以放好几张（bg 是第一张，bgs 是其余的），按拍子轮流出现 */
 const idsOf = x => {
     const l = x && S.lines[x.i];
@@ -76,7 +76,7 @@ function mediaOf(x, t) {
 /* 视频从这一段的开头播起，从选好的那一秒放，放完了回到那一秒；和歌是同一个文件的，跟整首歌走 */
 const vinOf = (l, m) => (l && l.vin && l.vin[m.id] ? clamp(l.vin[m.id], 0, Math.max(0, m.v.duration - 0.5)) : 0),
   loopT = (m, x, t) => {
-    if (S.film && m === MEDIA[S.film]) return Math.max(0, t) % m.v.duration;
+    if (S.film && m === MEDIA[S.film]) return (Math.max(0, t) + (S.seg ? S.seg.a : 0)) % m.v.duration;
     const a = vinOf(S.lines[x.i], m);
     return a + (Math.max(0, t - x.s0) % (m.v.duration - a));
   };

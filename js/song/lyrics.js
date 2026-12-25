@@ -381,6 +381,11 @@ function tags(ab) {
     o = {},
     str = (a, b) => String.fromCharCode(...u.subarray(a, b)),
     utf = x => new TextDecoder().decode(x);
+  /* 文件里带的图：正面封面优先，没有就用第一张。k 是第几类，3 是正面封面 */
+  let art = null;
+  const pic_ = (k, a, b) => {
+    if (b - a > 100 && b <= u.length && (!art || (k === 3 && art.k !== 3))) art = { k, a, b };
+  };
   try {
     if (str(0, 3) === 'ID3') {
       const v = u[3],
@@ -420,6 +425,11 @@ function tags(ab) {
         if (/^(TIT2|TT2)$/.test(id)) o.title = dec(e, u.subarray(a + 1, b));
         if (/^(TPE1|TP1)$/.test(id)) o.artist = dec(e, u.subarray(a + 1, b));
         if (/^(USLT|ULT)$/.test(id)) o.lyrics = dec(e, u.subarray(cut(e, a + 4, b), b));
+        if (id === 'APIC') {
+          const q = cut(0, a + 1, b);
+          pic_(u[q], cut(e, q + 1, b), b);
+        }
+        if (id === 'PIC') pic_(u[a + 4], cut(e, a + 5, b), b);
         if (id === 'SYLT' && u[a + 4] === 2) {
           let q = cut(e, a + 6, b),
             L = [];
@@ -460,6 +470,12 @@ function tags(ab) {
             if (/^(LYRICS|UNSYNCEDLYRICS|SYNCEDLYRICS)$/.test(K)) o.lyrics = V;
           }
         }
+        if (t === 6) {
+          let q = p + 4;
+          q += 4 + d.getUint32(q);
+          q += 4 + d.getUint32(q) + 16;
+          pic_(d.getUint32(p), q + 4, q + 4 + d.getUint32(q));
+        }
         p += z;
       }
     } else if (str(4, 8) === 'ftyp') {
@@ -470,6 +486,7 @@ function tags(ab) {
           if (z < 8) break;
           if (/^(moov|udta|ilst)$/.test(k)) walk(a + 8, Math.min(b, a + z));
           else if (k === 'meta') walk(a + 12, Math.min(b, a + z));
+          else if (k === 'covr') pic_(3, a + 24, a + 8 + d.getUint32(a + 8));
           else if (/^\xa9(lyr|nam|ART)$/.test(k)) {
             const V = utf(u.subarray(a + 24, a + z));
             o[{ lyr: 'lyrics', nam: 'title', ART: 'artist' }[k.slice(1)]] = V;
@@ -481,6 +498,7 @@ function tags(ab) {
     }
   } catch (e) {}
   for (const k in o) o[k] = o[k].replace(/\0|\ufeff/g, '').trim();
+  if (art) o.pic = u.slice(art.a, art.b);
   return o;
 }
 async function readText(f) {

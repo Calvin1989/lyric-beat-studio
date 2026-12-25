@@ -18,7 +18,8 @@ const KEYS = [
   ['Ctrl + F', '在歌词里查找、替换'],
   ['Ctrl + S', '把项目保存成文件'],
   ['Ctrl + Z / Y', '撤销、重做'],
-  ['双击歌词', '改这一句的字'],
+  ['双击歌词或 F2', '在列表里直接改这一句的字'],
+  ['改字时', '回车存下，Shift + 回车从光标处拆成两句，在最前面按退格和上一句合并，Esc 不改了'],
   ['Esc', '从导出返回编辑']
 ];
 $('keys').innerHTML = KEYS.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
@@ -54,48 +55,49 @@ addEventListener('keydown', e => {
     return;
   }
   if (!onWork() || ctl || !buf || (c === 'Enter' && e.target.closest('button,li'))) return;
-  if (sel >= 0 && /^(Digit|Numpad)[0-3]$/.test(c)) {
+  /* 改句子的键，要看得见句子才管用：对歌词，或者打开了时间轴 */
+  const two = onEdit() && (page === 'lyrics' || fineOn);
+  if (two && sel >= 0 && /^(Digit|Numpad)[0-3]$/.test(c)) {
     e.preventDefault();
     const n = +c.slice(-1);
     setWho(n ? n - 1 : null, true);
     return;
   }
-  const two = onEdit(),
-    f = {
-      Space: () => {
-        if (!e.repeat) $('play').click();
-      },
-      ArrowUp: () => step(-1),
-      ArrowDown: () => step(1),
-      ArrowLeft: () => seek(now() - (e.shiftKey ? 0.1 : 1)),
-      ArrowRight: () => seek(now() + (e.shiftKey ? 0.1 : 1)),
-      Enter: () => sel >= 0 && hearLine(),
-      Escape: () => (finding ? openFind(false) : page === 'export' && goBackEdit()),
-      ...(two
-        ? {
-            KeyT: () => tapOne(),
-            KeyN: () => nextBad(),
-            KeyL: () => $('loop').click(),
-            BracketLeft: () => sel >= 0 && shiftLine(-0.05),
-            BracketRight: () => sel >= 0 && shiftLine(0.05),
-            KeyI: () => edgeHere(false),
-            KeyO: () => edgeHere(true),
-            Delete: () => $('delL').click(),
-            Backspace: () => $('delL').click()
-          }
-        : {}),
-      ...(fineOn
-        ? {
-            KeyZ: () => zoomLine(true),
-            KeyS: () => $('splitL').click(),
-            KeyM: () => $('joinL').click(),
-            Equal: () => zoomBy(1.5),
-            NumpadAdd: () => zoomBy(1.5),
-            Minus: () => zoomBy(1 / 1.5),
-            NumpadSubtract: () => zoomBy(1 / 1.5)
-          }
-        : {})
-    }[c];
+  const f = {
+    Space: () => {
+      if (!e.repeat) $('play').click();
+    },
+    ArrowUp: () => step(-1),
+    ArrowDown: () => step(1),
+    ArrowLeft: () => seek(now() - (e.shiftKey ? 0.1 : 1)),
+    ArrowRight: () => seek(now() + (e.shiftKey ? 0.1 : 1)),
+    Enter: () => sel >= 0 && hearLine(),
+    Escape: () => (finding ? openFind(false) : page === 'export' && goBackEdit()),
+    ...(onEdit() ? { KeyT: () => tapOne(), KeyN: () => nextBad() } : {}),
+    ...(two
+      ? {
+          F2: () => editNow(),
+          KeyL: () => $('loop').click(),
+          BracketLeft: () => sel >= 0 && shiftLine(-0.05),
+          BracketRight: () => sel >= 0 && shiftLine(0.05),
+          KeyI: () => edgeHere(false),
+          KeyO: () => edgeHere(true),
+          Delete: () => $('delL').click(),
+          Backspace: () => $('delL').click()
+        }
+      : {}),
+    ...(fineOn
+      ? {
+          KeyZ: () => zoomLine(true),
+          KeyS: () => $('splitL').click(),
+          KeyM: () => $('joinL').click(),
+          Equal: () => zoomBy(1.5),
+          NumpadAdd: () => zoomBy(1.5),
+          Minus: () => zoomBy(1 / 1.5),
+          NumpadSubtract: () => zoomBy(1 / 1.5)
+        }
+      : {})
+  }[c];
   if (f && !(e.target.type === 'range' && c.startsWith('Arrow'))) {
     e.preventDefault();
     f();

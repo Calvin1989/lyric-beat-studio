@@ -24,6 +24,9 @@ function cleanProject(d) {
   R.trS = num(d.trS, 0.6, 1.8, 1);
   R.own = d.own && id(d.own.id) ? { id: d.own.id, n: str(d.own.n, 60) || '自己的字体' } : null;
   R.film = id(d.film) || '';
+  R.cover = d.cover === 'none' ? 'none' : id(d.cover) || '';
+  if (d.seg && num(d.seg.a, 0, 1e5) != null && num(d.seg.b, 0, 1e5) > d.seg.a + 1) R.seg = { a: d.seg.a, b: d.seg.b };
+  R.full = R.seg ? str(d.full, 2e5) : '';
   for (const k of ['snap', 'ripple', 'preview', 'icons', 'moves', 'baked', 'est', 'ear', 'blend', 'burst'])
     if (typeof d[k] === 'boolean') R[k] = d[k];
   R.off = num(d.off, -1, 1, 0);

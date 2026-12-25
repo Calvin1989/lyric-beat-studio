@@ -1,10 +1,10 @@
-/* 回归测试：读歌词、改歌词、改时间、存字幕。不用装东西，在项目根目录运行 node test/run.js
+/* 回归测试：读歌词、改歌词、改时间、存字幕，还有页面和代码对不对得上。不用装东西，在项目根目录运行 node test/run.js
    只测数据，不测画面。以后修了什么问题，在这里加一条，免得又坏回去 */
 const fs = require('fs'),
   vm = require('vm'),
   path = require('path'),
   root = path.join(__dirname, '..');
-const FILES = ['core/util', 'core/bus', 'core/state', 'song/lyrics', 'song/timing', 'song/edit', 'song/merge', 'song/sections', 'song/subs', 'song/check', 'song/online'];
+const FILES = ['core/util', 'core/bus', 'core/state', 'song/lyrics', 'song/part', 'song/timing', 'song/edit', 'song/merge', 'song/sections', 'song/subs', 'song/check', 'song/online'];
 /* 每条测试都用一份全新的环境 */
 function fresh() {
   const c = vm.createContext({ console, Intl, TextDecoder, setTimeout, clearTimeout });
@@ -153,6 +153,42 @@ test('网上找的歌词：长短对得上才用里面的时间，纯音乐和�
     [['近', true, 2, '['], ['远', false, 2, '甲'], ['', false, 1, '丙']]
   );
   same($('rankLyrics({ error: 1 }, 180)'), []);
+});
+test('只做一段：带时间的按时间挑、从头算起；没时间的按选的句子；本来就是这一段的不再挑', $ => {
+  same($(`partLines(parse('${LRC}'), { a: 7, b: 14 }).map(x => [x.text, x.t])`), $(`parse('${LRC}').slice(1, 3).map(x => [x.text, x.t - 7])`));
+  same($(`partLines(parse('甲\\n乙\\n丙\\n丁'), { a: 30, b: 60 }, 1, 2).map(x => x.text)`), ['乙', '丙']);
+  same($(`partLines(parse('${LRC}'), { a: 40, b: 80 }).length`), 4);
+  same($(`partLines(parse('${LRC}'), null).length`), 4);
+});
+test('读歌曲文件里的封面：有好几张时用正面的', $ => {
+  const B = s => [...s].map(c => c.charCodeAt(0)),
+    u32 = n => [n >>> 24, (n >> 16) & 255, (n >> 8) & 255, n & 255],
+    pic = (k, v) => [0, ...B('image/png'), 0, k, 0, ...Array(200).fill(v)],
+    tag = d => [...B('APIC'), ...u32(d.length), 0, 0, ...d],
+    body = [...tag(pic(0, 7)), ...tag(pic(3, 9))],
+    n = body.length;
+  const A = [...B('ID3'), 3, 0, 0, (n >> 21) & 127, (n >> 14) & 127, (n >> 7) & 127, n & 127, ...body],
+    r = $(`(() => { const p = tags(new Uint8Array(${JSON.stringify(A)}).buffer).pic; return [p.length, p[0], p[199]]; })()`);
+  same(r, [200, 9, 9]);
+  const F = [0, 0, 0, 3, ...u32(9), ...B('image/png'), ...u32(0), ...Array(16).fill(0), ...u32(150), ...Array(150).fill(5)],
+    f = [...B('fLaC'), 134, 0, 0, F.length, ...F];
+  same($(`(() => { const p = tags(new Uint8Array(${JSON.stringify(f)}).buffer).pic; return [p.length, p[0]]; })()`), [150, 5]);
+});
+/* 下面两条查页面和代码对不对得上。改界面时删了按钮、写错消息名，浏览器里往往不报错，只是点了没反应 */
+const walk = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(f => (f.isDirectory() ? walk(path.join(d, f.name)) : [path.join(d, f.name)])),
+  CODE = walk(path.join(root, 'js')).map(f => [path.basename(f), fs.readFileSync(f, 'utf8')]),
+  HTML = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+test('代码里用到的每个按钮、输入框，页面上都有，而且没有重名', () => {
+  const ids = [...HTML.matchAll(/ id="([^"]+)"/g)].map(m => m[1]),
+    twice = ids.filter((x, i) => ids.indexOf(x) !== i),
+    lost = CODE.flatMap(([f, t]) => [...t.matchAll(/\$\('([\w-]+)'\)/g)].filter(m => !ids.includes(m[1])).map(m => `${f}：${m[1]}`));
+  same([twice, lost], [[], []]);
+});
+test('发出去的消息都有人听，听的消息都有人发', () => {
+  const pick = re => new Set(CODE.flatMap(([, t]) => [...t.matchAll(re)].flatMap(m => m[1].split(' ')))),
+    sent = pick(/\bemit\('([^']+)'/g),
+    heard = pick(/\bbus\.on\('([^']+)'/g);
+  same([[...sent].filter(x => !heard.has(x)), [...heard].filter(x => !sent.has(x))], [[], []]);
 });
 console.log(bad ? `\n${n} 条里有 ${bad} 条没过` : `\n${n} 条全部通过`);
 process.exit(bad ? 1 : 0);

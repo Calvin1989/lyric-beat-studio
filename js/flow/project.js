@@ -18,7 +18,7 @@ async function saveProject() {
   for (const id in P.media) meta.media.push({ id, ...add(`media/${id}${extOf(P.media[id].name, '')}`, P.media[id]) });
   if (P.heard) {
     const h = P.heard;
-    meta.heard = { file: h.file, dur: h.dur, T: h.T, langs: h.langs || 'en', path: 'media/heard.bin' };
+    meta.heard = { file: h.file, dur: h.dur, cut: h.cut || null, T: h.T, langs: h.langs || 'en', path: 'media/heard.bin' };
     files.push({ path: meta.heard.path, blob: h.lp });
   }
   files.unshift({ path: 'project.json', blob: new Blob([JSON.stringify(meta)]) });
@@ -64,7 +64,7 @@ async function openProject(file) {
       font: asFile(meta.font),
       media,
       draft: typeof meta.draft === 'string' ? meta.draft.slice(0, 2e5) : '',
-      heard: good ? { file: String(h.file), dur: h.dur, T: h.T, langs, lp } : null
+      heard: good ? { file: String(h.file), dur: h.dur, cut: h.cut || null, T: h.T, langs, lp } : null
     });
   if (!r) return;
   lost += r.lost;

@@ -1,6 +1,7 @@
 /* 外壳：换页面、标签、提示、菜单、撤销按钮。每一块的内容在各自的文件里。
-   page：home 放歌，pick 选模板，export 导出；lyrics、look、photo 都是工作区，只是右边打开的标签不同。
-   工作区四块的位置始终不变：左边歌词列表，中间预览，右边属性，下面时间轴 */
+   page：home 放歌，pick 选模板，export 导出；lyrics、look、photo 都是工作区。
+   工作区分两步：lyrics 是“对歌词”，左边列表、右边这一句、下面时间轴；look 和 photo 是“做画面”，只留预览和外观。
+   预览和右边的面板在两步里都不换地方 */
 let toastT = 0,
   page = 'home',
   back_ = { p: 'lyrics', k: 'tpl' }; /* 从哪个标签去的导出，回来还在那里 */
@@ -64,8 +65,8 @@ const goBackEdit = () => {
 };
 for (const b of document.querySelectorAll('[data-x]')) b.onclick = goBackEdit;
 
-/* 右边的标签：本句、模板、文字、背景、更多。“背景”里又分内置的和自己的素材。
-   窄屏上歌词列表也是一个标签，记在 data-m 里 */
+/* 右边的标签。做画面：模板、文字、背景、装饰，“背景”里又分内置的和自己的素材。
+   对歌词只有这一句，宽屏上不用标签；窄屏上歌词列表也是一个标签，记在 data-m 里 */
 let bgKind = 'bg';
 const tabNow = () => (page === 'lyrics' ? 'line' : page === 'photo' ? 'bg' : page === 'look' ? subNow() : '');
 function setM(m) {
@@ -78,10 +79,13 @@ function openTab(t) {
     setM('list');
     return;
   }
-  setM('line');
-  if (t === 'line') go('lyrics');
-  else if (t === 'bg' && bgKind === 'photo') go('photo');
-  else openSub(t);
+  if (t === 'line') {
+    setM('line');
+    go('lyrics');
+  } else if (t === 'bg' && bgKind === 'photo') {
+    $('look').dataset.sub = 'bg';
+    go('photo');
+  } else openSub(t);
 }
 function tabForm() {
   const t = tabNow(),
@@ -99,15 +103,39 @@ for (const b of document.querySelectorAll('.kind button'))
     openTab('bg');
   };
 bus.on('step tab state', tabForm);
+/* 顶上的两步。换过去时，回到那一步上次开着的标签 */
+const stepNow = () => (page === 'lyrics' ? 'lyrics' : page === 'look' || page === 'photo' ? 'look' : '');
+function stepForm() {
+  for (const b of $('steps').children) {
+    const k = b.dataset.s;
+    if (k === stepNow()) b.setAttribute('aria-current', 'step');
+    else b.removeAttribute('aria-current');
+    b.disabled = busy || !canGo(k);
+  }
+}
+for (const b of $('steps').children)
+  b.onclick = () => {
+    const k = b.dataset.s;
+    if (k === stepNow()) return;
+    if (k === 'lyrics') go('lyrics');
+    else openTab(subNow());
+  };
+bus.on('step state', stepForm);
+/* 折起来的几组，记住人的选择 */
+for (const id of ['fineD', 'secD']) {
+  const k = 'lyric-fold-' + id;
+  $(id).open = mem(k) === '1';
+  $(id).addEventListener('toggle', () => mem(k, $(id).open ? '1' : '0'));
+}
 narrow.onchange = () => {
   tabForm();
   setFine();
 };
 
-/* 时间轴：开着还是收着，记住人的选择。导出时让给片段范围 */
+/* 时间轴：对歌词时默认开着，做画面时默认收着，两步各记各的。导出时让给片段范围 */
 let fineOn = false;
-const TL = 'lyric-tl',
-  wantTL = () => (narrow.matches ? $('app').dataset.tl === '1' : mem(TL) !== '0');
+const tlKey = () => (page === 'lyrics' ? 'lyric-tl' : 'lyric-tl-look'),
+  wantTL = () => (narrow.matches ? $('app').dataset.tl === '1' : page === 'lyrics' ? mem(tlKey()) !== '0' : mem(tlKey()) === '1');
 function setFine() {
   const on = onEdit() && wantTL();
   press($('fineBtn'), on);
@@ -119,7 +147,7 @@ function setFine() {
 $('fineBtn').onclick = () => {
   const on = !fineOn;
   if (narrow.matches) $('app').dataset.tl = on ? '1' : '';
-  else mem(TL, on ? '1' : '0');
+  else mem(tlKey(), on ? '1' : '0');
   glideView(() => {
     setFine();
     paint();
@@ -163,7 +191,11 @@ bus.on('history', () => {
   $('undo').disabled = hi <= 0;
   $('redo').disabled = hi >= hist.length - 1;
 });
-bus.on('saved', t => ($('saved').textContent = t));
+bus.on('saved', t => {
+  $('saved').textContent = t;
+  /* 手机上地方小，平安无事就不写，没存下才说 */
+  $('saved').classList.toggle('bad', /无法|没存下/.test(t));
+});
 bus.on('twice', () => say('另一个窗口也打开了歌词卡点台，两边会互相盖掉，请只留一个。', 1));
 bus.on('unkept', id => {
   persist();

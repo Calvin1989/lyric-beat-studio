@@ -13,7 +13,7 @@ bus.on('vocals', x => {
   if (!voc) {
     stopVocals();
     setSolo(null);
-  } else if (!S.demo) keepFile('voc', { file: S.file, dur, x });
+  } else if (!S.demo) keepFile('voc', { file: S.file, dur, cut: S.seg, x });
 });
 const stopVocals = () => splitting && splitting.postMessage({ type: 'stop' });
 /* 要识别了，就先让开 */
@@ -23,7 +23,7 @@ async function getVocals(on) {
   const k = buf;
   if (voc) return voc;
   const f = await keptFile('voc');
-  if (f && f.file === S.file && Math.abs(f.dur - dur) < 0.05 && k === buf) return (voc = vocBuffer(f.x));
+  if (f && f.file === S.file && Math.abs(f.dur - dur) < 0.05 && sameCut(f.cut, S.seg) && k === buf) return (voc = vocBuffer(f.x));
   dropHearing();
   const w = await engine('');
   if (k !== buf) return null;

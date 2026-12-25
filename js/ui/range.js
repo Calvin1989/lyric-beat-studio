@@ -8,7 +8,7 @@ let optKey = '';
 function rangeForm() {
   press($('rgAll'), !useClip);
   press($('rgClip'), useClip);
-  $('rgAll').textContent = `整首歌 ${fmt(dur)}`;
+  $('rgAll').textContent = `${S.seg ? '整段' : '整首歌'} ${fmt(dur)}`;
   $('clipF').hidden = !useClip;
   for (const b of $('clen').children) press(b, +b.dataset.v === clen);
   if (!useClip || !S.clip || !show.length) return;

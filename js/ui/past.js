@@ -18,9 +18,11 @@ function pastForm() {
       const b = mk('button', 'lrow'),
         s = mk('span', '', dayOf(p.at) + (p.why ? ` · ${p.why}` : ''));
       b.append(s, mk('small', '', pastDiff(p)));
-      b.onclick = () => {
+      b.onclick = async () => {
         $('dPast').close();
-        if (usePast(k)) say('已经退回那时候的样子。想回来，点“撤销”。', 1);
+        const r = usePast(k),
+          part = r === 'cut';
+        if (part ? await pastPart(k) : r) say(part ? '已经退回那时候的样子，做的那一段也换回去了。想回来，再打开“以前的版本”。' : '已经退回那时候的样子。想回来，点“撤销”。', 1);
         else say('现在正忙，等一下再试。');
       };
       return b;

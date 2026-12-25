@@ -1,8 +1,21 @@
 /* 放歌、放歌词、新建、示例。只管数据；页面怎么显示由 ui 层决定 */
-let bufNo = 0;
+let bufNo = 0,
+  whole = null; /* 完整的一首歌。只做一段时，buf 里是剪出来的那一段 */
+/* 从歌里剪一段出来 */
+function snip(b, { a, b: z }) {
+  const R = b.sampleRate,
+    i = Math.round(a * R),
+    n = Math.max(1, Math.min(b.length, Math.round(z * R)) - i),
+    o = AC().createBuffer(b.numberOfChannels, n, R);
+  for (let c = 0; c < b.numberOfChannels; c++) o.copyToChannel(b.getChannelData(c).subarray(i, i + n), c);
+  return o;
+}
 async function useBuffer(b) {
   const me = ++bufNo;
   forgetHeard();
+  whole = b;
+  if (S.seg && (S.seg.a > b.duration - 1 || S.seg.b - S.seg.a < 1)) S.seg = null;
+  if (S.seg) b = snip(b, S.seg);
   putSong(b);
   await analyse(b, () => me === bufNo);
   if (me !== bufNo) return false;
@@ -43,6 +56,7 @@ async function loadSong({ f, tg, b }) {
     savePast();
   }
   keepFile('song', f);
+  if (!again) await wearCover(tg.pic);
   /* 放进来的是视频：画面也留着，可以直接当背景 */
   if (!again || S.film) {
     const id = S.film || newId();
@@ -61,6 +75,28 @@ async function loadSong({ f, tg, b }) {
   tidyMedia();
   say('');
   return { again, lyrics: tg.lyrics || '' };
+}
+/* 歌曲文件里带的封面，存成一张图。没有或者打不开就算了 */
+async function wearCover(pic) {
+  if (!pic) return false;
+  const id = newId(),
+    f = new File([pic], '封面');
+  try {
+    await addMedia(id, f);
+  } catch (e) {
+    return false;
+  }
+  if (!S.demo) keepFile(id, f);
+  S.cover = id;
+  return true;
+}
+/* 以前做的项目没存封面，要用的时候再到歌曲文件里找 */
+async function findCover() {
+  const n = S.file,
+    f = await keptFile('song');
+  if (!f || S.cover || S.file !== n) return false;
+  const pic = tags(await f.arrayBuffer()).pic;
+  return S.file === n && !S.cover && wearCover(pic);
 }
 /* 用歌曲自带的画面当背景 */
 const FILM_BG = () => ({ bg: S.film, pan: 'still' });
@@ -81,15 +117,100 @@ function lyricText() {
    在原来的基础上改的：'kept' 时间都不用动，'moved' 有几句换成了歌词里的新时间，'some' 正在重新听改过的几句，'guess' 改过的几句要跟着点。
    zhAs 是双语歌词里的中文行算什么，不给就照原来的；tpl 是事先选好的模板，不给就按歌词推荐 */
 let movedN = 0;
-function loadLyrics(text, film, zhAs = S.zhAs, tpl = '') {
+/* 在做好的句子前后，添上整首歌词里有、这里还没有的。d 是做好的句子要挪多少秒。没有可添的返回 false */
+function addAround(all, inn, d) {
+  const at = x => x.t + d,
+    a = at(inn[0]),
+    b = at(lastOf(inn)),
+    /* 开头结尾那句的时间可能被人改过，差几秒的同一句不算缺 */
+    has = x => inn.some(q => keyOf(q.text) === keyOf(x.text) && Math.abs(at(q) - x.t) < 3),
+    P = [all.filter(x => x.t < a && !has(x)), all.filter(x => x.t > b && !has(x))];
+  if (!P[0].length && !P[1].length) return false;
+  S.lines = inn;
+  mapTimes(t => t + d);
+  const mine = S.lines,
+    cho = mine.map(x => x.cho);
+  let n = 0;
+  S.lines = [P[0], mine, P[1]].flatMap(L => {
+    const m = new Map();
+    return L.map(x => {
+      if (!m.has(x.sec)) m.set(x.sec, n++);
+      return Object.assign(x, { sec: m.get(x.sec) });
+    });
+  });
+  S.est = S.lines.some(x => !x.heard);
+  settle(false);
+  markChorus();
+  if (cho.some(Boolean)) mine.forEach((x, k) => (x.cho = cho[k]));
+  /* 添上的句子也穿现在这套模板 */
+  const T = TEMPLATES.find(t => t.id === S.tpl),
+    W = twin(S);
+  if (T) {
+    dressUp(W, fullSet(T));
+    S.lines.forEach((x, k) => {
+      if (!mine.includes(x)) for (const q of LINE_KEYS) if (W.lines[k][q] != null) x[q] = W.lines[k][q];
+    });
+  }
+  return true;
+}
+/* 换成另一段，或者改回整首。歌词没动过就只挪时间，落在外面的去掉；歌词也换了，或者变长很多，就重新听。
+   o.from、o.to 是没有时间的歌词从第几句到第几句。返回值比 loadLyrics 多两种：'fit' 只挪了时间，null 中途换了歌 */
+async function loadPart(text, film, zhAs, tpl, cut, o = {}) {
+  flush();
+  cancelRun();
+  stop();
+  bus.emit('ended');
+  const old = S.seg,
+    had = S.lines,
+    same = had.length > 0 && text.trim() === lyricText().trim(),
+    len = c => (c ? c.b - c.a : whole.duration),
+    d = (old ? old.a : 0) - (cut ? cut.a : 0);
+  if (had.length) keepPast('换一段之前');
+  S.seg = cut;
+  if (!(await useBuffer(whole))) return null;
+  const inn = had.filter(x => x.t != null && x.t + S.off + d >= -0.05 && x.t + S.off + d < dur - 0.3),
+    fresh_ = !inn.length || (!same && len(cut) > len(old) * 1.5);
+  setSel(-1);
+  forgetSteps();
+  /* 变长了，整首歌词又自带时间：做好的句子原样留着，只添上前后缺的 */
+  const more = same || text.trim() === S.full.trim() ? S.full : '',
+    L0 = more && inn.length ? parse(more, zhAs) : [];
+  if (tooLong(L0)) splitSections(L0);
+  const all = L0.some(x => x.t != null) ? partLines(L0, cut).filter(x => x.t != null) : [],
+    grow = all.length > 0 && addAround(all, inn, d);
+  if (!grow && !fresh_) {
+    S.lines = inn;
+    mapTimes(t => t + d);
+  }
+  if (!cut) S.full = '';
+  else if (!old && same) S.full = text;
+  if (grow || (same && !fresh_)) {
+    S.text = '';
+    build();
+    refresh();
+    commit();
+    bus.emit('words');
+    return grow ? 'grow' : 'fit';
+  }
+  if (!had.length) commit();
+  return loadLyrics(text, film, zhAs, tpl || S.tpl, { ...o, all: fresh_ });
+}
+/* o：from、to 见 partLines；all 为真时，对得上的句子只留样子，时间全部重新听 */
+function loadLyrics(text, film, zhAs = S.zhAs, tpl = '', o = {}) {
   flush();
   const was = lyricText(),
     own = was === S.text,
     /* 原来那份里写的时间，用来看这次改了哪几句的时间 */
     before = own ? parse(was, zhAs) : [],
-    L = parse(text, zhAs);
-  if (!L.length) return 'none';
-  if (S.lines.length) keepPast('换歌词之前');
+    L0 = parse(text, zhAs);
+  /* 分段要看整首歌词才分得准，所以先分段再挑 */
+  if (S.seg && L0.some(x => x.t != null) && tooLong(L0)) splitSections(L0);
+  const L = partLines(L0, S.seg, o.from, o.to);
+  if (!L.length) return L0.length ? 'out' : 'none';
+  if (S.lines.length && !o.all) keepPast('换歌词之前');
+  /* 只做一段时，留着整首的歌词，以后想补成整首不用再找 */
+  if (S.seg && L.length < L0.length) S.full = text;
+  const kept_ = S.seg ? '' : text;
   cancelRun();
   stop();
   cue(0);
@@ -97,8 +218,22 @@ function loadLyrics(text, film, zhAs = S.zhAs, tpl = '') {
   const M = buf && mergeLines(S.lines, L, own || L.some(x => x.t != null), before);
   S.zhAs = zhAs;
   movedN = M ? M.moved : 0;
-  if (M) {
-    S.text = text;
+  if (M && o.all && L.every(x => x.t == null)) {
+    S.text = kept_;
+    S.lines = M.lines.map(x => ({ ...x, t: null, wt: null, e: null, end: null, fix: false, weak: false }));
+    for (const x of S.lines) for (const k of ['pin', 'heard', 'seen']) delete x[k];
+    S.baked = false;
+    setSel(-1);
+    setShow([]);
+    refresh();
+    commit();
+    bus.emit('words');
+    if (!canHear()) return 'tap';
+    autoAlign(null, null, true);
+    return 'all';
+  }
+  if (M && !o.all) {
+    S.text = kept_;
     S.lines = M.lines;
     setSel(-1);
     const n = M.redo.size,
@@ -118,7 +253,7 @@ function loadLyrics(text, film, zhAs = S.zhAs, tpl = '') {
     autoAlign(null, M.redo, true);
     return 'some';
   }
-  S.text = text;
+  S.text = kept_;
   S.lines = L;
   if (film && S.film) for (const x of L) Object.assign(x, FILM_BG());
   S.baked = false;
@@ -141,9 +276,27 @@ function loadLyrics(text, film, zhAs = S.zhAs, tpl = '') {
   autoAlign(null, null, true);
   return 'auto';
 }
+/* 回到第 k 份以前的版本，那时候做的是另一段。声音换了，撤销就接不上了，要回来得再从“以前的版本”里换 */
+async function pastPart(k) {
+  const j = JSON.parse(past[k].j);
+  flush();
+  cancelRun();
+  keepPast('退回之前');
+  setState({ ...blank(), ...j, file: S.file, film: S.film });
+  setSel(-1);
+  if (!(await useBuffer(whole))) return false;
+  forgetSteps();
+  bus.emit('tempo');
+  refresh();
+  commit();
+  bus.emit('words');
+  bus.emit('back');
+  return true;
+}
 function closeSong() {
   stop();
   bufNo++;
+  whole = null;
   putSong(null);
   setShow([]);
   setState(blank());

@@ -1,9 +1,9 @@
 /* 在预览上直接拖歌词：拖动移动位置，拖右下角改大小；只点一下是播放。
-   开着“文字”时跟着“应用范围”走；开着别的标签时只改选中的这一句。滚动和底部字幕是整首共用一个位置，拖的就是整首 */
+   对歌词时只改选中的这一句；做画面时跟着“应用范围”走，没选就是整首。滚动和底部字幕是整首共用一个位置，拖的就是整首 */
 let grab = null;
 const touchy = matchMedia('(hover:none)'),
   onFx = () => page === 'look' && subNow() === 'fx',
-  boxFor = () => (onFx() ? scope : rowsOn() ? 'all' : 'line');
+  boxFor = () => (rowsOn() ? 'all' : page === 'lyrics' ? 'line' : scope);
 /* 画布在页面上的实际位置（四周可能有留黑） */
 function cvRect() {
   const w = cv.offsetWidth,
@@ -16,8 +16,8 @@ function showBox() {
     on = !!(buf && !playing && !tap && !busy && !working && pen.box && onEdit() && (onFx() || !touchy.matches) && sel >= 0 && pen.box.i === sel),
     own = on && posOf({ i: sel }) !== HOLD;
   b.hidden = !on;
-  /* 平时不占地方，在“文字”里、正在拖、或者挪过了才出现 */
-  $('tbar').hidden = !on || !(onFx() || own || (grab && grab.moved));
+  /* 对歌词时不占地方，正在拖、或者挪过了才出现；做画面时一直说明拖的是谁 */
+  $('tbar').hidden = !on || !(page !== 'lyrics' || own || (grab && grab.moved));
   if (!on) return;
   $('tbar').firstChild.textContent = `拖动${{ line: '本句', sec: '本段', all: '整首' }[boxFor()]}的位置，拖右下角改大小`;
   $('treset').hidden = !own;

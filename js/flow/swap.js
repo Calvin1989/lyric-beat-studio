@@ -31,6 +31,12 @@ async function swapSong({ f, b }) {
   cancelRun();
   stop();
   if (!(await stow())) return null;
+  /* 只做一段时，也拿两首整首的来比，一小段说不准 */
+  const seg = S.seg;
+  if (seg) {
+    S.seg = null;
+    if (!(await useBuffer(whole))) return null;
+  }
   const e0 = EV,
     name = nameOf(S);
   /* 原来的歌是视频、画面正当背景用着：它不再是“歌曲自带的画面”，单独存一份 */
@@ -47,7 +53,13 @@ async function swapSong({ f, b }) {
   await keepFile('voc', null);
   if (!(await useBuffer(b))) return null;
   const d = e0 ? shiftBetween(e0, EV) : null;
-  if (d && Math.abs(d) > 0.02) mapTimes(t => t + d);
+  if (seg) {
+    /* 把范围挪到新音源里的同一段，歌词就不用动；挪到头了，差多少再挪歌词 */
+    const a = seg.a + (d || 0);
+    S.seg = { a: Math.max(0, a), b: Math.min(whole.duration, seg.b + (d || 0)) };
+    if (!(await useBuffer(whole))) return null;
+    if (a < 0) mapTimes(t => t + a);
+  } else if (d && Math.abs(d) > 0.02) mapTimes(t => t + d);
   build();
   forgetSteps();
   setPast([]);

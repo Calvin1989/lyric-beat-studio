@@ -45,6 +45,7 @@ function mlDo(fn) {
   flush();
   fn(cur());
 }
+$('mlEdit').onclick = () => mlDo(() => editNow());
 $('mlBrk').onclick = () =>
   mlDo(x => {
     setBreak(x.sec === S.lines[sel - 1].sec);
@@ -63,7 +64,7 @@ for (const [a, b] of [
 ])
   $(a).onclick = () => mlDo(() => $(b).click());
 $('list').addEventListener('contextmenu', e => {
-  if (!canMenu()) return;
+  if (!canMenu() || e.target === edL) return;
   const li = e.target.closest('li') || $('list').children[sel];
   if (!li) return;
   e.preventDefault();

@@ -13,20 +13,22 @@ Drop in a song, paste the lyrics, and get a lyric video timed to every word.
 
 </div>
 
-<img src="docs/hero.webp" width="100%" alt="The workspace: lyrics on the left, preview in the middle, text styles on the right, timeline below">
+<img src="docs/hero.webp" width="100%" alt="The design step: a large preview, with text styles on the right">
 
-Add a song, pick a template, and the video is ready to watch. Lyrics, preview, properties and timeline sit in one workspace, so you click a line and change it. Songs are processed on your own computer and never uploaded, and no account is needed. The interface is in Chinese.
+Add a song, pick a template, and the video is ready to watch. The workspace has two steps: get the lyrics right, then make it look good. Each step only shows the tools you need for it. Songs are processed on your own computer and never uploaded, and no account is needed. The interface is in Chinese.
 
 ## Features
 
 - **Lyrics search**: no lyrics at hand? Search a public lyrics library by title and use what you find
 - **Automatic timing** for every word, in English, Mandarin, or a mix of both
 - **A checklist of lines to review**: missing or unsure timing, lines too short to read, and lines hidden by platform buttons are listed for you
-- **Easy fixes**: tap the space bar along with a line. Edit the lyrics and the other lines keep their timing. Find and replace fixes a repeated typo in one go
+- **Easy fixes**: tap the space bar along with a line. Double-click a line to fix a typo in place, or split and merge lines as you type. Edit the lyrics and the other lines keep their timing. Find and replace fixes a repeated typo in one go
 - **Safe to experiment**: saves as you type and keeps an older version every few minutes, so you can always go back
 - **Swap the audio**: replace the track with an HD or instrumental version and keep the lyrics and timing
+- **Just one part**: only posting the chorus? Pick those seconds first. It is faster to process, there is less to check, and you can extend it to the full song later
+- **Album cover**: reads the cover art inside the song file and builds the background from its colors
 - **Vocals only**: mute the backing track while you check the timing
-- **Eight templates**, with one suggested from the lyrics. Switch the whole song at once, or change a single line or section
+- **Nine templates**, with one suggested from the lyrics. Switch the whole song at once, or change a single line or section
 - **Your own material**: photos, videos (starting from any second), fonts and a watermark
 - **Chinese calligraphy** drawn in real stroke order, with vertical letters and seals
 - **Four aspect ratios**: 16:9, 9:16, 3:4 and 1:1
@@ -36,21 +38,21 @@ Add a song, pick a template, and the video is ready to watch. Lyrics, preview, p
 
 ## Templates
 
-One line of lyrics in all eight templates: subtitles, scrolling lyrics, vinyl, sunset, love letter, ink, poster and neon.
+One line of lyrics in all nine templates: subtitles, scrolling lyrics, album cover, vinyl, sunset, love letter, ink, poster and neon.
 
-<img src="docs/templates.webp" width="100%" alt="The same line in eight templates">
+<img src="docs/templates.webp" width="100%" alt="The same line in nine templates">
 
 ## Usage
 
 Open the [web version](https://calvin1989.github.io/lyric-beat-studio/), or [download the ZIP](https://github.com/Calvin1989/lyric-beat-studio/archive/refs/heads/main.zip), unzip it, and open `index.html` in desktop Chrome or Edge.
 
-1. Choose a song, paste the lyrics, and click 开始 (Start)
+1. Choose a song, paste the lyrics, and click 开始 (Start). For a short clip, choose 只做一段 (Just one part) first
 2. Pick a template while it listens to the song
-3. The workspace opens by itself. Check the flagged lines, then click 导出 (Export) in the top right
+3. The workspace opens by itself. Check the flagged lines, go on to 做画面 (Design), then click 导出 (Export) in the top right
 
-| Pick a template | Review lyrics |
-|---|---|
-| <img src="docs/pick.webp" alt="Picking a template while the song is being processed"> | <img src="docs/proof.webp" alt="One lyric line selected, with its text and timing on the right"> |
+| Pick one part | Pick a template | Review lyrics |
+|---|---|---|
+| <img src="docs/part.webp" alt="Choosing one part of the song on its waveform"> | <img src="docs/pick.webp" alt="Picking a template while the song is being processed"> | <img src="docs/proof.webp" alt="The lyrics step: edit a line in the list, confirm it on the right, adjust timing below"> |
 
 To fix a line, select it and click 跟唱打点 (Tap along). The song slows down and you press space on each word.
 

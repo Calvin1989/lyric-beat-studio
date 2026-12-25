@@ -63,7 +63,8 @@ function renderList() {
     const s = at.get(i),
       h = headOf(i),
       k = rowKey(i, s, h);
-    if (li.dataset.k !== k) {
+    /* 正在这一行里改字，先不重画，不然光标就没了 */
+    if (li.dataset.k !== k && !li.contains(edL)) {
       li.dataset.k = k;
       fillRow(li, i, s, h);
     }
@@ -160,10 +161,10 @@ bus.on('aligned', ({ only, some, n, bad: bad_, kept }) => {
   );
   if (!bad_ && page === 'lyrics') start(0);
 });
-/* 点一下选中；手机上再点一下进去改。双击直接改字 */
+/* 点一下选中；手机上再点一下进去改。双击就在这一行里改字 */
 $('list').onclick = e => {
   const li = e.target.closest('li');
-  if (!li) return;
+  if (!li || e.target === edL) return;
   const i = +li.dataset.i;
   if (i !== sel) {
     select(i);
@@ -171,4 +172,9 @@ $('list').onclick = e => {
   } else if (narrow.matches) setM('line');
   else if (page !== 'lyrics') go('lyrics');
 };
-$('list').ondblclick = e => e.target.closest('li') && !e.target.closest('.lm') && !working && editNow();
+$('list').ondblclick = e => {
+  const li = e.target.closest('li');
+  if (!li || e.target === edL || e.target.closest('.lm') || working) return;
+  if (narrow.matches) editNow();
+  else editRow(+li.dataset.i, caretAt(li, e));
+};

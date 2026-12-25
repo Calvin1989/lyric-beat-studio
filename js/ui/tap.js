@@ -7,7 +7,6 @@ const tapUI = on => {
   $('tapbox').hidden = !on;
   $('app').classList.toggle('tapping', on);
   $('toast').hidden = true;
-  bus.emit('tapping', on);
 };
 const trusted = x => !S.lines[x.i].weak;
 function tapOne(queue) {

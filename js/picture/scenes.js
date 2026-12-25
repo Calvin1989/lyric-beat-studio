@@ -1198,6 +1198,51 @@ const SCENES = [
       lyric(L, t, b, text);
       g.restore();
     }
+  },
+  {
+    /* 封面摆在一边，背景是封面化开的颜色。滚动歌词在封面旁边，竖屏在下面 */
+    n: '专辑封面',
+    own: true,
+    dark: true,
+    font: 1,
+    ty: 0.84,
+    room: () =>
+      cv.width > cv.height
+        ? { x: 0.7, y: 0.48, mw: 0.48, sp: 0.24 }
+        : { x: 0.5, y: { v: 0.66, p: 0.72, s: 0.755 }[shapeOf()] || 0.7, mw: 0.84, sp: shapeOf() === 'p' ? 0.1 : 0.085 },
+    draw(L, t, b) {
+      const W = cv.width,
+        H = cv.height,
+        wide = W > H,
+        side = wide && S.mode !== 'sub',
+        m = coverOr(),
+        q = shapeOf(),
+        z = wide ? H * (side ? 0.5 : 0.46) : W * ({ v: 0.54, p: 0.46, s: 0.36 }[q] || 0.46),
+        X = W * (side ? 0.24 : 0.5),
+        Y = H * (wide ? (side ? 0.44 : 0.36) : { v: 0.255, p: 0.25, s: 0.24 }[q] || 0.25);
+      coverFlow(m, t, b);
+      coverBox(m, X, Y, z, side ? W * 0.36 : W * 0.8, b);
+      coverTone();
+      g.save();
+      if (side) g.translate(W * 0.2, 0);
+      lyric(L, t, b, {
+        id: 'cover',
+        k: 1,
+        y: H * (wide ? 0.48 : { v: 0.66, p: 0.72, s: 0.755 }[q] || 0.7),
+        mw: W * (side ? 0.46 : 0.86),
+        mh: H * (wide ? 0.5 : 0.2),
+        lh: 1.06,
+        max: Math.min(W, H) * 0.13,
+        kind: 'rise',
+        col: '#ffffff',
+        hi: '#ffffff',
+        tc: '#e4e4ee',
+        ic: { a: '#ffd76a', b: '#ffffff', c: '#e4572e' }
+      });
+      g.restore();
+      /* 歌词整个往右挪过，拖动用的框也跟着挪 */
+      if (side && pen.box) pen.box = { ...pen.box, x: pen.box.x + W * 0.2, cx: pen.box.cx + W * 0.2 };
+    }
   }
 ];
 /* 一张转着的唱片和唱针。标签上写歌名和歌手 */

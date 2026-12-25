@@ -66,7 +66,7 @@ function fileSink() {
 }
 async function offline(c, FPS, on, a, z) {
   const len = z - a,
-    part = a > 0 || z < dur - 0.01;
+    part = a > 0 || z < dur - 0.01 || !!S.seg;
   const N = Math.ceil(len * FPS),
     sink = fileSink(),
     mux = new Mp4Muxer.Muxer({
@@ -140,7 +140,7 @@ async function offline(c, FPS, on, a, z) {
 }
 async function live(FPS, on, a, z) {
   const len = z - a,
-    part = a > 0 || z < dur - 0.01;
+    part = a > 0 || z < dur - 0.01 || !!S.seg;
   const ty = ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find(
     x => window.MediaRecorder && MediaRecorder.isTypeSupported(x)
   );

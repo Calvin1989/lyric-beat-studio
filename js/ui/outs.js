@@ -1,7 +1,7 @@
 /* 一首歌做几个成片版本：横屏整首、竖屏副歌……歌词、时间、样子共用一份，每个版本只记自己的画幅、片段和平台参考。
    字的位置本来就是每种画幅各记各的，所以换版本不会互相影响 */
 const outNow = () => ({ ratio: S.ratio, safe: S.safe, clip: S.clip && { ...S.clip } }),
-  outName = o => `${RATIOS[o.ratio][0]} · ${o.clip ? Math.round(o.clip.b - o.clip.a) + ' 秒' : '整首'}`,
+  outName = o => `${RATIOS[o.ratio][0]} · ${o.clip ? Math.round(o.clip.b - o.clip.a) + ' 秒' : S.seg ? '整段' : '整首'}`,
   /* 文件名里写上是哪个版本，几个文件放在一起分得清 */
   outTag = () => (S.outs.length > 1 ? ' ' + outName(outNow()).replace(' · ', ' ') : useClip ? ' 片段' : '');
 /* 手上改的先记回现在这个版本 */

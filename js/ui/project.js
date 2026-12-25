@@ -54,6 +54,7 @@ $('fPrj').onchange = e => {
 };
 /* 名字：不填就用歌名 */
 function nameForm() {
+  $('prjLyr').lastChild.textContent = S.seg ? `现在只做 ${fmt(S.seg.a)}–${fmt(S.seg.b)} 这一段。换一段、补成整首、换歌` : '换歌、补歌词、只做一段';
   $('prjN').textContent = S.demo ? '示例' : S.file || S.lines.length ? nameOf(S) : '项目';
   if (document.activeElement !== $('prjT')) $('prjT').value = S.name;
   $('prjT').placeholder = nameOf({ ...S, name: '' });

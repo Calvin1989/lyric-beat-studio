@@ -89,7 +89,7 @@ function markCard() {
 bus.on('step edited look', () => {
   if (cardsOn()) secCards();
 });
-bus.on('select line aim', () => {
+bus.on('select line', () => {
   if (cardsOn()) markCard();
 });
 bus.on('fonts', () => {

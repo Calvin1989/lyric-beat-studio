@@ -79,6 +79,8 @@ const big3 = mk('canvas'),
       S.ttl,
       S.sub,
       S.logo,
+      S.cover,
+      !!MEDIA[S.cover],
       show.length > 0,
       S.seed,
       S.fseed

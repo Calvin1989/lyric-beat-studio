@@ -17,10 +17,12 @@ function keepPast(why = '') {
   savePast();
 }
 bus.on('history', () => past && (!past.length || Date.now() - lastOf(past).at > PAST_GAP) && keepPast());
-/* 回到第 k 份。现在的先留下，这一步也能撤销。歌还是现在这首 */
+/* 回到第 k 份。现在的先留下，这一步也能撤销。歌还是现在这首。
+   那时候做的是歌里另一段，声音也得跟着换，这里不管，返回 'cut'，交给 flow/song.js 的 pastPart */
 function usePast(k) {
   const p = past && past[k];
   if (!p || busy || tap || working) return false;
+  if (JSON.stringify(JSON.parse(p.j).seg || null) !== JSON.stringify(S.seg)) return 'cut';
   flush();
   keepPast('退回之前');
   setState({ ...blank(), ...JSON.parse(p.j), file: S.file, film: S.film });

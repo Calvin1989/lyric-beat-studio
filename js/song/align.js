@@ -216,7 +216,7 @@ function hearAll(w, langs, on) {
       if (h.dead) throw Error('stopped');
       heard = k;
       bus.emit('vocals', q.voc);
-      if (q.keep) keepFile('heard', { file: name, dur, langs, T: q.T, lp: new Blob([q.keep]) });
+      if (q.keep) keepFile('heard', { file: name, dur, cut: S.seg, langs, T: q.T, lp: new Blob([q.keep]) });
     } finally {
       if (hearing === h) hearing = null;
     }
@@ -243,7 +243,7 @@ async function recall(w) {
   if (heard === songKey) return true;
   const k = songKey,
     h = await keptFile('heard');
-  if (!h || h.file !== S.file || Math.abs(h.dur - dur) > 0.05 || k !== songKey) return false;
+  if (!h || h.file !== S.file || Math.abs(h.dur - dur) > 0.05 || !sameCut(h.cut, S.seg) || k !== songKey) return false;
   const lp = await h.lp.arrayBuffer();
   const langs = h.langs || 'en';
   await helper(langs);
