@@ -142,7 +142,12 @@ function closeRow() {
 function caretAt(li, e) {
   const p = document.caretPositionFromPoint?.(e.clientX, e.clientY),
     s = li.querySelector('.x > span');
-  return p && s.contains(p.offsetNode) ? p.offset : s.textContent.length;
+  if (!p || !s.contains(p.offsetNode)) return s.textContent.length;
+  /* 有重点词的句子是一截一截的，要把前面几截也算上 */
+  const r = document.createRange();
+  r.setStart(s, 0);
+  r.setEnd(p.offsetNode, p.offset);
+  return r.toString().length;
 }
 /* 从光标处拆成两句，光标落在后一句的开头。光标在一个英文词中间，就从这个词后面拆 */
 function splitAt(a) {

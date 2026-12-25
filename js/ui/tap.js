@@ -8,6 +8,51 @@ const tapUI = on => {
   $('app').classList.toggle('tapping', on);
   $('toast').hidden = true;
 };
+/* 打点时上面那条滚动的波形：竖线是现在，右边是马上要唱的，看着它走过来再按。有分好的人声就画人声 */
+const tapW = $('tapWave'),
+  t2 = tapW.getContext('2d'),
+  TAP_SEE = 4 /* 看得到几秒 */,
+  TAP_AT = 0.3; /* 竖线在几成的地方 */
+function tapWave() {
+  if (!tap) return;
+  requestAnimationFrame(tapWave);
+  const d = devicePixelRatio || 1,
+    w = tapW.clientWidth,
+    h = tapW.clientHeight,
+    t = now(),
+    a = t - TAP_SEE * TAP_AT,
+    x_ = q => ((q - a) / TAP_SEE) * w,
+    b = solo || voc,
+    P = waveNow(b),
+    ink = b ? [skin.act, skin.ly] : [skin.wave, skin.wave2];
+  if (!w) return;
+  if (tapW.width !== Math.round(w * d) || tapW.height !== Math.round(h * d)) {
+    tapW.width = Math.round(w * d);
+    tapW.height = Math.round(h * d);
+  }
+  t2.setTransform(d, 0, 0, d, 0, 0);
+  t2.clearRect(0, 0, w, h);
+  /* 格子钉在歌上，不钉在屏幕上，滚起来才不闪 */
+  const n = (3 / w) * TAP_SEE;
+  for (let k = Math.floor(a / n); k * n < a + TAP_SEE; k++) {
+    const q = k * n;
+    if (q < 0 || q >= dur) continue;
+    const z = loudIn(P, q, q + n) * (h - 10) + 1;
+    t2.fillStyle = ink[q < t ? 1 : 0];
+    t2.fillRect(x_(q), (h - z) / 2, 2, z);
+  }
+  /* 已经按过的 */
+  t2.fillStyle = skin.hot;
+  for (const q of tapHits()) if (q > a) t2.fillRect(x_(q) - 1, 0, 2, h);
+  t2.fillStyle = skin.ink;
+  t2.fillRect(w * TAP_AT - 1, 0, 2, h);
+}
+/* 这一轮按过的每一下在第几秒 */
+function tapHits() {
+  if (tap.mode === 'one') return tap.at || [];
+  const L = S.lines.slice(Math.max(tap.from, tap.i - 3), tap.i + 1);
+  return L.flatMap(x => (tap.words ? x.wt || [] : [x.t])).flatMap(q => (q == null ? [] : [q + S.off]));
+}
 const trusted = x => !S.lines[x.i].weak;
 function tapOne(queue) {
   if (tap || working || busy || S.demo) return;
@@ -20,6 +65,7 @@ function tapOne(queue) {
   setTap({ mode: 'one', Q, total: Q.length, done: 0, rate0: +$('rate').value });
   tapUI(true);
   openTap(Q[0]);
+  tapWave();
 }
 function openTap(i) {
   if (sel !== i) select(i, false);
@@ -280,6 +326,7 @@ function beginTap(words) {
   tapView();
   start(from ? Math.max(0, lastOf(show).t - 0.5) : 0);
   $('tapPad').focus();
+  tapWave();
 }
 function hitAll() {
   const T = tap,

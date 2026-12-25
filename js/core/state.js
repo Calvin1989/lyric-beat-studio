@@ -1,5 +1,5 @@
 /* 项目数据。outs 同一首歌存了哪几个成片版本，每个记着画幅、片段、平台参考；out 现在用的是第几个。zhAs 双语歌词里的中文行算什么：tr 译文，sung 也是唱的，空着就自己判断。lines 里每句：text 原文，tr 译文，t 开始时间，wt 每个词的时间，e 手动指定的结束时间，sec 第几段，style 单独指定的画面。
-   name 项目名，空着就用歌名；tpl 用的哪套模板；est 每个字的时间还是估的，没按人声对过；mode 歌词怎么放；pics 小图案的画法；ink 自己定的字色 c、描边色 o、描边粗细 w、大小 s、底框颜色 b、底框多浓 d；fade 只导出一段时声音淡入 a 秒、淡出 z 秒；spec 频谱，bar 进度条，deco 这两样的颜色；logo 水印；cover 专辑封面是哪张图，none 是不要；
+   name 项目名，空着就用歌名；tpl 用的哪套模板；est 每个字的时间还是估的，没按人声对过；mode 歌词怎么放；pics 小图案的画法；ink 自己定的字色 c、描边色 o、描边粗细 w、大小 s、底框颜色 b、底框多浓 d；trC 译文的颜色，空着就跟字一样；down 人指定的第一拍在第几秒；fade 只导出一段时声音淡入 a 秒、淡出 z 秒；spec 频谱，bar 进度条，deco 这两样的颜色；logo 水印；cover 专辑封面是哪张图，none 是不要；
    seg 只做这首歌的哪一段 { a, b }，空着就是整首，下面所有时间都从 a 算起；full 只做一段时，原来贴的整首歌词 */
 const blank = () => ({
   lines: [],
@@ -16,6 +16,7 @@ const blank = () => ({
   film: '',
   trOn: true,
   trS: 1,
+  trC: '',
   own: null,
   snap: false,
   ear: true,
@@ -45,6 +46,7 @@ const blank = () => ({
   ],
   bpm: null,
   shift: 0,
+  down: null,
   icons: true,
   pics: '',
   moves: true,

@@ -273,10 +273,12 @@ function voice(L, col) {
   const light = toLab(hex(col))[0] > 0.6;
   return [shadeOf(w.c, light ? 0.84 : 0.44), shadeOf(w.c, light ? 0.95 : 0.3)];
 }
+/* 译文的颜色：单独定过的，这一句自己的字色，最后才是画面给的 */
+const trInk = (L, col) => (S.trC && S.lines[L.i] ? S.trC + 'ff' : inkOf(L) || col);
 function tr(L, y, col, mw, halo) {
   if (!L.tr) return;
   const rim = S.lines[L.i] && rimOf();
-  col = inkOf(L) || col;
+  col = trInk(L, col);
   let z = trSize();
   g.font = trFont(z);
   const w = g.measureText(L.tr).width;

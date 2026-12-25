@@ -422,8 +422,8 @@ async function autoAlign(only, some, join) {
   }
 }
 /* 你给出大概位置，它去听每个词具体在哪。
-   hint：每个词的大概时间；sg：允许偏离多少秒；pins：你单独定过的词，不动 */
-async function relisten(i, { hint, sg, a, b, end = null, quiet = true, near: near_ = false, shifts = [0] } = {}) {
+   hint：每个词的大概时间；sg：允许偏离多少秒；pins：你单独定过的词，不动；keep：头尾是人放好的，只挪中间的词 */
+async function relisten(i, { hint, sg, a, b, end = null, quiet = true, near: near_ = false, shifts = [0], keep = false } = {}) {
   const L = S.lines[i],
     s = show.find(q => q.i === i);
   if (!L || !s || !known(L.text) || S.demo || working) return false;
@@ -440,7 +440,10 @@ async function relisten(i, { hint, sg, a, b, end = null, quiet = true, near: nea
     job('');
     if (!r || me !== runNo || S.lines[i] !== L || JSON.stringify([L.text, L.wt]) !== W0) return false;
     if (!heardWell(r)) return false;
-    const W = apart(r.st.map((t, k) => (pin[k] ? s.W[k].t : t == null ? hint[k] : t - 0.03)));
+    /* 人把开头放得比听到的晚，听到的词会落在开头前面，这样的就用估的位置 */
+    const early = t => keep && t - 0.03 < hint[0] + 0.05,
+      W = apart(r.st.map((t, k) => (pin[k] ? s.W[k].t : t == null || early(t) ? hint[k] : t - 0.03)));
+    if (keep) fitIn(W, hint[0], end == null ? null : end - 0.1);
     makeRoom(i, W[0], W[W.length - 1]);
     place(shot(i), W, end);
     L.heard = true;
@@ -549,7 +552,8 @@ async function settleDrag(i, kind, moved) {
     sg: kind === 'move' ? 0.35 : 0.4,
     a: W[0] - 0.12,
     b: Math.max(z + 0.4, s.end),
-    end: L.e == null ? null : s.end
+    end: L.e == null ? null : s.end,
+    keep: true
   });
 }
 /* 改过、但中间的词还是按比例拉伸的句子，一次全部重新听 */

@@ -11,6 +11,15 @@ $('trS').oninput = e => {
   paint();
 };
 $('trS').onchange = () => after();
+$('trC').oninput = e => {
+  S.trC = e.target.value;
+  paint();
+};
+$('trC').onchange = () => after();
+$('trCNo').onclick = () => {
+  S.trC = '';
+  after();
+};
 
 /* 片头、片尾、空着的地方 */
 fillSelect('gap', { ...ARTS, off: '只留背景' }, [['', '自动换着来']]);
@@ -135,6 +144,18 @@ $('shift').onclick = () => {
   paint();
   commit();
 };
+/* 第一拍：镜头和闪白每四拍重一次，从哪一拍数起由人说了算 */
+function setDown(t) {
+  S.down = t;
+  paint();
+  commit();
+  moreForm();
+}
+$('down').onclick = () => {
+  setDown(now());
+  say('这一拍定成第一拍了，时间轴上粗的线就是每小节的第一拍。');
+};
+$('downNo').onclick = () => setDown(null);
 /* 对唱：给一句分配是谁唱的。面板上写的是选中的那句，就只改那句；放着歌按 1、2、3 改的是正在唱的 */
 function setWho(i, next) {
   const L = (many() ? picks() : [next ? hereI() : lineI()]).map(k => S.lines[k]).filter(Boolean);
@@ -208,6 +229,8 @@ function moreForm() {
   if (!onEdit() || !show.length) return;
   $('trOn').checked = S.trOn !== false;
   $('trS').value = S.trS || 1;
+  $('trC').value = S.trC || '#ffffff';
+  $('trCNo').hidden = !S.trC;
   $('trF').hidden = !S.lines.some(q => q.tr);
   $('gap').value = S.gap || '';
   $('card').value = S.card;
@@ -219,7 +242,8 @@ function moreForm() {
   if (document.activeElement !== $('seal')) $('seal').value = S.seal || '';
   const c = new Set(S.lines.filter(q => q.cho).map(q => q.sec)).size;
   $('choNote').textContent = c ? `认出 ${c} 段副歌，进度条上标了黄色。` : '没有找到重复的副歌，可以选中一句，在“分段、副歌、谁唱”里标。';
-  $('bpm').value = beats.length > 1 ? Math.round((60 * (beats.length - 1)) / (lastOf(beats) - beats[0])) : '';
+  $('bpm').value = Math.round(bpmNow()) || '';
+  $('downNo').hidden = S.down == null;
 }
 bus.on('step side edited select form', moreForm);
 bus.on('line', () => playing && moreForm());

@@ -44,6 +44,7 @@ const cardKey = (s, v) =>
     S.voice,
     S.trOn,
     S.trS,
+    S.trC,
     S.moves,
     S.who,
     [S.mode, S.ink, S.spec, S.bar, S.deco, S.logo, !!MEDIA[S.logo.img]],

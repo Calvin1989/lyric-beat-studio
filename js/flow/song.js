@@ -182,7 +182,7 @@ async function loadPart(text, film, zhAs, tpl, cut, o = {}) {
   if (!grow && !fresh_) {
     S.lines = inn;
     mapTimes(t => t + d);
-  }
+  } else if (!grow && S.down != null) S.down += d;
   if (!cut) S.full = '';
   else if (!old && same) S.full = text;
   if (grow || (same && !fresh_)) {

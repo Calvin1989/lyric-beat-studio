@@ -98,7 +98,7 @@ function textIn(L, c, x, y, mw, left, at) {
     g.strokeStyle = rim.c;
     g.strokeText(L.tr, X, Y);
   }
-  g.fillStyle = inkOf(L) || '#ffffff';
+  g.fillStyle = trInk(L, '#ffffff');
   g.fillText(L.tr, X, Y);
   g.restore();
 }

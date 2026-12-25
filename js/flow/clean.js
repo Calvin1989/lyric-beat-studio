@@ -22,6 +22,7 @@ function cleanProject(d) {
   R.safe = Object.hasOwn(SAFE, d.safe || '') ? d.safe : '';
   R.trOn = d.trOn !== false;
   R.trS = num(d.trS, 0.6, 1.8, 1);
+  R.trC = col(d.trC);
   R.own = d.own && id(d.own.id) ? { id: d.own.id, n: str(d.own.n, 60) || '自己的字体' } : null;
   R.film = id(d.film) || '';
   R.cover = d.cover === 'none' ? 'none' : id(d.cover) || '';
@@ -36,6 +37,7 @@ function cleanProject(d) {
   R.blur = num(d.blur, 0, 1, 0);
   R.bpm = num(d.bpm, 40, 220);
   R.shift = d.shift ? 1 : 0;
+  R.down = num(d.down, -1e5, 1e5);
   R.pics = Object.hasOwn(PICS, d.pics || '') ? d.pics || '' : '';
   R.theme = THEMES.some(t => t.id === d.theme) ? d.theme : '';
   R.font = idx(d.font, F.length);

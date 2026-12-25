@@ -5,7 +5,7 @@ let kind = 'video',
 const KINDS = {
   video: { t: '导出视频', go: '导出视频', note: '', try: 1 },
   cover: { t: '封面图', go: '保存封面', note: '拖画面下面的进度条挑一帧，标题在这里改。', use: 'JPG' },
-  sub: { t: '字幕文件', go: '保存字幕文件', note: '只要歌词和时间，放进剪映、Premiere 里用。', use: 'SRT、ASS、LRC' },
+  sub: { t: '字幕文件', go: '保存字幕文件', note: '只要歌词和时间，放进剪映、Premiere 里用。', use: 'SRT、LRC、TTML……' },
   clear: {
     t: '透明背景的字',
     go: '导出透明视频',
@@ -87,13 +87,7 @@ function expForm() {
     lost = kind === 'video' ? [...mediaIds()].filter(id => !MEDIA[id]).length : 0;
   if (lost) C.push({ k: 'media', t: `${lost} 张照片或视频找不到了` });
   /* 字是逐个亮起来的，字的时间却是估的，要让人知道。只存整句时间的字幕不受影响 */
-  if (
-    kind !== 'cover' &&
-    S.est &&
-    canHear() &&
-    S.lines.some(x => !x.heard) &&
-    (kind !== 'sub' || ['ass', 'wlrc'].includes($('subF').value))
-  )
+  if (kind !== 'cover' && S.est && canHear() && S.lines.some(x => !x.heard) && (kind !== 'sub' || SUBS[$('subF').value].word))
     C.push({ k: 'est', t: '字的时间是估算的，可能踩不准' });
   const cut = show.filter(s => ['safe', 'wide'].some(k => badOf(s.i).includes(k)));
   if (kind !== 'sub' && cut.length) C.push({ k: 'fit', i: cut[0].i, t: `${cut.length} 句被按钮挡住或超出画面` });
@@ -107,7 +101,7 @@ function expForm() {
       return d;
     })
   );
-  $('subTrF').hidden = !S.lines.some(x => x.tr);
+  $('subTrF').hidden = !S.lines.some(x => x.tr) || SUBS[$('subF').value].noTr;
 }
 /* 换了范围、画幅、导出哪一样，之前那份和提示就不对了 */
 const redoExp = () => {

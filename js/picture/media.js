@@ -84,7 +84,7 @@ function swapsOf(x) {
   if (m && m.per === per && m.own === own && m.beats === beats) return m.A;
   const A = [];
   if (own) A.push(...own.filter(t => t > x.s0 + 0.05));
-  else for (let k = beatAt(x.s0 + 0.02).i + per; k < beats.length && beats[k] < x.s1 + 3; k += per) A.push(beats[k]);
+  else for (let k = beatAt(x.s0 + 0.02).n + per; k < beats.length && beats[k] < x.s1 + 3; k += per) A.push(beats[k]);
   swapMemo.set(x, { per, own, beats, A });
   return A;
 }

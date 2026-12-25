@@ -56,7 +56,7 @@ The song slows down and you press space on each word. It does not have to be exa
 | **Four sizes** | 16:9, 9:16, 3:4 and 1:1. In 9:16, lines hidden by Douyin or Xiaohongshu buttons are found and moved in one click |
 | **Several versions** | A full 16:9 video and a 9:16 chorus can share the same lyrics and timing, and export together in one click |
 | **Swap the audio** | Change to an HD or instrumental track and keep the lyrics and timing |
-| **Other formats** | Cover image, SRT, ASS and LRC subtitles, video with a transparent background |
+| **Other formats** | Cover image, SRT, ASS, LRC, TTML and YRC subtitles, video with a transparent background |
 | **Safe to experiment** | Saves as you work and keeps an older version every few minutes |
 
 ## Run it on your own computer

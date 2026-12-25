@@ -24,14 +24,48 @@ const rowKey = (i, s, h) => {
     h,
     x.who != null && S.who[x.who],
     !!x.fix,
+    x.em,
+    shownPic(s),
+    S.pics,
     badOf(i),
     onlyBad
   ]);
 };
+/* 一句的字，重点词下面画一道线 */
+function listText(x) {
+  const e = mk('span'),
+    v = withBreaks(x);
+  let p = 0;
+  toks(v).forEach((w, k) => {
+    if (!x.em || !x.em[k]) return;
+    const u = mk('u', '', w.w);
+    u.title = '重点词：' + EM[x.em[k]];
+    e.append(v.slice(p, w.at), u);
+    p = w.at + w.w.length;
+  });
+  e.append(v.slice(p));
+  return e;
+}
+/* 画面上真会出来的那个图案：滚动和底部字幕里只出天气 */
+const shownPic = s => (rowsOn() && !(s && s.m && SKIES[s.m.put]) ? null : picMark(s));
+/* 会出小图案的，后面跟着它的样子；天气写名字。点它去换 */
+function markBtn(m) {
+  const b = mk('button', 'pm quiet');
+  if (m.id) {
+    const c = blankPic(40);
+    picTo(c, m.id, S.pics);
+    b.append(c);
+  } else b.append(m.n);
+  b.title = `小图案：${m.n}，点这里换`;
+  b.setAttribute('aria-label', b.title);
+  b.tabIndex = -1;
+  return b;
+}
 function fillRow(li, i, s, h) {
   const x = S.lines[i],
     d = mk('div', 'x'),
     K = badOf(i),
+    pic = shownPic(s),
     P = [mk('time', '', s ? listTime(s.t) : '--'), d];
   li.dataset.h = h;
   if (x.who != null && S.who[x.who]) {
@@ -40,8 +74,10 @@ function fillRow(li, i, s, h) {
     c.title = S.who[x.who].n;
     d.append(c);
   }
-  d.append(mk('span', '', withBreaks(x)));
+  d.append(listText(x));
   if (x.tr) d.append(mk('small', '', x.tr));
+  /* 有译文就跟在译文后面，不多占一行 */
+  if (pic) d.lastChild.append(markBtn(pic));
   if (K.length) {
     const w = mk('i', onlyBad ? '' : 'dot', onlyBad ? WHY[K[0]][0] : '');
     w.title = K.map(k => WHY[k][0]).join('，');

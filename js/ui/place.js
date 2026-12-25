@@ -1,6 +1,7 @@
-/* 在预览上直接拖歌词：拖动移动位置，拖右下角改大小；只点一下是播放。
+/* 在预览上直接拖歌词：拖动移动位置，拖右下角改大小；只点一下是播放，连点两下是改字。
    拖的是本句、本段还是整首，在画面下方选，见 aim.js。滚动和底部字幕是整首共用一个位置，只能一起拖 */
-let grab = null;
+let grab = null,
+  tapT = 0; /* 点了一下，等一小会儿看是不是连点两下 */
 const touchy = matchMedia('(hover:none)'),
   posLines = () => linesOf(rowsOn() ? 'all' : reachOf('pos'));
 /* 画布在页面上的实际位置（四周可能有留黑） */
@@ -110,7 +111,15 @@ $('tbox').onpointerup = $('tbox').onpointercancel = e => {
   if (m) {
     commit();
     paint();
-  } else if (tapped) $('play').click();
+  } else if (tapped && tapT) {
+    clearTimeout(tapT);
+    tapT = 0;
+    editNow();
+  } else if (tapped)
+    tapT = setTimeout(() => {
+      tapT = 0;
+      $('play').click();
+    }, 260);
 };
 $('treset').onclick = () => {
   setPos(HOLD);

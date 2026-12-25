@@ -274,6 +274,7 @@
               </div>
               <button id="tapEnd" class="quiet">退出</button>
             </div>
+            <canvas id="tapWave" aria-hidden="true"></canvas>
             <button id="tapPad">
               <span id="tapPrev"></span>
               <span id="tapNow"></span>
@@ -291,7 +292,7 @@
           <div id="safeG" hidden aria-hidden="true"></div>
           <i id="gx" class="guide"></i>
           <i id="gy" class="guide"></i>
-          <div id="tbox" hidden tabindex="0" role="group" aria-label="歌词位置，拖动或用方向键移动"><i id="tgrip" title="拖动改大小"></i></div>
+          <div id="tbox" hidden tabindex="0" role="group" aria-label="歌词位置，拖动或用方向键移动，连点两下改字"><i id="tgrip" title="拖动改大小"></i></div>
           <div id="pbox" hidden tabindex="0" role="group" aria-label="照片露出哪一部分，拖动或用方向键调整"></div>
           <div id="pbar" class="cbar" hidden>
             <span>拖动照片，选露出哪一部分</span>
@@ -550,6 +551,11 @@
               译文大小
               <input type="range" id="trS" min="0.6" max="1.8" step="0.05">
             </label>
+            <div class="pick">
+              <span>译文颜色</span>
+              <button id="trCNo" class="quiet" hidden>和歌词一样</button>
+              <input type="color" id="trC" aria-label="译文颜色">
+            </div>
           </details>
         </div>
       </aside>
@@ -799,6 +805,11 @@
                 拍
               </label>
               <button id="shift">错开半拍</button>
+            </div>
+            <p class="dim">副歌的镜头每四拍重一次。重的不在鼓点最重的那一拍上，就把播放头停在那一拍，点下面这个。</p>
+            <div class="row">
+              <button id="down">播放头这里是第一拍</button>
+              <button id="downNo" class="quiet" hidden>恢复自动</button>
             </div>
           </details>
         </div>

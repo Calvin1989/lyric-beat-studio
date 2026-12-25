@@ -212,7 +212,23 @@ function halfShift() {
   if (beats[0] - s >= 0) beats.unshift(beats[0] - s);
 }
 bus.on('tempo', applyBeats);
-/* 第 t 秒在第几拍 */
+/* 四拍一小节，第 k 拍是小节里的第几拍（0 到 3，0 是第一拍）。人指定过第一拍的，照它往两头数；没指定就从最前面数起 */
+let downMemo = {};
+function barAt(k) {
+  if (downMemo.beats !== beats || downMemo.t !== S.down) downMemo = { beats, t: S.down, n: downNo() };
+  return (((k - downMemo.n) % 4) + 4) % 4;
+}
+/* 指定的第一拍是第几拍。落在歌外面的（换过一段）按平均速度往外数 */
+function downNo() {
+  const n = beats.length;
+  if (S.down == null || n < 2) return 0;
+  const st = (beats[n - 1] - beats[0]) / (n - 1);
+  if (S.down < beats[0] || S.down > beats[n - 1]) return Math.round((S.down - beats[0]) / st);
+  let k = 0;
+  for (let i = 1; i < n; i++) if (Math.abs(beats[i] - S.down) < Math.abs(beats[k] - S.down)) k = i;
+  return k;
+}
+/* 第 t 秒在第几拍。n 是 beats 里的第几个；i 是画面用的，凡是 4 的倍数都是小节的第一拍 */
 function beatAt(t) {
   let lo = 0,
     hi = beats.length;
@@ -220,8 +236,9 @@ function beatAt(t) {
     const m = (lo + hi) >> 1;
     beats[m] <= t ? (lo = m + 1) : (hi = m);
   }
-  const i = lo - 1,
-    a = beats[i] ?? 0,
-    b = beats[lo] ?? a + 0.6;
-  return { i: Math.max(0, i), p: Math.exp(-(t - a) * 7), x: Math.max(0, i) + clamp((t - a) / (b - a || 1)), d: t - a };
+  const n = Math.max(0, lo - 1),
+    a = beats[lo - 1] ?? 0,
+    b = beats[lo] ?? a + 0.6,
+    i = n + barAt(0);
+  return { n, i, p: Math.exp(-(t - a) * 7), x: i + clamp((t - a) / (b - a || 1)), d: t - a };
 }

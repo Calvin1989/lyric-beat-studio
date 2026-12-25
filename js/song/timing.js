@@ -4,6 +4,17 @@ function apart(W) {
   for (let k = 1; k < W.length; k++) W[k] = Math.max(W[k], W[k - 1] + 0.07);
   return W;
 }
+/* 开头定死在 a，最后一个词不晚过 z：超了就按比例收回来。z 为空就不管结尾 */
+function fitIn(W, a, z) {
+  W[0] = a;
+  apart(W);
+  const l = lastOf(W);
+  if (z != null && l > z && W.length > 1) {
+    const f = Math.max(0.07 * (W.length - 1), z - a) / (l - a);
+    for (let k = 1; k < W.length; k++) W[k] = a + (W[k] - a) * f;
+  }
+  return W;
+}
 /* 第 t 秒唱到哪一句 */
 const lineAt = t => {
   let x = null;
@@ -170,6 +181,7 @@ function mapTimes(f) {
     return b - a >= 3 ? { a, b } : null;
   };
   S.clip = cut(S.clip);
+  if (S.down != null) S.down = f(S.down);
   for (const o of S.outs || []) o.clip = cut(o.clip);
 }
 /* 单独拖过的词记下来，之后重新听这句时不动它 */

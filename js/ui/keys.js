@@ -2,7 +2,7 @@
 const KEYS = [
   ['空格', '播放或暂停'],
   ['↑ ↓ 或 Q E', '上一句、下一句'],
-  ['Shift + ↑ ↓', '一次选好几句。按住 Shift 或 Ctrl 点歌词也行，Ctrl + A 全选'],
+  ['Shift + ↑ ↓', '一次选好几句。按住 Shift 或 Ctrl 点歌词、在时间轴上按住 Shift 拖也行，Ctrl + A 全选'],
   ['← → 或 A D', '后退、前进 1 秒，按住 Shift 是 0.1 秒'],
   [', .', '后退、前进一帧，看准卡没卡上'],
   ['T', '跟唱打点：重新对准选中的这句'],
@@ -11,13 +11,14 @@ const KEYS = [
   ['L', '循环播放选中的一句'],
   ['Enter 或 R', '听选中的一句'],
   ['W / F', '只听这一句的开头、结尾'],
+  ['X / C', '选中上一个字、下一个字，到头了接着去旁边那一句'],
   ['[ ]', '选中的句子或一个词，提前、延后 0.05 秒'],
   ['I / O', '把这一句的开头、结尾放到播放头，边放边按也行'],
   ['Z', '时间轴放大到选中的句子'],
   ['拖动时按住 Alt', '只按你放的位置，不重新听、不吸附'],
   ['S / M', '在播放头拆开这一句、和下一句合并'],
   ['B', '在播放头换一张照片，可以边听边按'],
-  ['Delete', '删除选中的句子，或者点中的照片切换点'],
+  ['Delete 或退格', '删除选中的句子，或者点中的照片切换点'],
   ['+ −', '放大、缩小时间轴'],
   ['1 2 3', '这一句由谁唱；0 取消'],
   ['Ctrl + F', '在歌词里查找、替换'],
@@ -93,7 +94,9 @@ addEventListener('keydown', e => {
     down = () => step(1, e.shiftKey && two),
     back = () => seek(now() - (e.shiftKey ? 0.1 : 1)),
     ahead = () => seek(now() + (e.shiftKey ? 0.1 : 1)),
-    hear = () => sel >= 0 && hearLine();
+    hear = () => sel >= 0 && hearLine(),
+    /* 按着不放不会一路删下去 */
+    drop = () => e.repeat || dropCut() || $('delL').click();
   const f = {
     Space: () => {
       if (!e.repeat) $('play').click();
@@ -124,7 +127,10 @@ addEventListener('keydown', e => {
           BracketRight: () => sel >= 0 && shiftLine(0.05),
           KeyI: () => edgeHere(false),
           KeyO: () => edgeHere(true),
-          Delete: () => dropCut() || $('delL').click(),
+          Delete: drop,
+          Backspace: drop,
+          KeyX: () => stepWord(-1),
+          KeyC: () => stepWord(1),
           KeyS: () => $('splitL').click(),
           KeyM: () => $('joinL').click()
         }

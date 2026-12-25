@@ -136,6 +136,25 @@ test('两列对照：没变的对得上，新加的是 -1，前后不乱', $ => 
   same($(`matchUp(['a', 'b', 'c'], ['a', 'x', 'c', 'b'])`), [0, -1, 2, -1]);
   same($(`matchUp([], ['a'])`), [-1]);
 });
+test('拖完重新听：开头定死，最后一个词不超过结尾，中间按比例收', $ => {
+  const f = s => $(`fitIn(${s}).map(t => +t.toFixed(2))`);
+  same(f('[1.3, 2, 3, 4], 1, 3'), [1, 1.67, 2.33, 3]);
+  same(f('[0.8, 2, 3], 1, 5'), [1, 2, 3]);
+  same(f('[0.8, 2, 3], 1, null'), [1, 2, 3]);
+});
+test('存成 TTML、YRC 再读回来，字和时间都一样', $ => {
+  $(`put('[00:03.00]你说&明天会晴朗 | 第一句译文\\n[00:08.00]We sing it loud tonight\\n\\n[00:20.00]再见'); S.lines[1].who = 1; build()`);
+  const W = $('S.lines.map(x => x.wt.map(t => +t.toFixed(2)))'),
+    T = $('S.lines.map(x => x.text)');
+  for (const [k, tr] of [
+    ['ttml', '第一句译文'],
+    ['yrc', '']
+  ]) {
+    const L = $(`parse(asLrc(SUBS.${k}.make(subLines(null))))`);
+    same([L.map(x => x.text), L.map(x => x.wt.map(t => +t.toFixed(2))), L[0].tr], [T, W, tr]);
+  }
+  same($(`(SUBS.ttml.make(subLines(null)).match(/ttm:agent="v2"/g) || []).length`), 1);
+});
 test('挤在一起的词往后让开', $ => {
   same($(`apart([1, 1, 2, 1.5]).map(t => +t.toFixed(2))`), [1, 1.07, 2, 2.07]);
 });

@@ -69,11 +69,19 @@ function zoomBy(k, cx = anchor()) {
 }
 /* 画哪一份波形：只听人声时画人声的，起音才看得清 */
 const soloWave = new WeakMap();
-function waveNow() {
-  if (!solo) return peaks;
-  let P = soloWave.get(solo);
-  if (!P) soloWave.set(solo, (P = peaksOf(solo.getChannelData(0), solo.sampleRate, solo.duration)));
+function waveNow(b = solo) {
+  let P = b ? soloWave.get(b) : peaks;
+  if (!P) soloWave.set(b, (P = peaksOf(b.getChannelData(0), b.sampleRate, b.duration)));
+  if (!P.mx) P.mx = P.reduce((m, v) => Math.max(m, v), 0.01);
   return P;
+}
+/* 从第 a 秒到第 b 秒最响有多响，0 到 1 */
+function loudIn(P, a, b) {
+  const i = Math.max(0, Math.floor(a * 100)),
+    j = Math.max(i + 1, Math.floor(b * 100));
+  let m = 0;
+  for (let k = i; k < j; k += Math.max(1, (j - i) >> 4)) m = Math.max(m, P[k] || 0);
+  return m / P.mx;
 }
 bus.on('solo', () => fineOn && drawTL());
 /* 每个字够不够宽，能不能一个一个拖。只看字挨着字的那一段，句尾的留白不算 */
@@ -103,6 +111,17 @@ function plumb(t) {
 /* 拖的时候，把现在的时间写在手边；吸到鼓点上，那一根线亮起来 */
 function dragTip() {
   if (!drag || !drag.moved || drag.k === 'seek') return;
+  if (drag.k === 'box') {
+    const [a, b] = [X(drag.t), X(drag.t2)].sort((p, q) => p - q);
+    c2.globalAlpha = 0.16;
+    c2.fillStyle = skin.act;
+    c2.fillRect(a, RU, b - a, TH - RU);
+    c2.globalAlpha = 1;
+    c2.strokeStyle = skin.act;
+    c2.lineWidth = 1;
+    c2.strokeRect(a + 0.5, RU + 0.5, b - a, TH - RU - 1);
+    return;
+  }
   const s = drag.k !== 'cut' && show.find(q => q.i === drag.i);
   if (!s && drag.k !== 'cut') return;
   const w = drag.k === 'word' ? s.W[drag.w] : null,
@@ -162,19 +181,20 @@ function drawTL() {
   c2.fillRect(X(0), WY, dur * pps, WH);
   if (pps > 14) {
     c2.fillStyle = skin.beat;
-    /* 开着吸附时，画的就是会吸上去的那些鼓点 */
-    for (const q of (S.snap || (drag && drag.k === 'cut')) && pps > 40 ? onsets : beats) if (q >= a && q <= b) c2.fillRect(X(q), WY, 1, WH);
+    /* 开着吸附时，画的就是会吸上去的那些鼓点；平时画拍子，每四拍的第一拍粗一点 */
+    const hits = (S.snap || (drag && drag.k === 'cut')) && pps > 40;
+    for (const [k, q] of (hits ? onsets : beats).entries()) {
+      if (q < a || q > b) continue;
+      const one = !hits && barAt(k) === 0;
+      c2.fillStyle = one ? skin.wave2 : skin.beat;
+      c2.fillRect(X(q), WY, one ? 2 : 1, WH);
+    }
   }
   const pk = waveNow(),
-    mx = pk.mx || (pk.mx = pk.reduce((m, v) => Math.max(m, v), 0.01)),
     ink = solo ? [skin.act, skin.ly] : [skin.wave, skin.wave2];
   for (let x = 0; x < w; x += 3) {
-    const i = Math.floor(T(x) * 100),
-      j = Math.max(i + 1, Math.floor(T(x + 3) * 100));
     if (x + box.scrollLeft > dur * pps) break;
-    let m = 0;
-    for (let k = i; k < j; k += Math.max(1, (j - i) >> 4)) m = Math.max(m, pk[k] || 0);
-    const h = (m / mx) * (WH - 10) + 1;
+    const h = loudIn(pk, T(x), T(x + 3)) * (WH - 10) + 1;
     c2.fillStyle = ink[X(t) > x ? 0 : 1];
     c2.fillRect(x, WY + WH / 2 - h / 2, 2, h);
   }
@@ -323,6 +343,12 @@ tl.onpointerdown = e => {
   const [x, y] = xy(e),
     h = hitTL(x, y);
   tl.setPointerCapture(e.pointerId);
+  /* 从歌词那一行的空白处拖，或者按住 Shift 在哪里拖，都是框选。手指拖还是挪播放头 */
+  if (e.pointerType !== 'touch' && h.k !== 'cut' && (e.shiftKey || (h.k === 'seek' && y >= LY && y <= LY + LH))) {
+    flush();
+    drag = { k: 'box', x, t: T(x), t2: T(x), h, shift: e.shiftKey, moved: false };
+    return;
+  }
   if (h.k === 'seek') {
     drag = { k: 'seek' };
     setHeld('time');
@@ -343,8 +369,8 @@ tl.onpointerdown = e => {
     return;
   }
   openRight('line');
-  if (e.shiftKey || e.ctrlKey || e.metaKey) {
-    pickMore(h.s.i, e.shiftKey);
+  if (e.ctrlKey || e.metaKey) {
+    pickMore(h.s.i, false);
     return;
   }
   const was = sel === h.s.i,
@@ -372,6 +398,23 @@ tl.onpointermove = e => {
   }
   if (drag.k === 'seek') {
     scrub(T(x));
+    return;
+  }
+  if (drag.k === 'box') {
+    if (!drag.moved && Math.abs(x - drag.x) < 4) return;
+    drag.moved = true;
+    /* 拖到两边，跟着往那边走 */
+    const w = box.clientWidth,
+      over = x < 0 ? x : x > w ? x - w : 0;
+    if (over) {
+      lookAway();
+      box.scrollLeft += clamp(over, -40, 40);
+    }
+    drag.t2 = T(x);
+    const [a, b] = [drag.t, drag.t2].sort((p, q) => p - q),
+      I = show.filter(s => s.end > a && s.t < b).map(s => s.i);
+    if (I.length) pickThese(I);
+    drawTL();
     return;
   }
   if (drag.k === 'cut') {
@@ -408,6 +451,14 @@ tl.onpointerup = tl.onpointercancel = () => {
   if (!g_) return;
   if (g_.k === 'seek') {
     dropHead();
+    return;
+  }
+  if (g_.k === 'box') {
+    if (g_.moved) openRight('line');
+    /* 没拖动就是点了一下：按着 Shift 点一句，从选中的一直选到它；点空白是挪播放头 */
+    else if (g_.shift && g_.h.s && g_.h.k !== 'pic') pickMore(g_.h.s.i, true);
+    else seek(g_.t);
+    drawTL();
     return;
   }
   if (g_.k === 'cut') {
@@ -481,6 +532,11 @@ bus.on('paint', () => {
   drawTL();
 });
 bus.on('word picks', () => fineOn && drawTL());
+/* 要让人看见第 t 秒：不在窗口里就挪过去 */
+bus.on('see', t => {
+  const x = X(t);
+  if (fineOn && (x < 0 || x > box.clientWidth * 0.92)) slideTo(pps, Math.max(0, t - (box.clientWidth * 0.3) / pps));
+});
 tl.onpointerleave = () => {
   if (hotT == null) return;
   hotW = hotT = null;

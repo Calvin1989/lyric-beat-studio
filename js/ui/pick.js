@@ -36,11 +36,15 @@ function pickMore(i, range) {
   }
   const I = new Set(picks());
   if (!I.delete(i)) I.add(i);
-  if (!I.has(sel)) {
+  pickThese([...I]);
+}
+/* 正好选中这几句。现在这一句不在里面，就换成最前面的那句 */
+function pickThese(I) {
+  if (!I.includes(sel)) {
     setSel(Math.min(...I));
     bus.emit('select', sel, { moved: true, go: false });
   }
-  pickMany([...I]);
+  pickMany(I);
 }
 /* 加了句、删了句，编号就对不上了 */
 bus.on('edited', () => also.size && alsoN !== S.lines.length && pickMany([]));
@@ -71,6 +75,21 @@ const step = (d, range) => {
   if (i < 0) for (const s of show) if (s.t <= t) i = s.i;
   select(to(i));
 };
+/* 上一个字、下一个字。到了这一句的头尾，接着去旁边那一句 */
+function stepWord(d) {
+  let s = show.find(q => q.i === sel),
+    k = selW < 0 && d > 0 ? 0 : selW + d;
+  if (!s) return;
+  if (k < 0 || k >= s.W.length) {
+    s = show[show.indexOf(s) + d];
+    if (!s) return;
+    select(s.i, false);
+    k = d > 0 ? 0 : s.W.length - 1;
+  }
+  pickWord(k);
+  seek(s.W[k].t + 0.001);
+  bus.emit('see', s.W[k].t);
+}
 /* 挪时间时一起走的句子：选中了几句就是它们，开着“联动后移”就是这一句和后面所有的，都不是返回空 */
 const movers = () =>
   many() ? groupShot(picks()) : S.ripple ? groupShot(show.slice(show.findIndex(q => q.i === sel)).map(q => q.i)) : null;

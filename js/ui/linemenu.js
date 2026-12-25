@@ -54,13 +54,17 @@ $('list').addEventListener('contextmenu', e => {
     key = !e.target.closest('li');
   lineMenu(+li.dataset.i, key ? r.left + 40 : e.clientX, key ? r.bottom : e.clientY);
 });
-/* 点“⋯”只开菜单，不算点这一句 */
+/* 点“⋯”只开菜单、点小图案只去换图案，不算点这一句 */
 $('list').addEventListener(
   'click',
   e => {
-    const b = e.target.closest('.lm');
+    const b = e.target.closest('.lm,.pm');
     if (!b) return;
     e.stopImmediatePropagation();
+    if (b.matches('.pm')) {
+      openPic(+b.closest('li').dataset.i);
+      return;
+    }
     const r = b.getBoundingClientRect();
     lineMenu(+b.closest('li').dataset.i, r.left, r.bottom + 4);
   },
