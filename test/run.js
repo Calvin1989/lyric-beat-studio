@@ -17,13 +17,14 @@ const FILES = [
   'song/sections',
   'song/subs',
   'song/check',
+  'song/scribe',
   'song/online',
   'picture/meaning'
 ];
 const source = f => fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8');
 /* 每条测试都用一份全新的环境 */
 function fresh() {
-  const c = vm.createContext({ console, Intl, TextDecoder, setTimeout, clearTimeout });
+  const c = vm.createContext({ console, Intl, TextDecoder, structuredClone, setTimeout, clearTimeout });
   vm.runInContext(
     `var window = globalThis, dur = 60, pos = 0, onsets = [], commit = () => {}, now = () => pos;
      ${FILES.map(source).join('\n')}
@@ -381,6 +382,150 @@ test('只把一段里的几句标成副歌：单独分出一段，别的句子�
     [1, false],
     [2, false]
   ]);
+});
+test('标记不当成歌词：主歌副歌、Verse、间奏，放在括号里或带冒号都认；同一行写着歌词的只去掉标记', $ => {
+  const f = t => $(`parse(${JSON.stringify(t)}).map(x => [x.text, x.sec, x.cho ?? null])`);
+  same(
+    f(
+      '晚风\n作词：张三\n\n主歌：\n风吹过操场\n坐在看台上\n副歌：\n你说明天会晴朗\n(会晴朗)\n[Guitar Solo]\n\n第二段主歌：\n雨落在窗台\n\n你说明天会晴朗'
+    ),
+    [
+      ['风吹过操场', 1, false],
+      ['坐在看台上', 1, false],
+      ['你说明天会晴朗', 2, true],
+      ['(会晴朗)', 2, true],
+      ['雨落在窗台', 3, false],
+      ['你说明天会晴朗', 4, true]
+    ]
+  );
+  same(
+    f(
+      '[Verse 1]\nWalking home\n\n[Pre-Chorus]\nAlmost there\n\n[Chorus x2]\nHold me closer\n(Hold me closer)\n(Instrumental)\n(x2)\nOutro\nMusic'
+    ),
+    [
+      ['Walking home', 0, false],
+      ['Almost there', 1, false],
+      ['Hold me closer', 2, true],
+      ['(Hold me closer)', 2, true],
+      ['Music', 3, false]
+    ]
+  );
+  same(
+    f('副歌：你说明天\n主歌A: 我在这里').map(x => x[0]),
+    ['你说明天', '我在这里']
+  );
+  /* 没标副歌的，还是交给它自己认 */
+  same(
+    f('[Verse 1]\n甲\n[Verse 2]\n乙').map(x => x[2]),
+    [null, null]
+  );
+});
+test('LRC 里带时间的标记：不占时间，也不会变成译文', $ => {
+  same(
+    $(
+      `parse('[ar:某人]\\n[00:01.00][Verse]\\n[00:01.00]清晨的风\\n[00:05.00]副歌：\\n[00:05.00]Baby come with me\\n[00:09.00](come with me)').map(x => [x.text, x.tr, x.t, x.sec, !!x.cho])`
+    ),
+    [
+      ['清晨的风', '', 1, 0, false],
+      ['Baby come with me', '', 5, 1, true],
+      ['(come with me)', '', 9, 1, true]
+    ]
+  );
+});
+/* 造一份“模型听到的结果”：每格 0.04 秒，hits 里写第几格最像哪几个词元、各有多像 */
+const heardAs = (tokens, blk, T, hits) =>
+  `(() => { const V = ${tokens.length}, lp = new Uint8Array(${T} * V).fill(200);
+    for (let t = 0; t < ${T}; t++) lp[t * V + ${blk}] = 0;
+    for (const [t, m] of ${JSON.stringify(hits)}) { lp[t * V + ${blk}] = 60; for (const k in m) lp[t * V + +k] = Math.round(-8 * Math.log(m[k])); }
+    return { lp, T: ${T}, V, blk: ${blk} }; })()`;
+/* 中文词表的写法：一个字 3 个字节，每个字节换成一个字符，前面加 ▁ */
+const bbpe = c => {
+  const U = [
+    [256, 32],
+    [32, 95],
+    [288, 18],
+    [308, 11],
+    [321, 8],
+    [330, 53],
+    [384, 39]
+  ].flatMap(([a, n]) => Array.from({ length: n }, (_, i) => a + i));
+  return [...new TextEncoder().encode(c)].map(b => String.fromCharCode(U[b])).join('');
+};
+test('听写中文：整个的字、几块拼起来的字都写得出来；拼到一半没下文的不要；没把握的给备选', $ => {
+  const Q = bbpe('窗'),
+    tokens = ['<blk>', '▁' + bbpe('我'), '▁' + bbpe('你'), '▁' + Q[0], Q[1], Q[2], '▁' + bbpe('握')],
+    hits = [
+      [10, { 1: 0.95 }],
+      [20, { 2: 0.3, 1: 0.2 }],
+      [30, { 3: 0.9 }],
+      [31, { 4: 0.9 }],
+      [32, { 5: 0.8 }],
+      [60, { 3: 0.9 }]
+    ];
+  same(
+    $(`scribe({ ...${heardAs(tokens, 0, 80, hits)}, zh: { tokens: ${JSON.stringify(tokens)}, same: '你拟泥 我' }, en: null })`).map(w => [
+      w.w,
+      +w.t.toFixed(2),
+      w.p > 0.4,
+      w.alt
+    ]),
+    [
+      ['我', 0.4, true, ''],
+      ['你', 0.8, false, '我拟泥'],
+      ['窗', 1.2, true, '']
+    ]
+  );
+});
+test('听写英文：几截拼成一个词，I 大写，句首大写', $ => {
+  const tokens = ['▁i', '▁walk', 'ing', '▁home', '<b>'];
+  $(
+    `var W = scribe({ ...${heardAs(tokens, 4, 60, [
+      [5, { 0: 0.9 }],
+      [10, { 1: 0.9 }],
+      [14, { 2: 0.3 }],
+      [20, { 3: 0.9 }]
+    ])}, zh: null, en: { tokens: ${JSON.stringify(tokens)}, at: 0 } })`
+  );
+  same($('W.map(w => w.w)'), ['I', 'walking', 'home']);
+  same($('[draftLine(W.slice(1)).text, draftLine(W).low]'), ['Walking home', { 1: '' }]);
+});
+test('草稿断句：在停得久的地方断，不拆开一个词，前奏里零星的字去掉', $ => {
+  $(`var at = 0, W = [{ w: '啊', t: 0, p: 0.2 }], say_ = (s, a) => [...s].forEach((c, i) => W.push({ w: c, t: a + i * 0.4, p: 0.9 }));
+     say_('清晨的风吹过山岗', 10); say_('我把心事写在信纸上', 14.6); say_('远方的你是否也一样', 19.6)`);
+  same($(`cutLines(W).map(L => L.map(w => w.w).join(''))`), ['清晨的风吹过山岗', '我把心事写在信纸上', '远方的你是否也一样']);
+  same($('cutLines([]).length'), 0);
+});
+test('校对听写：改过的字不再标成没把握，别的还标着；拆开、合并跟着走', $ => {
+  $(
+    `S.lines = [{ text: '青台如金', tr: '', t: 1, wt: [1, 1.4, 1.8, 2.2], sec: 0, low: { 1: '苔', 3: '今' } }]; S.draft = true; settle(false); setSel(0)`
+  );
+  $(`setText('青苔如金'); thaw()`);
+  same($('S.lines[0].low'), { 3: '今' });
+  $('splitLine(2)');
+  same($('S.lines.map(x => [x.text, x.low])'), [
+    ['青苔', {}],
+    ['如金', { 1: '今' }]
+  ]);
+  $('joinLine()');
+  same($('[S.lines.length, S.lines[0].low]'), [1, { 3: '今' }]);
+});
+test('听写时副歌几遍各错各的，找得出是同一句；不相干的、太短的不算', $ => {
+  $(
+    `S.lines = ['你说明天会很晴朗', '你说名天会很晴朗', '你说明天会情朗', '把这首歌唱到天亮', '你说明天会很晴朗', '你说'].map((text, i) => ({ text, tr: '', t: i * 5 + 1, sec: 0 }))`
+  );
+  same($('[nearLines(0), nearLines(3), nearLines(5)]'), [[1, 2], [], []]);
+});
+test('几个版本各有各的样子：换来换去互不影响，中间改了歌词也对得上，改回共用就和大家一样', $ => {
+  $(`${source('picture/templates')}
+    ${source('flow/wear')}`);
+  $(
+    `put('${LRC}'); S.outs = [{ ratio: 'h', safe: '', clip: null }, { ratio: 'v', safe: '', clip: { a: 8, b: 18 } }]; S.tpl = 'roll'; S.mode = 'roll'`
+  );
+  $(`turnOut(1); ownLook(); S.tpl = 'neon'; S.mode = ''; S.lines.forEach((x, i) => (x.style = i))`);
+  same($('(turnOut(0), [S.tpl, S.mode, S.ratio, S.lines[1].style ?? null, S.base])'), ['roll', 'roll', 'h', null, null]);
+  $(`S.lines.splice(1, 1); S.theme = 'x'; build()`);
+  same($('(turnOut(1), [S.tpl, S.mode, S.ratio, S.lines.map(x => x.style)])'), ['neon', '', 'v', [0, 2, 3]]);
+  same($('(shareLook(), [S.tpl, S.theme, S.lines[0].style ?? null, S.outs.map(o => !!o.look)])'), ['roll', 'x', null, [false, false]]);
 });
 /* 下面三条查页面和代码对不对得上。改界面时删了按钮、写错消息名，浏览器里往往不报错，只是点了没反应 */
 const walk = d =>

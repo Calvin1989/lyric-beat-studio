@@ -83,7 +83,9 @@ async function spreadMedia(fs) {
   });
   after();
   tidyMedia();
-  say(`${ids.length} 个文件已经分给 ${G.length} 组段落。想换某一段，点那一段的小图。`);
+  say(
+    `${ids.length} 个文件已经分给 ${G.length} 组段落。${S.plain ? '想自己定哪一段放哪张，点“细调”，再点“背景”。' : '想换某一段，点那一段的小图。'}`
+  );
 }
 /* 压暗、模糊：每段各调各的，没调过的跟着整首 */
 const SOFT = ['dim', 'blur'];

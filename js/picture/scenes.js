@@ -1206,7 +1206,7 @@ const SCENES = [
       const W = cv.width,
         H = cv.height,
         wide = W > H,
-        side = wide && S.mode !== 'sub',
+        side = wide && !['sub', 'ktv'].includes(S.mode),
         m = coverOr(),
         q = shapeOf(),
         z = wide ? H * (side ? 0.5 : 0.46) : W * ({ v: 0.54, p: 0.46, s: 0.36 }[q] || 0.46),

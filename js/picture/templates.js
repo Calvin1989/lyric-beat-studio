@@ -41,6 +41,13 @@ const TEMPLATES = [
     ver: [['none', '柔光']]
   },
   {
+    id: 'ktv',
+    n: 'KTV 双行',
+    use: '跟唱、伴奏',
+    set: { mode: 'ktv', cut: 'basic', voice: 'off', blend: false, burst: false, icons: false, moves: false, gap: 'off', boost: 'off' },
+    ver: [['none', '柔光']]
+  },
+  {
     id: 'cover',
     n: '专辑封面',
     use: '发新歌、翻唱',

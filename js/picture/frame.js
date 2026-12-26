@@ -38,7 +38,7 @@ function textOnly(t) {
   pen.big = on && on.cho && S.boost !== 'off' ? 1.16 : 1;
   if (!on || !rowsOn()) lyric(on, t, b, { ...KEY_TEXT(on), shade: 1 });
   pen.big = 1;
-  if (!L) titleOut(t, show[0].st);
+  if (!L && !ktvSoon(t)) titleOut(t, show[0].st);
   spectrum(t);
   if (rowsOn()) rows(on, t);
 }
@@ -63,8 +63,9 @@ function scene(t) {
   }
   if (i < 0) {
     stage(x, null, t, b);
-    titleOut(t, x.st);
+    if (!ktvSoon(t)) titleOut(t, x.st);
     spectrum(t);
+    if (ktvSoon(t)) rows(null, t);
     keyed(x) || finish(t);
     return;
   }

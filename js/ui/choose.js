@@ -1,8 +1,8 @@
-/* 选模板：它在听歌，人在选。先点“使用这套模板”也行，听完自动打开编辑器 */
+/* 选模板：它在听歌，人在选。先点“使用这套模板”也行，听完自动打开成片 */
 let chosen = false;
 function openFilm() {
   chosen = false;
-  openSide('list');
+  showDone();
   if (ready()) start(0);
 }
 function pickForm() {

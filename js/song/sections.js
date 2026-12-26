@@ -31,7 +31,8 @@ function splitSections(L) {
     const ok = i - last >= 4 || (i - last >= 2 && len(last, i) >= 12),
       rest = n - i >= 3,
       soon = [...cut].some(c => c > i && c - i < 4);
-    if (i && rest && ok && (cut.has(i) || (i - last >= 10 && !soon))) {
+    /* 歌词里标了副歌的，主歌副歌不能并成一段 */
+    if (i && (!!l.cho !== !!L[i - 1].cho || (rest && ok && (cut.has(i) || (i - last >= 10 && !soon))))) {
       s++;
       last = i;
     }

@@ -316,7 +316,7 @@ const ALIGNER_SRC =
         const s = [...new Set([...q].map(one).filter(i => i != null))];
         for (const c of q) same.set(c, s);
       }
-      M.zh = { tokens: d.tokens, ids, one, same };
+      M.zh = { tokens: d.tokens, ids, one, same, twins: d.same };
     }
     function tokZh(c) {
       const o = M.zh.one(c),
@@ -516,6 +516,20 @@ const ALIGNER_SRC =
         } else if (d.type === 'hear') {
           const v = await hearSong(d);
           post('done', { keep: d.keep ? mem.lp.slice() : null, T: mem.T, voc: small(v) });
+        } else if (d.type === 'write') {
+          /* 听写：用刚听过的结果，写出听到的字 */
+          if (!mem || mem.key !== d.key || mem.langs !== d.langs) {
+            post('done', { miss: true });
+            return;
+          }
+          const has = l => mem.langs.includes(l);
+          post('done', {
+            W: scribe({
+              ...mem,
+              zh: has('zh') ? { tokens: M.zh.tokens, same: M.zh.twins } : null,
+              en: has('en') ? { tokens: M.en.tokens, at: mem.en } : null
+            })
+          });
         } else if (d.type === 'vocals') {
           halt = false;
           post('done', { voc: small(await vocals(d.L, d.R, v => post('progress', { s: '正在分离人声', v }))) });

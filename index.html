@@ -4,7 +4,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>歌词卡点台</title>
-    <meta name="description" content="放一首歌、贴上歌词，自动对好每个字的时间，生成卡点歌词视频。支持中文和英文，全部在本机完成。">
+    <meta name="description" content="放一首歌，自动对好每个字的时间，做成歌词视频。没有歌词也能听一遍写出来。中文、英文都行，免费，全部在自己电脑上完成。">
+    <meta property="og:title" content="歌词卡点台：放一首歌，做成歌词视频">
+    <meta property="og:description" content="歌词自动对上歌声，没有歌词也能听一遍写出来。免费，不用注册，歌不会上传。">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="https://calvin1989.github.io/lyric-beat-studio/docs/social.jpg">
     <link rel="icon" href="icon.svg">
     <script>
       /* 先定深浅色再画页面，不闪。没选过就跟着系统 */
@@ -69,7 +73,7 @@
           <div id="hero" class="hero" hidden>
             <div class="ht">
               <h2>放一首歌，做成歌词视频</h2>
-              <p>歌词自动对上歌声，再选一套模板就能导出。</p>
+              <p>歌词自动对上歌声，再选一套模板就能导出。没有歌词，它也能听一遍写出来。</p>
               <div id="mkA">
                 <div id="mk">
                   <button id="pickSong" class="main" data-i="add">选一首歌或视频</button>
@@ -176,6 +180,24 @@
                 <p id="netN" role="status"></p>
                 <div id="netL"></div>
               </div>
+              <div id="scrF" hidden>
+                <div class="row" id="scrA">
+                  <b>没有歌词？</b>
+                  <div class="seg" id="scrL" role="group" aria-label="唱的是哪种语言">
+                    <button data-v="zh">中文</button>
+                    <button data-v="en">英文</button>
+                    <button data-v="zh+en">中英混唱</button>
+                  </div>
+                  <span class="sp"></span>
+                  <button id="scrGo" data-i="mic">听一遍，写出歌词</button>
+                </div>
+                <div class="row" id="scrJ" hidden role="status">
+                  <progress max="1" value="0"></progress>
+                  <span></span>
+                  <button>取消</button>
+                </div>
+                <p class="dim">写出来的是草稿，会有错字，下一步边听边改。歌还是只在这台电脑上听，不会上传。</p>
+              </div>
               <textarea id="lyr" aria-label="歌词" placeholder="把歌词粘贴到这里，一句一行。&#10;纯文字、LRC、SRT 都可以，网易云的 YRC、Apple Music 的 TTML 也行，带中文翻译的可以一起贴。"></textarea>
               <div class="row" id="zhAsF" hidden>
                 <span class="dim">一句英文一句中文，中文是</span>
@@ -189,6 +211,25 @@
           <div class="foot">
             <button id="songX"></button>
             <button id="go" class="main big" disabled>开始</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 校对听写出来的歌词 -->
+      <section id="proof" aria-label="校对听写的歌词">
+        <div class="wrap">
+          <div class="row">
+            <h2>边听边改</h2>
+            <span id="pfN" class="warn" role="status"></span>
+            <span class="sp"></span>
+            <button id="pfSlow" class="quiet" aria-pressed="false">慢一点</button>
+            <button id="pfVox" class="quiet" data-i="mic" aria-pressed="false">只听人声</button>
+          </div>
+          <p class="dim">点一句就放一句，改好按回车去下一句。橙色的字没把握，点它挑一个对的。</p>
+          <ol id="pfL"></ol>
+          <div class="foot">
+            <button id="pfX">返回</button>
+            <button id="pfOk" class="main big">改好了，选模板</button>
           </div>
         </div>
       </section>
@@ -465,7 +506,7 @@
             小图案
             <small id="v-pic"></small>
           </summary>
-          <p class="dim" id="picR">滚动和底部字幕里只会出现天气，不出图案。</p>
+          <p class="dim" id="picR">滚动、KTV 和底部字幕里只会出现天气，不出图案。</p>
           <div class="row">
             <canvas id="picC" width="96" height="96" aria-hidden="true"></canvas>
             <span id="picW"></span>
@@ -590,6 +631,31 @@
         </div>
       </aside>
 
+      <!-- 成片：做好以后先看这里。换样子、换尺寸、导出，别的都在“细调”里 -->
+      <aside id="done" aria-label="成片">
+        <h2>做好了，看一遍</h2>
+        <div id="doneJ" hidden role="status">
+          <progress max="1" value="0"></progress>
+          <span></span>
+          <button class="quiet">取消</button>
+        </div>
+        <div id="doneN"></div>
+        <div id="dOuts"></div>
+        <h3>画面尺寸</h3>
+        <div class="seg" id="dRatio" role="group" aria-label="画面尺寸"></div>
+        <div class="row">
+          <h3>换个样子</h3>
+          <span class="sp"></span>
+          <button id="doneO" class="quiet" hidden>不用照片了</button>
+          <button id="doneP" class="quiet" data-i="pic">用自己的照片、视频</button>
+        </div>
+        <div id="doneT"></div>
+        <div id="doneF">
+          <button id="doneX" class="main big">导出视频</button>
+          <button id="doneE">细调<span>歌词、时间、动画</span></button>
+        </div>
+      </aside>
+
       <!-- 左边这一栏：模板、动画、背景、装饰、歌曲 -->
       <aside id="look" aria-label="模板、动画、背景、装饰、歌曲">
         <div class="phead">
@@ -633,7 +699,7 @@
           <p id="scNote" role="status"></p>
         </div>
         <div class="pane" id="p-fx">
-          <p class="note" id="fxN" hidden>现在是滚动歌词或底部字幕，没有逐句的动画。想用动画，在“整个视频”里把显示方式换成“一句一屏”。</p>
+          <p class="note" id="fxN" hidden>现在是滚动歌词、KTV 或底部字幕，没有逐句的动画。想用动画，在“整个视频”里把显示方式换成“一句一屏”。</p>
           <div id="fxBox">
             <div class="row two auto">
               <button id="fxAuto" aria-pressed="false">每段自动</button>
@@ -923,6 +989,15 @@
             <h3>画面尺寸</h3>
             <div class="opt four ratios" role="group" aria-label="画面尺寸"></div>
             <p class="dim" id="eSum"></p>
+            <details id="eLook">
+              <summary>
+                样子
+                <small id="v-look"></small>
+              </summary>
+              <p class="dim" id="eLookN"></p>
+              <div id="eTpl"></div>
+              <button id="eShare" class="wide">改回和别的版本一样</button>
+            </details>
           </div>
           <div data-for="video clear sub">
             <h3>做哪一段</h3>
@@ -1242,6 +1317,7 @@
     <script src="js/song/voice.js"></script>
     <script src="js/song/edit.js"></script>
     <script src="js/song/aligner-worker.js"></script>
+    <script src="js/song/scribe.js"></script>
     <script src="js/song/align.js"></script>
     <script src="js/song/vocals.js"></script>
     <script src="js/song/online.js"></script>
@@ -1287,6 +1363,7 @@
     <script src="js/picture/fits.js"></script>
     <script src="js/flow/demo.js"></script>
     <script src="js/flow/look.js"></script>
+    <script src="js/flow/wear.js"></script>
     <script src="js/flow/song.js"></script>
     <script src="js/flow/zip.js"></script>
     <script src="js/flow/clean.js"></script>
@@ -1338,6 +1415,8 @@
     <script src="js/ui/sections.js"></script>
     <script src="js/ui/templates.js"></script>
     <script src="js/ui/art.js"></script>
+    <script src="js/ui/proof.js"></script>
+    <script src="js/ui/done.js"></script>
     <script src="js/ui/choose.js"></script>
     <script src="js/ui/mystyle.js"></script>
     <script src="js/ui/looks.js"></script>

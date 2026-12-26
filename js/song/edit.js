@@ -87,6 +87,7 @@ function splitLine(k) {
   delete x.pin;
   [x.em, y.em] = cutAtWord(x.em, k);
   [x.br, y.br] = cutAtWord(x.br, k);
+  if (x.low) [x.low, y.low] = cutAtWord(x.low, k);
   delete y.br[0];
   x.text = txt_(T.slice(0, k));
   x.wt = s.W.slice(0, k).map(w => w.t - S.off);
@@ -107,6 +108,7 @@ function joinLine() {
   delete x.pin;
   x.em = joinWords(x.em, y.em, n);
   x.br = joinWords(x.br, y.br, n);
+  if (x.low || y.low) x.low = joinWords(x.low, y.low, n);
   if (a && b) {
     x.wt = [...a.W, ...b.W].map(w => w.t - S.off);
     x.e = y.e ?? null;
@@ -176,6 +178,7 @@ function freeze() {
         i: sel,
         em: cur().em,
         pin: cur().pin,
+        low: cur().low,
         T: s.W.map(w => ({ w: w.w })),
         W: s.W.map(w => w.t - S.off),
         cap: room(s).hi - S.off - 0.1
@@ -192,6 +195,14 @@ function setText(v, br) {
     const T = toks(v);
     x.em = moveEm(editBase.T, editBase.em, T);
     x.pin = moveEm(editBase.T, editBase.pin, T);
+    /* 听写时没把握的字：改过的就不再标了 */
+    if (editBase.low) {
+      x.low = {};
+      matchUp(
+        editBase.T.map(w => w.w),
+        T.map(w => w.w)
+      ).forEach((k, j) => k in editBase.low && (x.low[j] = editBase.low[k]));
+    }
     x.wt = retime(editBase.T, editBase.W, T, editBase.cap);
     x.t = x.wt[0];
   }
@@ -230,6 +241,18 @@ function replaceAll(a, b) {
     bus.emit('settled');
   }
   return { n, left };
+}
+/* 和第 i 句唱得差不多、字又不全一样的句子：听写时副歌唱几遍，常常每遍错的字都不同 */
+function nearLines(i) {
+  const words = x => toks(x.text).map(w => keyOf(w.w)),
+    A = words(S.lines[i]);
+  if (A.length < 4) return [];
+  return S.lines.flatMap((x, j) => {
+    const B = words(x),
+      n = Math.max(A.length, B.length);
+    if (j === i || Math.min(A.length, B.length) < n * 0.75 || A.join() === B.join()) return [];
+    return matchUp(A, B).filter(k => k >= 0).length >= n * 0.6 ? [j] : [];
+  });
 }
 /* 从选中的这句开始新的一段，或者并回上一段 */
 function setBreak(on) {

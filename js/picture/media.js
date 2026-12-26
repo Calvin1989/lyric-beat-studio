@@ -60,7 +60,7 @@ const allIds = x => (x.bg ? [x.bg, ...(x.bgs || [])] : []);
 /* 整首歌用到的全部照片和视频 */
 const mediaIds = () =>
   new Set([
-    ...S.lines.flatMap(allIds),
+    ...[S, S.base, ...S.outs.map(o => o.look)].flatMap(q => (q ? q.lines.flatMap(allIds) : [])),
     ...S.lines.map(x => x.icon).filter(v => v && ownPic(v)),
     ...(S.logo.img ? [S.logo.img] : []),
     ...(/^m/.test(S.cover) ? [S.cover] : [])

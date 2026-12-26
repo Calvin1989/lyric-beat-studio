@@ -1,5 +1,5 @@
 /* 外壳：换页面、左边的栏、提示、菜单、撤销按钮。每一块的内容在各自的文件里。
-   page：boot 正在打开上次的项目，home 首页，song 歌曲和歌词，pick 选模板，edit 编辑器，export 导出（盖在编辑器上的一层）。
+   page：boot 正在打开上次的项目，home 首页，song 歌曲和歌词，proof 校对听写的歌词，pick 选模板，edit 编辑器，export 导出（盖在编辑器上的一层）。
    side：编辑器左边开着哪一栏。list 歌词，tpl 模板，fx 动画，bg 内置背景，photo 自己的素材，more 装饰，track 歌曲；
    窄屏放不下右边那一栏，它也成了一个标签，叫 line */
 let page = 'boot',
@@ -30,7 +30,7 @@ bus.on('say', (s, stay, act) => {
 });
 const onEdit = () => page === 'edit',
   onWork = () => onEdit() || page === 'export',
-  sideOn = (...K) => onEdit() && K.includes(side),
+  sideOn = (...K) => onEdit() && !S.plain && K.includes(side),
   ready = () => !!buf && show.length > 0,
   canGo = p => ['home', 'song'].includes(p) || (!!buf && S.lines.length > 0 && (p !== 'export' || (ready() && !working)));
 /* 换页面。歌和歌词没齐，后面的去不了 */
@@ -40,6 +40,8 @@ function go(p) {
     return;
   }
   if (busy || !canGo(p)) return;
+  /* 听写的草稿还没校对完，先去校对 */
+  if (p === 'edit' && S.draft) p = 'proof';
   if (tap) bus.emit('ended');
   flush();
   const old = page;
@@ -66,7 +68,7 @@ function go(p) {
   if (p === old) change();
   else {
     glideView(change);
-    const e = { home: 'start', song: 'song', pick: 'pick' }[p];
+    const e = { home: 'start', song: 'song', proof: 'proof', pick: 'pick' }[p];
     if (e) enter($(e).firstElementChild, { y: 14 });
   }
   requestAnimationFrame(paint);
@@ -89,6 +91,7 @@ function openSide(k) {
   if (busy || !canSide(k)) return;
   if (!onEdit()) go('edit');
   if (!onEdit()) return;
+  setPlain(false);
   /* 横着拿时右边一次只放得下一样 */
   if (fineOn && lying.matches) $('fineBtn').click();
   if (side === k) return;
@@ -114,6 +117,7 @@ for (const b of $('bgKind').children) b.onclick = () => openSide(b.dataset.v);
 bus.on('step side state', sideForm);
 /* 要改某一句了：把歌词那一栏和右边的这一句都打开 */
 function showLine() {
+  setPlain(false);
   if (!sideOn('list', 'line')) openSide('list');
   openRight('line');
 }
@@ -140,7 +144,7 @@ let fineOn = false;
 const TL = 'lyric-tl',
   wantTL = () => (narrow.matches ? $('app').dataset.tl === '1' : mem(TL) !== '0');
 function setFine() {
-  const on = (onEdit() || (page === 'export' && !narrow.matches)) && wantTL();
+  const on = !S.plain && (onEdit() || (page === 'export' && !narrow.matches)) && wantTL();
   press($('fineBtn'), on);
   $('app').classList.toggle('fine', on);
   if (on === fineOn) return;

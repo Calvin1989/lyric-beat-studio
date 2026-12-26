@@ -183,6 +183,7 @@ function mapTimes(f) {
   S.clip = cut(S.clip);
   if (S.down != null) S.down = f(S.down);
   for (const o of S.outs || []) o.clip = cut(o.clip);
+  for (const q of [S.base, ...(S.outs || []).map(o => o.look)]) for (const x of q?.lines || []) if (x.bgt) x.bgt = x.bgt.map(f);
 }
 /* 单独拖过的词记下来，之后重新听这句时不动它 */
 function pinWord(i, k) {

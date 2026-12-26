@@ -25,7 +25,7 @@ function usePast(k) {
   if (JSON.stringify(JSON.parse(p.j).seg || null) !== JSON.stringify(S.seg)) return 'cut';
   flush();
   keepPast('退回之前');
-  setState({ ...blank(), ...JSON.parse(p.j), file: S.file, film: S.film });
+  setState({ ...blank(), ...JSON.parse(p.j), file: S.file, film: S.film, plain: S.plain });
   setSel(-1);
   turnedBack();
   return true;

@@ -561,6 +561,77 @@ aside {
   height: calc(126px + var(--wave-h, 48px));
 }
 
+/* 只看成片：画面占大半，右边只有几样，编辑用的都收着 */
+.app.plain:is([data-page='edit'], [data-page='export']) {
+  grid-template-columns: minmax(0, 1fr) 380px;
+  grid-template-rows: 52px minmax(0, 1fr);
+  grid-template-areas: 'top top' 'mid panel';
+}
+.app.plain :is(#tabs, #left, #look, #props),
+.plain :is(#loop, #ratBtn, #fineBtn, #help, #toExp) {
+  display: none !important;
+}
+.plain #done {
+  display: block;
+  padding: 20px 20px 0;
+  border: 0;
+  border-left: 1px solid var(--line);
+}
+#done h2 {
+  font-size: 20px;
+}
+#done h3 {
+  margin: 20px 0 10px;
+  font-size: 14px;
+}
+#dRatio {
+  display: flex;
+}
+#dRatio button {
+  flex: 1;
+}
+#doneN > div,
+#doneJ {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 8px 8px 8px 12px;
+  border-radius: 8px;
+  background: var(--warnb);
+  color: var(--warn);
+}
+#doneN span {
+  flex: 1;
+}
+#doneN button {
+  background: var(--panel);
+}
+#doneJ {
+  background: var(--field);
+  color: var(--ink);
+}
+#doneJ progress {
+  flex: 1;
+}
+#doneN:not(:empty) {
+  margin-bottom: 14px;
+}
+:is(#doneT, #eTpl) [data-v=''] {
+  display: none;
+}
+#doneF {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: grid;
+  gap: 8px;
+  margin: 16px -20px 0;
+  padding: 14px 20px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+}
+
 /* 窄一点的电脑屏幕：次要的让一让 */
 @media (max-width: 1240px) {
   #durT,
@@ -716,6 +787,38 @@ aside {
   #tlbox {
     scrollbar-width: thin;
     scrollbar-color: var(--edge) var(--panel);
+  }
+}
+@media (max-width: 899px) and (min-height: 501px) {
+  .app.plain:is([data-page='edit'], [data-page='export']) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 52px minmax(250px, 50fr) minmax(0, 50fr);
+    grid-template-areas: 'top' 'mid' 'panel';
+  }
+  .plain #done {
+    padding: 14px 16px 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
+  #done h2 {
+    display: none;
+  }
+  #done h3 {
+    margin: 14px 0 8px;
+  }
+  #done h3:first-of-type {
+    margin-top: 0;
+  }
+  #doneF {
+    grid-template-columns: 1fr 1.4fr;
+    margin: 12px -16px 0;
+    padding: 10px 16px;
+  }
+  #doneX {
+    order: 1;
+  }
+  #doneE span {
+    display: none;
   }
 }
 /* 手机横着拿：左边画面，右边是标签和里面的内容，时间轴也开在右边 */

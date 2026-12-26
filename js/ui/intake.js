@@ -44,7 +44,7 @@ async function takeFiles(fs, vid) {
     }
   } else if (P.length) {
     if (ready() && !demo) {
-      openSide('photo');
+      if (!S.plain) openSide('photo');
       spreadMedia(P);
     } else say('照片先留着，等歌词对好时间，再拖进来。', 1);
   } else say(`“${fs[0].name}”用不上。这里可以放歌曲、视频、照片，还有 LRC、SRT、TXT、YRC、TTML 歌词。`, 1);

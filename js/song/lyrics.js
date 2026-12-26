@@ -29,6 +29,55 @@ function toks(s) {
 const sec = m => m.split(':').reduce((a, b) => a * 60 + parseFloat(b.replace(',', '.')), 0);
 const CREDIT =
   /^(作?词|作?曲|编曲|制作人?|监制|录音|混音|母带|和声|吉他|贝斯|鼓|键盘|弦乐|出品|发行|翻译|原唱|歌手|演唱|专辑|版权|OP|SP|ISRC|(lyrics|composed|written|produced|arranged|mixed|mastered|recorded|engineered|vocals?|guitars?|drums?|bass|keyboards?|programmed|programming|producers?|publish\w*)( |\b))[^:：]{0,24}([:：]|\bby\b)/i;
+/* “[Chorus]”“副歌：”这种行写的是哪一段，不是要唱的。放在括号里、后面带冒号的，认得宽一点；
+   光秃秃一个词的只认最常见的几个，免得把真的歌词当成标记 */
+const PART_ = '(?:预|前|后|大|小|最后)?副歌|主歌|导歌|桥段|前奏|间奏|尾奏|intro|verse|(?:pre|post|final|last)?[- ]?chorus|bridge|outro',
+  PART_IN =
+    PART_ +
+    '|过渡|过门|念白|独白|旁白|伴奏|纯音乐|尾声|和声|重复|说唱|hook|refrain|interlude|instrumental|break|breakdown|build|drop|solo|rap|spoken|music|repeat|end|fade',
+  TIMES = '\\s*(?:\\d{1,2}|[一二三四五六]|[a-d])?\\s*(?:[x×*]\\s*\\d+|\\d+\\s*[x×遍次])?\\s*',
+  LABEL = [
+    new RegExp(`^(?:${PART_})${TIMES}$`, 'i'),
+    new RegExp(`^(?:第?[一二三四五六\\d]+段?)?(?:${PART_IN})${TIMES}[:：]$`, 'i'),
+    new RegExp(`^[(（]\\s*(?:(?:${PART_IN})${TIMES}|${TIMES}|男声?|女声?|合唱?|齐唱?)[)）][:：]?$`, 'i'),
+    /^[[【][^\]】]*[\]】][:：]?$/
+  ],
+  isLabel = s => LABEL.some(r => r.test(s)),
+  isHook = s => /副歌|chorus|hook|refrain/i.test(s) && !/[预前后]副歌|(pre|post)[- ]?chorus/i.test(s),
+  /* “副歌：你说明天会很晴朗”，标记和歌词写在一行 */
+  LEAD = new RegExp(`^[[【(（]?\\s*((?:${PART_})\\s*(?:\\d{1,2}|[一二三四五六]|[a-d])?)\\s*[\\]】)）]?\\s*[:：]\\s*(?=\\S)`, 'i');
+/* 把标记从歌词里拿掉，并在那里分段。标了副歌的照着标的来，不再去猜；后面又唱了同一段、没有标的，也算 */
+function takeLabels(L) {
+  const R = [];
+  let add = 0,
+    hook = null,
+    fresh_ = false /* 标记下面还没有歌词 */,
+    was = 0,
+    any = false;
+  for (const x of L) {
+    const all = isLabel(x.text),
+      m = !all && x.text.match(LEAD);
+    if (all || m) {
+      any = true;
+      hook = isHook(all ? x.text : m[1]);
+      fresh_ = true;
+      if (R.length && lastOf(R).x.sec === x.sec + add) add++;
+      if (all) continue;
+      x.text = x.text.slice(m[0].length);
+      x.wt = null;
+    } else if (x.sec !== was && !fresh_) hook = null;
+    was = x.sec;
+    fresh_ = false;
+    R.push({ x, hook });
+    x.sec += add;
+  }
+  if (!any) return L;
+  const K = new Set(R.filter(r => r.hook).map(r => keyOf(r.x.text)));
+  if (K.size) for (const { x, hook } of R) x.cho = !!(hook ?? K.has(keyOf(x.text)));
+  /* 段的编号接着排，不留空 */
+  const N = [...new Set(R.map(r => r.x.sec))];
+  return R.map(({ x }) => Object.assign(x, { sec: N.indexOf(x.sec) }));
+}
 /* 竖着写不带标点 */
 const hasWord = s => /[\p{L}\p{N}]/u.test(s);
 const noPunct = s => s.replace(/[^\p{L}\p{N}]/gu, '') || s;
@@ -62,6 +111,11 @@ function tidy(L, how) {
         return;
       }
     }
+    /* 第一行是歌名，下面跟着作词作曲 */
+    if (i === 0 && L[1] && CREDIT.test(L[1].text) && x.text.length < 40) {
+      head = x.text;
+      return;
+    }
     R.push(x);
   });
   return R;
@@ -91,7 +145,7 @@ function singers(L) {
 }
 const parse = (t, how = S.zhAs) => {
   head = '';
-  let L = parse0(t.replace(/\\n/g, '\n').replace(/\\(['"’])/g, '$1'));
+  let L = takeLabels(parse0(t.replace(/\\n/g, '\n').replace(/\\(['"’])/g, '$1')));
   /* 说好中文也是唱的：已经当成译文的也拆出来，单独成一句。它没有自己的时间，等着听 */
   if (how === 'sung')
     L = L.flatMap(x =>
@@ -160,7 +214,12 @@ function parse0(txt) {
       if (!ts.length) {
         /* 有的行忘了写时间：不丢掉，记在前一句后面，等着补时间。[ar:歌手] 这类说明不算 */
         const s = q.trim();
-        if (s && !/^[[【(（][^\]】)）]*[\]】)）]$/.test(s)) (at ? at.after : top).push(s);
+        if (s) (at ? at.after : top).push(s);
+        continue;
+      }
+      /* 标记也写了时间的，时间不要 */
+      if (isLabel(q.slice(lead.length).trim())) {
+        (at ? at.after : top).push(q.slice(lead.length).trim());
         continue;
       }
       let raw = q
@@ -196,7 +255,8 @@ function parse0(txt) {
       for (const s of A) {
         const p = lastOf(L);
         /* 上一句是外文、这一行是中文（或者反过来），多半是译文 */
-        if (p && p.t != null && !p.tr && !!cjn(p.text) !== !!cjn(s) && (cjn(s) || lat(s) > 3)) p.tr = s;
+        if (isLabel(s)) L.push({ text: s, tr: '', t: null, sec });
+        else if (p && p.t != null && !p.tr && !!cjn(p.text) !== !!cjn(s) && (cjn(s) || lat(s) > 3)) p.tr = s;
         else L.push({ ...split(s), t: null, sec });
       }
     };
@@ -229,7 +289,7 @@ function parse0(txt) {
     gap = false;
   for (const q of txt.split('\n')) {
     const s = q.trim();
-    if (!s || /^[[【(（][^\]】)）]*[\]】)）]$/.test(s)) {
+    if (!s) {
       gap = true;
       continue;
     }

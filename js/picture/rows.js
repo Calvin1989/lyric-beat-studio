@@ -1,6 +1,6 @@
-/* 歌词的另外几种放法。平时一句一屏、花样很多；这里是像播放器那样多行滚动，和放在画面底部的字幕。
+/* 歌词的另外几种放法。平时一句一屏、花样很多；这里是像播放器那样多行滚动、KTV 那样两行交替，和放在画面底部的字幕。
    背景照常画，只是不让背景自己写歌词，最后由这里统一写上去 */
-const MODES = { '': '一句一屏', roll: '多行滚动', left: '靠左滚动', sub: '底部字幕' };
+const MODES = { '': '一句一屏', roll: '多行滚动', left: '靠左滚动', ktv: 'KTV 双行', sub: '底部字幕' };
 const rowsOn = () => !!S.mode;
 const ROW_FONT = 1; /* 几种字体来回换会显得乱，所以整首歌用同一款 */
 const ease = p => ((p = clamp(p)), p * p * (3 - 2 * p));
@@ -73,7 +73,7 @@ function textIn(L, c, x, y, mw, left, at) {
         }
         g.restore();
       }),
-    rim = rimOf() || (S.mode === 'sub' ? { c: '#000000d9', w: 0.13 } : null);
+    rim = rimOf() || (['sub', 'ktv'].includes(S.mode) ? { c: '#000000d9', w: 0.13 } : null);
   if (plateOf(L)) {
     const w = Math.max(c.w, c.tz && trWidth(L, c.tz, mw)),
       x0 = left ? x - mw / 2 : x - w / 2;
@@ -223,9 +223,86 @@ function sub(L0, t) {
     rowText(L, c, W / 2, y, mw, false, n => ({ p: sungOf(L, n, t), a: 1, a0: 1, c: hot, c0: '#ffffff', up: 1, tr: 0.92 }));
   });
 }
+/* KTV 双行：一句靠左在上，一句靠右在下；唱到这一句的一半，上一句就换成下一句，所以总能提前看到。
+   停得久了就从头排：两行一起出来，开口前三秒亮三个点，数着点开口。
+   返回每一句在上面还是下面、什么时候出来、什么时候收走，lead 是要数点的那几句 */
+const KTV_GAP = 5;
+function ktvPlan() {
+  const over = L => lastOf(L.W).t + holdOf(L, L.W.length - 1),
+    R = [];
+  let a = 0;
+  show.forEach((L, i) => {
+    if (i && L.t - over(show[i - 1]) > KTV_GAP) a = i;
+    const n = i - a,
+      free = a ? over(show[a - 1]) + 0.9 : 0;
+    R.push({
+      L,
+      low: n % 2 === 1,
+      from: n < 2 ? Math.max(free, show[a].t - 3.4) : Math.min(show[i - 1].t + (over(show[i - 1]) - show[i - 1].t) * 0.45, L.t - 0.5),
+      lead: !n && show[a].t - free > 3
+    });
+  });
+  R.forEach((r, i) => {
+    const q = R[i + 2],
+      next = R[i + 1],
+      last = !next || next.L.t - over(r.L) > KTV_GAP;
+    /* 后面没人接着用这一行了，就等这一阵都唱完再收 */
+    r.to = q && q.low === r.low && q.L.t - over(next.L) <= KTV_GAP && !last ? q.from : (last ? over(r.L) : over(next.L)) + 0.7;
+  });
+  return R;
+}
+/* 前奏里，第一句快要唱了：歌名让开，歌词先出来 */
+const ktvSoon = t => S.mode === 'ktv' && t > show[0].t - 3.6;
+function ktv(t) {
+  if (!show.length) return;
+  const W = cv.width,
+    H = cv.height,
+    r = shapeOf(),
+    z = (W > H ? H * 0.092 : W * 0.074) * S.ink.s,
+    mw = W * 0.88,
+    id = ['KTV', W, H, S.ink.s, S.trS, fontKey(), show.length, show[0].t, lastOf(show).t].join('|');
+  let P = cache.get(id);
+  if (!P) {
+    P = ktvPlan();
+    for (const q of P) q.c = rowBox(q.L, z, mw, false);
+    P.h = Math.max(...P.map(q => q.c.h));
+    cache.set(id, P);
+  }
+  const foot = Math.min(H * ({ v: 0.74, p: 0.86, s: 0.88 }[r] || 0.9), floorOf()),
+    gap = z * 0.34,
+    on = P.filter(q => t >= q.from - 0.2 && t < q.to),
+    mid = foot - P.h - gap / 2;
+  if (!on.length) return;
+  withPos(on[0].L, W / 2, mid, { x: -mw / 2, y: -P.h - gap / 2, w: mw, h: P.h * 2 + gap }, () => {
+    for (const { L, c, low, from, to, lead } of on) {
+      const x = low ? W / 2 + mw / 2 - c.w / 2 : W / 2 - mw / 2 + c.w / 2,
+        y = low ? foot - c.h / 2 : mid - gap / 2 - c.h / 2,
+        own = rowInk(L),
+        hot = own === '#ffffff' ? '#4dbbff' : own;
+      g.save();
+      g.globalAlpha *= clamp((t - from + 0.2) / 0.2) * clamp((to - t) / 0.18);
+      rowText(L, c, x, y, mw, false, n => ({ p: sungOf(L, n, t), a: 1, a0: 1, c: hot, c0: '#ffffff', up: 0, tr: 0.92 }));
+      if (lead && t < L.t)
+        for (let k = 0; k < 3; k++) {
+          /* 从右边起一秒灭一个，灭完开口 */
+          const left_ = clamp((L.t - t - k) / 0.18);
+          if (!left_) continue;
+          g.beginPath();
+          g.arc(x - c.w / 2 + z * (0.24 + k * 0.5), y - c.h / 2 - z * 0.34, z * 0.15 * left_, 0, 7);
+          g.lineWidth = z * 0.06;
+          g.strokeStyle = '#000000b0';
+          g.stroke();
+          g.fillStyle = swapColor.fn(hot);
+          g.fill();
+        }
+      g.restore();
+    }
+  });
+}
 function rows(L, t) {
   g.save();
   if (S.mode === 'sub') sub(L, t);
+  else if (S.mode === 'ktv') ktv(t);
   else roll(t);
   g.restore();
 }

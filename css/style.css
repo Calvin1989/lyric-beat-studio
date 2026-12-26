@@ -1105,6 +1105,13 @@
   height: 4px;
   width: 66%;
 }
+.mode .k {
+  width: 58%;
+  align-self: flex-start;
+}
+.mode .r {
+  align-self: flex-end;
+}
 #modeN {
   margin-bottom: 14px;
 }
@@ -1212,7 +1219,15 @@
 #twoHit {
   min-height: 72px;
 }
-/* 导出：几个成片版本 */
+/* 导出、成片：几个成片版本 */
+#dOuts:empty {
+  display: none;
+}
+#dOuts h3 {
+  flex: 0 0 100%;
+  margin: 14px 0 2px;
+}
+#dOuts,
 #outs {
   display: flex;
   flex-wrap: wrap;
@@ -1240,6 +1255,9 @@
   padding: 4px 6px;
   margin-left: -8px;
 }
+#eLookN {
+  margin-bottom: 10px;
+}
 #mTap {
   width: 300px;
 }
@@ -1260,7 +1278,7 @@
     min-height: 42px;
   }
   .modes {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
   }
 }
 #pSt {

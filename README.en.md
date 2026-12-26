@@ -15,25 +15,31 @@ Add a song, paste the lyrics, and get a lyric video timed to every word.
 
 <img src="docs/editor.webp" width="100%" alt="The editor: lyrics on the left, picture in the middle, the selected line on the right, timeline below">
 
-It works out when each word is sung, applies a template, and exports a 1080p video. English, Mandarin and a mix of both are timed automatically. Everything runs in your browser: no account, and the song is never uploaded. The interface is in Chinese.
+It works out when each word is sung, applies a template, and exports a 1080p video. No lyrics? It can write them down by listening. English, Mandarin and a mix of both are timed automatically. Everything runs in your browser: no account, and the song is never uploaded. The interface is in Chinese.
 
 ## Three steps
 
-**1. Add a song and its lyrics.** No lyrics at hand? Search for them by title. Only posting the chorus? Select those seconds on the waveform.
+**1. Add a song and its lyrics.** No lyrics at hand? Search for them by title, or let it listen and write a draft. Only posting the chorus? Select those seconds on the waveform.
 
 **2. Pick a template.** Listening to the song takes a minute or two, so choose one meanwhile. The thumbnails show your own lyrics.
 
-**3. Check and export.** Lines it was unsure about are listed for you. Fix them, then export.
+**3. Check and export.** Try another look with one click. Lines it was unsure about are listed for you. Fix them, then export. The full editor is one click away.
 
-| Add a song | Pick a template | Export |
+| Add a song | Watch the result | Export |
 |---|---|---|
-| <img src="docs/song.webp" alt="Song and lyrics: select a part on the waveform, paste lyrics on the right"> | <img src="docs/pick.webp" alt="Picking a template while the song is being processed"> | <img src="docs/export.webp" alt="Export: choose size and length, or save a cover or subtitles"> |
+| <img src="docs/song.webp" alt="Song and lyrics: paste lyrics on the right, or let it listen and write them"> | <img src="docs/done.webp" alt="The finished video on the left, looks and sizes on the right"> | <img src="docs/export.webp" alt="Export: choose size and length, export several versions at once"> |
 
-## Nine templates
+## No lyrics? It writes a draft
+
+Works for originals, covers and songs you cannot find online. Characters it was unsure about are marked in orange; click one to pick the right one while the line plays.
+
+<img src="docs/write.webp" width="100%" alt="Correcting a draft: the current line is open, with alternatives for an uncertain character">
+
+## Ten templates
 
 One click changes the fonts, backgrounds and motion of the whole song. You can also change a single section or line.
 
-<img src="docs/templates.webp" width="100%" alt="The same line in nine templates: subtitles, scrolling lyrics, album cover, vinyl, sunset, love letter, ink, poster and neon">
+<img src="docs/templates.webp" width="100%" alt="The same line in ten templates: subtitles, scrolling lyrics, two-line karaoke, album cover, vinyl, sunset, love letter, ink, poster and neon">
 
 ## Tap space to fix a line
 
@@ -46,7 +52,7 @@ The song slows down and you press space on each word. It does not have to be exa
 | | |
 |---|---|
 | **Edit lyrics** | Double-click to edit in place, choose where a line wraps, split or merge lines, replace a repeated typo everywhere. Untouched lines keep their timing |
-| **Karaoke sweep** | In scrolling lyrics, album cover, vinyl and subtitles, color sweeps across each word as it is sung |
+| **Karaoke sweep** | In scrolling lyrics, two-line karaoke, album cover, vinyl and subtitles, color sweeps across each word as it is sung |
 | **Hear the vocals** | Mute the backing track while you check timing |
 | **Use your own material** | Photos, videos, fonts and a watermark. Photos are spread over the sections and change on the beat. Drag a cut on the timeline to move it to another beat, or press B while listening. Drag a photo in the preview to choose which part shows. Each section can be dimmed or blurred so the words stand out |
 | **Style the chorus on its own** | A chorus, section or single line can have its own color, backing box, font and size |
@@ -54,7 +60,7 @@ The song slows down and you press space on each word. It does not have to be exa
 | **Album cover** | Reads the cover art in the song file and builds the background from its colors |
 | **Chinese calligraphy** | Brush strokes in real stroke order, vertical letters and seals |
 | **Four sizes** | 16:9, 9:16, 3:4 and 1:1. In 9:16, lines hidden by Douyin or Xiaohongshu buttons are found and moved in one click |
-| **Several versions** | A full 16:9 video and a 9:16 chorus can share the same lyrics and timing, and export together in one click |
+| **Several versions** | A full 16:9 video and a 9:16 chorus can share the same lyrics and timing. The same chorus can also come in several looks. Export them all in one click |
 | **Swap the audio** | Change to an HD or instrumental track and keep the lyrics and timing |
 | **Other formats** | Cover image, SRT, ASS, LRC, TTML and YRC subtitles, video with a transparent background |
 | **Safe to experiment** | Saves as you work and keeps an older version every few minutes |
@@ -71,8 +77,11 @@ The web version downloads the speech models first, about 125 MB for both languag
 **Does it work for other languages?**
 You can make the video, but you time it yourself by tapping along.
 
-**Can it transcribe the lyrics?**
-No. Click 在网上找歌词 to search by title, paste them in, or import an LRC, SRT, YRC (NetEase) or TTML (Apple Music) file. A search sends only the title and artist you typed to lrclib.net.
+**How good is the transcription?**
+Most words are right when the singing is clear; expect more mistakes with loud backing tracks or mumbled vocals. That is why it takes you through the draft line by line, then times it again. Mandarin and English only.
+
+**Where else can lyrics come from?**
+Click 在网上找歌词 to search by title, paste them in, or import an LRC, SRT, YRC (NetEase) or TTML (Apple Music) file. A search sends only the title and artist you typed to lrclib.net.
 
 **No sound on a phone?**
 Export with the latest Chrome or Edge. Some browsers can only save Opus audio, which some phones cannot play. The export window warns you about this.

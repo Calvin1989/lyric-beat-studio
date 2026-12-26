@@ -28,6 +28,8 @@ function cleanProject(d) {
   R.cover = d.cover === 'none' ? 'none' : id(d.cover) || '';
   if (d.seg && num(d.seg.a, 0, 1e5) != null && num(d.seg.b, 0, 1e5) > d.seg.a + 1) R.seg = { a: d.seg.a, b: d.seg.b };
   R.full = R.seg ? str(d.full, 2e5) : '';
+  R.draft = d.draft === true;
+  R.plain = d.plain === true;
   for (const k of ['snap', 'ripple', 'preview', 'icons', 'moves', 'baked', 'est', 'ear', 'blend', 'burst'])
     if (typeof d[k] === 'boolean') R[k] = d[k];
   R.off = num(d.off, -1, 1, 0);
@@ -78,16 +80,18 @@ function cleanProject(d) {
       .map(o => ({
         ratio: o.ratio,
         safe: Object.hasOwn(SAFE, o.safe || '') ? o.safe : '',
-        clip: o.clip && num(o.clip.a, 0, 1e5) != null && num(o.clip.b, 0, 1e5) > o.clip.a ? { a: o.clip.a, b: o.clip.b } : null
+        clip: o.clip && num(o.clip.a, 0, 1e5) != null && num(o.clip.b, 0, 1e5) > o.clip.a ? { a: o.clip.a, b: o.clip.b } : null,
+        ...(o.look ? { look: cleanLook(o.look) } : {})
       }));
+    if (d.base) R.base = cleanLook(d.base) || null;
     R.out = idx(d.out, R.outs.length) || 0;
   }
   if (Array.isArray(d.who))
     R.who = B.who.map((w, i) => ({ n: str(d.who[i]?.n, 20) || w.n, c: /^#[0-9a-f]{6}$/i.test(d.who[i]?.c) ? d.who[i].c : w.c }));
   const pos_ = p => {
     const o = {};
-    /* 后面带 2、3 的是滚动和底部字幕各自的位置 */
-    for (const r of Object.keys(SIZES).flatMap(r => [r, r + '2', r + '3']))
+    /* 后面带 2、3、4 的是滚动、底部字幕、KTV 各自的位置 */
+    for (const r of Object.keys(SIZES).flatMap(r => [r, r + '2', r + '3', r + '4']))
       if (p && p[r]) o[r] = { x: num(p[r].x, -1, 1, 0), y: num(p[r].y, -1, 1, 0), s: num(p[r].s, 0.3, 2.5, 1) };
     return Object.keys(o).length ? o : undefined;
   };
@@ -110,6 +114,10 @@ function cleanProject(d) {
       if (x.pin && typeof x.pin === 'object') {
         o.pin = {};
         for (const k in x.pin) if (+k < n) o.pin[+k] = 1;
+      }
+      if (R.draft && x.low && typeof x.low === 'object') {
+        o.low = {};
+        for (const k in x.low) if (+k < n) o.low[+k] = str(x.low[k], 8);
       }
       if (x.br && typeof x.br === 'object') for (const k in x.br) if (+k > 0 && +k < n) o.br = { ...o.br, [+k]: 1 };
       takeFx(x, o);

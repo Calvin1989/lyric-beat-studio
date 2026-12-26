@@ -1,7 +1,7 @@
 /* 歌词的位置和大小。每种画幅各记各的 */
 const HOLD = { x: 0, y: 0, s: 1 },
-  /* 一句一屏、滚动、底部字幕，位置也各记各的 */
-  rk = () => shapeOf() + ({ roll: '2', left: '2', sub: '3' }[S.mode] || '');
+  /* 一句一屏、滚动、底部字幕、KTV，位置也各记各的 */
+  rk = () => shapeOf() + ({ roll: '2', left: '2', sub: '3', ktv: '4' }[S.mode] || '');
 const posOf = L => {
   const x = L && S.lines[L.i];
   return (x && x.pos && x.pos[rk()]) || HOLD;

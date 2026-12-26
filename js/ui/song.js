@@ -28,7 +28,14 @@ function songForm() {
   }
   const T = !old && TEMPLATES.find(q => q.id === wantTpl);
   $('tplN').textContent = T ? `会用“${T.n}”这套模板，之后随时能换。` : '';
-  $('go').disabled = opening || !has || !t || typeof P === 'string';
+  /* 没有歌词的，听一遍写出来。写过草稿的也能换一种语言重来 */
+  $('scrF').hidden = !has || (!!t && !S.draft && !writing);
+  $('scrA').hidden = writing;
+  $('scrA').firstElementChild.textContent = S.draft ? '重新听写' : '没有歌词？';
+  $('scrJ').hidden = !writing;
+  $('scrGo').disabled = opening || working;
+  for (const b of $('scrL').children) press(b, b.dataset.v === scrLang());
+  $('go').disabled = opening || writing || !has || !t || typeof P === 'string';
   $('go').textContent = same ? '继续' : move ? (part ? '换成这一段' : '改成整首歌') : old ? '更新歌词' : '开始';
   $('filmF').hidden = !S.film || old;
   $('draftNo').hidden = !(old && !!draftOf());
@@ -46,6 +53,51 @@ for (const b of $('zhAs').children)
     zhAs = b.dataset.v;
     songForm();
   };
+/* 唱的是哪种语言。没选过就看歌名、歌手 */
+let writing = false,
+  writeNo = 0,
+  scrPick = '';
+const scrLang = () => scrPick || (!cjn(S.ttl + S.sub) && lat(S.ttl) > 3 && lat(S.sub) > 1 ? 'en' : 'zh');
+for (const b of $('scrL').children)
+  b.onclick = () => {
+    scrPick = b.dataset.v;
+    songForm();
+  };
+$('scrGo').onclick = async () => {
+  if (writing || !buf) return;
+  const P = part ? { ...part } : null;
+  partStop();
+  const me = ++writeNo;
+  writing = true;
+  $('goNote').textContent = '';
+  songForm();
+  let n = null;
+  try {
+    n = await writeDown(scrLang(), P, wantTpl);
+    if (n === 0) say('没有听出歌词。可能人声太小，或者选错了语言。', 1);
+  } catch (e) {
+    failed(e);
+  }
+  if (me !== writeNo) return;
+  writing = false;
+  songForm();
+  if (n && page === 'song') go('proof');
+};
+/* 取消：听到一半的先停在原地，再点一次接着听 */
+const writeStop = () => {
+  if (!writing) return;
+  writeNo++;
+  writing = false;
+};
+$('scrJ').lastElementChild.onclick = () => {
+  writeStop();
+  $('jobX').click();
+};
+bus.on('job', (s, v) => {
+  if (!s) return;
+  $('scrJ').children[0].value = v;
+  $('scrJ').children[1].textContent = jobText(s, v);
+});
 bus.on('state', songForm);
 bus.on('step', p => {
   if (p !== 'song') return;
@@ -60,6 +112,7 @@ bus.on('step', p => {
 });
 /* 放上一首读好的歌。lyr 是一起拖进来的歌词 */
 async function openSong(d, lyr) {
+  writeStop();
   /* 歌还没选、先贴好的歌词要留着；换歌时上一首的歌词不留 */
   const typed = page === 'song' && !buf ? $('lyr').value : '';
   if (page !== 'song') go('song');
@@ -73,9 +126,10 @@ async function openSong(d, lyr) {
     return;
   }
   zhAs = S.zhAs;
+  scrPick = '';
   partOpen();
   if (r.again) {
-    openSide('list');
+    toEdit();
     say('接着上次的进度，时间点都还在。');
     return;
   }
@@ -84,12 +138,17 @@ async function openSong(d, lyr) {
   keepDraft();
   songForm();
   if (lyr) begin();
-  else say(r.lyrics && !typed.trim() ? '歌曲文件里带了歌词，已经填好。' : $('lyr').value.trim() ? '' : '再把歌词贴进来就可以开始了。', 1);
+  else
+    say(
+      r.lyrics && !typed.trim() ? '歌曲文件里带了歌词，已经填好。' : $('lyr').value.trim() ? '' : '把歌词贴进来，或者让它听一遍写出来。',
+      1
+    );
 }
 function begin() {
   if (!buf || !$('lyr').value.trim()) return;
+  writeStop();
   mem(DRAFT, null);
-  if (sameWords() && sameCut(part, S.seg)) openSide('list');
+  if (sameWords() && sameCut(part, S.seg)) toEdit();
   else putLyrics($('lyr').value);
 }
 /* 把一份歌词用到现在这首歌上。在这一页上还要看选的是整首还是哪一段 */
@@ -112,9 +171,10 @@ async function putLyrics(t) {
     say(r === 'out' ? '这份歌词的时间，没有一句落在现在做的这一段里。' : '没有读到歌词，请检查一下。', 1);
     return;
   }
-  /* 要听歌的，趁这会儿选模板；时间已经有了的，直接进编辑器 */
+  /* 要听歌的，趁这会儿选模板；时间已经有了的，直接看成片 */
   if (['auto', 'tap'].includes(r)) go('pick');
-  else openSide('list');
+  else if (!had) showDone();
+  else toEdit();
   const un = S.lines.length - show.length,
     done = {
       fit: P.cut ? '换好了，歌词的时间已经跟着挪好。' : '改回整首歌了，做好的句子都在原来的位置。',
@@ -130,13 +190,13 @@ async function putLyrics(t) {
 }
 $('draftNo').onclick = () => {
   putDraft('');
-  openSide('list');
+  toEdit();
 };
 $('songPick').onclick = $('swap').onclick = () => $('fSong').click();
 $('impLyr').onclick = () => $('fLyr').click();
 /* 返回或者取消：做好的回编辑器；刚选了歌、还没放歌词的，就当没选过 */
 $('songX').onclick = () => {
-  if (buf && S.lines.length) openSide(side);
+  if (buf && S.lines.length) toEdit();
   else {
     if (!S.lines.length && !draftOf() && !S.demo) fresh();
     go('home');

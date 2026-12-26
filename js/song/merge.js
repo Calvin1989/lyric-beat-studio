@@ -77,6 +77,8 @@ function mergeLines(A, B, keepBreaks, was = []) {
     }
     const o = { ...x, text: y.text, tr: y.tr || '', sec };
     if (who != null) o.who = who;
+    /* 这次新标了副歌才跟着改，没动过标记的，保留人自己定的 */
+    if (y.cho != null && y.cho !== was[Q[j]]?.cho) o.cho = y.cho;
     const T0 = toks(x.text),
       T1 = toks(y.text);
     if (P[j] >= 0 && T0.length === T1.length) {

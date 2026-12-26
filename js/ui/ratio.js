@@ -11,7 +11,7 @@ function setRatio(v) {
   bus.emit('ratio');
 }
 function ratioForm() {
-  for (const b of document.querySelectorAll('.ratios button,#pRatio button')) press(b, b.dataset.v === S.ratio);
+  for (const b of document.querySelectorAll('.ratios button,#pRatio button,#dRatio button')) press(b, b.dataset.v === S.ratio);
   $('ratI').className = 'r' + S.ratio;
   $('ratN').textContent = RATIOS[S.ratio][0];
 }
@@ -23,7 +23,7 @@ for (const v in RATIOS) {
     b.onclick = () => setRatio(v);
     box_.append(b);
   };
-  add($('pRatio'), RATIOS[v][0]);
+  for (const id of ['pRatio', 'dRatio']) add($(id), RATIOS[v][0]);
   for (const e of document.querySelectorAll('.ratios')) add(e, mk('i', 'r' + v), RATIOS[v][0], mk('small', '', RATIOS[v][1]));
 }
 bus.on('ratio refresh step', ratioForm);

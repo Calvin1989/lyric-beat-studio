@@ -46,7 +46,8 @@ async function loadSong({ f, tg, b }) {
     mem(WHEN, null);
     setState({
       ...blank(),
-      ratio: old.ratio,
+      /* 手机上多半是发竖屏 */
+      ratio: !old.file && matchMedia('(max-width:640px)').matches ? 'v' : old.ratio,
       file: f.name,
       ttl: tg.title || f.name.replace(/\.[^.]+$/, ''),
       sub: tg.artist || ''
@@ -199,6 +200,7 @@ async function loadPart(text, film, zhAs, tpl, cut, o = {}) {
 /* o：from、to 见 partLines；all 为真时，对得上的句子只留样子，时间全部重新听 */
 function loadLyrics(text, film, zhAs = S.zhAs, tpl = '', o = {}) {
   flush();
+  S.draft = false;
   const was = lyricText(),
     own = was === S.text,
     /* 原来那份里写的时间，用来看这次改了哪几句的时间 */
@@ -283,12 +285,63 @@ async function pastPart(k) {
   flush();
   cancelRun();
   keepPast('退回之前');
-  setState({ ...blank(), ...j, file: S.file, film: S.film });
+  setState({ ...blank(), ...j, file: S.file, film: S.film, plain: S.plain });
   setSel(-1);
   if (!(await useBuffer(whole))) return false;
   forgetSteps();
   turnedBack();
   return true;
+}
+/* 没有歌词：把歌听一遍，写出草稿。langs 是唱的哪种语言，cut 是只做哪一段，tpl 是事先选好的模板。
+   返回写出几句；没听出字是 0，中途取消或者换了歌是 null */
+async function writeDown(langs, cut, tpl) {
+  flush();
+  cancelRun();
+  stop();
+  if (S.lines.length) keepPast('重新听写之前');
+  if (!sameCut(cut, S.seg)) {
+    S.seg = cut;
+    S.full = '';
+    if (!(await useBuffer(whole))) return null;
+  }
+  const me = ++runNo,
+    b0 = buf;
+  beginRun();
+  try {
+    const L = cutLines(await hearWords(langs, telling(me)));
+    if (me !== runNo || b0 !== buf) return null;
+    if (!L.length) return 0;
+    setSel(-1);
+    S.lines = L.map(W => draftLine(W));
+    S.text = S.full = '';
+    S.draft = true;
+    S.est = S.baked = false;
+    splitSections(S.lines);
+    putOn(tpl || suggestNow());
+    settle(false);
+    refresh();
+    commit();
+    bus.emit('words');
+    return L.length;
+  } catch (e) {
+    if (me !== runNo) return null;
+    throw e;
+  } finally {
+    endRun(me);
+  }
+}
+/* 草稿校对完了。字改过，时间要重新对；歌刚听过，不用再等 */
+function draftDone() {
+  flush();
+  for (const x of S.lines) for (const k of ['low', 'cho', 'pick', 'ai', 'fx', 'fix', 'pin', 'e']) delete x[k];
+  for (const x of S.lines) x.sec = 0;
+  S.draft = S.baked = false;
+  setSel(-1);
+  const tpl = S.tpl;
+  putOn(tpl || suggestNow());
+  commit();
+  bus.emit('words');
+  return autoAlign(null, null, true);
 }
 function closeSong() {
   stop();

@@ -53,7 +53,7 @@ addEventListener('keydown', e => {
     return;
   }
   if (busy) return;
-  if (ctl && c === 'KeyF' && onEdit()) {
+  if (ctl && c === 'KeyF' && onEdit() && !S.plain) {
     e.preventDefault();
     openFind();
     return;
@@ -82,14 +82,15 @@ addEventListener('keydown', e => {
     saveProject();
     return;
   }
-  if (ctl && c === 'KeyA' && onEdit() && show.length) {
+  if (ctl && c === 'KeyA' && onEdit() && !S.plain && show.length) {
     e.preventDefault();
     pickMany(S.lines.map((_, i) => i));
     return;
   }
   if (!onWork() || ctl || !buf || (c === 'Enter' && e.target.closest('button,li'))) return;
   /* 改句子的键，要看得见句子才管用。宽屏上选中的那句一直在右边；窄屏要开着歌词，或者时间轴 */
-  const two = onEdit() && (!narrow.matches || sideOn('list', 'line') || fineOn);
+  const full = onEdit() && !S.plain,
+    two = full && (!narrow.matches || sideOn('list', 'line') || fineOn);
   if (two && sel >= 0 && /^(Digit|Numpad)[0-3]$/.test(c)) {
     e.preventDefault();
     const n = +c.slice(-1);
@@ -121,7 +122,7 @@ addEventListener('keydown', e => {
     Escape: () => (finding ? openFind(false) : page === 'export' ? go('edit') : many() && select(sel, false)),
     Comma: () => frameStep(-1),
     Period: () => frameStep(1),
-    ...(onEdit() ? { KeyT: () => tapOne(), KeyN: () => nextBad(), KeyV: soloVoice, KeyB: () => $('cutAdd').click() } : {}),
+    ...(full ? { KeyT: () => tapOne(), KeyN: () => nextBad(), KeyV: soloVoice, KeyB: () => $('cutAdd').click() } : {}),
     ...(two
       ? {
           F2: () => editNow(),
@@ -139,7 +140,7 @@ addEventListener('keydown', e => {
           KeyM: () => $('joinL').click()
         }
       : {}),
-    ...(fineOn && onEdit()
+    ...(fineOn && full
       ? {
           KeyZ: () => zoomLine(true),
           Equal: () => zoomBy(1.5),

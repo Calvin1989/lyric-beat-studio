@@ -55,20 +55,50 @@ async function getScript(u, on) {
 /* 每一块多大，单位是字节。大多数一样，只记不一样的 */
 const PART_Z = { 'part-4': 2971549, 'part-5': 5065364, 'part-11': 3784411, 'zh-11': 4618690 },
   partSize = f => PART_Z[f.replace(/^engine\/|\.js$/g, '')] || 5600031;
+const send = (w, m, tr, on) =>
+  new Promise((ok, no) => {
+    w.onmessage = ({ data: d }) => (d.type === 'progress' ? on && on(d.v, d.s) : d.type === 'error' ? no(Error(d.m)) : ok(d));
+    w.onerror = e => no(Error(e.message || 'worker'));
+    w.postMessage(m, tr);
+  });
 /* 一次只处理一个请求：取消后重来时，旧结果不会被当成新结果 */
 let turn = Promise.resolve();
-const ask = (w, m, tr, on) => {
-  const p = turn.then(
-    () =>
-      new Promise((ok, no) => {
-        w.onmessage = ({ data: d }) => (d.type === 'progress' ? on && on(d.v, d.s) : d.type === 'error' ? no(Error(d.m)) : ok(d));
-        w.onerror = e => no(Error(e.message || 'worker'));
-        w.postMessage(m, tr);
-      })
-  );
-  turn = p.catch(() => {});
-  return p;
+const queue_ = fn => {
+    const p = turn.then(fn);
+    turn = p.catch(() => {});
+    return p;
+  },
+  ask = (w, m, tr, on) => queue_(() => send(w, m, tr, on));
+/* 帮手：电脑够好时多开一两个后台线程，把歌切成几段同时听，听完拼起来。手机、配置低的不开，免得内存不够。
+   出了任何问题就把它们关掉，还是一个线程慢慢听 */
+let crew = null;
+const crewMax = () => {
+  const c = navigator.hardwareConcurrency || 2,
+    m = navigator.deviceMemory || 4;
+  return navigator.userAgentData?.mobile || matchMedia('(pointer:coarse)').matches ? 0 : c >= 8 && m >= 8 ? 2 : c >= 4 && m >= 4 ? 1 : 0;
 };
+const dropCrew = () => {
+  for (const w of crew || []) w.terminate();
+  crew = [];
+};
+const newWorker = () =>
+  new Worker(URL.createObjectURL(new Blob([[ENGINE.runtime, bits, fft, scribe, ALIGNER_SRC].join('\n')], { type: 'text/javascript' })));
+/* 模型也给每个帮手一份 */
+async function armCrew(m, zh) {
+  if (!crew) {
+    crew = [];
+    for (let i = crewMax(); i > 0; i--) {
+      const w = newWorker();
+      crew.push(w);
+      await send(w, { type: 'init', tokens: ENGINE.tokens }, []);
+    }
+  }
+  for (const w of crew) {
+    if (zh && !w.zh) await send(w, { type: 'zh', tokens: ENGINE.zh.tokens, same: ENGINE.zh.same }, []);
+    w.zh = w.zh || zh;
+    await send(w, { type: 'model', ...m }, []);
+  }
+}
 /* 这首歌要用哪几个模型：看歌词里汉字和英文词各有多少，混唱就两个都用 */
 function langsOf(L = S.lines) {
   let z = 0,
@@ -95,9 +125,7 @@ function helper(langs = '') {
     engineP ||
     (async () => {
       await getScript('engine/runtime.js');
-      const w = new Worker(
-        URL.createObjectURL(new Blob([[ENGINE.runtime, bits, fft, ALIGNER_SRC].join('\n')], { type: 'text/javascript' }))
-      );
+      const w = newWorker();
       await ask(w, { type: 'init', tokens: ENGINE.tokens }, []);
       return w;
     })().catch(e => {
@@ -139,9 +167,19 @@ function engine(langs) {
       const all = F_.reduce((a, f) => a + partSize(f), 0),
         mb = v => Math.round(v / 1e6);
       let done = 0;
+      const t0 = performance.now(),
+        /* 下了几秒，速度稳了，再说还要等多久 */
+        left = z => {
+          const s = (performance.now() - t0) / 1000,
+            r = (s * (all - z)) / z;
+          return s < 5 || !z || r < 5 ? '' : `，大约还要 ${r > 90 ? Math.ceil(r / 60) + ' 分钟' : Math.ceil(r) + ' 秒'}`;
+        };
       for (const f of F_) {
         const on = z =>
-          job(first ? `第一次用，正在下载识别模型 ${mb(done + z)} / ${mb(all)} MB` : '正在载入识别模型', (0.3 * (done + z)) / all);
+          job(
+            first ? `第一次用，正在下载识别模型 ${mb(done + z)} / ${mb(all)} MB${left(done + z)}` : '正在载入识别模型',
+            (0.3 * (done + z)) / all
+          );
         on(0);
         await getScript(f, first && on);
         done += partSize(f);
@@ -156,7 +194,13 @@ function engine(langs) {
       ])
         if (has(n)) m[k] = ENGINE.parts.filter(p => p[0] === n).map(p => p[1]);
       ENGINE.parts = [];
-      await ask(w, { type: 'model', ...m }, []);
+      await Promise.all([
+        ask(w, { type: 'model', ...m }, []),
+        armCrew(m, langs.includes('zh')).catch(e => {
+          console.warn(e);
+          dropCrew();
+        })
+      ]);
       for (const k in m) got[k] = true;
       return w;
     })
@@ -169,7 +213,7 @@ let songKey = 0,
   heard = 0;
 /* 正在听的这一遍。点了取消先停在原地：还是这首歌就接着听，不用从头来；换了歌、换了语言就彻底不要 */
 let hearing = null;
-const tell = type => hearing && hearing.w && hearing.w.postMessage({ type });
+const tell = type => hearing && hearing.w && [hearing.w, ...(hearing.crew || [])].forEach(w => w.postMessage({ type }));
 function dropHearing() {
   if (!hearing) return;
   hearing.dead = true;
@@ -204,8 +248,27 @@ function hearAll(w, langs, on) {
   const h = (hearing = { langs, on, held: false, dead: false, w: null });
   h.p = (async () => {
     try {
-      const c = await cutAudio(0, dur),
-        name = S.file;
+      const name = S.file,
+        total = dur,
+        team = crew && total > 80 ? crew.slice(0, Math.floor(total / 40) - 1) : [];
+      if (team.length) {
+        const q = await hearTeam([w, ...team], h, langs, total).catch(e => {
+          if (h.dead || e.message === 'stopped') throw e;
+          console.warn(e);
+          dropCrew();
+          return null;
+        });
+        if (q) {
+          if (h.dead) throw Error('stopped');
+          await ask(w, { type: 'recall', key: k, T: q.T, lp: q.lp.slice().buffer, langs }, []);
+          if (h.dead) throw Error('stopped');
+          heard = k;
+          bus.emit('vocals', q.voc);
+          if (!S.demo) keepFile('heard', { file: name, dur: total, cut: S.seg, langs, T: q.T, lp: new Blob([q.lp]) });
+          return;
+        }
+      }
+      const c = await cutAudio(0, dur);
       while (h.held && !h.dead) await new Promise(r => setTimeout(r, 80));
       await turn;
       if (h.dead) throw Error('stopped');
@@ -226,6 +289,48 @@ function hearAll(w, langs, on) {
   })();
   h.p.catch(() => {});
   return h.p;
+}
+/* 几个线程一起听。每一段前后多听几秒，拼的时候再去掉，接缝那里才不会漏字 */
+const LAP = 4;
+async function hearTeam(W, h, langs, total) {
+  const n = W.length,
+    /* 接缝都落在整 20 秒上，换算成格数、采样数都是整数 */
+    cut = Array.from({ length: n + 1 }, (_, i) => (i === n ? total : Math.round((total * i) / n / 20) * 20)),
+    P = W.map((w, i) => ({ w, a: cut[i], b: cut[i + 1], from: Math.max(0, cut[i] - LAP), v: 0 }));
+  for (const p of P) p.c = await cutAudio(p.from, Math.min(total, p.b + LAP));
+  while (h.held && !h.dead) await new Promise(r => setTimeout(r, 80));
+  await queue_(async () => {
+    if (h.dead) throw Error('stopped');
+    h.w = W[0];
+    h.crew = W.slice(1);
+    await Promise.all(
+      P.map(async p => {
+        const { x, L, R } = p.c;
+        p.c = null;
+        p.q = await send(p.w, { type: 'hear', key: -1, keep: true, langs, x, L, R }, [x.buffer, L.buffer, R.buffer], (v, s) => {
+          p.v = v;
+          if (h.on) h.on(P.reduce((a, q) => a + q.v, 0) / n, s);
+        });
+      })
+    );
+  });
+  /* 拼起来：每秒 25 格，人声每秒 16000 个采样 */
+  const V = P[0].q.keep.length / P[0].q.T,
+    part = (p, A, r, last) => A.subarray(Math.round((p.a - p.from) * r), last ? A.length : Math.round((p.b - p.from) * r)),
+    join = (C, L) => {
+      const o = new C(L.reduce((s, q) => s + q.length, 0));
+      L.reduce((at, q) => (o.set(q, at), at + q.length), 0);
+      return o;
+    },
+    lp = join(
+      Uint8Array,
+      P.map((p, i) => part(p, p.q.keep, 25 * V, i === n - 1))
+    ),
+    voc = join(
+      Int16Array,
+      P.map((p, i) => part(p, p.q.voc, VOC_R, i === n - 1))
+    );
+  return { lp, voc, T: lp.length / V };
 }
 /* 取一段声音交给后台线程：16kHz 单声道给识别用，44.1kHz 双声道给人声分离用 */
 async function cutAudio(a, b) {
@@ -254,6 +359,20 @@ async function recall(w) {
   if (k !== songKey) return false;
   heard = k;
   return true;
+}
+/* 没有歌词，把整首歌听一遍，写出听到的字。每个字是什么样见 scribe.js */
+async function hearWords(langs, on) {
+  if (hearing && hearing.langs !== langs) dropHearing();
+  let w = await helper(langs);
+  const get = () => ask(w, { type: 'write', key: songKey, langs }, []);
+  /* 听过的不用再听一遍 */
+  if (!hearing && (await recall(w))) {
+    const q = await get();
+    if (q.W) return q.W;
+  }
+  w = await engine(langs);
+  await hearAll(w, langs, on);
+  return (await get()).W || [];
 }
 /* 按 jobs 对词。already 为真时只用已经听过的结果，没有就返回 null，绝不让人等 */
 async function listen(jobs, { already = false, near: near_ = false, on, alive = () => true } = {}) {
