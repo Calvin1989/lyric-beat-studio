@@ -1,6 +1,7 @@
 /* 撤销、重做、自动保存。歌曲、照片这些文件由 keep.js 存 */
 let hist = [],
-  hi = -1;
+  hi = -1,
+  taken = false; /* 别的窗口接着做了，这个窗口不能再存 */
 const KEY = 'lyric-studio-v2',
   WHEN = 'lyric-when'; /* 手上这个项目最后改动的时间，首页按它排 */
 /* merge：连续微调算作一步，按一次撤销就全部退回 */
@@ -38,7 +39,7 @@ function saveSoon() {
 }
 function persist() {
   clearTimeout(soonT);
-  if (S.demo) return;
+  if (S.demo || taken) return;
   try {
     localStorage.setItem(KEY, JSON.stringify(S));
     bus.emit('saved', !unkept.size ? '已自动保存' : unkept.has('song') ? '歌词已保存，歌没存下' : '歌词已保存，照片没存下');
@@ -55,9 +56,11 @@ const saveNow = () => {
 addEventListener('pagehide', saveNow);
 /* 只是切去别的标签页，不打断正在打的字，存一下就好 */
 document.addEventListener('visibilitychange', () => document.hidden && !tap && !busy && S.lines.length && persist());
-/* 同一个浏览器开了两个窗口，后存的会盖掉先存的，要让人知道 */
+/* 同一个浏览器开了两个窗口：那边一存，这边就停，不然后存的会盖掉先存的 */
 addEventListener('storage', e => {
-  if (e.key === KEY && e.newValue && !S.demo) bus.emit('twice');
+  if (e.key !== KEY || S.demo) return;
+  taken = true;
+  bus.emit('twice');
 });
 /* 还没点“更新歌词”的草稿：切到别的页、刷新网页都还在。跟着项目走，换项目、存成文件都带着 */
 const DRAFT = 'lyric-draft';

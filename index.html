@@ -7,9 +7,10 @@
     <meta name="description" content="放一首歌、贴上歌词，自动对好每个字的时间，生成卡点歌词视频。支持中文和英文，全部在本机完成。">
     <link rel="icon" href="icon.svg">
     <script>
-      /* 先定深浅色再画页面，不闪 */
+      /* 先定深浅色再画页面，不闪。没选过就跟着系统 */
       try {
-        document.documentElement.dataset.skin = localStorage.getItem('lyric-skin') || 'light';
+        document.documentElement.dataset.skin =
+          localStorage.getItem('lyric-skin') || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');
       } catch (e) {}
     </script>
     <link rel="stylesheet" href="css/base.css">
@@ -71,11 +72,11 @@
               <p>歌词自动对上歌声，再选一套模板就能导出。</p>
               <div id="mkA">
                 <div id="mk">
-                  <button id="pickSong" class="main" data-i="add">选一首歌</button>
+                  <button id="pickSong" class="main" data-i="add">选一首歌或视频</button>
                   <button id="prjOpen">打开项目文件</button>
                 </div>
               </div>
-              <p class="dim">也可以把歌和歌词文件一起拖进来。歌只在这台电脑上处理，不会上传。</p>
+              <p class="dim">放视频会自动取出声音，翻唱、录屏的都行。歌和歌词文件可以一起拖进来。歌只在这台电脑上处理，不会上传。</p>
             </div>
             <div class="hv" id="demoA">
               <video id="heroV" src="img/hero.mp4" poster="img/hero.webp" muted loop playsinline aria-label="做好的歌词视频，四套模板轮流放"></video>
@@ -106,7 +107,7 @@
             <div class="c1">
               <h3>歌曲</h3>
               <button id="songPick" class="drop">
-                <b>选一首歌</b>
+                <b>选一首歌或视频</b>
                 <small id="songQ"></small>
               </button>
               <div id="songF" hidden>
@@ -457,6 +458,33 @@
           <h3>谁唱</h3>
           <div class="who" id="mWho" role="group" aria-label="谁唱"></div>
         </div>
+        <details id="picD">
+          <summary>
+            小图案
+            <small id="v-pic"></small>
+          </summary>
+          <p class="dim" id="picR">滚动和底部字幕里只会出现天气，不出图案。</p>
+          <div class="row">
+            <canvas id="picC" width="96" height="96" aria-hidden="true"></canvas>
+            <span id="picW"></span>
+            <span class="sp"></span>
+            <button id="picGo" aria-pressed="false">换一个</button>
+          </div>
+          <div id="picP" hidden>
+            <input type="text" id="picQ" placeholder="搜图案，或填一个 emoji" aria-label="搜图案，或填一个 emoji">
+            <div id="picG" role="group" aria-label="图案"></div>
+            <p class="dim" id="picX" hidden>没有这个图案，可以填一个 emoji，或者放自己的图片。</p>
+            <button id="picOwn" class="wide" data-i="add">放自己的图片</button>
+          </div>
+          <label class="f">
+            怎么出现
+            <select id="picPut"></select>
+          </label>
+          <div class="row">
+            <button id="picNo">不要图案</button>
+            <button id="picAuto" hidden>恢复自动</button>
+          </div>
+        </details>
         <!-- 单独给一句、一段、副歌定颜色和字体。里面的控件和“整个视频”里的是同一组，打开哪边就搬到哪边 -->
         <details id="inkD">
           <summary>
@@ -747,30 +775,9 @@
               <input type="checkbox" id="moves" checked>
               按词意让文字动起来
             </label>
-            <p class="dim" id="picR">滚动和底部字幕里只会出现天气，不出图案。</p>
             <h3>画法</h3>
             <div id="picS" role="group" aria-label="画法"></div>
-            <h3 id="picN"></h3>
-            <div class="row">
-              <canvas id="picC" width="96" height="96" aria-hidden="true"></canvas>
-              <span id="picW"></span>
-              <span class="sp"></span>
-              <button id="picGo" aria-pressed="false">换一个</button>
-            </div>
-            <div id="picP" hidden>
-              <input type="text" id="picQ" placeholder="搜图案，或填一个 emoji" aria-label="搜图案，或填一个 emoji">
-              <div id="picG" role="group" aria-label="图案"></div>
-              <p class="dim" id="picX" hidden>没有这个图案，可以填一个 emoji，或者放自己的图片。</p>
-              <button id="picOwn" class="wide" data-i="add">放自己的图片</button>
-            </div>
-            <label class="f">
-              怎么出现
-              <select id="picPut"></select>
-            </label>
-            <div class="row">
-              <button id="picNo">不要图案</button>
-              <button id="picAuto" hidden>恢复自动</button>
-            </div>
+            <p class="dim">某一句想换图案、不要图案，在“选中的歌词”里改。</p>
           </details>
         </div>
         <div class="pane" id="p-track">
@@ -1179,6 +1186,14 @@
         <button data-close>取消</button>
         <button id="dropSong">换成新的歌</button>
         <button id="dropBg" class="main">当背景</button>
+      </div>
+    </dialog>
+    <dialog id="dTwice">
+      <h2>已经在另一个窗口接着做了</h2>
+      <p>两边一起改会互相盖掉，所以这个窗口先停下了，直接关掉就行。想换回这里做，点下面的按钮，会读进那边最后存的内容。</p>
+      <div class="row">
+        <span class="sp"></span>
+        <button data-close class="main">在这里接着做</button>
       </div>
     </dialog>
     <dialog id="dNew">

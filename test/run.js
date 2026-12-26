@@ -20,12 +20,13 @@ const FILES = [
   'song/online',
   'picture/meaning'
 ];
+const source = f => fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8');
 /* 每条测试都用一份全新的环境 */
 function fresh() {
   const c = vm.createContext({ console, Intl, TextDecoder, setTimeout, clearTimeout });
   vm.runInContext(
     `var window = globalThis, dur = 60, pos = 0, onsets = [], commit = () => {}, now = () => pos;
-     ${FILES.map(f => fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8')).join('\n')}
+     ${FILES.map(source).join('\n')}
      /* 和 flow/song.js 放歌词时一样：先读，再和原来的对照 */
      function put(t) { S.text = t; S.lines = parse(t); settle(false); }
      function again(t, how = S.zhAs) {
@@ -154,6 +155,29 @@ test('存成 TTML、YRC 再读回来，字和时间都一样', $ => {
     same([L.map(x => x.text), L.map(x => x.wt.map(t => +t.toFixed(2))), L[0].tr], [T, W, tr]);
   }
   same($(`(SUBS.ttml.make(subLines(null)).match(/ttm:agent="v2"/g) || []).length`), 1);
+});
+test('逐字字幕里最后一个词：定过结尾的唱到结尾，没定过的最多 0.9 秒', $ => {
+  const last = () => $(`(L => +(wordEnd(L, L.W.length - 1) - lastOf(L.W).t).toFixed(2))(subLines(null)[0])`);
+  $(`put('[00:03.00]你好\\n[00:20.00]再见')`);
+  same(last(), 0.9);
+  $('S.lines[0].e = lastOf(S.lines[0].wt) + 2; build()');
+  same(last(), 2);
+});
+test('自动挑动画：响的段落比安静的段落强烈，响度对调结果也对调', $ => {
+  /* 画画要用到浏览器，这里只放空的 */
+  $(`var peaks = [], MOTIONS = {}, LOOKS = {}, LAYOUTS = {}, SKIES = {}, SCENES = [{ en: /^$/, zh: /^$/, mood: 0 }];
+    ${source('picture/combos')}
+    ${source('picture/director')}`);
+  $(`put('[00:01.00]窗外的灯还亮着\\n[00:05.00]我把杯子放桌上\\n\\n[00:20.00]列车开过第三站\\n[00:25.00]有人低头看手机')`);
+  /* 前 15 秒响度是 a，后面是 b，看两段挑到的有多强烈 */
+  const moods = (a, b) =>
+    $(`peaks = Array.from({ length: 6000 }, (_, k) => (k < 1500 ? ${a} : ${b}));
+      for (const x of S.lines) x.fx = null;
+      build();
+      [show[0], show[2]].map(x => COMBOS.find(c => c.id === x.fxa).mood)`);
+  const [q, l] = moods(0.1, 0.9),
+    [l2, q2] = moods(0.9, 0.1);
+  same([l > q, l2 > q2], [true, true]);
 });
 test('挤在一起的词往后让开', $ => {
   same($(`apart([1, 1, 2, 1.5]).map(t => +t.toFixed(2))`), [1, 1.07, 2, 2.07]);

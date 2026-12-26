@@ -996,6 +996,13 @@
   gap: 6px;
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
+#picS + p {
+  margin-top: 10px;
+}
+/* 点歌词列表上的图案会滚到这里，上面的标签不能挡住标题 */
+#picD {
+  scroll-margin-top: 48px;
+}
 .pst {
   flex-direction: column;
   gap: 4px;

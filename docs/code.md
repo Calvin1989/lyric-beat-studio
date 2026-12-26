@@ -46,7 +46,7 @@
 |---|---|
 | 左边：歌词 | `list.js`，`linemenu.js` 右键菜单，`find.js` 查找替换，`review.js` 待核对的清单 |
 | 左边：模板、动画、背景 | `templates.js`、`mystyle.js`，`style.js`，`photos.js`、`sections.js` 自己的素材 |
-| 左边：装饰、歌曲 | `more.js`、`extras.js`、`motif.js` 小图案，`art.js`、`swap.js` |
+| 左边：装饰、歌曲 | `more.js`、`extras.js`、`motif.js` 小图案（右边“选中的歌词”里那一栏也归它），`art.js`、`swap.js` |
 | 中间 | `player.js`、`ratio.js` 尺寸、`place.js` 拖歌词、`crop.js` 拖照片、`safe.js` 平台按钮、`tap.js` 跟唱打点 |
 | 右边：选中的歌词 | `words.js` 改字、`line.js` 时间、`emphasis.js` 重点词、`ink.js` 单独的颜色和字体、`more.js` 分段和谁唱 |
 | 右边：整个视频 | `mode.js` 显示方式、`colors.js` 配色、`ink.js` 颜色大小和字体、`myfont.js` |

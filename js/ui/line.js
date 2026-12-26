@@ -113,7 +113,7 @@ function shiftLine(d, end) {
   $('push').textContent = note;
   const now_ = val(live_()),
     off = was + N.acc - now_;
-  if (Math.abs(off) > 0.02) {
+  if (Math.abs(off) > 0.004) {
     N.acc = now_ - was;
     $('push').textContent = '到头了，前后已经没有空间。' + (note ? note + '。' : '');
   }

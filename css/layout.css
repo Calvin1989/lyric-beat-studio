@@ -235,7 +235,7 @@ aside {
   box-shadow: inset 0 -2px 0 var(--act);
 }
 #props[data-tab='line'] #pVideo,
-#props[data-tab='video'] :is(#pLine, #pMany, #inkD, #noLine) {
+#props[data-tab='video'] :is(#pLine, #pMany, #picD, #inkD, #noLine) {
   display: none;
 }
 #pVideo > details:first-child {

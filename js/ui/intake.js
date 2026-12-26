@@ -70,5 +70,5 @@ addEventListener('dragleave', e => e.relatedTarget || dragging(false));
 addEventListener('drop', e => {
   e.preventDefault();
   dragging(false);
-  if (e.dataTransfer.files.length && !busy) takeFiles([...e.dataTransfer.files]);
+  if (e.dataTransfer.files.length && !busy && !taken) takeFiles([...e.dataTransfer.files]);
 });

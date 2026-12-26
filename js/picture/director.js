@@ -107,7 +107,7 @@ function direct() {
       x.W.forEach((w, k) => (w.em = em[k] || null));
     }
   });
-  mixFx(secs, loud);
+  mixFx(secs);
   let last = [],
     put_ = '';
   for (const s of secs)

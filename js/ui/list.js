@@ -1,10 +1,25 @@
 /* 左边的歌词列表和引导 */
-function reveal(e) {
+function inList(e) {
   const l = $('list'),
-    a = e.offsetTop - l.offsetTop,
-    h = l.clientHeight;
-  if (a < l.scrollTop + 20 || a + e.offsetHeight + 46 > l.scrollTop + h - 20) l.scrollTo({ top: a - h * 0.3, behavior: 'smooth' });
+    a = e.offsetTop - l.offsetTop - l.scrollTop;
+  return a >= 20 && a + e.offsetHeight + 46 <= l.clientHeight - 20;
 }
+function reveal(e) {
+  const l = $('list');
+  if (!inList(e)) l.scrollTo({ top: e.offsetTop - l.offsetTop - l.clientHeight * 0.3, behavior: 'smooth' });
+}
+/* 放歌时列表跟着唱到的那句走。自己翻到别处去看了就不再拉回来，翻回唱到的那句、点一句或者重新播放，才接着跟 */
+let strayed = false;
+const stray = () => (strayed = playing);
+$('list').addEventListener('wheel', stray, { passive: true });
+$('list').addEventListener('touchmove', stray, { passive: true });
+/* 按在列表自己身上，就是在拖滚动条 */
+$('list').addEventListener('pointerdown', e => e.target === $('list') && stray());
+bus.on('play', () => {
+  strayed = false;
+  const li = $('list').children[onAt];
+  if (playing && li) reveal(li);
+});
 /* 列表只改真正变了的那几行，不整个重画，所以滚动不会被打断 */
 let onAt = -1;
 /* 时间写到十分之一秒，同一秒里的两句也分得开 */
@@ -135,15 +150,18 @@ const markPicks = () => {
 bus.on('picks', markPicks);
 bus.on('select', (i, { moved }) => {
   if (moved) markPicks();
+  strayed = false;
   const li = $('list').children[i];
   if (li) reveal(li);
 });
 bus.on('line', i => {
+  const was = $('list').children[onAt];
+  if (was && inList(was)) strayed = false;
   onAt = i;
   for (const e of $('list').children) {
     const h = +e.dataset.i === i;
     e.classList.toggle('on', h);
-    if (h && playing && !tap) reveal(e);
+    if (h && playing && !tap && !strayed) reveal(e);
   }
 });
 /* 引导：有事要做才出现，一次只说一件，一行说完 */

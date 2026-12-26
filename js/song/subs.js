@@ -5,7 +5,7 @@ const clockOf = (t, n) => {
     p = (x, k = 2) => String(x).padStart(k, '0');
   return { h: p(Math.floor(v / u / 3600)), m: p(Math.floor(v / u / 60) % 60), s: p(Math.floor(v / u) % 60), f: p(v % u, n) };
 };
-/* 每句：开始、结束、词、译文、第几段、谁唱。给了 clip 就只要这一段，时间从 0 算起，和导出的片段对得上，绝不超出这一段。
+/* 每句：开始、结束、词、译文、第几段、谁唱，set 是结尾有没有定过。给了 clip 就只要这一段，时间从 0 算起，和导出的片段对得上，绝不超出这一段。
    在片段边上只露出一眨眼的句子不要 */
 const subLines = (clip, withTr = true) => {
   const a = clip ? clip.a : 0,
@@ -20,6 +20,7 @@ const subLines = (clip, withTr = true) => {
       return {
         t,
         end,
+        set: e != null,
         W: x.W.map(w => ({ ...w, t: clamp(w.t - a, 0, end) })),
         text: S.lines[x.i].text,
         tr: withTr ? S.lines[x.i].tr || '' : '',
@@ -28,8 +29,8 @@ const subLines = (clip, withTr = true) => {
       };
     });
 };
-/* 一句里第 k 个词唱到几秒：到下一个词为止，最后一个词最多算 0.9 秒 */
-const wordEnd = (x, k) => (x.W[k + 1] ? x.W[k + 1].t : Math.min(x.end, x.W[k].t + 0.9));
+/* 一句里第 k 个词唱到几秒：到下一个词为止。最后一个词，结尾定过的唱到结尾，没定过的最多算 0.9 秒 */
+const wordEnd = (x, k) => (x.W[k + 1] ? x.W[k + 1].t : x.set ? x.end : Math.min(x.end, x.W[k].t + 0.9));
 /* word 为真的，存着每个字的时间；noTr 是放不了译文的 */
 const SUBS = {
   srt: {

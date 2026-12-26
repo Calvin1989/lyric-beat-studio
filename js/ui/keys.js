@@ -12,7 +12,7 @@ const KEYS = [
   ['Enter 或 R', '听选中的一句'],
   ['W / F', '只听这一句的开头、结尾'],
   ['X / C', '选中上一个字、下一个字，到头了接着去旁边那一句'],
-  ['[ ]', '选中的句子或一个词，提前、延后 0.05 秒'],
+  ['[ ]', '选中的句子或一个词，提前、延后 0.05 秒，按住 Shift 是 0.01 秒'],
   ['I / O', '把这一句的开头、结尾放到播放头，边放边按也行'],
   ['Z', '时间轴放大到选中的句子'],
   ['拖动时按住 Alt', '只按你放的位置，不重新听、不吸附'],
@@ -95,6 +95,7 @@ addEventListener('keydown', e => {
     back = () => seek(now() - (e.shiftKey ? 0.1 : 1)),
     ahead = () => seek(now() + (e.shiftKey ? 0.1 : 1)),
     hear = () => sel >= 0 && hearLine(),
+    fine = e.shiftKey ? 0.01 : 0.05,
     /* 按着不放不会一路删下去 */
     drop = () => e.repeat || dropCut() || $('delL').click();
   const f = {
@@ -123,8 +124,8 @@ addEventListener('keydown', e => {
           F2: () => editNow(),
           KeyL: () => $('loop').click(),
           KeyK: () => (bad.has(sel) ? passLine() : nextBad()),
-          BracketLeft: () => sel >= 0 && shiftLine(-0.05),
-          BracketRight: () => sel >= 0 && shiftLine(0.05),
+          BracketLeft: () => sel >= 0 && shiftLine(-fine),
+          BracketRight: () => sel >= 0 && shiftLine(fine),
           KeyI: () => edgeHere(false),
           KeyO: () => edgeHere(true),
           Delete: drop,

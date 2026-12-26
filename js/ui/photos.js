@@ -217,6 +217,7 @@ function vinRow(m) {
   r.min = 0;
   r.max = top_.toFixed(1);
   r.step = 0.1;
+  fillRange(r);
   /* 撤销、换段以后，滑块跟着变 */
   d.sync = () => {
     r.value = vinOf(here_(), m);

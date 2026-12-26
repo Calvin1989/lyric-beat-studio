@@ -51,7 +51,7 @@ const skinBtn = () => {
 readSkin();
 /* 滑块左边填色：谁改了值都跟着变，不管是手拖的还是代码写的 */
 const rangeV = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
-for (const e of document.querySelectorAll('input[type=range]')) {
+function fillRange(e) {
   const put = () => e.style.setProperty('--p', ((rangeV.get.call(e) - e.min) / (e.max - e.min)) * 100 + '%');
   Object.defineProperty(e, 'value', {
     get: () => rangeV.get.call(e),
@@ -63,3 +63,4 @@ for (const e of document.querySelectorAll('input[type=range]')) {
   e.addEventListener('input', put);
   put();
 }
+document.querySelectorAll('input[type=range]').forEach(fillRange);

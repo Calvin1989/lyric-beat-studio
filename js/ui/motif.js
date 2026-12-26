@@ -1,6 +1,6 @@
-/* “装饰”里的“小图案”：用哪种画法，选中的这一句用哪个图案、怎么出现。选了好几句就一起改 */
+/* 小图案。左边“装饰”里管整首：出不出、用哪种画法；右边“选中的歌词”里管这一句：用哪个图案、怎么出现，选了好几句就一起改 */
 const PIC_COL = { a: '#e4573f', b: '#ffd98a', c: '#3b2f63' },
-  picLines = () => (many() ? picks() : [hereI()]).map(i => S.lines[i]).filter(Boolean);
+  picLines = () => picks().map(i => S.lines[i]);
 for (const k of ['icons', 'moves'])
   $(k).onchange = e => {
     S[k] = e.target.checked;
@@ -107,8 +107,9 @@ function picMark(s) {
 /* 去换第 i 句的图案 */
 function openPic(i) {
   select(i, !playing);
-  openSide('more');
-  const d = $('picN').closest('details'),
+  if (narrow.matches) openSide('line');
+  openRight('line');
+  const d = $('picD'),
     end = performance.now() + 400,
     /* 这一栏是慢慢展开的，展开的时候一直跟着 */
     follow = () => {
@@ -119,20 +120,13 @@ function openPic(i) {
   follow();
 }
 function picForm() {
-  if (!sideOn('more') || !show.length) return;
-  const i = hereI(),
-    x = S.lines[i],
-    s = show.find(q => q.i === i),
+  const x = cur(),
+    s = live_(),
     m = s && s.m,
     { id, n } = picMark(s) || { id: '', n: '没有图案' };
-  if (!x) return;
-  $('icons').checked = S.icons !== false;
-  $('moves').checked = S.moves !== false;
-  for (const b of $('picS').children) {
-    press(b, b.dataset.v === S.pics);
-    picTo(b.firstChild, 'cat', b.dataset.v);
-  }
-  $('picN').textContent = many() ? `选中的 ${picks().length} 句` : `第 ${i + 1} 句`;
+  $('picD').hidden = !s;
+  if (!s) return;
+  $('v-pic').textContent = many() ? '' : n;
   picTo($('picC'), id, S.pics);
   $('picW').textContent = n;
   $('picAuto').hidden = !x.icon && !x.put;
@@ -141,5 +135,14 @@ function picForm() {
   picPut.options[0].textContent = m && !x.put ? `自动（${(SKIES[m.put] || PUTS[m.put]).n}）` : '自动';
   $('picR').hidden = !rowsOn();
 }
-bus.on('step side edited select picks', picForm);
-bus.on('line', () => playing && picForm());
+function picsForm() {
+  if (!sideOn('more')) return;
+  $('icons').checked = S.icons !== false;
+  $('moves').checked = S.moves !== false;
+  for (const b of $('picS').children) {
+    press(b, b.dataset.v === S.pics);
+    picTo(b.firstChild, 'cat', b.dataset.v);
+  }
+}
+bus.on('step edited select picks', picForm);
+bus.on('step side edited', picsForm);

@@ -120,7 +120,7 @@ function openRight(k) {
 }
 for (const b of $('right').children) b.onclick = () => openRight(b.dataset.v);
 /* 折起来的几组，记住人的选择 */
-for (const id of ['fineD', 'emF', 'secD', 'inkD']) {
+for (const id of ['fineD', 'emF', 'secD', 'picD', 'inkD']) {
   const k = 'lyric-fold-' + id;
   $(id).open = mem(k) === '1';
   $(id).addEventListener('toggle', () => mem(k, $(id).open ? '1' : '0'));
@@ -181,7 +181,14 @@ bus.on('saved', t => {
   /* 手机上地方小，平安无事就不写，没存下才说 */
   $('saved').classList.toggle('bad', /无法|没存下/.test(t));
 });
-bus.on('twice', () => say('另一个窗口也打开了歌词卡点台，两边会互相盖掉，请只留一个。', 1));
+/* 换到别的窗口去做了，这边就停下。正在导出、或者导好了还没保存的，等离开导出再说 */
+bus.on('twice state step', () => {
+  if (!taken || $('dTwice').open || busy || (page === 'export' && made)) return;
+  stop();
+  $('dTwice').showModal();
+});
+/* 重新打开网页，读到的就是那边最后存的 */
+$('dTwice').onclose = () => location.reload();
 bus.on('unkept', id => {
   persist();
   say(

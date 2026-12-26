@@ -42,7 +42,7 @@ function fxOf(L, kind) {
   };
 }
 /* 自动混搭：歌词重复的段落用同一套；其余按音量和歌词气氛挑，相邻的段落不重样 */
-function mixFx(secs, loud) {
+function mixFx(secs) {
   if (!secs.length || secs.every(s => s.L.every(x => S.lines[x.i].fx))) {
     for (const s of secs) for (const x of s.L) x.fxa = S.lines[x.i].fx;
     return;
@@ -50,7 +50,6 @@ function mixFx(secs, loud) {
   const G = [];
   for (const s of secs) {
     const ks = new Set(s.L.map(x => keyOf(S.lines[x.i].text))),
-      e = loud(s.L[0].t, lastOf(s.L).end),
       txt_ = s.L.map(x => S.lines[x.i].text + ' ' + (S.lines[x.i].tr || '')).join(' '),
       had = s.L.map(x => S.lines[x.i].fx).find(Boolean);
     let q = G.find(q => {
@@ -60,7 +59,7 @@ function mixFx(secs, loud) {
     if (!q) G.push((q = { keys: new Set(), secs: [], e: 0, sad: 0, zh: false, pair: null }));
     ks.forEach(k => q.keys.add(k));
     q.secs.push(s);
-    q.e += e;
+    q.e += s.e;
     q.sad += SOLEMN.test(txt_) || SOLEMN_ZH.test(txt_) ? 1 : 0;
     q.zh = q.zh || cjn(txt_) > txt_.length * 0.4;
     q.pair = q.pair || s.L[0].pair;
