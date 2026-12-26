@@ -26,7 +26,7 @@ function lineForm() {
   if (f !== $('ls')) $('ls').value = s ? stamp(w ? w.t : s.t) : '未定';
   if (f !== $('le')) $('le').value = s ? stamp(s.end) : '';
   $('eRow').hidden = !!w || !s;
-  for (const b of ['nb', 'nf', 'hear']) $(b).disabled = !s;
+  for (const b of ['nb', 'nf', 'hearA', 'hear', 'hearZ']) $(b).disabled = !s;
   $('redo1').disabled = working || S.demo || !known(x.text);
   $('tapOne').disabled = working || S.demo || !s;
   $('fix').checked = !!x.fix;
@@ -229,7 +229,9 @@ $('here').onclick = () => {
     after();
   }
 };
+$('hearA').onclick = hearHead;
 $('hear').onclick = () => hearLine();
+$('hearZ').onclick = () => hearLine(true);
 $('tapOne').onclick = () => tapOne();
 $('redo1').onclick = () => {
   stop();

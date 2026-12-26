@@ -263,6 +263,20 @@ test('导出前能查出：没时间、没听清、排在歌外面、切断', $ 
   same($('checkUp().map(x => x.I)'), [[0], [1], [4]]);
   same($('checkUp({ a: 13.5, b: 30 }).some(x => x.k === "cut")'), true);
 });
+test('说过没问题的不再提；又改得更短、换了画幅或平台，重新提', $ => {
+  $(`put('[00:03.00]你好\\n[00:08.00]everybody remembers melodies\\n[00:20.00]再见')`);
+  const fast = len =>
+    $(
+      `(() => { const x = S.lines[1]; x.wt = x.wt.map((_, k) => x.t + k * 0.01); x.e = x.t + ${len}; build(); return checkUp().some(c => c.k === 'fast'); })()`
+    );
+  same(fast(0.5), true);
+  $(`S.lines[1].seen = seenAs(show[1], 'fast') + ',' + seenAs(show[1], 'safe')`);
+  same([fast(0.5), fast(0.4)], [false, true]);
+  same($(`[passed(1, 'safe'), passed(1, 'wide'), (S.ratio = 'v', passed(1, 'safe'))]`), [true, false, false]);
+  /* 早先的项目只写了哪种问题 */
+  $(`S.lines[1].seen = 'fast'`);
+  same(fast(0.4), false);
+});
 test('按 I、O 只改一头：另一头和别的词不动', $ => {
   $(`put('${LRC}')`);
   const a = $('show[1].W.map(w => w.t)'),

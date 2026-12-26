@@ -6,7 +6,9 @@ let page = 'boot',
   side = 'list',
   bgSide = 'bg' /* “背景”上次看的是内置的还是自己的素材 */,
   toastT = 0;
-const narrow = matchMedia('(max-width:899px)');
+/* 手机和窄窗口。css/layout.css 里写的是同样的条件 */
+const narrow = matchMedia('(max-width:899px),(max-height:500px)'),
+  lying = matchMedia('(max-height:500px) and (min-width:600px)'); /* 横着拿的手机 */
 bus.on('say', (s, stay, act) => {
   if (page === 'song') {
     $('goNote').textContent = s;
@@ -86,7 +88,10 @@ function openSide(k) {
   if (k === 'line' && !narrow.matches) k = 'list';
   if (busy || !canSide(k)) return;
   if (!onEdit()) go('edit');
-  if (!onEdit() || side === k) return;
+  if (!onEdit()) return;
+  /* 横着拿时右边一次只放得下一样 */
+  if (fineOn && lying.matches) $('fineBtn').click();
+  if (side === k) return;
   flush();
   side = k;
   if (k === 'bg' || k === 'photo') bgSide = k;

@@ -1,11 +1,27 @@
-/* 导出之前看一眼：哪些地方多半会出问题。只看数据，不改东西。
+/* 人看过、说没问题的，记在这一句的 seen 里，写成“哪种问题:当时的情况”。
+   情况变了要重新提：太短的又改得更短，被挡住、出画面的换了画幅或平台。早先的项目只写了哪种问题，照旧算看过 */
+const seenAs = (s, k) => `${k}:${{ fast: s && Math.round((s.end - s.t) * 100), safe: S.ratio + '-' + S.safe, wide: S.ratio }[k] ?? ''}`;
+function passed(i, k) {
+  const now_ = seenAs(
+    show.find(q => q.i === i),
+    k
+  );
+  return (S.lines[i].seen || '').split(',').some(q => {
+    const [a, v] = q.split(':');
+    return q === now_ || (a === k && (!v || (k === 'fast' && +now_.slice(5) >= v - 2)));
+  });
+}
+/* 导出之前看一眼：哪些地方多半会出问题。只看数据，不改东西，人说过没问题的不列。
    每条：k 哪一种，n 有几处，I 是哪几句，i 是其中第一句，t 给人看的话 */
 function checkUp(clip) {
   const R = [],
     a = clip ? clip.a : 0,
     b = clip ? clip.b : dur,
     inn = show.filter(s => s.end > a && s.t < b),
-    add = (k, I, t) => I.length && R.push({ k, n: I.length, i: I[0], I, t: t(I.length) }),
+    add = (k, J, t) => {
+      const I = J.filter(i => !passed(i, k));
+      if (I.length) R.push({ k, n: I.length, i: I[0], I, t: t(I.length) });
+    },
     where = f => inn.filter(f).map(s => s.i);
   add(
     'none',

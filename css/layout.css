@@ -592,7 +592,7 @@ aside {
 }
 
 /* 手机和窄窗口：画面在上，下面用标签切换，歌词列表和这一句各是一个标签 */
-@media (max-width: 899px) {
+@media (max-width: 899px), (max-height: 500px) {
   .app:is([data-page='edit'], [data-page='export']) {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: 52px minmax(250px, 46fr) auto auto minmax(0, 54fr) 56px;
@@ -662,8 +662,28 @@ aside {
   #skF {
     padding: 0 10px;
   }
+  /* 手指按的，高 44；宽度大家平分，最多 52，中间不留空 */
   .pb {
-    padding: 2px 8px 6px;
+    display: flex;
+    justify-content: center;
+    gap: 0;
+    padding: 2px 8px;
+  }
+  .pb > :is(.tc, .tr) {
+    display: contents;
+  }
+  .pb > div > button {
+    flex: 1;
+    min-width: 0;
+    max-width: 52px;
+    min-height: 44px;
+    padding: 4px 0;
+  }
+  .pb #play {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    margin: 0 4px;
   }
   /* 工具放不下就左右滑，名字都留着：手机上没有悬停提示 */
   .tools {
@@ -679,6 +699,14 @@ aside {
     font-size: 13px;
     gap: 6px;
   }
+  #rate {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    line-height: 42px;
+    background-image: none;
+    text-align: center;
+  }
   #help,
   #mini,
   #split,
@@ -688,6 +716,32 @@ aside {
   #tlbox {
     scrollbar-width: thin;
     scrollbar-color: var(--edge) var(--panel);
+  }
+}
+/* 手机横着拿：左边画面，右边是标签和里面的内容，时间轴也开在右边 */
+@media (max-height: 500px) and (min-width: 600px) {
+  .app:is([data-page='edit'], [data-page='export']) {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 46%);
+    grid-template-rows: 44px auto auto minmax(0, 1fr) auto;
+    grid-template-areas: 'top top' 'mid tools' 'mid time' 'mid panel' 'mid tabs';
+  }
+  aside,
+  #tabs,
+  .tools,
+  #time {
+    border-left: 1px solid var(--line);
+  }
+  /* 右边放不下两样：开着时间轴就不看面板 */
+  .fine aside {
+    visibility: hidden;
+  }
+  [data-page='export'] main {
+    right: 54%;
+    bottom: 0;
+  }
+  [data-page='export'] #exp {
+    left: 46%;
+    top: 0;
   }
 }
 @media (max-width: 640px) {
@@ -725,22 +779,6 @@ aside {
   #toExp {
     padding: 4px 14px;
     margin-left: 2px;
-  }
-  .pb {
-    gap: 2px;
-  }
-  .pb [data-only],
-  .pb #ratBtn {
-    padding: 4px;
-  }
-  .pb #play {
-    margin: 0 4px;
-  }
-  #rate {
-    width: 46px;
-    padding: 4px;
-    background-image: none;
-    text-align: center;
   }
   #ratN {
     display: none;

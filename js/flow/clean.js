@@ -101,7 +101,7 @@ function cleanProject(d) {
       for (const k of ['e', 'end']) if (num(x[k], 0, 1e5) != null) o[k] = x[k];
       for (const k of ['cho', 'fix', 'weak', 'heard']) if (typeof x[k] === 'boolean') o[k] = x[k];
       for (const k of ['pick', 'style']) if (idx(x[k], SCENES.length) != null) o[k] = x[k];
-      if (typeof x.seen === 'string' && /^[a-z,]{1,40}$/.test(x.seen)) o.seen = x.seen;
+      if (typeof x.seen === 'string' && /^[a-z0-9:,-]{1,200}$/.test(x.seen)) o.seen = x.seen;
       /* 早先的项目是按单个字配的图案，常配错，重新配一遍 */
       if (typeof d.pics === 'string' && (x.ai === '' || (typeof x.ai === 'string' && Object.hasOwn(PICTURES, x.ai)))) o.ai = x.ai;
       if (typeof x.icon === 'string' && (x.icon === 'none' || Object.hasOwn(PICTURES, x.icon) || id(x.icon) || isEmoji(x.icon)))

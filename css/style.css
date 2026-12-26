@@ -1252,7 +1252,7 @@
 #pLine .wide {
   margin-top: 8px;
 }
-@media (max-width: 899px) {
+@media (max-width: 899px), (max-height: 500px) {
   .stp button {
     min-height: 42px;
   }

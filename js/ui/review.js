@@ -9,21 +9,18 @@ const WHY = {
 };
 let bad = new Map(),
   onlyBad = false;
-/* 第 i 句有哪些问题。人看过、说没问题的不再提 */
+/* 第 i 句有哪些问题 */
 const badOf = i => bad.get(i) || [];
 function review() {
   const M = new Map(),
-    add = (i, k) => {
-      if ((S.lines[i].seen || '').split(',').includes(k)) return;
-      M.set(i, [...(M.get(i) || []), k]);
-    };
+    add = (i, k) => M.set(i, [...(M.get(i) || []), k]);
   if (!S.demo && !working && buf) {
     for (const c of checkUp()) for (const i of c.I) add(i, c.k);
     if (!rowsOn())
       for (const s of show) {
         const b = fitKnown(s),
           k = b && clash(b);
-        if (k) add(s.i, k);
+        if (k && !passed(s.i, k)) add(s.i, k);
       }
   }
   const was = JSON.stringify([...bad]);
@@ -96,7 +93,10 @@ function passLine() {
     x.weak = false;
     x.fix = true;
   }
-  const seen = new Set([...(x.seen || '').split(',').filter(Boolean), ...K.filter(k => k !== 'none' && k !== 'weak')]);
+  const seen = new Set([
+    ...(x.seen || '').split(',').filter(Boolean),
+    ...K.filter(k => k !== 'none' && k !== 'weak').map(k => seenAs(live_(), k))
+  ]);
   if (seen.size) x.seen = [...seen].join();
   after();
   nextBad();

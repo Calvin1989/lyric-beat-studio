@@ -83,13 +83,14 @@ function expForm() {
   $('expSave').hidden = !made || made.k !== kind;
   $('aud').hidden = kind !== 'video' || aud === 'aac';
   /* 导出前看一眼：漏掉的、没把握的先说清楚 */
-  const C = kind === 'cover' ? [] : checkUp(useClip && S.clip),
+  const part = useClip && S.clip,
+    C = kind === 'cover' ? [] : checkUp(part),
     lost = kind === 'video' ? [...mediaIds()].filter(id => !MEDIA[id]).length : 0;
   if (lost) C.push({ k: 'media', t: `${lost} 张照片或视频找不到了` });
   /* 字是逐个亮起来的，字的时间却是估的，要让人知道。只存整句时间的字幕不受影响 */
   if (kind !== 'cover' && S.est && canHear() && S.lines.some(x => !x.heard) && (kind !== 'sub' || SUBS[$('subF').value].word))
     C.push({ k: 'est', t: '字的时间是估算的，可能踩不准' });
-  const cut = show.filter(s => ['safe', 'wide'].some(k => badOf(s.i).includes(k)));
+  const cut = show.filter(s => (!part || (s.end > part.a && s.t < part.b)) && ['safe', 'wide'].some(k => badOf(s.i).includes(k)));
   if (kind !== 'sub' && cut.length) C.push({ k: 'fit', i: cut[0].i, t: `${cut.length} 句被按钮挡住或超出画面` });
   $('expChk').hidden = !C.length;
   $('expChk').replaceChildren(

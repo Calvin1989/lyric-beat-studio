@@ -30,12 +30,17 @@ const KEYS = [
   ['Esc', '只留一句选中；关闭导出']
 ];
 $('keys').innerHTML = KEYS.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
-/* 停下来，走到前一帧或后一帧 */
+/* 停下来，走到前一帧或后一帧。一帧多长跟着导出的选择 */
 function frameStep(d) {
+  const f = is60(kind) ? 60 : 30;
   if (playing) stop();
-  seek((Math.round(now() * 30) + d) / 30);
+  seek((Math.round(now() * f) + d) / f);
 }
+/* 按着不放可以一直走的键：走动、微调、缩放。别的按一次只做一次，不会一路合并、拆句、确认下去 */
+const AGAIN = /^(Arrow|Key[QEADXC]$|Comma|Period|Bracket|Equal|Minus|Numpad)/;
 let tabbed = false; /* 光标是不是用 Tab 走过来的 */
+/* 用 Tab 走到按钮、勾选框上的，空格就是按它；鼠标点过的，空格还是放歌 */
+const onKey = e => tabbed && e.target.matches('button,summary,a,[type=checkbox]');
 addEventListener('pointerdown', () => (tabbed = false), true);
 addEventListener('keydown', e => e.key === 'Tab' && (tabbed = true), true);
 $('help').onclick = () => $('dHelp').showModal();
@@ -61,6 +66,7 @@ addEventListener('keydown', e => {
     if (tabbed || !onWork() || e.target !== s) return;
     s.blur();
   }
+  if (c === 'Space' && onKey(e)) return;
   if (ctl && c === 'KeyZ') {
     e.preventDefault();
     travel(e.shiftKey ? 1 : -1);
@@ -96,12 +102,9 @@ addEventListener('keydown', e => {
     ahead = () => seek(now() + (e.shiftKey ? 0.1 : 1)),
     hear = () => sel >= 0 && hearLine(),
     fine = e.shiftKey ? 0.01 : 0.05,
-    /* 按着不放不会一路删下去 */
-    drop = () => e.repeat || dropCut() || $('delL').click();
+    drop = () => dropCut() || $('delL').click();
   const f = {
-    Space: () => {
-      if (!e.repeat) $('play').click();
-    },
+    Space: () => $('play').click(),
     ArrowUp: up,
     ArrowDown: down,
     ArrowLeft: back,
@@ -148,9 +151,9 @@ addEventListener('keydown', e => {
   }[c];
   if (f && !(e.target.type === 'range' && c.startsWith('Arrow'))) {
     e.preventDefault();
-    f();
+    if (!e.repeat || AGAIN.test(c)) f();
   }
 });
 addEventListener('keyup', e => {
-  if (e.code === 'Space' && !e.target.closest('input,textarea,select')) e.preventDefault();
+  if (e.code === 'Space' && (tap || !onKey(e)) && !e.target.closest('input,textarea,select')) e.preventDefault();
 });
