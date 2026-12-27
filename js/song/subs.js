@@ -86,9 +86,16 @@ const SUBS = {
     }
   },
   lrc: {
-    n: 'LRC 歌词，一句一个时间',
+    n: 'LRC 歌词，音乐平台和播放器用',
     ext: '.lrc',
     make: L => L.map(x => `[${stamp(x.t)}]${x.text}${x.tr ? `\n[${stamp(x.t)}]${x.tr}` : ''}`).join('\n')
+  },
+  /* 网易云的双语歌词是译文跟在同一行后面，不是另起一行 */
+  lrc2: {
+    n: 'LRC 双语歌词，译文跟在同一行，网易云用',
+    ext: '.lrc',
+    pair: true,
+    make: L => L.map(x => `[${stamp(x.t)}]${x.text}${x.tr ? ' ' + x.tr : ''}`).join('\n')
   },
   wlrc: {
     n: 'LRC 歌词，每个词都有时间',

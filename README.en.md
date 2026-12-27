@@ -35,6 +35,12 @@ Works for originals, covers and songs you cannot find online. Characters it was 
 
 <img src="docs/write.webp" width="100%" alt="Correcting a draft: the current line is open, with alternatives for an uncertain character">
 
+## It notices missing lyrics
+
+Left out a repeated chorus? Did an AI-made song sing more than its lyric sheet? It lists the seconds where someone is singing with no lyrics, and drafts the lines to add. Lines you already pasted are reused as you wrote them.
+
+<img src="docs/miss.webp" width="100%" alt="Singing without lyrics: two suggested lines to listen to, edit and add">
+
 ## Ten templates
 
 One click changes the fonts, backgrounds and motion of the whole song. You can also change a single section or line.

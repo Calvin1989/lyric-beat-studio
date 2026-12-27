@@ -127,7 +127,7 @@ function scribe(m) {
           t = Math.min(t, q.t);
           p = Math.min(p, q.p);
         }
-        return { w: n.ch, t: t * 0.04, p, alt: p < 0.6 ? others(n.ch, t) : '' };
+        return { w: n.ch, t: t * 0.04, p, alt: p < 0.8 ? others(n.ch, t) : '' };
       });
     /* 英文：带 ▁ 的词元是一个词的开头 */
     const R = [];
@@ -226,13 +226,19 @@ function cutLines(W) {
   /* 前奏、间奏里偶尔冒出来的一两个没把握的字，不是歌词 */
   return R.filter(L => L.length > 2 || L.some(w => w.p > 0.6));
 }
-/* 一句草稿。英文词中间空一格，句首大写；没把握的字记在 low 里 */
+/* 一句草稿。英文词中间空一格，句首大写；没把握的字记在 low 里。
+   写错的中文字多半和前后凑不成词，所以落单的字要更有把握才算数。用 14 首有歌词的歌量过：
+   只看把握，写错的字标得出四成；加上这一条标得出三分之二，标出来的约一半真是错的 */
+const SURE = 0.4,
+  SURE_ONE = 0.75;
 function draftLine(W) {
   const low = {};
   let text = '';
+  const c = W.some(w => !w.en) && SEG ? cutsOf(W.map(w => (w.en ? ' ' : w.w)).join('')) : null,
+    one = k => c && !W[k].en && c.has(k) && (k + 1 === W.length || c.has(k + 1));
   W.forEach((w, k) => {
     text += (text && (w.en || W[k - 1].en) ? ' ' : '') + (!k && w.en ? w.w[0].toUpperCase() + w.w.slice(1) : w.w);
-    if (w.p < 0.4) low[k] = w.alt;
+    if (w.p < (one(k) ? SURE_ONE : SURE)) low[k] = w.alt;
   });
   return { text, tr: '', t: W[0].t, wt: W.map(w => w.t), sec: 0, heard: true, low };
 }

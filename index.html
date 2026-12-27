@@ -653,7 +653,7 @@
         <div class="quickActions">
           <button id="pickPart">选精彩片段</button>
           <button id="fixNow">修这一句</button>
-          <button id="onlySubs">只要字幕</button>
+          <button id="onlySubs">存歌词字幕</button>
         </div>
         <div id="ktvTools" hidden>
           <p class="dim" id="ktvSource"></p>
@@ -1003,12 +1003,8 @@
           <button id="expQ" class="quiet" data-i="close" data-only>关闭</button>
         </div>
         <div id="eForm">
+          <div id="expChk" class="note" hidden></div>
           <div id="outs" data-for="video clear sub"></div>
-          <details data-for="video" id="publish">
-            <summary>按用途新建版本</summary>
-            <p class="dim">保留当前版本。已有片段沿用所选范围，整首则自动挑约 30 秒的短视频。</p>
-            <div id="presetList"></div>
-          </details>
           <p class="dim" id="eNote"></p>
           <div data-for="video clear">
             <h3>画面尺寸</h3>
@@ -1068,7 +1064,11 @@
               <input type="range" id="fadeZ" min="0" max="5" step="0.1">
             </label>
           </div>
-          <div data-for="video">
+          <details data-for="video">
+            <summary>
+              清晰度、打包、60 帧
+              <small id="v-adv"></small>
+            </summary>
             <label class="f">
               清晰度
               <select id="outQ"></select>
@@ -1080,7 +1080,12 @@
               <input type="checkbox" id="fps60">
               60 帧，更流畅，但要多等一倍时间
             </label>
-          </div>
+          </details>
+          <details data-for="video" id="publish">
+            <summary>按用途新建版本</summary>
+            <p class="dim">保留当前版本。已有片段沿用所选范围，整首则自动挑约 30 秒的短视频。</p>
+            <div id="presetList"></div>
+          </details>
           <div data-for="sub">
             <label class="f">
               字幕格式
@@ -1097,6 +1102,8 @@
               <input type="checkbox" id="subTr" checked>
               译文也放进去
             </label>
+            <button id="subCopy" class="wide">复制内容</button>
+            <p class="dim">要传到音乐平台的，可以复制下来，贴进它上传歌词的地方。</p>
           </div>
           <div data-for="cover">
             <label class="f">
@@ -1133,7 +1140,6 @@
               保留这一帧的歌词
             </label>
           </div>
-          <div id="expChk" class="note" hidden></div>
           <p id="aud" class="note" hidden></p>
           <div data-for="video" id="eMore"><h3>其他格式</h3></div>
         </div>
@@ -1306,12 +1312,30 @@
       <h2 id="fixTitle">修这一句</h2>
       <p id="fixStatus" class="dim" role="status"></p>
       <textarea id="fixText" aria-label="当前歌词" rows="2"></textarea>
+      <div id="fixHear" hidden>
+        <span></span>
+        <button id="fixUse">换成听到的</button>
+        <button id="fixDel">没唱这句，删掉</button>
+      </div>
       <div class="quickActions">
         <button id="fixEarly">提前 0.1 秒</button><button id="fixPlay">重听</button><button id="fixLate">延后 0.1 秒</button>
         <button id="fixUndo">恢复本句</button><button id="fixTap">逐字打点</button><button id="fixAll">整首校准</button>
       </div>
       <p class="dim">修改会同步到所有版本。整首校准可修正整体偏移或越唱越偏。</p>
       <div class="row"><button id="fixCancel">取消</button><button id="fixNext">确认并继续</button><button id="fixSave" class="main">完成</button></div>
+    </dialog>
+    <dialog id="dMiss" aria-labelledby="missTitle">
+      <h2 id="missTitle">这里在唱，但没有歌词</h2>
+      <p id="missWhen" class="dim"></p>
+      <textarea id="missX" aria-label="要补上的歌词，一句一行"></textarea>
+      <p id="missN" class="dim" role="status"></p>
+      <div class="row">
+        <button id="missPlay">听一听</button>
+        <span class="sp"></span>
+        <button id="missLater" class="quiet">以后再说</button>
+        <button id="missNo">不是歌词</button>
+        <button id="missYes" class="main">补上</button>
+      </div>
     </dialog>
     <dialog id="dPart" aria-labelledby="partTitle">
       <h2 id="partTitle">选一段做短视频</h2>
@@ -1396,6 +1420,7 @@
     <script src="js/song/edit.js"></script>
     <script src="js/song/aligner-worker.js"></script>
     <script src="js/song/scribe.js"></script>
+    <script src="js/song/compare.js"></script>
     <script src="js/song/align.js"></script>
     <script src="js/song/vocals.js"></script>
     <script src="js/song/online.js"></script>
@@ -1494,6 +1519,7 @@
     <script src="js/ui/templates.js"></script>
     <script src="js/ui/art.js"></script>
     <script src="js/ui/proof.js"></script>
+    <script src="js/ui/miss.js"></script>
     <script src="js/ui/done.js"></script>
     <script src="js/ui/choose.js"></script>
     <script src="js/ui/mystyle.js"></script>

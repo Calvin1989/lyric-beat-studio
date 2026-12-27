@@ -374,6 +374,16 @@ async function hearWords(langs, on) {
   await hearAll(w, langs, on);
   return (await get()).W || [];
 }
+/* 刚听过这首歌，把听到的字写出来，拿去和歌词比。写不出来就算了，不耽误别的 */
+async function heardWords() {
+  if (heard !== songKey) return null;
+  try {
+    return (await ask(await helper(), { type: 'write', key: songKey }, [])).W || null;
+  } catch (e) {
+    console.warn(e);
+    return null;
+  }
+}
 /* 按 jobs 对词。already 为真时只用已经听过的结果，没有就返回 null，绝不让人等 */
 async function listen(jobs, { already = false, near: near_ = false, on, alive = () => true } = {}) {
   const langs = langsOf();
@@ -500,8 +510,9 @@ function endRun(me) {
 }
 /* only 为空时对整首歌，已确认的句子保持不动；给了 [头, 尾] 就只对这几句；
    给了 some（一组句子编号）就只对这些，别的一概不动。
-   join 为真时和放歌词算作同一步，撤销一次就回到放歌词之前 */
-async function autoAlign(only, some, join) {
+   join 为真时和放歌词算作同一步，撤销一次就回到放歌词之前；
+   own 为真时歌词是刚照着听的改出来的，不用再和听到的比 */
+async function autoAlign(only, some, join, own) {
   flush();
   const me = ++runNo,
     L = S.lines,
@@ -526,6 +537,11 @@ async function autoAlign(only, some, join) {
     if (me !== runNo || L !== S.lines || b0 !== buf) return;
     if (!r || r.every(x => !x)) throw Error('empty');
     spans.forEach((q, k) => r[k] && writeBack(L, q.i, q.j, r[k], q.a, q.b));
+    if (!only && !own) {
+      const W = await heardWords();
+      if (me !== runNo || L !== S.lines || b0 !== buf) return;
+      if (W) compareSung(W);
+    }
     if (!only && !some) S.est = false;
     if (!only && !some && new Set(L.map(l => l.sec)).size < 2) splitSections(L);
     setWorking(false);

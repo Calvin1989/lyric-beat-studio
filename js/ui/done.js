@@ -37,6 +37,13 @@ function doneForm() {
   const A = [];
   if (!working && canHear() && estimatedIn(S.clip))
     A.push(['歌词文件只写了每句的时间，字的时间是估的', '按人声对准', () => autoAlign()]);
+  const M = working ? [] : missNow();
+  if (M.length)
+    A.push([
+      M.length > 1 ? `有 ${M.length} 处在唱，但没有歌词` : `${missText(M[0])} 在唱，但没有歌词`,
+      '看看补什么',
+      () => openMiss()
+    ]);
   if (bad.size)
     A.push([
       `${bad.size} 句可能要改一下`,
@@ -82,7 +89,17 @@ $('doneP').onclick = () => $('fBg').click();
 $('doneE').onclick = () => openSide('list');
 
 /* 修一句的临时改动只用于预览。确认才写一次历史，取消还原原句。 */
-let fixBase = null;
+let fixBase = null,
+  fixSwap = false; /* 换成了听到的字，存下以后这一句要重新对时间 */
+/* 没对上的句子：听到了别的就能换上，什么也没唱就能删掉 */
+function hearForm() {
+  const x = cur(),
+    h = x.hear || '';
+  $('fixHear').hidden = !x.weak;
+  $('fixHear').firstElementChild.textContent = h ? `听到的是：${h}` : '这一句没听清。';
+  $('fixUse').hidden = !h || $('fixText').value.trim() === h;
+  $('fixDel').hidden = S.lines.length < 2;
+}
 function openFix(i) {
   if (!onEdit() || busy || working || tap || !show.some(s => s.i === i)) return;
   flush();
@@ -93,6 +110,8 @@ function openFix(i) {
   fixBase = structuredClone(cur());
   $('fixText').value = withBreaks(cur());
   $('fixNext').hidden = !bad.has(i);
+  fixSwap = false;
+  hearForm();
   $('toast').hidden = true;
   $('fixStatus').textContent = [exact(live_().t), ...badOf(i).map(k => WHY[k][0])].join(' · ');
   if (!$('dFix').open) $('dFix').showModal();
@@ -125,7 +144,8 @@ function endFix(action) {
   if (action === 'cancel') resetFix();
   else if (!fixWords()) return;
   stop();
-  const changed = JSON.stringify(cur()) !== JSON.stringify(fixBase);
+  const changed = JSON.stringify(cur()) !== JSON.stringify(fixBase),
+    again = fixSwap && changed && action !== 'cancel' ? sel : -1;
   fixBase = null;
   setLinePreview(false);
   $('dFix').close();
@@ -133,6 +153,11 @@ function endFix(action) {
     bus.emit('words');
     bus.emit('settled');
     after();
+  }
+  if (again >= 0 && action !== 'tap' && action !== 'all') {
+    /* 字换过了，按新的字重新找它在哪；找完接着看下一处 */
+    autoAlign(null, new Set([again]), true).then(() => action === 'next' && !working && bad.size && openFix([...bad.keys()].find(i => i > again) ?? [...bad.keys()][0]));
+    return;
   }
   if (action === 'next') {
     passLine(false);
@@ -149,7 +174,27 @@ function endFix(action) {
   else paint();
 }
 $('fixNow').onclick = () => openFix((lineAt(now()) || show[0]).i);
-$('fixUndo').onclick = resetFix;
+$('fixUndo').onclick = () => {
+  fixSwap = false;
+  resetFix();
+  hearForm();
+};
+$('fixUse').onclick = () => {
+  $('fixText').value = cur().hear;
+  fixSwap = true;
+  $('fixUse').hidden = true;
+  $('fixStatus').textContent = '换上了，听一遍，有错字就改。存下以后会重新对这一句的时间。';
+};
+$('fixDel').onclick = () => {
+  stop();
+  fixBase = null;
+  setLinePreview(false);
+  $('dFix').close();
+  dropLines([sel]);
+  after();
+  bus.emit('words');
+  say('删掉了 1 句。', 1, ['撤销', () => travel(-1)]);
+};
 $('fixPlay').onclick = () => playing ? stop() : fixWords() && hearLine();
 bus.on('play', () => { $('fixPlay').textContent = playing ? '停止' : '重听'; });
 for (const [id, d] of [['fixEarly', -0.1], ['fixLate', 0.1]]) $(id).onclick = () => {

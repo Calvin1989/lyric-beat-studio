@@ -1,7 +1,8 @@
 /* 校对清单：把每一句的问题收在一起，列表、时间轴、右边都从这里问 */
 const WHY = {
   none: ['没有时间', '还没有时间，不会出现在视频和字幕里'],
-  weak: ['没听清', '这一句没听清，时间可能不准'],
+  weak: ['没听清', '这一句没听清，或者唱的不是这几个字，时间可能不准'],
+  wrote: ['听写的', '这一句是听着补上的，看一眼有没有错字'],
   out: ['超出歌曲', '排在歌放完以后，看不到'],
   fast: ['显示太短', '显示太短，来不及看清'],
   safe: ['被按钮挡住', '会被平台的按钮和文案挡住'],
@@ -58,7 +59,8 @@ function badForm() {
   const n = bad.size,
     b = $('chkBtn');
   $('lyN').textContent = S.lines.length ? `${S.lines.length} 句` : '';
-  b.hidden = !S.lines.length || S.demo || working;
+  /* 还有漏掉的歌词没补，就不能说没问题 */
+  b.hidden = !S.lines.length || S.demo || working || (!n && missNow().length > 0);
   b.textContent = !n ? (!rowsOn() && show.some(s => !fitKnown(s)) ? '检查画面中' : '未发现明显问题') : onlyBad ? '显示全部' : `待核对 ${n}`;
   b.disabled = !n;
   press(b, onlyBad);

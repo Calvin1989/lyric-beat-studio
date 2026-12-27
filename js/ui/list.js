@@ -194,7 +194,10 @@ function guide() {
         : ['自动对时间', () => autoAlign()],
       ['跟唱打点', tapFrom]
     );
-  else if (S.est && canHear() && S.lines.some(x => !x.heard))
+  else if (missNow().length) {
+    const M = missNow();
+    set(M.length > 1 ? `有 ${M.length} 处在唱，但没有歌词。` : `${missText(M[0])} 在唱，但没有歌词。`, ['看看补什么', () => openMiss()], null, true);
+  } else if (S.est && canHear() && S.lines.some(x => !x.heard))
     set('每句的时间来自歌词文件，字的时间是估算的。', ['按人声对准每个字', () => autoAlign()], null, true);
   else set('');
 }

@@ -5,7 +5,7 @@ let kind = 'video',
 const KINDS = {
   video: { t: '导出视频', go: '导出视频', note: '', try: 1 },
   cover: { t: '封面图', go: '保存封面', note: '拖画面下面的进度条挑一帧，标题在这里改。', use: 'JPG' },
-  sub: { t: '字幕文件', go: '保存字幕文件', note: '只要歌词和时间，放进剪映、Premiere 里用。', use: 'SRT、LRC、TTML……' },
+  sub: { t: '歌词、字幕文件', go: '保存成文件', note: '只要歌词和时间。放进剪映、Premiere 用 SRT；传到音乐平台用 LRC。', use: 'LRC、SRT、TTML……' },
   clear: {
     t: '透明背景的字',
     go: '导出透明视频',
@@ -86,6 +86,10 @@ function expForm() {
   const part = useClip && S.clip,
     C = kind === 'cover' ? [] : checkUp(part),
     lost = kind === 'video' ? [...mediaIds()].filter(id => !MEDIA[id]).length : 0;
+  if (kind !== 'cover') {
+    const M = missNow(part);
+    if (M.length) C.unshift({ k: 'miss', m: M[0], t: M.length > 1 ? `${M.length} 处在唱，但没有歌词` : `${missText(M[0])} 在唱，但没有歌词` });
+  }
   if (lost) C.push({ k: 'media', t: `${lost} 张照片或视频找不到了` });
   /* 字是逐个亮起来的，字的时间却是估的，要让人知道。只存整句时间的字幕不受影响 */
   if (kind !== 'cover' && canHear() && estimatedIn(part) && (kind !== 'sub' || SUBS[$('subF').value].word))
@@ -96,19 +100,25 @@ function expForm() {
   $('expChk').replaceChildren(
     ...C.map(c => {
       const d = mk('div'),
-        b = mk('button', 'quiet', { cut: '补成整句', est: '按人声对准', fit: '自动挪开' }[c.k] || '去看看');
+        b = mk('button', 'quiet', { cut: '补成整句', est: '按人声对准', fit: '自动挪开', miss: '看看补什么' }[c.k] || '去看看');
       b.onclick = () => fixUp(c);
       d.append(mk('span', '', c.t), b);
       return d;
     })
   );
+  $('v-adv').textContent = [qualOf('video').n.split('，').slice(0, 2).join('，'), $('bundle').checked && '打包', $('fps60').checked && '60 帧'].filter(Boolean).join('，');
   if (kind === 'sub') {
+    /* 双语的写法，没有译文就用不上 */
+    const tr = S.lines.some(x => x.tr);
+    for (const o of $('subF').options) o.hidden = !tr && !!SUBS[o.value].pair;
+    if (!tr && SUBS[$('subF').value].pair) $('subF').value = 'lrc';
     $('subOriginF').hidden = !part && !S.seg;
     const first = subLines(part, $('subTr').checked, $('subOrigin').value === 'source')[0];
     $('subSample').textContent = (first ? '首句 ' + exact(first.t) + ' · ' + first.text : '这个范围内没有字幕') +
       (SUBS[$('subF').value].noTr && S.lines.some(x => x.tr) ? '。该格式不含译文。' : '');
     $('expGo').disabled = !first || busy;
   } else $('expGo').disabled = busy;
+  $('subCopy').disabled = $('expGo').disabled;
   $('subTrF').hidden = !S.lines.some(x => x.tr) || SUBS[$('subF').value].noTr;
 }
 /* 换了范围、画幅、导出哪一样，之前那份和提示就不对了 */
@@ -164,7 +174,12 @@ for (const [id, b, k] of FADES) {
     redoExp();
   };
 }
-function fixUp({ k, i }) {
+function fixUp({ k, i, m }) {
+  if (k === 'miss') {
+    go('edit');
+    openMiss(m);
+    return;
+  }
   if (k === 'cut') {
     const L = show.filter(s => s.end > S.clip.a + 0.1 && s.t < S.clip.b - 0.1);
     setRange(clipOf(show.indexOf(L[0]), show.indexOf(lastOf(L))));
@@ -304,11 +319,20 @@ async function exportVideo(clear, all) {
     (made.L.length < L.length ? '较早的版本请在下载记录中查看。' : '') +
     (hosted ? '点“保存视频”存到电脑。' : msg + (all ? '浏览器问要不要下载多个文件时，选允许。' : ''));
 }
+const subsNow = () =>
+  SUBS[$('subF').value].make(
+    subLines(useClip && S.clip /* 选了一段，字幕也只要那一段 */, $('subTr').checked, $('subOrigin').value === 'source'),
+    cv.width,
+    cv.height
+  );
+$('subCopy').onclick = async () => {
+  const ok = await copyText(subsNow());
+  $('expMsg').textContent = ok ? '复制好了，去要用的地方粘贴。' : '没有复制成功，请点“保存成文件”。';
+};
 async function exportSubs() {
   const f = SUBS[$('subF').value],
-    clip = useClip && S.clip /* 选了一段，字幕也只要那一段 */,
     ext = hosted ? f.ext.replace('.', '_').toUpperCase() + '.txt' : f.ext;
-  $('expMsg').textContent = await saveFile(fileName(outTag() + ext), f.make(subLines(clip, $('subTr').checked, $('subOrigin').value === 'source'), cv.width, cv.height));
+  $('expMsg').textContent = await saveFile(fileName(outTag() + ext), subsNow());
 }
 $('expGo').onclick = async () => {
   if (busy) return;

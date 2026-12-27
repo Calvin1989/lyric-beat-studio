@@ -19,6 +19,7 @@ const FILES = [
   'song/check',
   'song/scribe',
   'song/online',
+  'song/compare',
   'picture/clip',
   'picture/meaning'
 ];
@@ -578,6 +579,65 @@ const walk = d =>
     fs.readdirSync(d, { withFileTypes: true }).flatMap(f => (f.isDirectory() ? walk(path.join(d, f.name)) : [path.join(d, f.name)])),
   CODE = walk(path.join(root, 'js')).map(f => [path.basename(f), fs.readFileSync(f, 'utf8')]),
   HTML = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+/* 听到的一串字，每个 { w, t, p }。at 是从第几秒起，隔 0.4 秒一个 */
+const heardAt = (s, at, p = 0.9) => [...s].map((w, k) => ({ w, t: at + k * 0.4, p, alt: '' }));
+const lyricAt = (text, at) => ({ text, tr: '', sec: 0, t: at, wt: [...text].map((_, k) => at + k * 0.4), heard: true });
+test('LRC 双语歌词：译文跟在同一行；没有译文的句子后面不留空格', $ => {
+  $('t => put(t)')('[00:01.00]Hello there | 你好\n[00:05.00]没有译文的一句');
+  same($("SUBS.lrc2.make(subLines(null))"), '[00:01.00]Hello there 你好\n[00:05.00]没有译文的一句');
+});
+test('听写的草稿：没把握的字标出来；和前后凑不成词的字，把握一般也标', $ => {
+  const low = $('(s, P) => Object.keys(draftLine([...s].map((w, k) => ({ w, t: k, p: P[k] ?? 0.9, alt: "" }))).low).map(Number)');
+  same(low('我们坐在看台', { 4: 0.6, 5: 0.6 }), []);
+  same(low('我们坐在看台', { 4: 0.3 }), [4]);
+  same(low('我们抹在看台', { 2: 0.6 }), [2]);
+});
+test('歌词核对：漏贴的副歌找得到，用贴过的那几句补上，译文和副歌都带上', $ => {
+  const put = $(`(L, W) => { S.lines = L; build(); compareSung(W); return missNow().map(m => [m.L.map(x => x.text), m.L.map(x => x.old)]); }`),
+    A = [lyricAt('你说明天会晴朗', 2), lyricAt('把这首歌唱到天亮', 6), lyricAt('火车开往远方城市', 12)];
+  A[0].tr = 'sunny';
+  A[0].cho = A[1].cho = true;
+  A[2].sec = 1;
+  const W = [...heardAt('你说明天会晴朗', 2), ...heardAt('把这首歌唱到天亮', 6), ...heardAt('火车开往远方城市', 12), ...heardAt('你说明天会晴狼', 20), ...heardAt('把这首歌唱到天', 24)];
+  same(put(A, W), [[['你说明天会晴朗', '把这首歌唱到天亮'], [0, 1]]]);
+  $(`(() => { const m = missNow()[0]; globalThis.redo = [...fillMiss(m, m.L.map(x => x.text).join('\\n'))]; build(); })()`);
+  same($('S.lines.map(x => x.text)'), ['你说明天会晴朗', '把这首歌唱到天亮', '火车开往远方城市', '你说明天会晴朗', '把这首歌唱到天亮']);
+  same($('[S.lines[3].tr, S.lines[3].wrote ?? null, redo, missNow().length]'), ['sunny', null, [3, 4], 0]);
+});
+test('歌词核对：贴全了的不提；只多几个字的和声不提；人说过不是歌词的，重新对时间也不再提', $ => {
+  const run = $(`(L, W) => { S.lines = L; build(); compareSung(W); return missNow().length; }`),
+    A = () => [lyricAt('你说明天会晴朗', 2), lyricAt('把这首歌唱到天亮', 6)],
+    all = [...heardAt('你说明天会晴朗', 2), ...heardAt('把这首歌唱到天亮', 6)];
+  same(run(A(), all), 0);
+  same(run(A(), [...all, ...heardAt('啊啊啊', 14)]), 0);
+  const more = [...all, ...heardAt('窗外下着小雨我还记得', 14)];
+  same(run(A(), more), 1);
+  $('missNow()[0].no = 1');
+  same(run(A(), more), 0);
+});
+test('歌词核对：没贴过的是听写的，补上以后要核对，改了字或者看过就不再提；人改过再补也行', $ => {
+  $(`((L, W) => { S.lines = L; build(); compareSung(W); fillMiss(missNow()[0], '窗外下着小雨\\n我还记得你'); build(); })`)(
+    [lyricAt('你说明天会晴朗', 2)],
+    [...heardAt('你说明天会晴朗', 2), ...heardAt('窗外下着小雨', 14)]
+  );
+  same($('S.lines.map(x => [x.text, x.wrote ?? 0])'), [
+    ['你说明天会晴朗', 0],
+    ['窗外下着小雨', 1],
+    ['我还记得你', 1]
+  ]);
+  same($("checkUp().filter(c => c.k === 'wrote').map(c => c.n)"), [1]);
+  $("setSel(1); setText('窗外下着大雨')");
+  same($("checkUp().filter(c => c.k === 'wrote').length"), 0);
+});
+test('歌词核对：没听清的句子说得出唱的是什么；对得上的、听得含糊的不说；挪整首的时间时跟着挪', $ => {
+  const run = $(`(L, W) => { S.lines = L; build(); compareSung(W); return S.lines[0].hear ?? null; }`),
+    x = () => ({ ...lyricAt('把这首歌唱到天亮', 6), weak: true });
+  same(run([x()], heardAt('窗外下着小雨', 6)), '窗外下着小雨');
+  same(run([x()], heardAt('把这首歌唱到', 6)), null);
+  same(run([x()], heardAt('窗外下着小雨', 6, 0.3)), null);
+  run([lyricAt('你说明天会晴朗', 2)], [...heardAt('你说明天会晴朗', 2), ...heardAt('窗外下着小雨', 14)]);
+  same($('(mapTimes(t => t + 3), missNow().map(m => [+m.a.toFixed(1), +m.L[0].t.toFixed(1)]))'), [[16.8, 17]]);
+});
 test('代码里用到的每个按钮、输入框，页面上都有，而且没有重名', () => {
   const ids = [...HTML.matchAll(/ id="([^"]+)"/g)].map(m => m[1]),
     twice = ids.filter((x, i) => ids.indexOf(x) !== i),

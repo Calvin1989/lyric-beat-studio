@@ -517,8 +517,8 @@ const ALIGNER_SRC =
           const v = await hearSong(d);
           post('done', { keep: d.keep ? mem.lp.slice() : null, T: mem.T, voc: small(v) });
         } else if (d.type === 'write') {
-          /* 听写：用刚听过的结果，写出听到的字 */
-          if (!mem || mem.key !== d.key || mem.langs !== d.langs) {
+          /* 听写：用刚听过的结果，写出听到的字。没说哪种语言，就是听的时候那几种 */
+          if (!mem || mem.key !== d.key || (d.langs && mem.langs !== d.langs)) {
             post('done', { miss: true });
             return;
           }

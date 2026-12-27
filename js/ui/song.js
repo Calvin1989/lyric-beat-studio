@@ -125,6 +125,7 @@ async function openSong(d, lyr, pics = []) {
   const typed = page === 'song' && !buf ? $('lyr').value : '';
   if (page !== 'song') go('song');
   $('lyr').value = typed;
+  /* 歌还在分析的这几秒里，人可能已经把歌词贴进来了，读完歌不能盖掉 */
   opening = true;
   songForm();
   const r = await loadSong(d);
@@ -143,7 +144,8 @@ async function openSong(d, lyr, pics = []) {
     say('接着上次的进度，时间点都还在。');
     return;
   }
-  $('lyr').value = lyr || (typed.trim() ? typed : r.lyrics);
+  const put = page === 'song' ? $('lyr').value : typed;
+  $('lyr').value = lyr || (put.trim() ? put : r.lyrics);
   S.text = '';
   keepDraft();
   songForm();
@@ -151,7 +153,7 @@ async function openSong(d, lyr, pics = []) {
   else if (lyr) begin();
   else
     say(
-      pics.length ? '已暂存 ' + pics.length + ' 张图片，歌词对好后用作背景。' : r.lyrics && !typed.trim() ? '歌曲文件里带了歌词，已经填好。' : $('lyr').value.trim() ? '' : '把歌词贴进来，或者让它听一遍写出来。',
+      pics.length ? '已暂存 ' + pics.length + ' 张图片，歌词对好后用作背景。' : r.lyrics && !put.trim() ? '歌曲文件里带了歌词，已经填好。' : $('lyr').value.trim() ? '' : '把歌词贴进来，或者让它听一遍写出来。',
       1
     );
 }

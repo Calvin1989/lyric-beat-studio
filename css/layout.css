@@ -898,23 +898,39 @@ aside {
 #partChoices { display: grid; gap: 6px; margin-bottom: 14px; }
 #partChoices button { text-align: left; display: block; overflow: hidden; text-overflow: ellipsis; }
 #partChoices small { display: block; font-weight: 400; }
-#dPart, #dFix, #dFiles { max-height: 90dvh; overflow: auto; }
+#dPart, #dFix, #dFiles, #dMiss { max-height: 90dvh; overflow: auto; }
 #dPart select, #dFiles select { width: 100%; min-width: 0; }
 #dPart .row { justify-content: space-between; margin-bottom: 12px; }
 @media(max-width: 500px) {
-  #dPart, #dFix, #dFiles { padding: 16px; }
+  #dPart, #dFix, #dFiles, #dMiss { padding: 16px; }
   #toDone { padding-inline: 6px; }
   .quickActions button { font-size: 13px; }
 }
 
-#fixText { width: 100%; font-size: 17px; resize: vertical; }
-#dFix .row { justify-content: flex-end; flex-wrap: wrap; }
+#fixText, #missX { width: 100%; font-size: 17px; resize: vertical; }
+#missX { line-height: 1.7; }
+#fixHear {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 8px 8px 8px 12px;
+  border-radius: 8px;
+  background: var(--warnb);
+  color: var(--warn);
+}
+#fixHear[hidden] { display: none; }
+#fixHear span { flex: 1 1 200px; }
+#fixHear button { background: var(--panel); }
+#dFix .row, #dMiss .row { justify-content: flex-end; flex-wrap: wrap; }
 #dFix { margin-bottom: max(3vh, env(safe-area-inset-bottom)); }
 #dFix::backdrop { background: #12162238; }
 
 #presetList { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
 #presetList button { white-space:normal; padding: 8px 5px; }
 #publish { margin: 12px 0; }
+#subCopy + p { margin-top: 8px; }
 #publish p, #ktvSource, #subSample { margin: 8px 0; overflow-wrap:anywhere; }
 #ktvTools { margin-bottom:12px; }
 

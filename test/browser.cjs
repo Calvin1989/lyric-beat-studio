@@ -64,6 +64,7 @@ async function run() {
     await p.click('#publish summary');
     await p.click('#presetList button[data-tpl=ktv]');
     assert.deepEqual(await p.evaluate(() => [S.mode,S.ratio,S.outs.length]),['ktv','h',3]);
+    await p.click('#v-adv');
     await p.selectOption('#outQ',{index:2});
     await p.check('#bundle');
     const download = p.waitForEvent('download',{timeout:60000});

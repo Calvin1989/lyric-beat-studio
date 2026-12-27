@@ -7,6 +7,21 @@ const mk = (tag, cls, text) => {
   if (text != null) e.textContent = text;
   return e;
 };
+/* 复制一段文字。直接双击打开的网页有时不让用新的办法，就用老办法 */
+async function copyText(s) {
+  try {
+    await navigator.clipboard.writeText(s);
+    return true;
+  } catch (e) {
+    const t = mk('textarea');
+    t.value = s;
+    document.body.append(t);
+    t.select();
+    const ok = document.execCommand('copy');
+    t.remove();
+    return ok;
+  }
+}
 /* 下拉框的选项。O 里的值可以直接是名字，也可以是带 n 的一条；first 是排在最前面的几项 */
 const fillSelect = (id, O, first = []) =>
   $(id).replaceChildren(...[...first, ...Object.entries(O).map(([k, v]) => [k, v.n || v])].map(([k, n]) => new Option(n, k)));

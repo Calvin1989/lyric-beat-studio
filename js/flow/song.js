@@ -258,6 +258,7 @@ function loadLyrics(text, film, zhAs = S.zhAs, tpl = '', o = {}) {
   }
   S.text = kept_;
   S.lines = L;
+  S.miss = [];
   if (film && S.film) for (const x of L) Object.assign(x, FILM_BG());
   S.baked = false;
   setSel(-1);
@@ -313,6 +314,7 @@ async function writeDown(langs, cut, tpl) {
     if (!L.length) return 0;
     setSel(-1);
     S.lines = L.map(W => draftLine(W));
+    S.miss = [];
     S.text = S.full = '';
     S.draft = true;
     S.est = S.baked = false;
@@ -341,7 +343,7 @@ function draftDone() {
   putOn(tpl || suggestNow());
   commit();
   bus.emit('words');
-  return autoAlign(null, null, true);
+  return autoAlign(null, null, true, true);
 }
 function closeSong() {
   stop();

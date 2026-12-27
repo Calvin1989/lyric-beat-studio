@@ -206,8 +206,7 @@ function setText(v, br) {
     x.wt = retime(editBase.T, editBase.W, T, editBase.cap);
     x.t = x.wt[0];
   }
-  delete x.ai;
-  delete x.seen;
+  for (const k of ['ai', 'seen', 'hear', 'wrote']) delete x[k];
   build();
   return true;
 }

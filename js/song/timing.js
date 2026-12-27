@@ -32,6 +32,7 @@ function room(s) {
   return { lo: Math.min(s.t, p ? p.W[p.W.length - 1].t + 0.12 : 0), hi: Math.max(s.W[s.W.length - 1].t + 0.12, q ? q.t : dur) };
 }
 const mark = L => {
+  delete L.hear;
   L.weak = false;
   L.fix = true;
 };
@@ -173,6 +174,13 @@ function mapTimes(f) {
     if (x.e != null) x.e = m(x.e);
     if (x.end != null) x.end = m(x.end);
     if (x.bgt) x.bgt = x.bgt.map(f);
+  }
+  for (const q of S.miss || []) {
+    [q.a, q.b] = [m(q.a), m(q.b)];
+    for (const x of q.L) {
+      x.t = m(x.t);
+      if (x.wt) x.wt = x.wt.map(m);
+    }
   }
   const cut = c => {
     if (!c) return null;

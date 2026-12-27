@@ -37,6 +37,11 @@ function checkUp(clip) {
     n => `${n} 句没听清，时间可能不准`
   );
   add(
+    'wrote',
+    where(s => S.lines[s.i].wrote),
+    n => `${n} 句是听着补上的，还没核对有没有错字`
+  );
+  add(
     'out',
     inn.filter(s => s.t > dur - 0.2).map(s => s.i),
     n => `${n} 句排在歌放完以后，看不到`

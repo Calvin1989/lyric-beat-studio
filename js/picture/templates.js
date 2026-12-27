@@ -31,7 +31,7 @@ const TEMPLATES = [
       gap: 'off',
       boost: 'off'
     },
-    ver: [['none', '柔光']]
+    ver: [['none', '雨夜窗边']]
   },
   {
     id: 'roll',
@@ -45,7 +45,7 @@ const TEMPLATES = [
     n: 'KTV 双行',
     use: '跟唱、伴奏',
     set: { mode: 'ktv', cut: 'basic', voice: 'off', blend: false, burst: false, icons: false, moves: false, gap: 'off', boost: 'off' },
-    ver: [['none', '柔光']]
+    ver: [['none', '舞会灯球']]
   },
   {
     id: 'cover',

@@ -21,6 +21,8 @@ async function mineForm() {
   $('hero').hidden = any;
   /* 这几个按钮只有一份，放到看得见的那边 */
   $(any ? 'mkB' : 'mkA').append($('mk'));
+  /* 第一次来的人先把一首做出来；做过了再说一次做很多首 */
+  $('batchOpen').hidden = !any;
   $(any ? 'demoB' : 'demoA').append($('demoBtn'));
   /* 样片只在看得到的时候放；关掉了动画的，就停在第一帧 */
   if (!any && !calm.matches) v.play().catch(() => {});
