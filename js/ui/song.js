@@ -45,9 +45,17 @@ function songForm() {
   $('lyrN').textContent = !L.length ? '' : !n ? `读到 ${L.length} 句` : `读到 ${L.length} 句，${n < L.length ? `${n} 句` : ''}自带时间`;
   /* 一句英文一句中文的歌词，中文是译文还是也要唱，让人看一眼 */
   const as = has ? zhAsNow($('lyr').value, zhAs) : '';
-  $('zhAsF').hidden = !as;
+  const multi = multiCue(t);
+  $('multiRows').hidden = !multi;
+  $('rowKind').value = ['body','translation'].includes(zhAs) ? zhAs : '';
+  $('zhAsF').hidden = multi || !as;
   for (const b of $('zhAs').children) press(b, b.dataset.v === as);
 }
+const multiCue = t => /-->[^\n]*\n[^\n]+\n[^\s]/.test(t.replace(/\r/g,''));
+$('rowKind').onchange = e => {
+  zhAs = e.target.value;
+  songForm();
+};
 for (const b of $('zhAs').children)
   b.onclick = () => {
     zhAs = b.dataset.v;
@@ -111,7 +119,7 @@ bus.on('step', p => {
   songForm();
 });
 /* 放上一首读好的歌。lyr 是一起拖进来的歌词 */
-async function openSong(d, lyr) {
+async function openSong(d, lyr, pics = []) {
   writeStop();
   /* 歌还没选、先贴好的歌词要留着；换歌时上一首的歌词不留 */
   const typed = page === 'song' && !buf ? $('lyr').value : '';
@@ -128,6 +136,8 @@ async function openSong(d, lyr) {
   zhAs = S.zhAs;
   scrPick = '';
   partOpen();
+  if (!r.again && S.film && !wantTpl && $('film').checked) setRatio(filmRatio());
+  queuePics(pics);
   if (r.again) {
     toEdit();
     say('接着上次的进度，时间点都还在。');
@@ -137,10 +147,11 @@ async function openSong(d, lyr) {
   S.text = '';
   keepDraft();
   songForm();
-  if (lyr) begin();
+  if (lyr && multiCue(lyr)) say('读到多行字幕。请确认第二行是正文还是译文，再开始。');
+  else if (lyr) begin();
   else
     say(
-      r.lyrics && !typed.trim() ? '歌曲文件里带了歌词，已经填好。' : $('lyr').value.trim() ? '' : '把歌词贴进来，或者让它听一遍写出来。',
+      pics.length ? '已暂存 ' + pics.length + ' 张图片，歌词对好后用作背景。' : r.lyrics && !typed.trim() ? '歌曲文件里带了歌词，已经填好。' : $('lyr').value.trim() ? '' : '把歌词贴进来，或者让它听一遍写出来。',
       1
     );
 }

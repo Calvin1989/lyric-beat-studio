@@ -88,7 +88,7 @@ function expForm() {
     lost = kind === 'video' ? [...mediaIds()].filter(id => !MEDIA[id]).length : 0;
   if (lost) C.push({ k: 'media', t: `${lost} 张照片或视频找不到了` });
   /* 字是逐个亮起来的，字的时间却是估的，要让人知道。只存整句时间的字幕不受影响 */
-  if (kind !== 'cover' && S.est && canHear() && S.lines.some(x => !x.heard) && (kind !== 'sub' || SUBS[$('subF').value].word))
+  if (kind !== 'cover' && canHear() && estimatedIn(part) && (kind !== 'sub' || SUBS[$('subF').value].word))
     C.push({ k: 'est', t: '字的时间是估算的，可能踩不准' });
   const cut = show.filter(s => (!part || (s.end > part.a && s.t < part.b)) && ['safe', 'wide'].some(k => badOf(s.i).includes(k)));
   if (kind !== 'sub' && cut.length) C.push({ k: 'fit', i: cut[0].i, t: `${cut.length} 句被按钮挡住或超出画面` });
@@ -102,6 +102,13 @@ function expForm() {
       return d;
     })
   );
+  if (kind === 'sub') {
+    $('subOriginF').hidden = !part && !S.seg;
+    const first = subLines(part, $('subTr').checked, $('subOrigin').value === 'source')[0];
+    $('subSample').textContent = (first ? '首句 ' + exact(first.t) + ' · ' + first.text : '这个范围内没有字幕') +
+      (SUBS[$('subF').value].noTr && S.lines.some(x => x.tr) ? '。该格式不含译文。' : '');
+    $('expGo').disabled = !first || busy;
+  } else $('expGo').disabled = busy;
   $('subTrF').hidden = !S.lines.some(x => x.tr) || SUBS[$('subF').value].noTr;
 }
 /* 换了范围、画幅、导出哪一样，之前那份和提示就不对了 */
@@ -128,6 +135,8 @@ async function audNote() {
 bus.on('step', p => {
   if (p === 'export') {
     kind = 'video';
+    $('subOrigin').value = 'zero';
+    $('bundle').checked = false;
     redoExp();
     audNote();
   }
@@ -196,8 +205,8 @@ async function make(clear, a, b) {
       `${queue}${slow ? '快速导出没有成功，已改成边放边录，歌多长就要等多久。' : ''}正在导出 ${Math.round(v * 100)}%${left ? `，大约还要 ${waitText(left)}` : ''}。请让这个窗口开着。`;
   };
   /* 毛笔字的笔顺、字体都到齐了再开始 */
-  await loadFonts();
   try {
+    await loadFonts();
     const q = qualOf('video'),
       O = outCanvas(clear ? QUALITY[''] : q),
       c = !clear && (await vcfg(O.c.width, O.c.height, FPS, q));
@@ -238,35 +247,68 @@ async function exportVideo(clear, all) {
   const back = S.out,
     K = all ? S.outs.map((_, k) => k) : [back],
     L = [];
-  let msg = '';
+  let msg = '', packageFailed = false;
   for (const k of K) {
     useOut(k);
     queue = all ? `第 ${k + 1} 个，共 ${K.length} 个：${outName(outNow())}。` : '';
     const [a, b] = range(),
       r = await make(clear, a, b);
     if (!r) break;
-    L.push({ b: r.f, n: fileName(outTag() + extOf_(r)) });
-    if (!hosted) msg = await saveFile(lastOf(L).n, r.f);
+    let item = { b: r.f, n: fileName(outTag() + extOf_(r)) };
+    if (!clear && $('bundle').checked) {
+      setBusy(true);
+      refreshState();
+      try {
+        $('expMsg').textContent = '正在打包视频、封面和字幕……';
+        const sub = SUBS.srt.make(subLines(useClip && S.clip));
+        if (r.f.size >= 0xff000000) throw Error('视频超过普通 ZIP 容量');
+        const poster = await posterAt(a,b);
+        const zip = await zipUp([
+          { path: 'video' + extOf_(r), blob: r.f },
+          { path: 'cover.jpg', blob: poster },
+          { path: 'lyrics.srt', blob: new Blob([sub]) }
+        ]);
+        item = { b: zip, n: fileName(outTag() + ' 发布包.zip') };
+      } catch (e) {
+        console.warn(e);
+        packageFailed = true;
+      } finally {
+        setBusy(false);
+        refreshState();
+      }
+    }
+    L.push(item);
+    /* 大批量下载时只保留最近的成品。托管环境要等手动保存，不能提前释放。 */
+    if (!hosted && all) {
+      let bytes = r.f.size;
+      for (let i = L.length - 2; i >= 0 && L[i].b; i--) {
+        bytes += L[i].b.size;
+        if (bytes > 128 * 1024 * 1024) L[i].b = null;
+      }
+    }
+    if (!hosted) msg = await saveFile(item.n, item.b);
   }
   queue = '';
   const why = $('expMsg').textContent;
   useOut(back);
   $('expMsg').textContent = why;
   if (!L.length) return;
-  made = { k: kind, L };
+  made = { k: kind, L: L.filter(q => q.b) };
   expForm();
-  $('expSave').textContent = hosted ? '保存视频' : '再下载一次';
+  $('expSave').textContent = hosted ? '保存视频' : made.L.length < L.length ? '再下载最近 ' + made.L.length + ' 个' : '再下载一次';
   $('expMsg').textContent =
     (L.length < K.length ? `做好了前 ${L.length} 个，后面的停下了。` : all ? `${L.length} 个版本都做好了。` : '视频做好了，') +
     (all ? '' : `${mb(L[0].b.size)} MB。`) +
     (!clear && aud === 'aac' ? '声音是 AAC，手机和剪辑软件都能放。' : '') +
+    (packageFailed ? '部分打包失败，已保留对应视频。' : '') +
+    (made.L.length < L.length ? '较早的版本请在下载记录中查看。' : '') +
     (hosted ? '点“保存视频”存到电脑。' : msg + (all ? '浏览器问要不要下载多个文件时，选允许。' : ''));
 }
 async function exportSubs() {
   const f = SUBS[$('subF').value],
     clip = useClip && S.clip /* 选了一段，字幕也只要那一段 */,
     ext = hosted ? f.ext.replace('.', '_').toUpperCase() + '.txt' : f.ext;
-  $('expMsg').textContent = await saveFile(fileName(outTag() + ext), f.make(subLines(clip, $('subTr').checked), cv.width, cv.height));
+  $('expMsg').textContent = await saveFile(fileName(outTag() + ext), f.make(subLines(clip, $('subTr').checked, $('subOrigin').value === 'source'), cv.width, cv.height));
 }
 $('expGo').onclick = async () => {
   if (busy) return;
@@ -279,5 +321,6 @@ $('expSave').onclick = async () => {
   for (const q of made.L) $('expMsg').textContent = await saveFile(q.n, q.b);
 };
 $('expX').onclick = () => setQuit(true);
-$('subF').onchange = expForm;
+$('subOrigin').onchange = $('subF').onchange = expForm;
+$('bundle').onchange = redoExp;
 fillSelect('subF', SUBS);

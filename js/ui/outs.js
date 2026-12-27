@@ -7,7 +7,7 @@ const tplName = id => (TPLS.find(t => t.id === id) || TPLS[0]).n,
       .filter(Boolean)
       .join(' · '),
   /* 文件名里写上是哪个版本，几个文件放在一起分得清 */
-  outTag = () => (S.outs.length > 1 ? ' ' + outName(outNow()).replaceAll(' · ', ' ') : useClip ? ' 片段' : '');
+  outTag = () => (S.outs.length > 1 ? ' V' + (S.out + 1) + ' ' + outName(outNow()).replaceAll(' · ', ' ') : useClip ? ' 片段' : '');
 /* 换完版本，画面、按钮都跟上 */
 function outShown() {
   sizeCanvas(S.ratio);
@@ -85,7 +85,7 @@ const outBtns = drop => {
   const A = S.outs.length ? S.outs.map((o, i) => (i === S.out ? outNow() : o)) : [outNow()];
   return A.map((o, i) => {
     const d = mk('div', 'out'),
-      b = mk('button', '', outName(o));
+      b = mk('button', '', (A.length > 1 ? 'V' + (i + 1) + ' · ' : '') + outName(o));
     press(b, i === S.out);
     b.onclick = () => useOut(i);
     d.append(b);
@@ -104,6 +104,10 @@ function outForm() {
     $('dOuts').replaceChildren(...(many_ ? [mk('h3', '', '正在看哪个版本'), ...outBtns(false)] : []));
   }
   if (page !== 'export') return;
+  for (const b of $('presetList').children) {
+    b.disabled = busy || S.outs.length >= 12;
+    b.hidden = b.dataset.tpl === 'film' && !MEDIA[S.film];
+  }
   const add = mk('button', 'quiet', '＋ 再做一个版本'),
     more = mk('button', 'quiet', '＋ 再配两种样子');
   add.title = '比如横屏整首之外，再做一个竖屏副歌';
@@ -125,3 +129,46 @@ $('eShare').onclick = () => {
   outShown();
 };
 bus.on('step history clip range ratio refresh', outForm);
+
+/* 变体在写入前分离样式。保留已有片段，横屏完整版使用整个项目的音源。 */
+function makeVersion(ratio, clip, tpl, safe = '') {
+  if (busy || S.outs.length >= 12) return;
+  stop();
+  syncOut();
+  if (!S.outs.length) S.outs.push(outNow());
+  S.outs.push({ ...outNow(), ratio, safe, clip });
+  turnOut(S.outs.length - 1);
+  ownLook();
+  if (tpl) putOn(tpl);
+  if (tpl === 'film' && S.film) for (const x of S.lines) {
+    noMedia(x);
+    Object.assign(x, FILM_BG());
+  }
+  syncOut();
+  outShown();
+  seek(clip ? clip.a : goodAt(show[0]));
+}
+const filmRatio = () => {
+  const m = MEDIA[S.film];
+  return !m ? S.ratio : Object.keys(SIZES).sort((a,b) => {
+    const distance = k => Math.abs(Math.log(m.w / m.h * SIZES[k][1] / SIZES[k][0]));
+    return distance(a) - distance(b);
+  })[0];
+};
+for (const [title, ratio, short, tpl, safe] of [
+  ['抖音 · 竖屏片段', 'v', true, '', 'dy'],
+  ['小红书 · 3:4 片段', 'p', true, ''],
+  ['B 站 · 横屏完整版', 'h', false, ''],
+  ['音乐分享 · 方形唱片', 's', false, 'vinyl'],
+  ['翻唱 · 原视频配底部字幕', '', false, 'film'],
+  ['KTV · 横屏双行', 'h', false, 'ktv']
+]) {
+  const b = mk('button', '', title);
+  b.dataset.tpl = tpl;
+  b.onclick = () => {
+    makeVersion(ratio || filmRatio(), short ? S.clip || pickClip(30) : null, tpl, safe);
+    $('publish').open = false;
+    $('expMsg').textContent = tpl === 'film' ? '已匹配最接近原视频的画幅，请检查裁切。' : '已新建版本，原版本保留在上方。';
+  };
+  $('presetList').append(b);
+}

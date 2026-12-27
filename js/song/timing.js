@@ -195,3 +195,17 @@ function pinWord(i, k) {
 }
 /* 没听清的句子 */
 const weakLines = () => show.filter(s => S.lines[s.i].weak).map(s => s.i);
+
+/* 简洁模式只动本句。不能完整移动时明确拒绝，避免联动改掉相邻歌词。 */
+function moveSingle(i, delta) {
+  const B = shot(i);
+  if (!B) return false;
+  const {s, p, n} = B, L = S.lines[i];
+  if (s.t + delta < (p ? Math.max(lastOf(p.W) + 0.1, p.e == null ? 0 : p.end) : 0) - 1e-6 ||
+      Math.max(lastOf(s.W) + 0.1, s.e == null ? 0 : s.end) + delta > (n ? n.t : dur) + 1e-6) return false;
+  L.t = s.t + delta - S.off;
+  L.wt = s.W.map(t => t + delta - S.off);
+  if (L.e != null) L.e += delta;
+  mark(L);
+  return true;
+}

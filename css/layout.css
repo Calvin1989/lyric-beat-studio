@@ -887,3 +887,47 @@ aside {
     display: none;
   }
 }
+
+.quickActions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 12px 0;
+}
+.quickActions button { padding-inline: 3px; min-height: 40px; }
+#partChoices { display: grid; gap: 6px; margin-bottom: 14px; }
+#partChoices button { text-align: left; display: block; overflow: hidden; text-overflow: ellipsis; }
+#partChoices small { display: block; font-weight: 400; }
+#dPart, #dFix, #dFiles { max-height: 90dvh; overflow: auto; }
+#dPart select, #dFiles select { width: 100%; min-width: 0; }
+#dPart .row { justify-content: space-between; margin-bottom: 12px; }
+@media(max-width: 500px) {
+  #dPart, #dFix, #dFiles { padding: 16px; }
+  #toDone { padding-inline: 6px; }
+  .quickActions button { font-size: 13px; }
+}
+
+#fixText { width: 100%; font-size: 17px; resize: vertical; }
+#dFix .row { justify-content: flex-end; flex-wrap: wrap; }
+#dFix { margin-bottom: max(3vh, env(safe-area-inset-bottom)); }
+#dFix::backdrop { background: #12162238; }
+
+#presetList { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
+#presetList button { white-space:normal; padding: 8px 5px; }
+#publish { margin: 12px 0; }
+#publish p, #ktvSource, #subSample { margin: 8px 0; overflow-wrap:anywhere; }
+#ktvTools { margin-bottom:12px; }
+
+#dBatch { max-height: 90dvh; overflow:auto; }
+#batchList { max-height: 26vh; overflow:auto; margin: 12px 0; }
+#batchList div { display:flex; justify-content:space-between; padding:6px 0; gap:10px; border-bottom:1px solid var(--line); }
+#batchList span { overflow-wrap:anywhere; }
+#batchList small { flex-shrink:0; }
+#batchNote { margin-top: 12px; }
+#dBatch .row { justify-content: flex-end; }
+
+#partSizes [aria-pressed="true"], #partChoices [aria-pressed="true"] { background: var(--hot); color: var(--on); }
+#partChoices [aria-pressed="true"] small { color: inherit; }
+#partChoices small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tapping #toDone { display:none; }
+#dBatch select { min-width:0; width:100%; }

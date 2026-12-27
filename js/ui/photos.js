@@ -63,8 +63,8 @@ onFiles('fBg', spreadMedia);
 /* 一批照片和视频，分给整首歌的每一段 */
 async function spreadMedia(fs) {
   say(`正在读取 ${fs.length} 个文件……`);
-  const ids = await takeAll(fs);
-  if (!ids.length) return;
+  const song = whole, ids = await takeAll(fs);
+  if (!ids.length || song !== whole || !S.lines.length) return;
   const G = [];
   for (const n of [...new Set(S.lines.map(x => x.sec))]) {
     const L = S.lines.filter(x => x.sec === n),

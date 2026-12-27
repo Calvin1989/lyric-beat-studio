@@ -19,6 +19,7 @@ const FILES = [
   'song/check',
   'song/scribe',
   'song/online',
+  'picture/clip',
   'picture/meaning'
 ];
 const source = f => fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8');
@@ -55,6 +56,51 @@ const same = (a, b) => {
   const [x, y] = [JSON.stringify(a), JSON.stringify(b)];
   if (x !== y) throw Error(`得到 ${x}，应该是 ${y}`);
 };
+test('SRT 同语多行保留正文和换行，关闭译文也不丢字', $ => {
+  const s = '1\n00:00:01,000 --> 00:00:04,000\n第一行\n第二行\n第三行';
+  $('put(' + JSON.stringify(s) + ')');
+  same($('S.lines[0].text'), '第一行第二行第三行');
+  same($('SUBS.srt.make(subLines(null,false)).trim()'), s);
+  same($('SUBS.yrc.make(subLines(null,true)).includes("三")'), true);
+});
+test('VTT 同语换行、双语译文和显式分隔', $ => {
+  const v = 'WEBVTT\n\n00:01.000 --> 00:03.000\n<b>first</b>\nnext\n\n00:04.000 --> 00:05.000\nHello\n你好\n\n00:06.000 --> 00:09.000\n原文 | 注释';
+  same($('parse(' + JSON.stringify(v) + ').map(x=>[x.text,x.tr])'), [['first next',''],['Hello','你好'],['原文','注释']]);
+});
+test('只导出片段，片段外的超时和估时不干扰当前片段', $ => {
+  $("put('[00:01]开始\\n[00:12]中间\\n[01:08]超时'); S.est=true; S.lines[0].heard=true");
+  same($('checkUp({a:0,b:10}).some(x=>x.k==="out")'), false);
+  same($('estimatedIn({a:0,b:10})'), false);
+  same($('estimatedIn(null)'), true);
+});
+test('多行字幕可指定同语译文或中英混唱正文', $ => {
+  const read = (v, mode) => $('parse(' + JSON.stringify('00:00:01.000 --> 00:00:05.000\n'+v) + ',"'+mode+'").map(x=>[x.text,x.tr])');
+  same(read('Hello\n你好','body'), [['Hello 你好','']]);
+  same(read('原文\n注解','translation'), [['原文','注解']]);
+});
+test('原片时间包含截取起点，字和句一起移动，短片仍从零算', $ => {
+  $("put('[00:12]两个字\\n[00:22]下一句'); S.seg={a:60,b:100}");
+  same($('subLines({a:10,b:19},true,true).map(x=>[x.t,x.W[0].t])'), [[72,72]]);
+  same($('subLines({a:10,b:19})[0].t'), 2);
+  same($('subLines(null,true,true)[0].t'), 72);
+  same($('subLines({a:13,b:14},true,true)[0].end'), 74);
+});
+test('临时挪一句不联动前后句，越界拒绝，保留整句结束时间', $ => {
+  $("put('[00:01]开始\\n[00:04]第二句\\n[00:08]结束'); S.lines[1].e=7; build(); var oldSides=JSON.stringify([S.lines[0],S.lines[2]])");
+  same($('moveSingle(1,0.1)'), true);
+  same($('times()'), [1,4.1,8]);
+  same($('S.lines[1].e'),7.1);
+  same($('build();moveSingle(1,1)'),false);
+  same($('moveSingle(1,-4)'),false);
+  same($('JSON.stringify([S.lines[0],S.lines[2]])===oldSides'),true);
+});
+test('副歌首尾可分别选择，当前句去重，自动结束不越过时长', $ => {
+  $("put('[00:01]开始\\n[00:04]第一次\\n[00:12]中段\\n[00:30]第二次'); show[1].cho=show[3].cho=true");
+  same($('clipStarts(13,15).map(x=>x.i)'),[1,3,2]);
+  same($('clipStarts(5,15).map(x=>x.i)'),[1,3]);
+  same($('lastInClip(1,15)'),2);
+  same($('lastInClip(3,15)'),3);
+});
 const LRC = '[00:03.00]清晨的风吹过山岗\\n[00:08.00]我把心事写在信纸上\\n[00:13.00]远方的你是否也一样\\n[00:18.00]等一场雨落在窗旁';
 
 test('重新放时间改过的 LRC，用新时间', $ => {
@@ -543,6 +589,11 @@ test('发出去的消息都有人听，听的消息都有人发', () => {
     sent = pick(/\bemit\('([^']+)'/g),
     heard = pick(/\bbus\.on\('([^']+)'/g);
   same([[...sent].filter(x => !heard.has(x)), [...heard].filter(x => !sent.has(x))], [[], []]);
+});
+test('所有页面脚本可共存于一个全局作用域', () => {
+  const files = [...HTML.matchAll(/<script src="(js\/[^"]+)"/g)].map(m => m[1]);
+  if (!files.length) throw Error('没有找到脚本');
+  new vm.Script(files.map(f => fs.readFileSync(path.join(root,f),'utf8')).join('\n;\n'));
 });
 test('没有闲着的东西：每个文件都用上了，起了名字的函数、按钮、图片都有人用', () => {
   const all = CODE.map(([, t]) => t).join('\n'),

@@ -135,3 +135,21 @@ async function saveCover() {
   const b = await new Promise(ok => $('cprev').toBlob(ok, 'image/jpeg', 0.94));
   return saveFile(fileName(' 封面.jpg'), b);
 }
+
+/* 发布包直接取片段内清晰的一帧，独立封面编辑的设置保持不动。 */
+async function posterAt(a,b) {
+  const s = show.find(x => x.end > a && x.t < b);
+  const t = clamp(s ? goodAt(s) : a, a, b - 0.001);
+  await mediaAt(t);
+  const c = mk_(S.ratio);
+  cache.clear();
+  try {
+    onCanvas(c, () => frame(t));
+    const blob = await new Promise(ok => c.toBlob(ok,'image/jpeg',0.94));
+    if (!blob) throw Error('cover');
+    return blob;
+  } finally {
+    cache.clear();
+    c.width = c.height = 1;
+  }
+}

@@ -1,11 +1,14 @@
 /* 成片：歌词对好以后先看这里，不用懂编辑器也能换样子、导出。
-   点“细调”才打开编辑器，以后这个项目就一直是编辑器；它们是同一页，只是旁边摆的东西不一样 */
+   点“细调”打开编辑器，点“看成片”回来；它们是同一页，只是旁边摆的东西不一样 */
 function setPlain(on) {
-  if (S.plain === on) return;
+  if (S.plain === on || (on && tap)) return;
   S.plain = on;
   if (page !== 'edit') return;
   persist();
   plainForm();
+  refreshState();
+  outForm();
+  doneForm();
   setFine();
   /* 模板的小图搬到看得见的那一边 */
   $(on ? 'doneT' : 'tplBox').append($('tpls'));
@@ -32,15 +35,19 @@ function doneForm() {
   if (!S.plain || !onEdit()) return;
   $('doneO').hidden = !S.lines.some(x => x.bg);
   const A = [];
-  if (!working && S.est && canHear() && S.lines.some(x => !x.heard))
+  if (!working && canHear() && estimatedIn(S.clip))
     A.push(['歌词文件只写了每句的时间，字的时间是估的', '按人声对准', () => autoAlign()]);
   if (bad.size)
     A.push([
       `${bad.size} 句可能要改一下`,
       '去看看',
       () => {
-        openSide('list');
-        if (!onlyBad) $('chkBtn').click();
+        const i = [...bad.keys()].find(i => show.some(s => s.i === i));
+        if (i != null) openFix(i);
+        else {
+          openSide('list');
+          if (!onlyBad) $('chkBtn').click();
+        }
       }
     ]);
   $('doneN').replaceChildren(
@@ -53,14 +60,124 @@ function doneForm() {
     })
   );
 }
-bus.on('step state bad edited', doneForm);
+bus.on('step state bad edited refresh range', doneForm);
 bus.on('job', (s, v) => {
   $('doneJ').hidden = !s;
   $('doneJ').children[0].value = v;
   $('doneJ').children[1].textContent = s ? jobText(s, v) : '';
 });
 $('doneJ').lastElementChild.onclick = () => $('jobX').click();
+bus.on('state step', () => {
+  $('toDone').hidden = !onEdit() || S.plain || S.demo || !ready() || !!tap;
+  $('toDone').disabled = busy || working;
+});
+$('toDone').onclick = () => {
+  flush();
+  setPlain(true);
+  $('done').scrollTop = 0;
+};
 $('doneX').onclick = () => go('export');
 $('doneO').onclick = () => $('bgNone').click();
 $('doneP').onclick = () => $('fBg').click();
 $('doneE').onclick = () => openSide('list');
+
+/* 修一句的临时改动只用于预览。确认才写一次历史，取消还原原句。 */
+let fixBase = null;
+function openFix(i) {
+  if (!onEdit() || busy || working || tap || !show.some(s => s.i === i)) return;
+  flush();
+  stop();
+  select(i);
+  persist();
+  setLinePreview(true);
+  fixBase = structuredClone(cur());
+  $('fixText').value = withBreaks(cur());
+  $('fixNext').hidden = !bad.has(i);
+  $('toast').hidden = true;
+  $('fixStatus').textContent = [exact(live_().t), ...badOf(i).map(k => WHY[k][0])].join(' · ');
+  if (!$('dFix').open) $('dFix').showModal();
+}
+function fixWords() {
+  const v = $('fixText').value.trim();
+  if (!v) {
+    $('fixStatus').textContent = '请保留歌词。删除整句请到细调。';
+    return false;
+  }
+  if (v !== withBreaks(cur())) {
+    const {text,br} = takeBreaks(v);
+    freeze();
+    setText(text, br);
+    thaw();
+    paint();
+  }
+  return true;
+}
+function resetFix() {
+  stop();
+  S.lines[sel] = structuredClone(fixBase);
+  $('fixText').value = withBreaks(cur());
+  build();
+  seek(live_().t + 0.001);
+  $('fixStatus').textContent = exact(live_().t);
+}
+function endFix(action) {
+  if (!fixBase) return;
+  if (action === 'cancel') resetFix();
+  else if (!fixWords()) return;
+  stop();
+  const changed = JSON.stringify(cur()) !== JSON.stringify(fixBase);
+  fixBase = null;
+  setLinePreview(false);
+  $('dFix').close();
+  if (changed) {
+    bus.emit('words');
+    bus.emit('settled');
+    after();
+  }
+  if (action === 'next') {
+    passLine(false);
+    const I = [...bad.keys()].filter(i => i !== sel && show.some(s => s.i === i));
+    if (I.length) {
+      openFix(I.find(i => i > sel) ?? I[0]);
+      hearLine();
+      return;
+    }
+    say(bad.size ? '其余问题请在细调里查看。' : '已看完待核对的句子。');
+  } else if (action === 'tap') tapOne();
+  else if (action === 'all') openTwo();
+  else if (changed) hearLine();
+  else paint();
+}
+$('fixNow').onclick = () => openFix((lineAt(now()) || show[0]).i);
+$('fixUndo').onclick = resetFix;
+$('fixPlay').onclick = () => playing ? stop() : fixWords() && hearLine();
+bus.on('play', () => { $('fixPlay').textContent = playing ? '停止' : '重听'; });
+for (const [id, d] of [['fixEarly', -0.1], ['fixLate', 0.1]]) $(id).onclick = () => {
+  if (!fixWords()) return;
+  stop();
+  if (!moveSingle(sel,d)) {
+    $('fixStatus').textContent = '已到相邻歌词或歌曲边界，未移动。';
+    return;
+  }
+  build();
+  $('fixStatus').textContent = exact(live_().t);
+  hearLine();
+};
+for (const [id, action] of [['fixNext','next'],['fixTap','tap'],['fixSave','save'],['fixCancel','cancel'],['fixAll','all']])
+  $(id).onclick = () => endFix(action);
+$('dFix').oncancel = e => { e.preventDefault(); endFix('cancel'); };
+$('onlySubs').onclick = () => {
+  if (!canGo('export')) return;
+  go('export');
+  setKind('sub');
+};
+bus.on('state step', () => {
+  for (const id of ['pickPart','onlySubs','fixNow']) $(id).disabled = busy || !canGo('export');
+});
+
+bus.on('step side refresh edited look', () => {
+  $('ktvTools').hidden = S.mode !== 'ktv';
+  if (S.mode === 'ktv') $('ktvSource').textContent = '当前音源：' + S.file + '。换伴奏会另存原项目，新项目的所有版本共用伴奏。';
+});
+$('ktvSwap').onclick = () => $('swapBtn').click();
+$('ktvSync').onclick = () => openTwo();

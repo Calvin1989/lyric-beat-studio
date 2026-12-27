@@ -145,7 +145,7 @@ function singers(L) {
 }
 const parse = (t, how = S.zhAs) => {
   head = '';
-  let L = takeLabels(parse0(t.replace(/\\n/g, '\n').replace(/\\(['"’])/g, '$1')));
+  let L = takeLabels(parse0(t.replace(/\\n/g, '\n').replace(/\\(['"’])/g, '$1'), how));
   /* 说好中文也是唱的：已经当成译文的也拆出来，单独成一句。它没有自己的时间，等着听 */
   if (how === 'sung')
     L = L.flatMap(x =>
@@ -156,7 +156,7 @@ const parse = (t, how = S.zhAs) => {
           ]
         : [x]
     );
-  return singers(tidy(L, how));
+  return singers(tidy(L, how === 'translation' || how === 'body' ? '' : how));
 };
 /* 这份歌词里，中文行算译文还是算唱的，值不值得问一句。值得就返回现在当成了哪样，不值得返回空 */
 function zhAsNow(t, how = S.zhAs) {
@@ -165,7 +165,7 @@ function zhAsNow(t, how = S.zhAs) {
   if (n < 2 || n < L.filter(isEn).length * 0.4) return '';
   return how || (parse(t, '').length < L.length ? 'tr' : 'sung');
 }
-function parse0(txt) {
+function parse0(txt, how = '') {
   txt = txt.replace(/\r/g, '').replace(/^\ufeff/, '');
   const L = [];
   const split = s => {
@@ -192,10 +192,17 @@ function parse0(txt) {
           .filter(Boolean);
       if (!body.length) continue;
       const o = split(body[0]);
+      /* 同一条字幕常把正文折成两行。用现有的 br 保留换行，所有正文都参加逐字计时。 */
+      if (body.length > 1) {
+        const rest = body.slice(1).join(' ');
+        if (o.tr || how === 'translation' || (how !== 'body' && body.length === 2 && !!cjn(o.text) !== !!cjn(rest) && lat(cjn(rest) ? o.text : rest)))
+          o.tr = [o.tr, rest].filter(Boolean).join(' ');
+        else Object.assign(o, takeBreaks(body.join('\n')));
+      }
       if (a - pe > 5 && L.length) sc++;
       pe = e;
       /* 字幕自己写了几秒结束，就照着来 */
-      L.push({ ...o, tr: o.tr || body.slice(1).join(' '), t: a, e: e > a ? e : null, sec: sc });
+      L.push({ ...o, t: a, e: e > a ? e : null, sec: sc });
     }
     return L;
   }

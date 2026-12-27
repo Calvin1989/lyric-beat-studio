@@ -97,17 +97,20 @@ function stop() {
 }
 /* until 给了就只播到那里，然后回到 home（用来试听一句） */
 let startNo = 0;
-async function start(p = pos, until = null, home = 0) {
+let repeatPart = false;
+async function start(p = pos, until = null, home = 0, repeat = false) {
   if (!buf || busy) return;
   const me = ++startNo,
     c = AC();
   if (c.state !== 'running') await c.resume();
   if (me !== startNo) return;
   stop();
+  repeatPart = repeat;
   stopAt = until;
   backTo = home;
   pos = p0 = p >= dur - 0.05 ? 0 : Math.max(0, p);
   const done = () => {
+    if (repeat && playing && me === startNo) return start(p, until, home, true);
     stop();
     pos = 0;
     bus.emit('ended');
@@ -142,18 +145,19 @@ async function start(p = pos, until = null, home = 0) {
   }
   playing = true;
   bus.emit('play');
-  requestAnimationFrame(tickPlay);
+  requestAnimationFrame(() => tickPlay(me));
 }
-function tickPlay() {
-  if (!playing) return;
+function tickPlay(me) {
+  if (!playing || me !== startNo) return;
   if (stopAt != null && now() >= stopAt) {
+    if (repeatPart) return start(backTo, stopAt, backTo, true);
     stop();
     pos = backTo;
     stopAt = null;
     paint();
     return;
   }
-  if (loopSel && sel >= 0 && !tap) {
+  if (loopSel && stopAt == null && sel >= 0 && !tap && !S.plain) {
     const x = show.find(s => s.i === sel);
     if (x && now() > x.end + 0.15) {
       start(Math.max(0, x.t - 0.4));
@@ -161,7 +165,7 @@ function tickPlay() {
     }
   }
   paint();
-  requestAnimationFrame(tickPlay);
+  requestAnimationFrame(() => tickPlay(me));
 }
 function seek(t) {
   t = clamp(t, 0, dur);

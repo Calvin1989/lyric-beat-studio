@@ -211,4 +211,13 @@ bus.on('refresh', () => {
   refreshState();
 });
 /* 点画面播放、暂停 */
-cv.onclick = () => onWork() && !tap && !busy && $('play').click();
+cv.onclick = e => {
+  if (!onWork() || tap || busy) return;
+  if (S.plain && onEdit() && !playing && !working && pen.box) {
+    const r = cvRect(), b = pen.box,
+      x = (e.offsetX + cv.offsetLeft - r.x) / r.k,
+      y = (e.offsetY + cv.offsetTop - r.y) / r.k;
+    if (x >= b.x && x <= b.x+b.w && y >= b.y && y <= b.y+b.h) return openFix(b.i);
+  }
+  $('play').click();
+};

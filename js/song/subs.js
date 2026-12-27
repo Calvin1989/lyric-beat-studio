@@ -7,9 +7,10 @@ const clockOf = (t, n) => {
 };
 /* 每句：开始、结束、词、译文、第几段、谁唱，set 是结尾有没有定过。给了 clip 就只要这一段，时间从 0 算起，和导出的片段对得上，绝不超出这一段。
    在片段边上只露出一眨眼的句子不要 */
-const subLines = (clip, withTr = true) => {
+const subLines = (clip, withTr = true, original = false) => {
   const a = clip ? clip.a : 0,
-    b = clip ? Math.min(clip.b, dur) : dur;
+    b = clip ? Math.min(clip.b, dur) : dur,
+    offset = original ? a + (S.seg?.a || 0) : 0;
   return show
     .filter(x => Math.min(x.end, b) - Math.max(x.t, a) >= Math.min(0.2, x.end - x.t) - 1e-6 && x.t < b)
     .map(x => {
@@ -18,11 +19,12 @@ const subLines = (clip, withTr = true) => {
         /* 自己定过结束时间的，再短也照着来；推算出来的至少停 0.3 秒 */
         end = Math.min(b - a, e != null ? Math.max(x.t + 0.05, e + S.off) - a : Math.max(t + 0.3, x.end - a));
       return {
-        t,
-        end,
+        t: t + offset,
+        end: end + offset,
         set: e != null,
-        W: x.W.map(w => ({ ...w, t: clamp(w.t - a, 0, end) })),
+        W: x.W.map(w => ({ ...w, t: clamp(w.t - a, 0, end) + offset })),
         text: S.lines[x.i].text,
+        br: S.lines[x.i].br,
         tr: withTr ? S.lines[x.i].tr || '' : '',
         sec: x.sec,
         who: S.lines[x.i].who ?? 0
@@ -38,7 +40,7 @@ const SUBS = {
     ext: '.srt',
     make: L => {
       const c = t => (({ h, m, s, f }) => `${h}:${m}:${s},${f}`)(clockOf(t, 3));
-      return L.map((x, i) => `${i + 1}\n${c(x.t)} --> ${c(x.end)}\n${x.text}${x.tr ? '\n' + x.tr : ''}\n`).join('\n');
+      return L.map((x, i) => `${i + 1}\n${c(x.t)} --> ${c(x.end)}\n${withBreaks(x)}${x.tr ? '\n' + x.tr : ''}\n`).join('\n');
     }
   },
   ass: {

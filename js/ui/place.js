@@ -111,7 +111,8 @@ $('tbox').onpointerup = $('tbox').onpointercancel = e => {
   if (m) {
     commit();
     paint();
-  } else if (tapped && tapT) {
+  } else if (tapped && S.plain) openFix(sel);
+  else if (tapped && tapT) {
     clearTimeout(tapT);
     tapT = 0;
     editNow();

@@ -46,6 +46,7 @@
           <button id="demoX" hidden>退出示例</button>
           <button id="skin" class="quiet"></button>
           <button id="help" class="quiet" data-i="keys" data-only>快捷键</button>
+          <button id="toDone" hidden>看成片</button>
           <button id="toExp" class="main">导出</button>
         </div>
       </header>
@@ -78,6 +79,7 @@
                 <div id="mk">
                   <button id="pickSong" class="main" data-i="add">选一首歌或视频</button>
                   <button id="prjOpen">打开项目文件</button>
+                  <button id="batchOpen" class="quiet">批量制作</button>
                 </div>
               </div>
               <p class="dim">放视频会自动取出声音，翻唱、录屏的都行。歌和歌词文件可以一起拖进来。歌只在这台电脑上处理，不会上传。</p>
@@ -199,6 +201,13 @@
                 <p class="dim">写出来的是草稿，会有错字，下一步边听边改。歌还是只在这台电脑上听，不会上传。</p>
               </div>
               <textarea id="lyr" aria-label="歌词" placeholder="把歌词粘贴到这里，一句一行。&#10;纯文字、LRC、SRT 都可以，网易云的 YRC、Apple Music 的 TTML 也行，带中文翻译的可以一起贴。"></textarea>
+              <label class="f" id="multiRows" hidden>同一时间的多行字幕
+                <select id="rowKind">
+                  <option value="">自动判断正文与译文</option>
+                  <option value="body">多行都是正文</option>
+                  <option value="translation">第一行是正文，后面是译文</option>
+                </select>
+              </label>
               <div class="row" id="zhAsF" hidden>
                 <span class="dim">一句英文一句中文，中文是</span>
                 <div class="seg" id="zhAs" role="group" aria-label="中文行算什么">
@@ -641,6 +650,17 @@
         </div>
         <div id="doneN"></div>
         <div id="dOuts"></div>
+        <div class="quickActions">
+          <button id="pickPart">选精彩片段</button>
+          <button id="fixNow">修这一句</button>
+          <button id="onlySubs">只要字幕</button>
+        </div>
+        <div id="ktvTools" hidden>
+          <p class="dim" id="ktvSource"></p>
+          <button id="ktvSwap">换自己的伴奏</button>
+          <button id="ktvSync">校准首尾</button>
+        </div>
+        <button id="listenPart" class="wide" hidden></button>
         <h3>画面尺寸</h3>
         <div class="seg" id="dRatio" role="group" aria-label="画面尺寸"></div>
         <div class="row">
@@ -984,6 +1004,11 @@
         </div>
         <div id="eForm">
           <div id="outs" data-for="video clear sub"></div>
+          <details data-for="video" id="publish">
+            <summary>按用途新建版本</summary>
+            <p class="dim">保留当前版本。已有片段沿用所选范围，整首则自动挑约 30 秒的短视频。</p>
+            <div id="presetList"></div>
+          </details>
           <p class="dim" id="eNote"></p>
           <div data-for="video clear">
             <h3>画面尺寸</h3>
@@ -1049,6 +1074,9 @@
               <select id="outQ"></select>
             </label>
             <label class="chk">
+              <input type="checkbox" id="bundle">同时打包封面和 SRT 字幕（ZIP）
+            </label>
+            <label class="chk">
               <input type="checkbox" id="fps60">
               60 帧，更流畅，但要多等一倍时间
             </label>
@@ -1058,6 +1086,13 @@
               字幕格式
               <select id="subF"></select>
             </label>
+            <label class="f" id="subOriginF" hidden>时间从哪里开始
+              <select id="subOrigin">
+                <option value="zero">从零开始，匹配导出的片段</option>
+                <option value="source">保留原片时间，贴回完整素材</option>
+              </select>
+            </label>
+            <p id="subSample" class="dim"></p>
             <label class="chk" id="subTrF" hidden>
               <input type="checkbox" id="subTr" checked>
               译文也放进去
@@ -1255,6 +1290,49 @@
         <button id="twoOk" class="main"></button>
       </div>
     </dialog>
+    <input type="file" multiple hidden id="batchFiles" accept="audio/*,.wav,.m4a,.flac,.lrc,.srt,.vtt,.ttml,.yrc">
+    <dialog id="dBatch" aria-labelledby="batchTitle">
+      <h2 id="batchTitle">批量制作</h2>
+      <p class="dim">一起选择歌曲和同名的带时间歌词，例如「旅行.wav」和「旅行.lrc」。每首歌会单独存入我的项目。</p>
+      <button id="batchChoose">选歌曲和歌词</button>
+      <div id="batchList"></div>
+      <label class="f">统一模板<select id="batchStyle"></select></label>
+      <label class="f">统一画幅<select id="batchRatio"></select></label>
+      <label class="chk"><input type="checkbox" id="batchRender">逐首导出视频（浏览器可能询问多文件下载权限）</label>
+      <p class="dim" id="batchNote" role="status"></p>
+      <div class="row"><button id="batchClose">关闭</button><button id="batchGo" class="main" disabled>开始制作</button></div>
+    </dialog>
+    <dialog id="dFix" aria-labelledby="fixTitle">
+      <h2 id="fixTitle">修这一句</h2>
+      <p id="fixStatus" class="dim" role="status"></p>
+      <textarea id="fixText" aria-label="当前歌词" rows="2"></textarea>
+      <div class="quickActions">
+        <button id="fixEarly">提前 0.1 秒</button><button id="fixPlay">重听</button><button id="fixLate">延后 0.1 秒</button>
+        <button id="fixUndo">恢复本句</button><button id="fixTap">逐字打点</button><button id="fixAll">整首校准</button>
+      </div>
+      <p class="dim">修改会同步到所有版本。整首校准可修正整体偏移或越唱越偏。</p>
+      <div class="row"><button id="fixCancel">取消</button><button id="fixNext">确认并继续</button><button id="fixSave" class="main">完成</button></div>
+    </dialog>
+    <dialog id="dPart" aria-labelledby="partTitle">
+      <h2 id="partTitle">选一段做短视频</h2>
+      <p class="dim">选择起句，尽量在句尾收住。试听时会循环播放。</p>
+      <div class="quickActions" id="partSizes">
+        <button data-v="15">约 15 秒</button><button data-v="30">约 30 秒</button><button data-v="45">约 45 秒</button>
+      </div>
+      <div id="partChoices"></div>
+      <label class="f">从这一句开始<select id="partFirst"></select></label>
+      <label class="f">到这一句结束<select id="partLast"></select></label>
+      <div class="row"><button id="partListen">试听</button><span id="partInfo"></span></div>
+      <p class="dim">新建一个版本，保留当前版本。所有版本共用歌词和时间。</p>
+      <div class="row"><button id="partNo">取消</button><button id="partYes" class="main">生成竖屏片段</button></div>
+    </dialog>
+    <dialog id="dFiles" aria-labelledby="filesTitle">
+      <h2 id="filesTitle">选择要一起导入的文件</h2>
+      <label class="f">歌曲或视频<select id="mainAudio"></select></label>
+      <label class="f">歌词<select id="mainLyrics"></select></label>
+      <p id="filesNote"></p>
+      <div class="row"><button id="filesCancel">取消</button><button id="filesUse" class="main">导入</button></div>
+    </dialog>
     <dialog id="dDrop">
       <h2>这段视频用来做什么？</h2>
       <p id="dropN" class="dim"></p>
@@ -1430,6 +1508,7 @@
     <script src="js/ui/two.js"></script>
     <script src="js/ui/swap.js"></script>
     <script src="js/ui/keys.js"></script>
+    <script src="js/ui/batch.js"></script>
     <script src="js/ui/boot.js"></script>
   </body>
 </html>

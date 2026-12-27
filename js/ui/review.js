@@ -59,7 +59,7 @@ function badForm() {
     b = $('chkBtn');
   $('lyN').textContent = S.lines.length ? `${S.lines.length} 句` : '';
   b.hidden = !S.lines.length || S.demo || working;
-  b.textContent = !n ? '✓ 已核对' : onlyBad ? '显示全部' : `待核对 ${n}`;
+  b.textContent = !n ? (!rowsOn() && show.some(s => !fitKnown(s)) ? '检查画面中' : '未发现明显问题') : onlyBad ? '显示全部' : `待核对 ${n}`;
   b.disabled = !n;
   press(b, onlyBad);
   $('app').classList.toggle('hasBad', n > 0);
@@ -85,7 +85,7 @@ function nextBad(hear = true) {
   return false;
 }
 /* 看过了，没问题。以后不再提这一条 */
-function passLine() {
+function passLine(next = true) {
   const x = cur(),
     K = badOf(sel);
   if (!x) return;
@@ -99,7 +99,7 @@ function passLine() {
   ]);
   if (seen.size) x.seen = [...seen].join();
   after();
-  nextBad();
+  if (next) nextBad();
 }
 /* 被挡住、出了画面的，一次全挪开。每句只挪刚好够的距离，别的不动 */
 const badFit = () => [...bad].filter(([, K]) => K.includes('safe') || K.includes('wide')).map(e => e[0]);

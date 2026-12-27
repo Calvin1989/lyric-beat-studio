@@ -13,11 +13,14 @@ function passed(i, k) {
 }
 /* 导出之前看一眼：哪些地方多半会出问题。只看数据，不改东西，人说过没问题的不列。
    每条：k 哪一种，n 有几处，I 是哪几句，i 是其中第一句，t 给人看的话 */
+function estimatedIn(clip) {
+  return S.est && show.some(s => (!clip || (s.end > clip.a && s.t < clip.b)) && !S.lines[s.i].heard);
+}
 function checkUp(clip) {
   const R = [],
     a = clip ? clip.a : 0,
     b = clip ? clip.b : dur,
-    inn = show.filter(s => s.end > a && s.t < b),
+    inn = clip ? show.filter(s => s.end > a && s.t < b) : show,
     add = (k, J, t) => {
       const I = J.filter(i => !passed(i, k));
       if (I.length) R.push({ k, n: I.length, i: I[0], I, t: t(I.length) });
@@ -26,7 +29,7 @@ function checkUp(clip) {
   add(
     'none',
     S.lines.flatMap((x, i) => (x.t == null ? [i] : [])),
-    n => `${n} 句没有时间，不会出现在视频和字幕里`
+    n => `${clip ? '全曲另有 ' : ''}${n} 句没有时间，不会出现在视频和字幕里`
   );
   add(
     'weak',
@@ -35,7 +38,7 @@ function checkUp(clip) {
   );
   add(
     'out',
-    show.filter(s => s.t > dur - 0.2).map(s => s.i),
+    inn.filter(s => s.t > dur - 0.2).map(s => s.i),
     n => `${n} 句排在歌放完以后，看不到`
   );
   add(
