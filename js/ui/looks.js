@@ -50,7 +50,7 @@ for (const k of ['', ...Object.keys(SKINS)]) {
   };
   $('skins').append(b);
 }
-const MODES = { '': '拼在画里', sub: '底部字幕', ktv: 'KTV 双行' };
+const MODES = { '': '拼在画里', word: '逐词大字', sub: '底部字幕', ktv: 'KTV 双行' };
 for (const k in MODES) {
   const b = mk('button', '', MODES[k]);
   b.dataset.v = k;

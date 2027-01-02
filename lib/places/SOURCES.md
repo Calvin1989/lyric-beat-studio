@@ -62,3 +62,20 @@
 | walls | https://commons.wikimedia.org/wiki/File:Surfaces_painted_brick_in_a_basement.JPG | CC0 |
 | walls | https://commons.wikimedia.org/wiki/File:Surfaces_wall_textured_painted_blue.JPG | CC0 |
 | table | https://commons.wikimedia.org/wiki/File:Weatherworn_planks_on_top_of_wooden_table.jpg | CC0 |
+| classroom | https://commons.wikimedia.org/wiki/File:Classroom2.jpg | CC0 |
+| cafe | https://commons.wikimedia.org/wiki/File:Water_skis_in_a_cozy_coffee_shop_(Unsplash).jpg | CC0 |
+| library | https://commons.wikimedia.org/wiki/File:Paris_-_A_bookshop_with_filled_bookshelves_and_blurred_light_bulbs_hanging_from_the_ceiling.jpg | CC0 |
+| greenhouse | https://commons.wikimedia.org/wiki/File:Interior_view_-_Conservatory_of_Flowers_-_San_Francisco,_CA_-_DSC03127.JPG | CC0 |
+| metro | https://commons.wikimedia.org/wiki/File:Empty_subway_platform_(Unsplash).jpg | CC0 |
+| cape | https://commons.wikimedia.org/wiki/File:Landscape_Corsica.jpg | CC0 |
+| sunflower | https://commons.wikimedia.org/wiki/File:Sunflower_Fields.jpg | CC0 |
+| fair | https://commons.wikimedia.org/wiki/File:Ferris_wheel_at_the_Carolina_Beach_Boardwalk_Amusement_Park.jpg | CC0 |
+| moonland | https://commons.wikimedia.org/wiki/File:A16_PSR_fig_4-13_AS16-113-18366-18368_ALSEP.jpg | Public domain |
+| northern | https://commons.wikimedia.org/wiki/File:Aurora_borealis_over_Lapland_(Unsplash).jpg | CC0 |
+| lanternriver | https://commons.wikimedia.org/wiki/File:Wuzhen_by_night_1.jpg | CC0 |
+| sky_cumulus | https://commons.wikimedia.org/wiki/File:Cumulus_clouds_in_the_sky.jpg | CC0 |
+| sky_breeze | https://commons.wikimedia.org/wiki/File:Blue_Sky_with_Clouds.jpg | CC0 |
+| sky_aurora | https://commons.wikimedia.org/wiki/File:Colorful_aurora_borealis_(Unsplash).jpg | CC0 |
+| sky_polar | https://commons.wikimedia.org/wiki/File:Polar_lights_over_dark_trees_(Unsplash).jpg | CC0 |
+| sky_anvil | https://commons.wikimedia.org/wiki/File:08-30-2020_Cumululonimbus_cloud.jpg | CC0 |
+| sky_blaze | https://commons.wikimedia.org/wiki/File:Sunflower_field_at_sunset.jpg | CC0 |

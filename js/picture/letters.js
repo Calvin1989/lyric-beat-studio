@@ -161,6 +161,26 @@ function platesOf(W, n) {
   }
   return P;
 }
+/* 一句分成几个词：中文按词，英文一个单词一个；唱得太快、来不及看清的，并到前一个里 */
+function clumps(L) {
+  const id = 'WG' + L.i,
+    had = cache.get(id);
+  if (had) return had;
+  const P = platesOf(L.W, 99),
+    R = [];
+  P.forEach((p, i) => {
+    const o = lastOf(R),
+      gap = o && p[0].t - o[0].t,
+      one = p.length === 1 && isC(p[0].w),
+      /* “的、了、上”“一只、这样”，拆开了自己蹦出来没意思，和前一个词放一起；句尾落单的一个字也是 */
+      tail = one && o?.length < 4 && '的了着过得地吗呢吧啊呀里上下中们么'.includes(p[0].w),
+      pair = one && o?.length === 1 && ('一两几这那每不没'.includes(o[0].w) || (isC(o[0].w) && i === P.length - 1 && gap < 0.6));
+    if (o && (gap < 0.2 || tail || pair)) o.push(...p);
+    else R.push([...p]);
+  });
+  cache.set(id, R);
+  return R;
+}
 /* 一张纸、一块牌子、一条缎带。都以 (0,0) 为中心，画在现在的坐标里 */
 const castOn = u => {
   g.shadowColor = 'rgba(20,12,8,.42)';

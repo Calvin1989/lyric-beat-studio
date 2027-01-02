@@ -212,9 +212,15 @@ function bankArt(id, cap, water) {
   });
 }
 /* 一片天。同一种天色有好几片，每一处挑一片；有的风格晚上用自己的 */
-const SKY_OF = { dusk: ['dusk', 'pink', 'red'], dawn: ['dawn', 'ember'], night: ['night', 'cosmos'] },
+const SKY_OF = {
+    day: ['day', 'breeze', 'cumulus'],
+    dusk: ['dusk', 'pink', 'red', 'blaze', 'anvil'],
+    dawn: ['dawn', 'ember'],
+    night: ['night', 'cosmos', 'aurora', 'polar'],
+    grey: ['grey', 'cumulus']
+  },
   skyOf = c => (c.hour === 'night' && styleNow().sky) || (SKY_OF[c.hour] || [c.hour])[(c.seed || 0) % (SKY_OF[c.hour]?.length || 1)];
-const skyArt = k => baked('sky|' + k, ['sky_' + k], () => toned(LAND_RAW['sky_' + k][0], ['night', 'cosmos'].includes(k)));
+const skyArt = k => baked('sky|' + k, ['sky_' + k], () => toned(LAND_RAW['sky_' + k][0], SKY_OF.night.includes(k)));
 /* 云上、水底：整张铺满，边上化开 */
 function deepArt(id) {
   return baked('deep|' + id, [id], () => {

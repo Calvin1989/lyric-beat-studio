@@ -93,7 +93,7 @@ function drawDec(cx, cy, z, t) {
 /* 四个角，从最空的排起，不压着字和主角。q 是这一站的版面，没有字的站不用给 */
 function cornersOf(o, q) {
   const wide = wideNow(),
-    k = (o.s || 1) * (o.form === 'band' || o.form === 'stand' ? -1 : 1),
+    k = (o.s || 1) * (['band', 'stand'].includes(formOf(o)) ? -1 : 1),
     xs = wide ? 0.415 : 0.37,
     top = wide ? 0.15 : 0.07,
     low = wide ? 0.82 : 0.9,
@@ -182,6 +182,10 @@ function putPic(p, x, y, bw, bh, { foot = false, a = 9, r = 0, seed = 0, t = 0, 
   g.restore();
   return { w: h * as, h };
 }
+/* 字是不是写在画里、跟着画走的；不然就是固定在屏幕下面的字幕 */
+const inPic = () => !S.mode || S.mode === 'word',
+  /* 这一站的字现在是哪种放法，字幕没有 */
+  formOf = s => (S.mode === 'word' ? s.form && ['side', 'big', 'top'][s.seed % 3] : S.mode ? '' : s.form);
 /* 这一站的版面 */
 function planOf(s) {
   const P = placeInfo(s.sc.pl),
@@ -195,7 +199,10 @@ function planOf(s) {
       air: !p || nowhere || floats(p.id),
       gy: wide ? (nowhere ? 0.93 : 0.92) : 0.83
     };
-  return S.mode ? { ...q, ...SOLO(q) } : s.form ? { ...q, ...FORMS[s.form].at(q) } : q;
+  const f = formOf(s),
+    R = f ? { ...q, ...FORMS[f].at(q) } : S.mode ? { ...q, ...SOLO(q) } : q;
+  /* 逐词大字：只有一块地方，一次一个词 */
+  return S.mode === 'word' && s.form ? { ...R, B: [{ ...R.B[0], part: '', max: 0, how: 'one' }] } : R;
 }
 /* 唱到的那几样。sky 为真只画太阳、月亮这些，它们在最后面 */
 function drawPics(s, q, X, t, sky) {
@@ -212,14 +219,14 @@ function drawPics(s, q, X, t, sky) {
     if (high !== sky) continue;
     let y = b.y * H;
     /* 半身照要贴着画面底边，或者藏在缎带后面，看不到切断的地方；会飞的第二、第三样也飘起来 */
-    if (cutoff && !(s.form === 'band' && !S.mode) && q.nowhere) y = b.y * H;
-    else if (cutoff) y = H * (s.form === 'band' && !S.mode ? q.B[0].y + 0.01 : 1.012) - Math.min(b.h * H, (b.w * W) / aspectOf(p)) / 2;
+    if (cutoff && formOf(s) !== 'band' && q.nowhere) y = b.y * H;
+    else if (cutoff) y = H * (formOf(s) === 'band' ? q.B[0].y + 0.01 : 1.012) - Math.min(b.h * H, (b.w * W) / aspectOf(p)) / 2;
     else if (high) y = H * 0.2;
     else if (fly && !b.mid && !(k === 0 && q.air)) y = (b.y - b.h * 0.55) * H;
     /* 头一样在天上时，后面走路的还是站在地上 */
     else if (foot) y = Math.max(b.y, q.gy - 0.2) * H;
     /* 字占了半边天的，太阳月亮就挂到主角那边，不藏在字后面 */
-    putPic(p, X + (high && !S.mode && ['side', 'plate', 'note', 'card', 'letter'].includes(s.form) ? s.s * 0.4 : b.x) * W, y, b.w * W, b.h * H, {
+    putPic(p, X + (high && ['side', 'plate', 'note', 'card', 'letter'].includes(formOf(s)) ? s.s * 0.4 : b.x) * W, y, b.w * W, b.h * H, {
       foot,
       a: s.first ? 9 : t - p.t,
       come: comeOf(foot, s.seed + k),
@@ -269,7 +276,7 @@ function flowPlates(id, W, mw, mh, max, lh = 1.72) {
   const key = ['PL', id, mw | 0, mh | 0, fontKey()].join('|');
   let c = cache.get(key);
   if (c) return c;
-  const P = platesOf(W, 6),
+  const P = platesOf(W, 9),
     cx = W.some(w => isC(w.w)),
     lay_ = z => {
       g.font = font(z, cx);
@@ -313,9 +320,12 @@ function drawBlock(s, b, x, y, t, k) {
     mh = b.h * H,
     size = S.size,
     id = s.L.i + '|' + (b.part || '') + '|' + size,
-    /* 这个字出来多久了。大画上再唱到同一句，字早就在那儿，唱到时再跳一下 */
-    age = w => (s.first && t < w.t ? 9 : t - w.t),
+    /* 大画上再唱到同一句，镜头往回走的时候，上次的字先淡掉，再一个词一个词重新出来 */
+    old = s.first ? 1 - clamp((t - s.t + s.lead) / 0.25) : 0,
+    age = w => (old && t < w.t ? 9 : t - w.t),
+    dim = w => (t < w.t ? old : 1),
     cols = K.cut[world.kind === 'mural' ? s.seed % 3 : s.sc.pal];
+  if (b.how === 'one') return drawOne(s, x, y, mw, mh, t);
   if (b.how === 'arc') return drawArc(s, words, x, y, b.w * Math.min(W, H * 1.25), cols, age, t, size);
   if (b.how === 'plate' || b.how === 'balloons') {
     const air = b.how === 'balloons',
@@ -331,6 +341,7 @@ function drawBlock(s, b, x, y, t, k) {
         pair = K.plate[hot ? 1 : 0],
         z = popStep(a);
       g.save();
+      g.globalAlpha *= dim(o.ws[0].w);
       g.translate(x + o.x, y + o.y);
       g.rotate((rnd(s.seed + i * 3) - 0.5) * 0.07 + jig(s.seed + i, t, 0.004));
       g.scale(z, z);
@@ -379,7 +390,7 @@ function drawBlock(s, b, x, y, t, k) {
   for (const pass of how === 'stand' ? [0, 1] : [1])
     c.items.forEach((o, i) => {
       const a = age(o.w);
-      if (a < 0 && how !== 'ink') return;
+      if (a < 0) return;
       const B = bitOf(o.w.w, c.z, o.c, how, ink[s.mark.has(o.w) ? 1 : 0]),
         X = x + o.x,
         Y = y + o.y;
@@ -387,7 +398,7 @@ function drawBlock(s, b, x, y, t, k) {
       if (!pass) {
         /* 立着的字，影子倒在地上 */
         g.save();
-        g.globalAlpha *= 0.34;
+        g.globalAlpha *= 0.34 * dim(o.w);
         g.translate(X, Y + c.z * 0.4);
         g.transform(1, 0, -0.5, 0.34, 0, 0);
         const q = c.z / B.z;
@@ -397,22 +408,63 @@ function drawBlock(s, b, x, y, t, k) {
         return;
       }
       if (how === 'ink') {
-        /* 没唱到的先淡淡地写着 */
         g.save();
-        g.globalAlpha *= s.first ? 1 : 0.2 + 0.8 * clamp(a / 0.12);
-        putBit(B, c.z, X, Y, 0, a >= 0 && a < 0.3 ? 1 + 0.1 * Math.sin((a / 0.3) * Math.PI) : 1);
+        g.globalAlpha *= clamp(a / 0.12) * dim(o.w);
+        putBit(B, c.z, X, Y, 0, popStep(a));
         g.restore();
         return;
       }
+      g.save();
+      g.globalAlpha *= dim(o.w);
       const z = popStep(a),
         r = how === 'cut' ? (rnd(s.seed + i * 3 + k) - 0.5) * 0.07 + jig(s.seed + i, t, 0.006) : 0;
       putBit(B, c.z, X, Y + (how === 'cut' ? (rnd(s.seed + i * 5) - 0.5) * c.z * 0.06 : ((1 - z) * c.z) / 2), r, z);
+      g.restore();
     });
   if (b.sheet) {
     g.restore();
     return { w: b.sheet.w * W, h: b.sheet.h * H };
   }
   return { w: b.band ? w + c.z * 2 : w, h: c.h };
+}
+/* 逐词大字：唱到哪个词，就只有那个词，又大又满；下一个来了，它就让开。整句唱完走远了，留下重点词 */
+function drawOne(s, x, y, mw, mh, t) {
+  const A = clumps(s.L),
+    K = skinNow(),
+    u = Math.min(cv.width, cv.height),
+    hot = p => p.some(w => s.mark.has(w)),
+    gone = t > s.L.end + 3 || (s.first && t < s.L.W[0].t);
+  let n = -1;
+  while (A[n + 1] && A[n + 1][0].t <= t) n++;
+  const show_ = (i, a, z) => {
+    const p = A[i],
+      m = g.getTransform(),
+      c = fit('ONE' + s.L.i + '|' + i, p, mw, mh, 1.08, u * 0.46 * S.size),
+      cw = Math.max(...c.items.map(o => Math.abs(o.x) + o.q / 2)) * 2,
+      pair = K.cut[(s.seed + i) % 3],
+      r = (rnd(s.seed + i * 7) - 0.5) * 0.14,
+      dx = (rnd(s.seed + i * 11) - 0.5) * Math.max(0, mw - cw) * 0.5,
+      dy = (rnd(s.seed + i * 13) - 0.5) * Math.max(0, mh - c.h) * 0.5,
+      /* 镜头还在路上就开口了：先把字整个留在画面里，镜头到了它正好在自己的位置 */
+      keep = (v, half, k, o, W) => {
+        const d = half + u * 0.05;
+        return !pen.flat && t < s.t + s.tail && d * 2 * k < W ? clamp(v, (0 - o) / k + d, (W - o) / k - d) : v;
+      };
+    g.save();
+    g.globalAlpha *= a;
+    g.translate(keep(x + dx, cw / 2, m.a, m.e, cv.width), keep(y + dy, c.h / 2, m.d, m.f, cv.height));
+    g.rotate(r + jig(s.seed + i, t, 0.008));
+    g.scale(z, z);
+    for (const o of c.items) putBit(bitOf(o.w.w, c.z, o.c, 'cut', pair[hot(p) ? 1 : 0]), c.z, o.x, o.y, (rnd(s.seed + o.x) - 0.5) * 0.05);
+    g.restore();
+  };
+  if (gone) show_(Math.max(0, A.findIndex(hot)), 1, 1);
+  else if (n >= 0) {
+    const a = t - A[n][0].t;
+    if (n && a < 0.12) show_(n - 1, 1 - a / 0.12, 1 + a);
+    show_(n, 1, popStep(a));
+  }
+  return { w: mw, h: mh };
 }
 /* 绕着照片写：字沿着一道笑弧排开。(x, y) 是圆心，r 半径 */
 function drawArc(s, words, x, y, r, cols, age, t, size) {
@@ -648,7 +700,7 @@ function drawStrip(C, t) {
         if (pen.box && s === pen.at && fn.words) pen.box = { ...pen.box, y: pen.box.y + y, cy: pen.box.cy + y };
       }
     },
-    say = s => !S.mode && !(pen.hush && s.L === pen.at?.L);
+    say = s => inPic() && !(pen.hush && s.L === pen.at?.L);
   if (road) {
     drawLand(C.x, C.y, t);
     each(s => drawSet(s, X(s), C.x, t, false));
@@ -658,12 +710,12 @@ function drawStrip(C, t) {
     drawDec(C.x, C.y, C.z, t);
   }
   each(s => s.kind === 'line' && drawPics(s, Q.get(s), X(s), t, true));
-  each(s => s.form === 'big' && say(s) && drawWords(s, Q.get(s), X(s), t, true));
+  each(s => formOf(s) === 'big' && say(s) && drawWords(s, Q.get(s), X(s), t, true));
   each(s => {
     if (s.kind === 'line') {
       drawHalo(s, Q.get(s), X(s), t);
       drawPics(s, Q.get(s), X(s), t, false);
-      if (!S.mode) drawMarks(s, Q.get(s), X(s), t);
+      if (inPic()) drawMarks(s, Q.get(s), X(s), t);
     }
     else if (s.kind === 'rest') drawRest(s, X(s), t);
   });
@@ -735,7 +787,7 @@ function collage(t) {
   falls(t);
   drawStar(t, C);
   if (s.kind === 'end') drawBye(t - s.t - 0.8);
-  if (S.mode) rows(t);
+  if (!inPic()) rows(t);
   bindAll();
   ahead(C, t);
 }

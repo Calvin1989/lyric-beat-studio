@@ -581,9 +581,6 @@ aside {
 #doneN:not(:empty) {
   margin-bottom: 14px;
 }
-#doneT [data-v=''] {
-  display: none;
-}
 #doneF {
   position: sticky;
   bottom: 0;

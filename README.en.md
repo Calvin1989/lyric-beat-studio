@@ -19,7 +19,7 @@ That is a whole song. It is one connected picture: a single sky turns from night
 
 Before it starts, it reads the lyrics and decides where this song should go, what to bring, which colors to use and how to write the words. A love song and a rap track do not come out looking the same.
 
-It comes with 43 real locations and 420 cut-out photos of 190 things, and works out when each word is sung. Everything runs in your browser: no account, and the song is never uploaded. The interface is in Chinese.
+It comes with 54 real locations and 420 cut-out photos of 190 things, and works out when each word is sung. Everything runs in your browser: no account, and the song is never uploaded. The interface is in Chinese.
 
 ## Three steps
 
@@ -51,7 +51,9 @@ Two songs in the same style still look different. Every style has several sets o
 
 When a key word is sung, a marker draws on the picture: a circle around the subject, a line under the words, a star in the corner. Cutouts come in different ways too. They pop, slide, swing or unfold.
 
-Colors can be changed separately: pop, retro, newspaper, late night, cream, ink and velvet. Words can be part of the picture, sit at the bottom as subtitles, or run as two-line karaoke, over the same picture.
+Colors can be changed separately: pop, retro, newspaper, late night, cream, ink and velvet. Words can be part of the picture, pop up one at a time in big letters as they are sung, sit at the bottom as subtitles, or run as two-line karaoke, over the same picture.
+
+<img src="docs/word.webp" width="100%" alt="One word at a time: each word fills the frame as it is sung">
 
 ## Put yourself in it
 

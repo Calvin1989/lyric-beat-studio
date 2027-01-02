@@ -91,6 +91,8 @@ function picForm() {
   $('picMore').hidden = !p || CUTOUTS[p.id].length < 2;
   $('picAuto').hidden = !x.icon && !x.shot;
   $('picNo').hidden = x.icon === 'none';
+  /* 整首歌用逐词、字幕时，一句一句挑的放法用不上 */
+  $('shotL').hidden = !!S.mode;
   $('shotS').value = x.shot || '';
   $('shotS').options[0].textContent = x.shot ? '自动' : `自动（${FORMS[c.form].n}）`;
 }

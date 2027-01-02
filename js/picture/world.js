@@ -318,8 +318,8 @@ function planPlaces(acts, seed0) {
     used.push(q.pl);
     /* 没再提天色，就慢慢转回原来的：天黑了先天亮，再到白天 */
     hour = q.hour || (own && hourOf(T, '')) || (hour === 'night' && own_ !== 'night' ? 'dawn' : own_);
-    /* 晚上拍的城，天也得是黑的 */
-    const at = PLACES[q.pl]?.lit ? 'night' : hour;
+    /* 晚上拍的城、月球，天也得是黑的 */
+    const at = PLACES[q.pl]?.lit || PLACES[q.pl]?.dark ? 'night' : hour;
     let c = lastOf(world.sc);
     if (!c || c.pl !== q.pl) world.sc.push((c = { pl: q.pl, hour: at, seed, t: L[0].t, pal: Math.floor(rnd(seed + 5) * 3) }));
     L.sc = c;

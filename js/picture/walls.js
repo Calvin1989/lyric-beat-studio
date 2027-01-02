@@ -336,7 +336,7 @@ const BACKS = {
     g.restore();
   }
 };
-const viewSky = pl => (PLACES[pl]?.lit ? 'night' : ['day', 'dusk', 'pink'][hashOf(pl) % 3]);
+const viewSky = pl => (PLACES[pl]?.lit || PLACES[pl]?.dark ? 'night' : ['day', 'dusk', 'pink', 'breeze'][hashOf(pl) % 4]);
 function fillIn(P, c) {
   castOn(Math.min(cv.width, cv.height) * 0.7);
   g.fillStyle = c;
@@ -379,8 +379,8 @@ function drawBack(s, q, X, t) {
   const W = cv.width,
     H = cv.height,
     u = Math.min(W, H),
-    big = !S.mode && s.form === 'big',
-    b = big || (!S.mode && s.form === 'balloons') ? { x: 0, y: 0.45 } : q.H[0],
+    big = formOf(s) === 'big',
+    b = big || formOf(s) === 'balloons' ? { x: 0, y: 0.45 } : q.H[0],
     y = big || b.mid || q.air ? b.y : b.y - b.h * 0.45,
     /* 存小一点再放大，省内存，纸片看不出来 */
     Z = B.kind === 'view' ? 1 : 0.75,

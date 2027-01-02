@@ -3,7 +3,7 @@
 let grab = null,
   tapT = 0; /* 点了一下，等一小会儿看是不是连点两下 */
 const touchy = matchMedia('(hover:none)'),
-  posLines = () => (S.mode ? S.lines : picks().map(i => S.lines[i]));
+  posLines = () => (!inPic() ? S.lines : picks().map(i => S.lines[i]));
 /* 画布在页面上的实际位置（四周可能有留黑） */
 function cvRect() {
   const w = cv.offsetWidth,
@@ -29,7 +29,7 @@ function showBox() {
   b.hidden = !on;
   $('tbar').hidden = !on;
   if (!on) return;
-  $('tAll').textContent = S.mode ? '拖动整首歌词' : many() ? `拖动这 ${picks().length} 句` : '拖动这一句';
+  $('tAll').textContent = !inPic() ? '拖动整首歌词' : many() ? `拖动这 ${picks().length} 句` : '拖动这一句';
   $('treset').hidden = !own;
   const r = cvRect(),
     t = pen.box,

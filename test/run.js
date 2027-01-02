@@ -569,6 +569,24 @@ test('人指定的地方、照片、放法都照着来；换一批以后，指�
   const was = $('world.st.map(s => [s.x, (s.pics || []).map(p => p.id)])');
   same($(`(S.mode = 'sub', build(), world.st.map(s => [s.x, (s.pics || []).map(p => p.id)]))`), was);
 });
+test('逐词大字：中文按词、英文按单词，一次只放一个；“的”“了”跟着前一个词；能存能读', $ => {
+  scene($, SONG);
+  $(`var cache = new Map(); ${source('picture/letters')}`);
+  const C = x => {
+    const L = [{ text: x, tr: '', sec: 0, t: 2, wt: [...x].map((_, k) => 2 + k * 0.3) }];
+    return $(`(S.lines = ${JSON.stringify(L)}, build(), cache.clear(), clumps({ i: 't${x.length}', W: show[0].W }).map(p => p.map(w => w.w).join('').trim()))`);
+  };
+  same(C('火车开过秋天的田野')[0], '火车');
+  same(C('一只狮子躺在草原上').slice(0, 2), ['一只', '狮子']);
+  same(C('火车开过秋天的田野').some(x => x[0] === '的'), false);
+  same(C('火车开过秋天的田野').join(''), '火车开过秋天的田野');
+  same(C('We dance under the moonlight'), ['We', 'dance', 'under', 'the', 'moonlight']);
+  same($(`cleanProject({ mode: 'word', lines: [{ text: '啊', t: 1 }] }).mode`), 'word');
+  /* 画还是那幅画，只是字换了放法 */
+  $(`draw(${JSON.stringify(SONG)}, 'travel')`);
+  const was = $('world.st.map(s => [s.sc.pl, (s.pics || []).map(p => p.id)])');
+  same($(`(S.mode = 'word', build(), world.st.map(s => [s.sc.pl, (s.pics || []).map(p => p.id)]))`), was);
+});
 test('按歌词挑风格：说的事不一样，挑的就不一样', $ => {
   scene($, SONG);
   const T = {

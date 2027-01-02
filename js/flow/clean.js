@@ -16,7 +16,7 @@ function cleanProject(d) {
       return {
         style: STYLES.some(s => s.id === o.style) ? o.style : best,
         paper: Object.hasOwn(SKINS, o.paper || '') && !o.tpl ? o.paper : was[o.tpl] || '',
-        mode: ['sub', 'ktv'].includes(m) ? m : '',
+        mode: ['word', 'sub', 'ktv'].includes(m) ? m : '',
         face: FONTS[o.face] ? o.face : null,
         pen: o.pen !== false,
         size: num(o.size ?? o.ink?.s, 0.5, 1.5, 1)
