@@ -48,15 +48,14 @@ const SWAP_EN = [
   [/^(night|nights|light|lights|shine|shining|find|tonight)$/, 'i', 'lighthouse', 3],
   [/^(oh|no|go|don't|know|hello|alone|gone|over|so|won't|home|slow|hold|stop|boy|boys|forever|for|you|your|nobody|lonely|show)$/, 'o', 'daisy lemon record plate sunflower dahlia globe', 2.4]
 ];
-/* 中文里能顶替的字。单字的词只有几个认得出来，别的要在两个字以上的词里才换 */
+/* 中文里能顶替的字。单字的词只有几个认得出来，别的要在两个字以上的词里才换。
+   爱、心不换：换成一朵玫瑰，看的人读不出来。要换可以自己指定 */
 const SWAP_ZH = {
   月: ['moon', 4.5],
   日: ['sun', 3],
   阳: ['sun', 4],
   星: ['star', 4.5],
   花: ['gerbera', 4],
-  爱: ['rose', 4],
-  心: ['rose', 2.6],
   眼: ['eye', 4],
   球: ['football', 4],
   钱: ['coin', 3.5],
@@ -72,7 +71,7 @@ const SWAP_ZH = {
   火: ['fire', 3],
   钟: ['clock', 3.5]
 };
-const SOLO_ZH = '月星花爱心',
+const SOLO_ZH = '月星花',
   /* 这些词里的字不是那个意思：火车的火不是一团火 */
   NOT_ZH = /^(火车|火箭|火锅|月台|月份|月光族|星期|日子|日记|日期|日常|日本|花费|花钱|云南|眼前|眼看|心思|酒店|钟情|爱好|球场)/;
 /* 人指定的：哪个字换成哪张照片。歌词改过、对不上了就不算 */

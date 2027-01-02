@@ -65,11 +65,12 @@ async function run() {
     assert.deepEqual(await p.evaluate(() => [S.lines[0].at,world.sc[0].pl]),['snow','snow']);
     /* 再做一个竖屏片段，换成另一种样子，不影响头一个 */
     await click('toExp');
+    await p.click('#outsD summary');
     await p.click('#outs > button');
     await click('rgClip');
     await p.selectOption('#cFrom','1');
     assert.deepEqual(await p.evaluate(() => [S.outs.length,S.outs[0].clip,S.clip.a > 4]),[2,null,true]);
-    await p.click('#eMore button[data-k=sub]');
+    await p.click('#eTabs button[data-k=sub]');
     await p.selectOption('#subOrigin','source');
     assert.match(await p.innerText('#subSample'),/0:05/);
     await click('expQ');
@@ -96,7 +97,7 @@ async function run() {
     assert.deepEqual(await p.evaluate(() => [S.outs.length,S.mode,!!MEDIA[S.mine[0]]]),[2,'ktv',true]);
     /* 整幅画存成图片 */
     await p.evaluate(() => go('export'));
-    await p.click('#eMore button[data-k=whole]');
+    await p.click('#eTabs button[data-k=pic]');
     const whole = p.waitForEvent('download', { timeout: 60000 });
     await click('expGo');
     assert.match((await whole).suggestedFilename(),/画报\.jpg$/);
@@ -108,7 +109,17 @@ async function run() {
     const bare = p.waitForEvent('download', { timeout: 60000 });
     await click('expGo');
     assert.match((await bare).suggestedFilename(),/画报 无字\.jpg$/);
-    await click('expB');
+    /* 挑两句，一句一张：存成一个压缩包；拼成长图：存成一张 */
+    await p.click('#picK button[data-k=some]');
+    if ((await p.evaluate(() => someNow().length)) < 2) await p.click('#sList button[aria-pressed=false]');
+    const two = p.waitForEvent('download', { timeout: 60000 });
+    await click('expGo');
+    assert.match((await two).suggestedFilename(),/图片 2 张\.zip$/);
+    await p.click('#sWay button[data-v=long]');
+    const long = p.waitForEvent('download', { timeout: 60000 });
+    await click('expGo');
+    assert.match((await long).suggestedFilename(),/长图\.jpg$/);
+    await p.click('#eTabs button[data-k=video]');
     /* 两个版本一次导出 */
     await p.click('#v-adv');
     await p.selectOption('#outQ','small');

@@ -343,7 +343,7 @@ function drawBlock(s, b, x, y, t, k) {
     size = S.size,
     id = s.L.i + '|' + (b.part || '') + '|' + size,
     /* 大画上再唱到同一句，镜头往回走的时候，上次的字先淡掉，再一个词一个词重新出来 */
-    old = s.first ? 1 - clamp((t - s.t + s.lead) / 0.25) : 0,
+    old = oldWords(s, t),
     age = w => (old && t < w.t ? 9 : t - w.t),
     dim = w => (t < w.t ? old : 1),
     cols = K.cut[world.kind === 'mural' ? s.seed % 3 : s.sc.pal];

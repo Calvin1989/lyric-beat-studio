@@ -219,7 +219,7 @@ const BY_WORD = {
   feather: 'feather swan',
   lips: 'lips rose',
   hand: 'hand',
-  hug: 'teddy statue',
+  hug: 'teddy swan hand',
   pray: 'angel candle statue',
   baby: 'teddy duck rabbit',
   ghost: 'skull moth',

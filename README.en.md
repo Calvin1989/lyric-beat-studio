@@ -22,7 +22,7 @@ No install, no account, your song is never uploaded　·　[简体中文](README
 
 ## One song, one picture
 
-The sky changes with the lyrics, the ground never breaks, and the camera keeps moving.<br>Save the whole thing as one big poster, with or without the words.
+The sky changes with the lyrics, the ground never breaks, and the camera keeps moving.<br>Save the whole thing as one big poster, or pick a few lines as single pictures, a long strip or a grid.
 
 <img src="docs/road.webp" width="100%" alt="A whole song as one long picture: savanna, room, cape, city, snow and seabed">
 

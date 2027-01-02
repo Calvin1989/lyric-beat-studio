@@ -1,12 +1,14 @@
-/* 导出的面板：一个大按钮导出视频；整幅画、封面、字幕各在里面一层 */
+/* 导出的面板：视频、图片、歌词文件三样并排，图片又分整幅画报、挑几句、封面 */
 let kind = 'video',
+  picKind = 'whole' /* 图片上次看的是哪一种 */,
   made = null /* 做好的 { k 哪一样, L [{ n 文件名, b 文件 }] } */,
   queue = ''; /* 一次导出几个版本时，现在是第几个 */
 const KINDS = {
-  video: { t: '导出视频', go: '导出视频', note: '' },
-  whole: { t: '整幅画报', go: '保存成图片', note: '', use: '一张大图，带不带歌词都行' },
-  cover: { t: '封面图', go: '保存封面', note: '拖画面下面的进度条挑一帧，标题在这里改。', use: 'JPG' },
-  sub: { t: '歌词、字幕文件', go: '保存成文件', note: '只要歌词和时间。放进剪映、Premiere 用 SRT；传到音乐平台用 LRC。', use: 'LRC、SRT、TTML……' }
+  video: { go: '导出视频', note: '' },
+  whole: { go: '保存画报', note: '' },
+  some: { go: '保存图片', note: '' },
+  cover: { go: '保存封面', note: '拖画面下面的进度条挑一帧，标题在这里改。' },
+  sub: { go: '保存成文件', note: '只要歌词和时间。放进剪映、Premiere 用 SRT；传到音乐平台用 LRC。' }
 };
 /* 上次导出量出来的：一秒成片有多大、要等多久。有了才估，不瞎猜 */
 const RATE_ = 'lyric-out-rate',
@@ -34,33 +36,27 @@ const RATE_ = 'lyric-out-rate',
       [a, b] = range();
     return q ? `，大约 ${mb(q[0] * (b - a))} MB，要等 ${waitText(q[1] * (b - a))}` : '';
   };
+const isPic = k => ['whole', 'some', 'cover'].includes(k);
 function setKind(k) {
   if (busy || kind === k) return;
   kind = k;
+  if (isPic(k)) picKind = k;
   bus.emit('kind', k);
   redoExp();
   $('exp').scrollTop = 0;
-  enter($('eForm'), { x: k === 'video' ? -18 : 18, ms: 240 });
 }
-for (const k in KINDS)
-  if (KINDS[k].use) {
-    const b = mk('button', 'lrow');
-    b.dataset.k = k;
-    b.append(mk('span', '', KINDS[k].t), mk('small', '', KINDS[k].use));
-    b.onclick = () => setKind(k);
-    $('eMore').append(b);
-  }
-$('expB').onclick = () => setKind('video');
+for (const b of $('eTabs').children) b.onclick = () => setKind(b.dataset.k === 'pic' ? picKind : b.dataset.k);
+for (const b of $('picK').children) b.onclick = () => setKind(b.dataset.k);
 function expForm() {
   const K = KINDS[kind];
-  $('expT').textContent = K.t;
-  $('expB').hidden = kind === 'video';
+  for (const b of $('eTabs').children) press(b, b.dataset.k === (isPic(kind) ? 'pic' : kind));
+  for (const b of $('picK').children) press(b, b.dataset.k === kind);
   for (const e of $('eForm').querySelectorAll('[data-for]')) e.hidden = !e.dataset.for.split(' ').includes(kind);
   const note = kind === 'whole' ? `全部 ${show.length} 句的画面都在这一张图上${S.vary ? '' : '，唱过好几遍的只画一次'}。拼一次要等一会儿。` : K.note;
   $('eNote').textContent = note;
   $('eNote').hidden = !note;
   $('eSum').textContent = SIZES[S.ratio].map(n => Math.round(n * qual().k)).join(' × ') + guess_();
-  $('expGo').textContent = made && made.k === kind ? '再导出一次' : K.go;
+  $('expGo').textContent = made && made.k === kind ? '再导出一次' : kind === 'some' ? someGo() : K.go;
   $('allGo').hidden = kind !== 'video' || S.outs.length < 2;
   $('allGo').textContent = `${S.outs.length} 个版本一次导出`;
   const ready_ = !!made && made.k === kind;
@@ -92,6 +88,8 @@ function expForm() {
       return d;
     })
   );
+  $('v-outs').textContent = S.outs.length > 1 ? `${S.outs.length} 个` : '';
+  if (S.outs.length > 1) $('outsD').open = true;
   $('v-adv').textContent = [qual().n.split('，').slice(0, 2).join('，'), $('fps60').checked ? '60 帧' : '30 帧'].filter(Boolean).join('，');
   if (kind === 'sub') {
     /* 双语的写法，没有译文就用不上 */
@@ -102,7 +100,7 @@ function expForm() {
     const first = subLines(part, $('subTr').checked, $('subOrigin').value === 'source')[0];
     $('subSample').textContent = (first ? '首句 ' + exact(first.t) + ' · ' + first.text : '这个范围内没有字幕');
     $('expGo').disabled = !first || busy;
-  } else $('expGo').disabled = busy;
+  } else $('expGo').disabled = busy || (kind === 'some' && !someNow().length);
   $('subCopy').disabled = $('expGo').disabled;
   $('subTrF').hidden = !S.lines.some(x => x.tr);
 }
@@ -296,14 +294,15 @@ $('expGo').onclick = async () => {
   if (kind === 'sub') $('expMsg').textContent = saveFile(fileName(outTag() + SUBS[$('subF').value].ext), subsNow());
   else if (kind !== 'video') {
     if (kind === 'whole') $('expMsg').textContent = '正在拼，拼好就存……';
-    const q = await saveStill();
-    if (!q) return;
-    if (!q.b) $('expMsg').textContent = '没有存成，这张图对浏览器来说太大了，换电脑再试。';
+    const L = await (kind === 'some' ? saveSome() : saveStill());
+    if (!L) return;
+    if (L.some(q => !q.b)) $('expMsg').textContent = '没有存成，这张图对浏览器来说太大了，换电脑再试。';
     else if (ALBUM) {
-      made = { k: kind, L: [q] };
+      made = { k: kind, L };
       expForm();
       $('expMsg').textContent = '做好了。' + ALBUM_SAY;
-    } else $('expMsg').textContent = saveFile(q.n, q.b);
+    } else if (L.length > 1 && ROOM === 1) $('expMsg').textContent = saveFile(fileName(` 图片 ${L.length} 张.zip`), await zipUp(L.map(q => ({ path: q.n, blob: q.b })))) + '几张图在一个压缩包里，双击解开。';
+    else for (const q of L) $('expMsg').textContent = saveFile(q.n, q.b);
   }
   else exportVideo();
 };

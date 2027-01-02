@@ -563,7 +563,7 @@ const lib = f => fs.readFileSync(path.join(root, 'lib', f + '.js'), 'utf8'),
     $(`var addScript = () => {}, MEDIA = {}, pen = { peek: true }, FONTS = [1, 2, 3, 4, 5], SIZES = { h: 1, v: 1, p: 1, s: 1 }, modeNow = () => S.mode;
       ${lib('cutouts')}
       ${lib('places')}
-      ${['pool', 'color', 'skins', 'cutouts', 'places', 'land', 'styles', 'world', 'weather', 'walls', 'doodle', 'play'].map(f => source('picture/' + f)).join('\n')}
+      ${['pool', 'color', 'skins', 'cutouts', 'places', 'land', 'styles', 'feel', 'world', 'weather', 'walls', 'doodle', 'play'].map(f => source('picture/' + f)).join('\n')}
       ${['look', 'outs', 'clean'].map(f => source('flow/' + f)).join('\n')}
       var draw = (L, style) => { S.lines = L.map((text, i) => ({ text, tr: '', t: 6 + i * 3, sec: Math.floor(i / 6) })); putOn(S, style); build(); };
       draw(${JSON.stringify(L)}, ${JSON.stringify(style)})`);
@@ -573,6 +573,15 @@ test('对准：一句里有几个字被甩到老远，收回到它旁边；好�
   same(go([1, 1.4, 1.8, 2.2, 30, 31]), [2, [1, 1.4, 1.8, 2.2, 2.6, 3]]);
   same(go([2, 20, 20.3, 20.6], 19.9), [1, [19.9, 20, 20.3, 20.6]]);
   same(go([1, 5, 6]), [0, [1, 5, 6]]);
+});
+test('没唱到东西的句子：按心情找得到图，中文没有整词就按字找；真没有才空着', $ => {
+  scene($, SONG);
+  const has = (l, id) => same($(`feelIn(${JSON.stringify(l)})`).includes(id), true);
+  has('苦辣酸甜', 'lemon');
+  has('永不磨灭', 'hourglass');
+  has('此心永系君身旁', 'teddy');
+  has('珠泪滚滚落红尘', 'eye');
+  same($(`feelIn('一人一力')`), []);
 });
 test('长卷：唱到的东西在画里；同样的歌词再唱一遍，还是同一个地方、同一张照片；一站接一站，中间不空', $ => {
   scene($, SONG);
@@ -588,6 +597,8 @@ test('大画：一句一格，再唱到同一句就回到老地方；没人唱�
   scene($, SONG, 'heart');
   $('S.vary = false; build()');
   same($('[world.kind, world.st.filter(s => s.first).length]'), ['mural', 2]);
+  /* 上次唱的字早淡掉了，再唱到时不能又整句冒出来 */
+  same($('world.st.every((s, i, A) => !!s.left === (!!s.first && A[i - 1].kind !== "line"))'), true);
   const P = $('world.st.filter(s => s.kind === "line").map(s => s.x + "," + s.y)');
   same([P[6], P[7], new Set(P).size], [P[0], P[1], 6]);
   same($('(e => world.st.every(s => Math.abs(s.x - e.x) * e.z <= 0.5 && Math.abs(s.y - e.y) * e.z <= 0.5))(world.st.at(-1))'), true);
@@ -649,8 +660,10 @@ test('字和图互动：英文换字母、中文换字、枪会喷字；不连�
     return $(`world.st.filter(s => s.kind === 'line').map(s => [swapAt(s)?.p.id, s.L.W[swapAt(s)?.w]?.w, actOf(s)?.kind])`);
   };
   const E = A(['I like your look', 'love me tonight', 'kill me with a knife', '月亮掉进海里', '我爱你', '随便说说的话', 'gun in my hand bang bang']);
-  same(E.map(x => x[0]), ['sunglasses', 'rose', 'sword', 'moon', 'rose', null, null].map(x => x ?? undefined));
-  same([E[0][1], E[1][1], E[3][1], E[4][1], E[6][2]], ['look', 'love', '月', '爱', 'shoot']);
+  same(E.map(x => x[0]), ['sunglasses', 'rose', 'sword', 'moon', null, null, null].map(x => x ?? undefined));
+  same([E[0][1], E[1][1], E[3][1], E[6][2]], ['look', 'love', '月', 'shoot']);
+  /* 爱换成一朵玫瑰，读的人看不出是爱字，不换 */
+  same(E[4][1] === '爱', false);
   const many = A(Array.from({ length: 30 }, (_, i) => ['love me now', '月亮出来了', 'look at me', '星星亮了'][i % 4] + ' '.repeat(i % 3) + 'abcdefghij'[i % 10]));
   same(many.filter((x, i) => i > 1 && x[2] && x[2] === many[i - 1][2] && x[2] === many[i - 2][2]).length < 12, true);
   same(A(['火车开过田野', '平常的日子里']).map(x => x[0]), [undefined, undefined]);
@@ -718,7 +731,7 @@ test('按歌词挑风格：说的事不一样，挑的就不一样', $ => {
 });
 test('每种风格都拼得出来，用的地方、照片、颜色、放法都有；每样素材都至少有一种风格或一个地方会用', $ => {
   scene($, SONG);
-  same($(`STYLES.flatMap(s => [s.props, s.flora, s.air, s.star].join(' ').split(' ')).concat(FEEL.flatMap(f => f[1])).filter(id => !hasCut(id))`), []);
+  same($(`STYLES.flatMap(s => [s.props, s.flora, s.air, s.star].join(' ').split(' ')).concat(FEEL.flatMap(f => f[1]), Object.values(FEEL_ZH).flat()).filter(id => !hasCut(id))`), []);
   same($(`STYLES.flatMap(s => s.places.split(' ')).filter(id => id && !PLACES[id])`), []);
   same($(`STYLES.filter(s => s.paper.split(' ').some(k => !SKINS[k]) || s.font.split(' ').some(k => !FONTS[k]) || (s.hour || 'day').split(' ').some(k => !HOURS[k]) || Object.keys(s.form).some(f => !FORMS[f])).map(s => s.id)`), []);
   same($(`STYLES.map(s => (draw(${JSON.stringify(SONG)}, s.id), world.st.filter(q => q.kind === 'line').length)).filter(n => n !== 8)`), []);

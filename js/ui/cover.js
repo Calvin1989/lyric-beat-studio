@@ -1,4 +1,4 @@
-/* 存成图片的两样：封面，停在哪一帧就用哪一帧，加上标题；整幅画报，把整首歌的画铺开。预览盖在平时的画面上，一放歌就让开 */
+/* 存成图片的：封面，停在哪一帧就用哪一帧，加上标题；整幅画报，把整首歌的画铺开；挑几句在 some.js。预览盖在平时的画面上，一放歌就让开 */
 let cov = null /* 正在做哪一样，封面还有标题那几项 */,
   covNo = 0,
   covFor = '';
@@ -21,8 +21,13 @@ async function drawStill() {
   if (cov.whole) {
     $('csafe').hidden = true;
     fullSize(true);
-    await wholePic(P, () => me === covNo, cov.words);
+    await wholePic(P, () => me === covNo, inked);
     if (me === covNo) fullSize(false);
+    return;
+  }
+  if (cov.some) {
+    $('csafe').hidden = true;
+    await someDraw(P, () => me === covNo);
     return;
   }
   const t = still(now());
@@ -52,30 +57,55 @@ const covSoon = () => {
 /* 预览框和平时的画面一样居中，留一样的边 */
 function covView() {
   $('covV').hidden = !cov || playing || busy;
-  if (cov && !cov.whole && !playing && !busy) covSoon();
+  if (cov && !cov.whole && !cov.some && !playing && !busy) covSoon();
 }
 /* 拼整幅画报。拼好以前先放着现在这一帧 */
 let wholeDone = null;
-function wholeNew(words) {
-  cov = { whole: 1, words };
-  for (const b of $('wWords').children) press(b, !!b.dataset.v === words);
-  shrinkTo($('cprev'), cv, 90);
+function wholeNew() {
+  cov = { whole: 1 };
+  shrinkTo($('cprev'), cv, 420);
   covView();
-  wholeDone = drawStill();
+  const say_ = '正在拼，先等一会儿……',
+    c = cov;
+  /* 换到这一页时会清一次提示，等它清完再写 */
+  Promise.resolve().then(() => cov === c && ($('expMsg').textContent = say_));
+  wholeDone = drawStill().then(() => {
+    if ($('expMsg').textContent === say_) $('expMsg').textContent = '';
+  });
 }
+/* 带不带歌词，整幅画报和挑几句共用 */
+let inked = true;
+const wordsForm = () => {
+  for (const b of $('wWords').children) press(b, !!b.dataset.v === inked);
+};
+wordsForm();
 $('wWords').onclick = e => {
   const v = e.target.dataset.v;
-  if (v != null && cov?.whole && !!v !== cov.words) wholeNew(!!v);
+  if (v == null || !!v === inked) return;
+  inked = !!v;
+  wordsForm();
+  redoExp();
+  if (cov?.whole) wholeNew();
+  else covSoon();
 };
 bus.on('kind', async k => {
   cov = null;
   covNo++;
   fullSize(false);
   covView();
-  if (!['cover', 'whole'].includes(k)) return;
+  /* 这两样和放到哪儿没关系，播放条收起来，图看得大一点 */
+  $('app').classList.toggle('nobar', k === 'whole' || k === 'some');
+  if (!isPic(k)) return;
   stop();
   if (k === 'whole') {
-    wholeNew(true);
+    wholeNew();
+    return;
+  }
+  if (k === 'some') {
+    cov = { some: 1 };
+    someOpen();
+    covView();
+    covSoon();
     return;
   }
   /* 换了歌，标题重新填；同一首歌里改过的都留着 */
@@ -105,7 +135,7 @@ const covRead = () =>
   });
 for (const id of ['cttl', 'csub', 'cr', 'cy', 'csize', 'clyr'])
   $(id).oninput = () => {
-    if (!cov || cov.whole) return;
+    if (!cov || cov.whole || cov.some) return;
     covRead();
     covSoon();
   };
@@ -117,5 +147,5 @@ async function saveStill() {
   await (c.whole ? wholeDone : drawStill());
   if (cov !== c) return null;
   const b = await new Promise(ok => $('cprev').toBlob(ok, 'image/jpeg', 0.92));
-  return { n: fileName(c.whole ? (c.words ? ' 画报.jpg' : ' 画报 无字.jpg') : ' 封面.jpg'), b };
+  return [{ n: fileName(c.whole ? (inked ? ' 画报.jpg' : ' 画报 无字.jpg') : ' 封面.jpg'), b }];
 }

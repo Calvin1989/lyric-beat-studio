@@ -396,6 +396,8 @@ function stillHere(s, t) {
   if (pen.flat || pen.far < 1 || q?.kind !== 'line') return 1;
   return Math.max(1 - clamp((t - q.t + 0.22) / 0.22), at && at.kind !== 'line' && at.t > s.t ? clamp((t - at.t + at.lead) / 0.5) : 0);
 }
+/* 镜头往回走的时候，上次唱的字还剩多浓 */
+const oldWords = (s, t) => (s.left ? 1 - clamp((t - s.t + s.lead) / 0.25) : 0);
 function drawSpell(s, b, x, y, mw, mh, t) {
   const c = spellRows(s, b, mw, mh),
     on = pen.warm ? 1 : stillHere(s, t);
@@ -408,7 +410,7 @@ function drawSpell(s, b, x, y, mw, mh, t) {
     gun = act?.kind === 'shoot' ? mouthAt(s, planOf(s), X) : null,
     plain = stuffOf(null, plainCol(), 'plaster'),
     /* 大画上再唱到同一句：上次的字先淡掉，再重新拼 */
-    old = s.first ? 1 - clamp((t - s.t + s.lead) / 0.25) : 0,
+    old = oldWords(s, t),
     sung = t > s.t && t < s.L.end,
     /* 镜头还在路上就开口了：先把这一行整个留在画面里，镜头到了它正好在自己的位置 */
     keep = (v, half) => {
@@ -540,7 +542,7 @@ function drawOrbit(s, b, x, t) {
     c = oneRow(s, A, 'OB'),
     a = mainAt(s, planOf(s), x - b.x * cv.width),
     r0 = Math.max(a.h, Math.min(a.w, a.h * 1.25)) / 2,
-    old = s.first ? 1 - clamp((t - s.t + s.lead) / 0.25) : 0;
+    old = oldWords(s, t);
   let z = u * 0.15 * S.size;
   /* 最多绕大半圈 */
   while (z > u * 0.05 && (c.w * z) / 100 > (r0 + z * 0.72) * 5) z *= 0.94;

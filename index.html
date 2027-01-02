@@ -591,11 +591,8 @@
           <button id="doneMine"></button>
         </div>
         <div id="doneF">
-          <button id="doneX" class="main big">导出视频</button>
-          <div class="row two">
-            <button id="doneW" title="整首歌的画铺成一张大图">存成画报</button>
-            <button id="doneE">细调</button>
-          </div>
+          <button id="doneX" class="main big"></button>
+          <button id="doneE" class="wide">细调歌词和时间</button>
         </div>
       </aside>
 
@@ -697,14 +694,23 @@
       <div id="veil" hidden></div>
       <aside id="exp" role="dialog" aria-label="导出">
         <div class="phead">
-          <button id="expB" class="quiet" data-i="back" data-only hidden>返回</button>
-          <h2 id="expT"></h2>
+          <h2>导出</h2>
           <span class="sp"></span>
           <button id="expQ" class="quiet" data-i="close" data-only>关闭</button>
         </div>
+        <!-- 三样东西一直摆在这里，点哪样下面就是哪样的设置，没有第二层 -->
+        <div class="seg" id="eTabs" role="group" aria-label="导出什么">
+          <button data-k="video">视频</button>
+          <button data-k="pic">图片</button>
+          <button data-k="sub">歌词文件</button>
+        </div>
         <div id="eForm">
           <div id="expChk" class="note" hidden></div>
-          <div id="outs" data-for="video sub"></div>
+          <div class="opt three" id="picK" data-for="whole some cover" role="group" aria-label="哪种图片">
+            <button data-k="whole">整幅画报<small>整首歌一张大图</small></button>
+            <button data-k="some">挑几句<small>一句一张，或者拼图</small></button>
+            <button data-k="cover">封面<small>一帧画面加标题</small></button>
+          </div>
           <p class="dim" id="eNote"></p>
           <div data-for="video">
             <h3>画面尺寸</h3>
@@ -753,6 +759,14 @@
               60 帧，镜头移动更顺。等得太久可以关掉
             </label>
           </details>
+          <details data-for="video" id="outsD">
+            <summary>
+              几个版本一起做
+              <small id="v-outs"></small>
+            </summary>
+            <p class="dim">比如横屏做整首，再加一个竖屏的副歌。每个版本的尺寸、长短、风格各记各的，歌词改一次都跟着变。</p>
+            <div id="outs"></div>
+          </details>
           <div data-for="sub">
             <label class="f">
               字幕格式
@@ -772,11 +786,31 @@
             <button id="subCopy" class="wide">复制内容</button>
             <p class="dim">要传到音乐平台的，可以复制下来，贴进它上传歌词的地方。</p>
           </div>
-          <div data-for="whole">
-            <div class="seg" id="wWords" role="group" aria-label="画报上要不要歌词">
+          <div data-for="whole some">
+            <div class="seg" id="wWords" role="group" aria-label="图上要不要歌词">
               <button data-v="1">带歌词</button>
               <button data-v="">只要画</button>
             </div>
+          </div>
+          <div data-for="some">
+            <h3>怎么存</h3>
+            <div class="seg" id="sWay" role="group" aria-label="怎么存">
+              <button data-v="one">一句一张</button>
+              <button data-v="long">拼成长图</button>
+              <button data-v="grid">拼成宫格</button>
+            </div>
+          </div>
+          <div data-for="some">
+            <h3>每张的尺寸</h3>
+            <div class="seg" id="sRatio" role="group" aria-label="每张的尺寸"></div>
+          </div>
+          <div data-for="some">
+            <div class="row">
+              <h3>要哪几句</h3>
+              <span class="sp"></span>
+              <button id="sAll" class="quiet"></button>
+            </div>
+            <div id="sList"></div>
           </div>
           <div data-for="cover">
             <label class="f">
@@ -814,7 +848,6 @@
             </label>
           </div>
           <p id="aud" class="note" hidden></p>
-          <div data-for="video" id="eMore"><h3>其他格式</h3></div>
         </div>
         <!-- 最下面这一条一直看得到：导出的按钮，导出时换成进度 -->
         <div id="expF">

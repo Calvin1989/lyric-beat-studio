@@ -16,7 +16,7 @@
 |---|---|---|
 | `core` | 项目数据、播放器、撤销、自动保存、存文件 | `state.js` 项目数据长什么样，`bus.js` 消息 |
 | `song` | 读歌词、找节拍、自动分段、听写、对时间、改歌词 | `lyrics.js` 读歌词，`formats.js` 读网易云和 Apple Music 的歌词，`align.js` 听歌对时间，`scribe.js` 没有歌词时听写，`compare.js` 拿听到的和歌词比，找漏掉的 |
-| `picture` | 画面和导出 | `styles.js` 十四种风格，`world.js` 整首歌排成一幅画，`collage.js` 把它画出来，`frame.js` 画出第几秒的一帧，预览和导出都用它 |
+| `picture` | 画面和导出 | `styles.js` 十四种风格，`feel.js` 没唱到东西时按心情配什么图，`world.js` 整首歌排成一幅画，`collage.js` 把它画出来，`frame.js` 画出第几秒的一帧，预览和导出都用它 |
 | `flow` | 放歌、示例、项目的打开和保存、成片版本 | `song.js` 放歌、放歌词，`outs.js` 几个版本 |
 | `ui` | 界面 | `shell.js` 换页面、开左边的栏 |
 
@@ -39,7 +39,7 @@
 | `proof` | 边听边改听写的草稿。项目里 `draft` 为真就停在这一页 | `proof.js` |
 | `pick` | 选风格 | `choose.js` |
 | `edit` | 编辑器 | 见下 |
-| `export` | 导出，盖在编辑器上的一层 | `export.js`、`range.js` 多长、`outs.js` 几个版本、`cover.js` 封面和整幅长画 |
+| `export` | 导出，盖在编辑器上的一层 | `export.js`、`range.js` 多长、`outs.js` 几个版本、`cover.js` 封面和整幅画报、`some.js` 挑几句存成图 |
 
 成片和编辑器是同一页 `edit`：`S.plain` 为真时只看成片，旁边是 `done.js` 管的那几样（漏掉的歌词在 `miss.js`），编辑用的都收着。
 
@@ -88,7 +88,8 @@
 
 | 文件 | 内容 |
 |---|---|
-| `styles.js` | 十四种风格 `STYLES`。想加一种照着写一条，再在 `img/` 里放一张同名的 `.webp` 小图给首页用。`FEEL` 是唱到心情时能想到的东西 |
+| `styles.js` | 十四种风格 `STYLES`。想加一种照着写一条，再在 `img/` 里放一张同名的 `.webp` 小图给首页用。 |
+| `feel.js` | 唱到的是心情、没有东西可贴时配什么图。想加就在 `FEEL` 里照着写一行，`FEEL_ZH` 是中文一个词都对不上时按字找的 |
 | `places.js` | 实景：54 处地方 `PLACES`，写着唱到哪些词去那里、那里常有什么。想多认一个词，加在那一行 |
 | `cutouts.js` | 照片：哪个词用哪张 `THINGS`，没有正好的照片时借哪样 `BY_WORD`，加白边做成贴纸 |
 | `skins.js` | 九种颜色：实景和照片怎么调色，字用什么颜色；一首歌用哪几样 `myLook` |

@@ -7193,7 +7193,7 @@ const BY_WORD = {
   feather: 'feather swan',
   lips: 'lips rose',
   hand: 'hand',
-  hug: 'teddy statue',
+  hug: 'teddy swan hand',
   pray: 'angel candle statue',
   baby: 'teddy duck rabbit',
   ghost: 'skull moth',
@@ -8116,30 +8116,6 @@ const STYLES = [
 ];
 const styleBy = id => STYLES.find(s => s.id === id) || STYLES[0],
   styleNow = () => styleBy(S.style);
-const FEEL = [
-  ['想你 想念 思念 惦记 牵挂 miss missing', 'telephone envelope moon'],
-  ['爱 喜欢 心动 love loving loved adore', 'rose ring swan lips'],
-  ['孤单 孤独 寂寞 一个人 独自 alone lonely', 'armchair streetlight owl crow'],
-  ['等 等待 等你 wait waiting', 'clock pocketwatch hourglass armchair'],
-  ['时间 时光 永远 一生 岁月 time forever always never', 'hourglass pocketwatch clock'],
-  ['离开 再见 告别 走了 分开 goodbye leave leaving gone', 'suitcase train door'],
-  ['哭 眼泪 流泪 难过 伤心 tears cry sad', 'eye umbrella bottle'],
-  ['笑 快乐 开心 幸福 happy smile laugh', 'balloon cake icecream sunflower'],
-  ['听 声音 安静 沉默 listen hear sound quiet', 'headphones radio gramophone shell'],
-  ['说 告诉 话 承诺 谎言 say said tell talk speak words', 'mic telephone lips mask'],
-  ['看 看见 遇见 眼前 see look looking watch', 'eye camera sunglasses mirror'],
-  ['记得 忘记 忘了 回忆 remember forget', 'camera frame book key'],
-  ['手 牵手 放手 握 hold hand hands touch', 'hand ring'],
-  ['命运 运气 选择 赌 fate luck choose chance', 'card dice coin'],
-  ['累 疲惫 慢 tired slow', 'snail sofa bathtub'],
-  ['勇敢 坚强 不怕 brave strong fear afraid', 'lion boxingglove sword'],
-  ['自由 free freedom', 'cage bird balloon horse'],
-  ['世界 world', 'globe'],
-  ['路 走 远方 way walk far', 'compass sneaker bike'],
-  ['疯狂 疯 crazy mad wild', 'tiger skull robot'],
-  ['完美 漂亮 美丽 beautiful perfect pretty', 'peacock statue fan vase'],
-  ['希望 愿望 相信 hope wish believe', 'star candle dandelion angel']
-].map(([w, p]) => [new Set(w.split(' ')), p.split(' ')]);
 function groupsIn(groups) {
   const M = new Map();
   groups.forEach((ws, i) => ws.forEach(w => M.set(w, [...(M.get(w) || []), i])));
@@ -8151,9 +8127,7 @@ function groupsIn(groups) {
     return R.map(w => [w, M.get(w)]);
   };
 }
-const feels = groupsIn(FEEL.map(f => [...f[0]])),
-  likesOf = groupsIn(STYLES.map(s => s.like.split(' ')));
-const feelIn = l => [...new Set(feels(l).flatMap(([, A]) => A.flatMap(i => FEEL[i][1])))].filter(hasCut);
+const likesOf = groupsIn(STYLES.map(s => s.like.split(' ')));
 function rankStyles(text) {
   const V = STYLES.map(() => 0),
     L = text.split('\n').filter(s => s.trim()),
@@ -8177,6 +8151,123 @@ function rankStyles(text) {
   return STYLES.map((s, i) => [s.id, V[i] + 0.9 * rnd(sd + i * 13)])
     .sort((a, b) => b[1] - a[1])
     .map(r => r[0]);
+}
+;
+/* js/picture/feel.js */
+const FEEL = [
+  ['想你 想念 思念 惦记 牵挂 相思 miss missing', 'telephone envelope moon'],
+  ['爱 喜欢 心动 深情 情深 爱意 love loving loved adore kiss', 'rose ring swan lips'],
+  ['孤单 孤独 寂寞 一个人 独自 独行 alone lonely', 'armchair streetlight owl crow'],
+  ['等 等待 等你 wait waiting waited stay stayed still', 'clock pocketwatch hourglass armchair'],
+  ['时间 时光 永远 一生 岁月 此生 永恒 永久 一辈子 永不 time times forever always never ever', 'hourglass pocketwatch clock'],
+  ['离开 再见 告别 走了 分开 分离 离去 远离 散场 goodbye leave leaving gone left away', 'suitcase train door'],
+  ['哭 眼泪 流泪 难过 伤心 悲伤 伤悲 tears tear cry crying sad sorrow', 'eye umbrella bottle'],
+  ['痛 痛苦 疼 受伤 伤口 pain hurt hurts ache aching', 'bottle mask mirror'],
+  ['笑 快乐 开心 幸福 欢畅 欢乐 欢笑 happy smile smiling laugh fun funny party', 'balloon cake icecream sunflower'],
+  ['听 声音 安静 沉默 宁静 listen hear heard sound quiet silence silent', 'headphones radio gramophone shell'],
+  ['喧嚣 吵 大声 呐喊 喊 loud shout scream', 'boombox bell drum'],
+  ['说 告诉 话 承诺 谎言 诉说 say said says tell telling told talk speak words voice name', 'mic telephone lips mask'],
+  ['看 看见 遇见 眼前 望着 凝望 see seen look looking watch stare', 'eye camera sunglasses mirror'],
+  ['记得 忘记 忘了 回忆 往事 过往 曾经 从前 当初 留住 remember forget memory memories past before', 'camera frame book key'],
+  ['手 牵手 放手 握 握紧 hold holding hand hands touch reach', 'hand ring'],
+  ['陪 陪伴 陪你 相伴 一起 同在 我们 身旁 身边 相拥 怀抱 拥抱 抱 friend friends together baby hug', 'teddy swan hand dog'],
+  ['命运 运气 选择 赌 缘分 天意 fate luck choose chance game games', 'card dice coin'],
+  ['累 疲惫 慢 懒 tired slow lazy', 'snail sofa bathtub'],
+  ['睡 睡着 晚安 醒来 失眠 sleep sleeping awake wake', 'sofa bulb teddy'],
+  ['勇敢 坚强 不怕 勇气 去闯 热血 势不可挡 不可阻挡 brave strong fear afraid scared fight', 'lion boxingglove sword'],
+  ['自由 翱翔 解脱 飞翔 飞 free freedom fly flying', 'cage bird balloon horse eagle'],
+  ['世界 天地 人间 world everywhere', 'globe'],
+  ['路 走 远方 前行 路程 旅程 旅途 脚步 方向 迷失 迷茫 way ways walk walking far road lost follow following', 'compass sneaker bike suitcase'],
+  ['跑 奔跑 奔腾 狂野 追 追逐 追求 追赶 run running chase wild fast', 'horse sneaker motorcycle'],
+  ['疯狂 疯 crazy mad insane', 'tiger skull robot'],
+  ['完美 漂亮 美丽 美好 beautiful perfect pretty', 'peacock statue fan vase'],
+  ['希望 愿望 相信 信仰 愿 祝福 祈祷 但愿 hope wish believe pray faith god', 'star candle dandelion angel'],
+  ['随风 风吹 轻轻 飘 飘散 飘荡 消失 消散 逝去 而逝 轻 blow blown float fade faded air breathe', 'feather dandelion hotairballoon butterfly'],
+  ['心跳 真心 内心 心里 心中 心间 心底 心情 此心 heart', 'lock key candle hand'],
+  ['梦 梦境 梦想 做梦 梦里 梦见 dream dreams dreaming', 'moon cloud sailboat hotairballoon'],
+  ['夜 黑夜 夜晚 深夜 今夜 night tonight midnight dark darkness shadow shadows', 'moon owl bulb streetlight'],
+  ['光 光芒 照亮 点亮 明亮 闪亮 light bright', 'bulb lantern candle lighthouse'],
+  ['温暖 温柔 暖 warm warmth', 'candle teacup cat lantern'],
+  ['冷 寒冷 冰冷 cold', 'snowman hat teacup'],
+  ['痛快 品尝 滋味 味道 尝 taste eat hungry', 'strawberry burger icecream coffee'],
+  ['甜 甜蜜 苦辣酸甜 酸甜苦辣 酸 苦 sweet sugar bitter', 'lemon cake coffee lollipop'],
+  ['分享 分给 送给 礼物 gift give gave giving share sharing', 'cake envelope rose'],
+  ['珍惜 拥有 珍贵 宝贵 属于 keep mine own treasure', 'ring coin key crown'],
+  ['遗憾 后悔 错过 错 无憾 无悔 regret sorry wrong mistake fault', 'envelope clock door'],
+  ['忧虑 烦恼 烦 纷扰 压力 担心 worry trouble problem problems stress', 'umbrella typewriter snail'],
+  ['秘密 隐藏 掩埋 藏 secret secrets hide hidden mystery', 'lock key mask'],
+  ['水 流水 水面 涟漪 波浪 波涛 荡漾 流淌 汹涌 河 黄河 江 river water wave waves deep', 'ship fish sailboat shell'],
+  ['沙 黄沙 沙漠 desert sand', 'cactus compass'],
+  ['古老 传说 历史 不朽 故事 story stories ancient old', 'column book typewriter statue'],
+  ['跳舞 舞动 舞 dance dancing', 'dress heels record'],
+  ['唱 唱歌 歌声 歌 旋律 sing singing song songs melody', 'mic gramophone record'],
+  ['春 春天 春意 花开 盛开 万紫千红 spring bloom', 'cherryblossom tulip butterfly'],
+  ['秋 秋水 秋风 autumn', 'ginkgo crane'],
+  ['午后 下午 清晨 早晨 阳光 明天 morning day days today tomorrow sunshine', 'sun teacup coffee sunflower'],
+  ['钱 富 money rich pay gold', 'coin crown trophy'],
+  ['赢 胜利 第一 成功 win winning winner champion best', 'trophy crown'],
+  ['想 知道 为什么 为何 答案 明白 know think thinking thought mind wonder why learned', 'book globe typewriter robot'],
+  ['开始 出发 起点 start begin go going', 'rocket sneaker bike'],
+  ['停 结束 最后 结局 stop end over last finally', 'clock door train'],
+  ['坏 恶 魔鬼 bad evil devil hate enemy enemies', 'skull crow mask'],
+  ['掉 坠落 落下 fall falls falling fell drop down', 'umbrella feather ginkgo'],
+  ['上 升起 起来 高 rise rising up high higher', 'hotairballoon rocket eagle'],
+  ['燃烧 点燃 热 burn burning burnt hot', 'fire candle'],
+  ['破碎 碎 心碎 broken break breaks', 'mirror plate vase'],
+  ['开车 兜风 ride drive driving', 'car motorcycle bike'],
+  ['需要 想要 want wanna need needs wanting', 'hand strawberry lollipop'],
+  ['生命 活着 生活 人生 life live lives living alive', 'sunflower butterfly clock'],
+  ['真 真实 真挚 真诚 real true truth', 'mirror candle'],
+  ['假 虚假 虚幻 伪装 fake lie lies lying', 'mask mirror']
+].map(([w, p]) => [new Set(w.split(' ')), p.split(' ')]);
+const FEEL_ZH = {};
+for (const [ch, p] of [
+  ['爱情恋', 'rose ring swan'],
+  ['心', 'lock key candle hand'],
+  ['泪哭悲愁', 'eye umbrella'],
+  ['痛伤碎', 'mirror bottle'],
+  ['梦', 'moon cloud sailboat'],
+  ['夜晚', 'moon owl bulb'],
+  ['光亮明', 'bulb candle lantern'],
+  ['风飘', 'feather dandelion hotairballoon'],
+  ['水河江波浪', 'fish sailboat ship'],
+  ['春', 'cherryblossom tulip'],
+  ['秋', 'ginkgo crane'],
+  ['草绿柳', 'butterfly clover deer'],
+  ['花', 'rose lily dahlia'],
+  ['路走行途', 'compass sneaker suitcase'],
+  ['飞翔', 'bird eagle plane'],
+  ['唱歌曲', 'mic gramophone record'],
+  ['舞', 'dress heels'],
+  ['笑欢乐喜', 'sunflower balloon cake'],
+  ['陪伴共同', 'teddy swan dog'],
+  ['永恒久', 'hourglass clock'],
+  ['时刻年岁', 'pocketwatch clock hourglass'],
+  ['离别分散', 'suitcase train'],
+  ['愿盼祝', 'star candle dandelion'],
+  ['命运缘', 'card dice'],
+  ['孤独寂', 'owl armchair streetlight'],
+  ['静默', 'cat candle'],
+  ['忘忆往昔', 'camera frame book'],
+  ['空', 'cage bottle'],
+  ['迷茫惑', 'compass mask'],
+  ['寄信写', 'envelope typewriter'],
+  ['看望见', 'eye camera'],
+  ['听', 'headphones shell'],
+  ['说讲语', 'mic telephone'],
+  ['美', 'peacock vase fan'],
+  ['火热燃', 'fire candle'],
+  ['醉', 'wineglass beer'],
+  ['金', 'coin trophy'],
+  ['天', 'cloud hotairballoon'],
+  ['家', 'house lantern'],
+  ['等候', 'armchair clock']
+])
+  for (const c of ch) FEEL_ZH[c] = p.split(' ');
+const feels = groupsIn(FEEL.map(f => [...f[0]]));
+function feelIn(l) {
+  const A = feels(l).flatMap(([, G]) => G.flatMap(i => FEEL[i][1]));
+  return [...new Set(A.length ? A : [...l].flatMap(c => FEEL_ZH[c] || []))].filter(hasCut);
 }
 ;
 /* js/picture/world.js */
@@ -8495,7 +8586,7 @@ function planLine(x, c, seed0, take, last, mine, met, nth) {
     guest = k => {
       const A = k === 1 ? feelIn(Ln.text + ' ' + (Ln.tr || '')).filter(fit_) : [],
         B = ids(K.props).filter(fit_),
-        id = A.length && rnd(seed + k * 3) < 0.75 ? any(A, k) : any(B.length ? B : ids(K.props), k);
+        id = A.length ? any(A, k) : any(B.length ? B : ids(K.props), k);
       if (id) pics.push(take(id));
     };
   if (Ln.icon && !no) pics[0] = { ...(pickOf(Ln.icon) || { id: Ln.icon, n: 0 }), wi: pics[0]?.wi ?? -1 };
@@ -8601,6 +8692,7 @@ function planWorld() {
     s.pics ??= [];
     s.set ??= [];
     s.len = s.L ? s.L.end - s.t : (q ? q.t : dur) - s.t;
+    s.left = !!s.first && p?.kind !== 'line';
     const [stop, a, b] = S.mode === 'word' ? [0.4, 0.2, 0.75] : [0.12, 0.3, 1.25]; /* 逐词出现的，唱完整句多留一会儿再走 */
     s.lead = !p ? 0 : clamp(s.t - (p.L ? lastOf(p.L.W).t + stop : p.t + 0.6), a, p.all ? 1.7 : b);
     s.tail = s.all ? clamp(s.len * 0.4, 0.8, 2) : clamp(s.len * 0.2, 0.32, 0.8);
@@ -9340,8 +9432,6 @@ const SWAP_ZH = {
   阳: ['sun', 4],
   星: ['star', 4.5],
   花: ['gerbera', 4],
-  爱: ['rose', 4],
-  心: ['rose', 2.6],
   眼: ['eye', 4],
   球: ['football', 4],
   钱: ['coin', 3.5],
@@ -9357,7 +9447,7 @@ const SWAP_ZH = {
   火: ['fire', 3],
   钟: ['clock', 3.5]
 };
-const SOLO_ZH = '月星花爱心',
+const SOLO_ZH = '月星花',
   NOT_ZH = /^(火车|火箭|火锅|月台|月份|月光族|星期|日子|日记|日期|日常|日本|花费|花钱|云南|眼前|眼看|心思|酒店|钟情|爱好|球场)/;
 function swapSet(s) {
   const q = S.lines[s.L.i]?.swap,
@@ -9880,6 +9970,7 @@ function stillHere(s, t) {
   if (pen.flat || pen.far < 1 || q?.kind !== 'line') return 1;
   return Math.max(1 - clamp((t - q.t + 0.22) / 0.22), at && at.kind !== 'line' && at.t > s.t ? clamp((t - at.t + at.lead) / 0.5) : 0);
 }
+const oldWords = (s, t) => (s.left ? 1 - clamp((t - s.t + s.lead) / 0.25) : 0);
 function drawSpell(s, b, x, y, mw, mh, t) {
   const c = spellRows(s, b, mw, mh),
     on = pen.warm ? 1 : stillHere(s, t);
@@ -9891,7 +9982,7 @@ function drawSpell(s, b, x, y, mw, mh, t) {
     X = x - b.x * cv.width,
     gun = act?.kind === 'shoot' ? mouthAt(s, planOf(s), X) : null,
     plain = stuffOf(null, plainCol(), 'plaster'),
-    old = s.first ? 1 - clamp((t - s.t + s.lead) / 0.25) : 0,
+    old = oldWords(s, t),
     sung = t > s.t && t < s.L.end,
     keep = (v, half) => {
       const d = half + u * 0.04;
@@ -10014,7 +10105,7 @@ function drawOrbit(s, b, x, t) {
     c = oneRow(s, A, 'OB'),
     a = mainAt(s, planOf(s), x - b.x * cv.width),
     r0 = Math.max(a.h, Math.min(a.w, a.h * 1.25)) / 2,
-    old = s.first ? 1 - clamp((t - s.t + s.lead) / 0.25) : 0;
+    old = oldWords(s, t);
   let z = u * 0.15 * S.size;
   while (z > u * 0.05 && (c.w * z) / 100 > (r0 + z * 0.72) * 5) z *= 0.94;
   const R = r0 + z * 0.72,
@@ -10970,7 +11061,7 @@ function drawBlock(s, b, x, y, t, k) {
     mh = b.h * H,
     size = S.size,
     id = s.L.i + '|' + (b.part || '') + '|' + size,
-    old = s.first ? 1 - clamp((t - s.t + s.lead) / 0.25) : 0,
+    old = oldWords(s, t),
     age = w => (old && t < w.t ? 9 : t - w.t),
     dim = w => (t < w.t ? old : 1),
     cols = K.cut[world.kind === 'mural' ? s.seed % 3 : s.sc.pal];
@@ -11579,24 +11670,25 @@ function drawScroll(s, t) {
   g.restore();
   drawBye(a - 2.6);
 }
+async function inkSure(fn, going, words, as = null) {
+  for (let i = 0; i < 9 && going(); i++) {
+    lacks.length = 0;
+    pen.mode = words ? as : 'none';
+    let r;
+    try {
+      r = fn();
+    } finally {
+      pen.mode = null;
+    }
+    if (!lacks.length) return r;
+    await Promise.all(lacks.splice(0));
+  }
+}
 async function wholePic(P, going = () => true, words = true) {
   const W = cv.width,
     H = cv.height,
     road = world.kind === 'road',
-    sure = async fn => {
-      for (let i = 0; i < 9 && going(); i++) {
-        lacks.length = 0;
-        pen.mode = !words ? 'none' : inPic() ? null : 'word';
-        let r;
-        try {
-          r = fn();
-        } finally {
-          pen.mode = null;
-        }
-        if (!lacks.length) return r;
-        await Promise.all(lacks.splice(0));
-      }
-    },
+    sure = fn => inkSure(fn, going, words, inPic() ? null : 'word'),
     rest = () => new Promise(ok => setTimeout(ok));
   await loadFonts();
   await needWorld();
@@ -18768,7 +18860,7 @@ function doneForm() {
 bus.on('step state bad edited refresh range', doneForm);
 bus.on('state', () => {
   $('doneH').textContent = S.demo ? '这是示例' : '做好了，看一遍';
-  $('doneX').textContent = S.demo ? '用我的歌做一个' : '导出视频';
+  $('doneX').textContent = S.demo ? '用我的歌做一个' : '导出视频、图片、歌词';
   $('demoP').hidden = !S.demo;
 });
 bus.on('job', (s, v) => {
@@ -18787,10 +18879,6 @@ $('toDone').onclick = () => {
   $('done').scrollTop = 0;
 };
 $('doneX').onclick = () => (S.demo ? $('pickSong').click() : go('export'));
-$('doneW').onclick = () => {
-  go('export');
-  setKind('whole');
-};
 $('doneE').onclick = () => openSide('list');
 ;
 /* js/ui/tune.js */
@@ -19093,8 +19181,13 @@ async function drawStill() {
   if (cov.whole) {
     $('csafe').hidden = true;
     fullSize(true);
-    await wholePic(P, () => me === covNo, cov.words);
+    await wholePic(P, () => me === covNo, inked);
     if (me === covNo) fullSize(false);
+    return;
+  }
+  if (cov.some) {
+    $('csafe').hidden = true;
+    await someDraw(P, () => me === covNo);
     return;
   }
   const t = still(now());
@@ -19123,29 +19216,51 @@ const covSoon = () => {
 };
 function covView() {
   $('covV').hidden = !cov || playing || busy;
-  if (cov && !cov.whole && !playing && !busy) covSoon();
+  if (cov && !cov.whole && !cov.some && !playing && !busy) covSoon();
 }
 let wholeDone = null;
-function wholeNew(words) {
-  cov = { whole: 1, words };
-  for (const b of $('wWords').children) press(b, !!b.dataset.v === words);
-  shrinkTo($('cprev'), cv, 90);
+function wholeNew() {
+  cov = { whole: 1 };
+  shrinkTo($('cprev'), cv, 420);
   covView();
-  wholeDone = drawStill();
+  const say_ = '正在拼，先等一会儿……',
+    c = cov;
+  Promise.resolve().then(() => cov === c && ($('expMsg').textContent = say_));
+  wholeDone = drawStill().then(() => {
+    if ($('expMsg').textContent === say_) $('expMsg').textContent = '';
+  });
 }
+let inked = true;
+const wordsForm = () => {
+  for (const b of $('wWords').children) press(b, !!b.dataset.v === inked);
+};
+wordsForm();
 $('wWords').onclick = e => {
   const v = e.target.dataset.v;
-  if (v != null && cov?.whole && !!v !== cov.words) wholeNew(!!v);
+  if (v == null || !!v === inked) return;
+  inked = !!v;
+  wordsForm();
+  redoExp();
+  if (cov?.whole) wholeNew();
+  else covSoon();
 };
 bus.on('kind', async k => {
   cov = null;
   covNo++;
   fullSize(false);
   covView();
-  if (!['cover', 'whole'].includes(k)) return;
+  $('app').classList.toggle('nobar', k === 'whole' || k === 'some');
+  if (!isPic(k)) return;
   stop();
   if (k === 'whole') {
-    wholeNew(true);
+    wholeNew();
+    return;
+  }
+  if (k === 'some') {
+    cov = { some: 1 };
+    someOpen();
+    covView();
+    covSoon();
     return;
   }
   if (covFor !== S.file + S.ttl + S.sub) {
@@ -19174,7 +19289,7 @@ const covRead = () =>
   });
 for (const id of ['cttl', 'csub', 'cr', 'cy', 'csize', 'clyr'])
   $(id).oninput = () => {
-    if (!cov || cov.whole) return;
+    if (!cov || cov.whole || cov.some) return;
     covRead();
     covSoon();
   };
@@ -19185,18 +19300,192 @@ async function saveStill() {
   await (c.whole ? wholeDone : drawStill());
   if (cov !== c) return null;
   const b = await new Promise(ok => $('cprev').toBlob(ok, 'image/jpeg', 0.92));
-  return { n: fileName(c.whole ? (c.words ? ' 画报.jpg' : ' 画报 无字.jpg') : ' 封面.jpg'), b };
+  return [{ n: fileName(c.whole ? (inked ? ' 画报.jpg' : ' 画报 无字.jpg') : ' 封面.jpg'), b }];
 }
+;
+/* js/ui/some.js */
+const some = { on: new Set() /* 挑了哪几句，记的是 S.lines 里的那一行 */, at: null /* 刚点的那一句，一句一张时预览它 */, way: 'one', r: '' };
+const someNow = () => show.filter(s => some.on.has(S.lines[s.i])),
+  someGo = () => {
+    const n = someNow().length;
+    return !n ? '先挑一句' : some.way === 'one' && n > 1 ? `保存 ${n} 张图片` : '保存图片';
+  };
+function someOpen() {
+  const t = now();
+  for (const x of some.on) if (!S.lines.includes(x)) some.on.delete(x);
+  if (!someNow().length) {
+    const s = show.findLast(s => s.t <= t + 0.01) || show[0];
+    some.on.add(S.lines[s.i]);
+    some.at = S.lines[s.i];
+  }
+  some.r ||= S.ratio;
+  someForm();
+  someList();
+}
+function someForm() {
+  for (const b of $('sWay').children) press(b, b.dataset.v === some.way);
+  for (const b of $('sRatio').children) press(b, b.dataset.v === some.r);
+  for (const b of $('sList').children) press(b, some.on.has(b.line));
+  $('sAll').textContent = someNow().length === show.length ? '都不要' : '全都要';
+}
+const someNew = () => {
+  someForm();
+  redoExp();
+  covSoon();
+};
+let listNo = 0;
+async function someList() {
+  const me = ++listNo,
+    going = () => me === listNo && kind === 'some' && page === 'export';
+  $('sList').replaceChildren(
+    ...show.map(s => {
+      const b = mk('button'),
+        c = mk('canvas');
+      b.line = S.lines[s.i];
+      [c.width, c.height] = [224, 126];
+      b.title = b.line.text;
+      b.append(c, mk('small', '', b.line.text));
+      b.onclick = () => {
+        some.on.has(b.line) ? some.on.delete(b.line) : some.on.add(b.line);
+        some.at = b.line;
+        someNew();
+      };
+      return b;
+    })
+  );
+  someForm();
+  await loadFonts();
+  await needWorld();
+  for (const [k, s] of [...show].entries()) {
+    await new Promise(ok => setTimeout(ok, 8));
+    if (!going()) return;
+    const c = $('sList').children[k]?.firstChild;
+    if (c) await lineOn(c, s, going, true);
+  }
+}
+const lineOn = async (c, s, going, words) => {
+  const t = goodAt(s);
+  await mediaAt(t);
+  await inkSure(
+    () => {
+      cache.clear();
+      onCanvas(
+        c,
+        () => {
+          pen.hush = !words;
+          frame(t);
+        },
+        { ...beatAt(t), p: 0.4 }
+      );
+      cache.clear();
+    },
+    going,
+    words
+  );
+};
+const gridOf = n => (n < 4 ? n : n === 4 ? 2 : n < 10 ? 3 : 4),
+  TALL = 15600;
+function longOf(n, w, h) {
+  let c = 1;
+  while (c < 4 && (TALL / (h * Math.ceil(n / c))) * w < 700) c++;
+  return c;
+}
+async function someDraw(P, going) {
+  await loadFonts();
+  await needWorld();
+  const A = someNow(),
+    [w, h] = SIZES[some.r];
+  if (!going()) return;
+  if (!A.length || some.way === 'one') {
+    const s = A.find(s => S.lines[s.i] === some.at) || A[0];
+    [P.width, P.height] = [w, h];
+    if (s) await lineOn(P, s, going, inked);
+    return;
+  }
+  const cols = some.way === 'long' ? longOf(A.length, w, h) : gridOf(A.length),
+    rows = Math.ceil(A.length / cols),
+    k = Math.min(1, (some.way === 'long' ? Math.max(1080, cols * 720) : Math.min(3240, cols * 1620)) / (w * cols), Math.sqrt((PIC_MAX * 0.94) / (w * h * cols * rows)), TALL / (h * rows)),
+    c = document.createElement('canvas'),
+    a = (c.width = Math.round(w * k)),
+    b = (c.height = Math.round(h * k)),
+    gap = Math.round(Math.min(a, b) * 0.02);
+  P.width = a * cols + gap * (cols + 1);
+  P.height = b * rows + gap * (rows + 1);
+  const q = P.ctx || (P.ctx = P.getContext('2d', { alpha: false }));
+  q.fillStyle = skinNow().rim;
+  q.fillRect(0, 0, P.width, P.height);
+  for (const [i, s] of A.entries()) {
+    await lineOn(c, s, going, inked);
+    if (!going()) return;
+    const j = Math.floor(i / cols),
+      n = Math.min(cols, A.length - j * cols),
+      x0 = (P.width - n * a - (n - 1) * gap) / 2;
+    q.drawImage(c, x0 + (i % cols) * (a + gap), gap + j * (b + gap));
+    await new Promise(ok => setTimeout(ok));
+  }
+}
+async function saveSome() {
+  const A = someNow(),
+    me = ++covNo,
+    going = () => me === covNo && kind === 'some',
+    jpg = c => new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.92)),
+    tag = s => S.lines[s.i].text.replace(/[^\p{L}\p{N} ]/gu, '').trim().slice(0, 20) || '没有字',
+    L = [];
+  $('expGo').disabled = true;
+  try {
+    if (some.way !== 'one') {
+      $('expMsg').textContent = '正在拼……';
+      await someDraw($('cprev'), going);
+      return going() ? [{ n: fileName(some.way === 'long' ? ' 长图.jpg' : ' 宫格.jpg'), b: await jpg($('cprev')) }] : null;
+    }
+    const c = document.createElement('canvas');
+    [c.width, c.height] = SIZES[some.r];
+    for (const [i, s] of A.entries()) {
+      if (A.length > 1) $('expMsg').textContent = `正在画第 ${i + 1} 张，共 ${A.length} 张……`;
+      await lineOn(c, s, going, inked);
+      if (!going()) return null;
+      L.push({ n: A.length > 1 ? `${String(i + 1).padStart(2, '0')} ${tag(s)}.jpg` : fileName(` ${tag(s)}.jpg`), b: await jpg(c) });
+    }
+    return L;
+  } finally {
+    $('expGo').disabled = !someNow().length && kind === 'some';
+    if (!going()) $('expMsg').textContent = '';
+    else if (some.way === 'one') covSoon();
+  }
+}
+$('sWay').onclick = e => {
+  const v = e.target.dataset.v;
+  if (!v || v === some.way) return;
+  some.way = v;
+  someNew();
+};
+for (const v in RATIOS) {
+  const b = mk('button', '', RATIOS[v][0]);
+  b.dataset.v = v;
+  b.onclick = () => {
+    some.r = v;
+    someNew();
+  };
+  $('sRatio').append(b);
+}
+$('sAll').onclick = () => {
+  const all = someNow().length === show.length;
+  some.on.clear();
+  if (!all) for (const s of show) some.on.add(S.lines[s.i]);
+  someNew();
+};
 ;
 /* js/ui/export.js */
 let kind = 'video',
+  picKind = 'whole' /* 图片上次看的是哪一种 */,
   made = null /* 做好的 { k 哪一样, L [{ n 文件名, b 文件 }] } */,
   queue = ''; /* 一次导出几个版本时，现在是第几个 */
 const KINDS = {
-  video: { t: '导出视频', go: '导出视频', note: '' },
-  whole: { t: '整幅画报', go: '保存成图片', note: '', use: '一张大图，带不带歌词都行' },
-  cover: { t: '封面图', go: '保存封面', note: '拖画面下面的进度条挑一帧，标题在这里改。', use: 'JPG' },
-  sub: { t: '歌词、字幕文件', go: '保存成文件', note: '只要歌词和时间。放进剪映、Premiere 用 SRT；传到音乐平台用 LRC。', use: 'LRC、SRT、TTML……' }
+  video: { go: '导出视频', note: '' },
+  whole: { go: '保存画报', note: '' },
+  some: { go: '保存图片', note: '' },
+  cover: { go: '保存封面', note: '拖画面下面的进度条挑一帧，标题在这里改。' },
+  sub: { go: '保存成文件', note: '只要歌词和时间。放进剪映、Premiere 用 SRT；传到音乐平台用 LRC。' }
 };
 const RATE_ = 'lyric-out-rate',
   is60 = () => $('fps60').checked,
@@ -19222,33 +19511,27 @@ const RATE_ = 'lyric-out-rate',
       [a, b] = range();
     return q ? `，大约 ${mb(q[0] * (b - a))} MB，要等 ${waitText(q[1] * (b - a))}` : '';
   };
+const isPic = k => ['whole', 'some', 'cover'].includes(k);
 function setKind(k) {
   if (busy || kind === k) return;
   kind = k;
+  if (isPic(k)) picKind = k;
   bus.emit('kind', k);
   redoExp();
   $('exp').scrollTop = 0;
-  enter($('eForm'), { x: k === 'video' ? -18 : 18, ms: 240 });
 }
-for (const k in KINDS)
-  if (KINDS[k].use) {
-    const b = mk('button', 'lrow');
-    b.dataset.k = k;
-    b.append(mk('span', '', KINDS[k].t), mk('small', '', KINDS[k].use));
-    b.onclick = () => setKind(k);
-    $('eMore').append(b);
-  }
-$('expB').onclick = () => setKind('video');
+for (const b of $('eTabs').children) b.onclick = () => setKind(b.dataset.k === 'pic' ? picKind : b.dataset.k);
+for (const b of $('picK').children) b.onclick = () => setKind(b.dataset.k);
 function expForm() {
   const K = KINDS[kind];
-  $('expT').textContent = K.t;
-  $('expB').hidden = kind === 'video';
+  for (const b of $('eTabs').children) press(b, b.dataset.k === (isPic(kind) ? 'pic' : kind));
+  for (const b of $('picK').children) press(b, b.dataset.k === kind);
   for (const e of $('eForm').querySelectorAll('[data-for]')) e.hidden = !e.dataset.for.split(' ').includes(kind);
   const note = kind === 'whole' ? `全部 ${show.length} 句的画面都在这一张图上${S.vary ? '' : '，唱过好几遍的只画一次'}。拼一次要等一会儿。` : K.note;
   $('eNote').textContent = note;
   $('eNote').hidden = !note;
   $('eSum').textContent = SIZES[S.ratio].map(n => Math.round(n * qual().k)).join(' × ') + guess_();
-  $('expGo').textContent = made && made.k === kind ? '再导出一次' : K.go;
+  $('expGo').textContent = made && made.k === kind ? '再导出一次' : kind === 'some' ? someGo() : K.go;
   $('allGo').hidden = kind !== 'video' || S.outs.length < 2;
   $('allGo').textContent = `${S.outs.length} 个版本一次导出`;
   const ready_ = !!made && made.k === kind;
@@ -19277,6 +19560,8 @@ function expForm() {
       return d;
     })
   );
+  $('v-outs').textContent = S.outs.length > 1 ? `${S.outs.length} 个` : '';
+  if (S.outs.length > 1) $('outsD').open = true;
   $('v-adv').textContent = [qual().n.split('，').slice(0, 2).join('，'), $('fps60').checked ? '60 帧' : '30 帧'].filter(Boolean).join('，');
   if (kind === 'sub') {
     const tr = S.lines.some(x => x.tr);
@@ -19286,7 +19571,7 @@ function expForm() {
     const first = subLines(part, $('subTr').checked, $('subOrigin').value === 'source')[0];
     $('subSample').textContent = (first ? '首句 ' + exact(first.t) + ' · ' + first.text : '这个范围内没有字幕');
     $('expGo').disabled = !first || busy;
-  } else $('expGo').disabled = busy;
+  } else $('expGo').disabled = busy || (kind === 'some' && !someNow().length);
   $('subCopy').disabled = $('expGo').disabled;
   $('subTrF').hidden = !S.lines.some(x => x.tr);
 }
@@ -19469,14 +19754,15 @@ $('expGo').onclick = async () => {
   if (kind === 'sub') $('expMsg').textContent = saveFile(fileName(outTag() + SUBS[$('subF').value].ext), subsNow());
   else if (kind !== 'video') {
     if (kind === 'whole') $('expMsg').textContent = '正在拼，拼好就存……';
-    const q = await saveStill();
-    if (!q) return;
-    if (!q.b) $('expMsg').textContent = '没有存成，这张图对浏览器来说太大了，换电脑再试。';
+    const L = await (kind === 'some' ? saveSome() : saveStill());
+    if (!L) return;
+    if (L.some(q => !q.b)) $('expMsg').textContent = '没有存成，这张图对浏览器来说太大了，换电脑再试。';
     else if (ALBUM) {
-      made = { k: kind, L: [q] };
+      made = { k: kind, L };
       expForm();
       $('expMsg').textContent = '做好了。' + ALBUM_SAY;
-    } else $('expMsg').textContent = saveFile(q.n, q.b);
+    } else if (L.length > 1 && ROOM === 1) $('expMsg').textContent = saveFile(fileName(` 图片 ${L.length} 张.zip`), await zipUp(L.map(q => ({ path: q.n, blob: q.b })))) + '几张图在一个压缩包里，双击解开。';
+    else for (const q of L) $('expMsg').textContent = saveFile(q.n, q.b);
   }
   else exportVideo();
 };

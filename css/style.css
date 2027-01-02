@@ -611,12 +611,46 @@
   margin-bottom: 14px;
   font-size: 14px;
 }
-#eMore {
-  margin-top: 26px;
+#eTabs {
+  margin: 0 0 18px;
 }
-#eMore h3 {
-  color: var(--dim);
+.three {
+  grid-template-columns: repeat(3, 1fr);
+}
+.three button {
+  padding: 12px 6px;
+  font-weight: 500;
+}
+.three small {
   font-weight: 400;
+}
+/* 挑哪几句：一句一张小图，下面写着词 */
+#sList {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+#sList button {
+  display: block;
+  padding: 0 0 4px;
+  overflow: hidden;
+  background: var(--field);
+}
+#sList canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16/9;
+}
+#sList small {
+  display: block;
+  padding: 4px 6px 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#sList [aria-pressed='true'] {
+  box-shadow: 0 0 0 2px var(--act);
+  color: var(--act);
 }
 #clipF {
   margin-top: 10px;

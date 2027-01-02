@@ -288,31 +288,6 @@ const STYLES = [
 ];
 const styleBy = id => STYLES.find(s => s.id === id) || STYLES[0],
   styleNow = () => styleBy(S.style);
-/* 唱到的是心情，没有东西可贴时，想得到什么就贴什么：[词, 照片] */
-const FEEL = [
-  ['想你 想念 思念 惦记 牵挂 miss missing', 'telephone envelope moon'],
-  ['爱 喜欢 心动 love loving loved adore', 'rose ring swan lips'],
-  ['孤单 孤独 寂寞 一个人 独自 alone lonely', 'armchair streetlight owl crow'],
-  ['等 等待 等你 wait waiting', 'clock pocketwatch hourglass armchair'],
-  ['时间 时光 永远 一生 岁月 time forever always never', 'hourglass pocketwatch clock'],
-  ['离开 再见 告别 走了 分开 goodbye leave leaving gone', 'suitcase train door'],
-  ['哭 眼泪 流泪 难过 伤心 tears cry sad', 'eye umbrella bottle'],
-  ['笑 快乐 开心 幸福 happy smile laugh', 'balloon cake icecream sunflower'],
-  ['听 声音 安静 沉默 listen hear sound quiet', 'headphones radio gramophone shell'],
-  ['说 告诉 话 承诺 谎言 say said tell talk speak words', 'mic telephone lips mask'],
-  ['看 看见 遇见 眼前 see look looking watch', 'eye camera sunglasses mirror'],
-  ['记得 忘记 忘了 回忆 remember forget', 'camera frame book key'],
-  ['手 牵手 放手 握 hold hand hands touch', 'hand ring'],
-  ['命运 运气 选择 赌 fate luck choose chance', 'card dice coin'],
-  ['累 疲惫 慢 tired slow', 'snail sofa bathtub'],
-  ['勇敢 坚强 不怕 brave strong fear afraid', 'lion boxingglove sword'],
-  ['自由 free freedom', 'cage bird balloon horse'],
-  ['世界 world', 'globe'],
-  ['路 走 远方 way walk far', 'compass sneaker bike'],
-  ['疯狂 疯 crazy mad wild', 'tiger skull robot'],
-  ['完美 漂亮 美丽 beautiful perfect pretty', 'peacock statue fan vase'],
-  ['希望 愿望 相信 hope wish believe', 'star candle dandelion angel']
-].map(([w, p]) => [new Set(w.split(' ')), p.split(' ')]);
 /* 一组组词，查一句里有哪些：英文按整个词，中文按分词。返回 { 词, 哪几组有它 } */
 function groupsIn(groups) {
   const M = new Map();
@@ -325,10 +300,7 @@ function groupsIn(groups) {
     return R.map(w => [w, M.get(w)]);
   };
 }
-const feels = groupsIn(FEEL.map(f => [...f[0]])),
-  likesOf = groupsIn(STYLES.map(s => s.like.split(' ')));
-/* 这一句的心情能想到什么 */
-const feelIn = l => [...new Set(feels(l).flatMap(([, A]) => A.flatMap(i => FEEL[i][1])))].filter(hasCut);
+const likesOf = groupsIn(STYLES.map(s => s.like.split(' ')));
 /* 歌词和每种风格有多合，从最合的排起 */
 function rankStyles(text) {
   const V = STYLES.map(() => 0),

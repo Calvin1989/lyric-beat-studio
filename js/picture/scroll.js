@@ -166,27 +166,28 @@ function drawScroll(s, t) {
   g.restore();
   drawBye(a - 2.6);
 }
+/* 画一样要存成图的东西：照片没到齐就等一等再画。words 为假就只要画、不写字；as 是带歌词时字怎么放。going 返回假就不画了 */
+async function inkSure(fn, going, words, as = null) {
+  for (let i = 0; i < 9 && going(); i++) {
+    lacks.length = 0;
+    pen.mode = words ? as : 'none';
+    let r;
+    try {
+      r = fn();
+    } finally {
+      pen.mode = null;
+    }
+    if (!lacks.length) return r;
+    await Promise.all(lacks.splice(0));
+  }
+}
 /* 整幅画报，画进画布 P。长卷一行行铺开；大画站远了看，分几块拍了拼起来，近处才清楚。going 返回假就不画了，words 为假就只要画、不写字 */
 async function wholePic(P, going = () => true, words = true) {
   const W = cv.width,
     H = cv.height,
     road = world.kind === 'road',
-    /* 缺的照片到齐了再画一遍 */
-    sure = async fn => {
-      for (let i = 0; i < 9 && going(); i++) {
-        lacks.length = 0;
-        /* 平时用的是字幕的，画里没有字，画报上就拼进画里 */
-        pen.mode = !words ? 'none' : inPic() ? null : 'word';
-        let r;
-        try {
-          r = fn();
-        } finally {
-          pen.mode = null;
-        }
-        if (!lacks.length) return r;
-        await Promise.all(lacks.splice(0));
-      }
-    },
+    /* 平时用的是字幕的，画里没有字，画报上就拼进画里 */
+    sure = fn => inkSure(fn, going, words, inPic() ? null : 'word'),
     rest = () => new Promise(ok => setTimeout(ok));
   await loadFonts();
   await needWorld();

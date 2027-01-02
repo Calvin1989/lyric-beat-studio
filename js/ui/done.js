@@ -88,7 +88,7 @@ function doneForm() {
 bus.on('step state bad edited refresh range', doneForm);
 bus.on('state', () => {
   $('doneH').textContent = S.demo ? '这是示例' : '做好了，看一遍';
-  $('doneX').textContent = S.demo ? '用我的歌做一个' : '导出视频';
+  $('doneX').textContent = S.demo ? '用我的歌做一个' : '导出视频、图片、歌词';
   $('demoP').hidden = !S.demo;
 });
 bus.on('job', (s, v) => {
@@ -108,8 +108,4 @@ $('toDone').onclick = () => {
 };
 /* 看示例时，最要紧的是换成自己的歌 */
 $('doneX').onclick = () => (S.demo ? $('pickSong').click() : go('export'));
-$('doneW').onclick = () => {
-  go('export');
-  setKind('whole');
-};
 $('doneE').onclick = () => openSide('list');

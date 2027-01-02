@@ -14,14 +14,14 @@ const JS = {
       lyrics formats beats sections part timing edit aligner-worker scribe compare align vocals online merge
       subs check`,
     'js/picture': `
-      pen pool color skins fonts place meaning cutouts places land styles world weather letters play spell walls
+      pen pool color skins fonts place meaning cutouts places land styles feel world weather letters play spell walls
       doodle collage scroll reel media rows frame snip peek clip export`,
     'js/flow':
       'demo look outs song zip clean pack project shelf swap',
     'js/ui': `
       dom skin icons motion shell pick player vocals home mine part song intake online words review list
       linemenu find line tap timeline shots own pic swapin spot looks type track ratio proof miss done tune
-      choose range outs cover export project past swap keys boot`
+      choose range outs cover some export project past swap keys boot`
   },
   CSS = 'base layout pages style motion';
 const jsFiles = Object.entries(JS).flatMap(([d, s]) => s.trim().split(/\s+/).map(f => `${d}/${f}.js`)),

@@ -341,7 +341,7 @@ function planLine(x, c, seed0, take, last, mine, met, nth) {
     guest = k => {
       const A = k === 1 ? feelIn(Ln.text + ' ' + (Ln.tr || '')).filter(fit_) : [],
         B = ids(K.props).filter(fit_),
-        id = A.length && rnd(seed + k * 3) < 0.75 ? any(A, k) : any(B.length ? B : ids(K.props), k);
+        id = A.length ? any(A, k) : any(B.length ? B : ids(K.props), k);
       if (id) pics.push(take(id));
     };
   if (Ln.icon && !no) pics[0] = { ...(pickOf(Ln.icon) || { id: Ln.icon, n: 0 }), wi: pics[0]?.wi ?? -1 };
@@ -452,6 +452,8 @@ function planWorld() {
     s.pics ??= [];
     s.set ??= [];
     s.len = s.L ? s.L.end - s.t : (q ? q.t : dur) - s.t;
+    /* 再唱到同一句，上次的字还留在画里的，只有隔着一段没人唱的时候；别的早淡掉了 */
+    s.left = !!s.first && p?.kind !== 'line';
     /* 镜头提前多久动身：等上一句的最后一个词唱出来；tail 是开口以后还要走多久才停稳 */
     const [stop, a, b] = S.mode === 'word' ? [0.4, 0.2, 0.75] : [0.12, 0.3, 1.25]; /* 逐词出现的，唱完整句多留一会儿再走 */
     /* 站远了看全部、再回来，差着好几倍，走慢一点才不晕 */
