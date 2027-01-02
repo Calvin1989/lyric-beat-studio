@@ -40,39 +40,6 @@
 #chkBtn:hover {
   box-shadow: inset 0 0 0 1px currentColor;
 }
-#chkBtn:disabled {
-  background: transparent;
-  opacity: 1;
-  color: var(--ok);
-}
-#guide {
-  flex: none;
-  margin: 0 0 8px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--field);
-  font-size: 13px;
-}
-#guide .row {
-  margin-top: 8px;
-}
-#guide .row:not(:has(button:not([hidden]))) {
-  display: none;
-}
-#guide .row button {
-  min-height: 32px;
-  font-size: 13px;
-}
-#guide button:not(.main, .quiet) {
-  background: var(--softer);
-}
-#job {
-  margin-top: 10px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px 12px;
-  align-items: center;
-}
 #job progress {
   grid-column: 1/-1;
 }
@@ -264,22 +231,16 @@
   min-height: 30px;
   background: var(--panel);
 }
-#pLine .two {
+#fineD .two {
   margin-top: 12px;
 }
-#pLine h3 {
-  margin: 20px 0 6px;
+#pLine > .row {
+  margin: 10px 0;
 }
-#pLine details {
-  margin-top: 14px;
-}
-#pLine details + details {
-  margin-top: 0;
-}
-#pLine summary {
+#props summary {
   min-height: 44px;
 }
-#pLine details[open] {
+#props details[open] {
   padding-bottom: 14px;
 }
 /* 在列表里改字：输入框和原来的字一样大、在同一个位置，行高不变，点别的句子时才不会点偏 */
@@ -861,7 +822,7 @@
   background: var(--acs);
   color: var(--act);
 }
-/* 成片页上鼠标指着的照片 */
+/* 鼠标指着的照片、字 */
 #pbox {
   position: absolute;
   border: 2px solid #fff;
@@ -912,9 +873,6 @@
 #mineP button {
   padding: 4px;
   min-height: 0;
-}
-#doneT {
-  margin-top: 10px;
 }
 /* 在哪儿唱：一格一处实景，小图都在一张大图里，7 格一行 */
 #atG {
@@ -1019,9 +977,6 @@
   width: 92px;
   padding: 4px 8px;
 }
-#findF:not([hidden]) ~ #guide {
-  display: none;
-}
 #fdN:empty {
   display: none;
 }
@@ -1081,7 +1036,7 @@
 #push:empty {
   display: none;
 }
-#pLine .wide {
+#props .wide {
   margin-top: 8px;
 }
 @media (max-width: 899px), (max-height: 500px) {
@@ -1172,14 +1127,6 @@
 }
 #eSum {
   margin-top: 8px;
-}
-.lh {
-  justify-content: space-between;
-  min-height: 24px;
-  margin-bottom: 8px;
-}
-.lh b {
-  font-weight: 500;
 }
 #p-track h3 {
   margin: 20px 0 4px;

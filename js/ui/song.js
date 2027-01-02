@@ -30,12 +30,13 @@ function songForm() {
   /* 没有歌词的，听一遍写出来。写过草稿的也能换一种语言重来 */
   $('scrF').hidden = !has || (!!t && !S.draft && !writing);
   $('scrA').hidden = writing;
-  $('scrA').firstElementChild.textContent = S.draft ? '重新听写' : '没有歌词？';
+  $('scrA').firstElementChild.textContent = S.draft ? '重新听写' : '没有歌词也行，唱的是';
+  $('scrGo').hidden = !t;
   $('scrJ').hidden = !writing;
   $('scrGo').disabled = opening || working;
   for (const b of $('scrL').children) press(b, b.dataset.v === scrLang());
-  $('go').disabled = opening || writing || !has || !t || typeof P === 'string';
-  $('go').textContent = same ? '继续' : move ? (part ? '换成这一段' : '改成整首歌') : old ? '更新歌词' : autoSame() ? '就用这份' : '开始';
+  $('go').disabled = opening || writing || !has || typeof P === 'string' || (!t && (old || working));
+  $('go').textContent = !t && !old ? '听一遍，写出歌词' : same ? '继续' : move ? (part ? '换成这一段' : '改成整首歌') : old ? '更新歌词' : '开始制作';
   /* 读到几句、有没有时间，点之前就让人知道 */
   const L = has && t && !same ? parse(t, zhAs) : [],
     n = L.filter(x => x.t != null).length;
@@ -60,7 +61,7 @@ async function needForm(langs, later_) {
   if (me === needNo) $('needN').textContent = !n
       ? ''
       : !later_
-        ? `第一次用，要先下载 ${n} MB 的识别模型，下过一次就不用再下`
+        ? `第一次用要下载 ${n} MB 的识别模型，只下一次`
         : touchy.matches
           ? ''
           : `马上能看。后台会下载 ${n} MB 的识别模型，把每个字对准，只下一次`;
@@ -113,7 +114,7 @@ const writeStop = () => {
 };
 $('scrJ').lastElementChild.onclick = () => {
   writeStop();
-  $('jobX').click();
+  jobStop();
 };
 bus.on('job', (s, v) => {
   if (!s) return;
@@ -154,7 +155,7 @@ async function openSong(d, lyr, pics = []) {
   if (!r.again && S.film && $('film').checked) setRatio(filmRatio());
   queuePics(pics);
   if (r.again) {
-    toEdit();
+    go('edit');
     say('接着上次的进度，时间点都还在。');
     return;
   }
@@ -173,10 +174,14 @@ async function openSong(d, lyr, pics = []) {
     );
 }
 function begin() {
-  if (!buf || !$('lyr').value.trim()) return;
+  if (!buf) return;
+  if (!$('lyr').value.trim()) {
+    $('scrGo').click();
+    return;
+  }
   writeStop();
   mem(DRAFT, null);
-  if (sameWords() && sameCut(part, S.seg)) toEdit();
+  if (sameWords() && sameCut(part, S.seg)) go('edit');
   else putLyrics($('lyr').value);
 }
 /* 把一份歌词用到现在这首歌上。在这一页上还要看选的是整首还是哪一段 */
@@ -199,10 +204,8 @@ async function putLyrics(t) {
     say(r === 'out' ? '这份歌词的时间，没有一句落在现在做的这一段里。' : '没有读到歌词，请检查一下。', 1);
     return;
   }
-  /* 要听歌的，趁这会儿选风格；时间已经有了的，直接看成片 */
-  if (['auto', 'tap'].includes(r)) go('pick');
-  else if (!had) showDone();
-  else toEdit();
+  if (!had) openNew();
+  else go('edit');
   const un = S.lines.length - show.length,
     done = {
       fit: P.cut ? '换好了，歌词的时间已经跟着挪好。' : '改回整首歌了，做好的句子都在原来的位置。',
@@ -218,13 +221,13 @@ async function putLyrics(t) {
 }
 $('draftNo').onclick = () => {
   putDraft('');
-  toEdit();
+  go('edit');
 };
 $('songPick').onclick = $('swap').onclick = () => $('fSong').click();
 $('impLyr').onclick = () => $('fLyr').click();
 /* 返回或者取消：做好的回编辑器；刚选了歌、还没放歌词的，就当没选过 */
 $('songX').onclick = () => {
-  if (buf && S.lines.length) toEdit();
+  if (buf && S.lines.length) go('edit');
   else {
     if (!S.lines.length && !draftOf() && !S.demo) fresh();
     go('home');

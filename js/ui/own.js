@@ -86,10 +86,10 @@ async function addOwn(fs) {
   say(
     (A.length ? `放进了 ${A.length} 张照片，没唱到具体东西的句子会轮着贴它们。` : '') +
       (B.length ? `${B.length} 个背景已经分给每一段。` : '') +
-      '想指定某一句，选中它，在右边改。'
+      '想指定某一句，点画面上的照片就能换。'
   );
 }
-$('mineGo').onclick = $('doneMine').onclick = () => $('fMine').click();
+$('mineGo').onclick = () => $('fMine').click();
 onFiles('fMine', addOwn);
 /* 歌曲文件本身是视频时，可以把它的画面当背景 */
 $('filmGo').onclick = () => {
@@ -116,7 +116,6 @@ function ownForm() {
       return b;
     })
   );
-  $('doneMine').textContent = A.length + B.length ? `我的照片 ${A.length + B.length}` : '用自己的照片';
   $('filmGo').hidden = !MEDIA[S.film] || S.lines.every(x => x.at === S.film);
 }
 bus.on('step side edited refresh', ownForm);

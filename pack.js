@@ -20,8 +20,8 @@ const JS = {
       'demo look outs song zip clean pack project shelf swap',
     'js/ui': `
       dom skin icons motion shell pick player vocals home mine part song intake online words review list
-      linemenu find line tap timeline shots own pic swapin spot looks type track ratio proof miss done tune
-      choose range outs cover some export project past swap keys boot`
+      linemenu find line tap timeline shots own pic swapin spot looks type track ratio proof miss tune tip
+      range outs cover some export project past swap keys boot`
   },
   CSS = 'base layout pages style motion';
 const jsFiles = Object.entries(JS).flatMap(([d, s]) => s.trim().split(/\s+/).map(f => `${d}/${f}.js`)),

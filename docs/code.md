@@ -37,27 +37,24 @@
 | `home` | 首页 | `home.js` 选歌和风格、`mine.js` 我的项目 |
 | `song` | 歌曲和歌词 | `song.js`、`part.js` 只做一段、`online.js` 找歌词 |
 | `proof` | 边听边改听写的草稿。项目里 `draft` 为真就停在这一页 | `proof.js` |
-| `pick` | 选风格 | `choose.js` |
 | `edit` | 编辑器 | 见下 |
 | `export` | 导出，盖在编辑器上的一层 | `export.js`、`range.js` 多长、`outs.js` 几个版本、`cover.js` 封面和整幅画报、`some.js` 挑几句存成图 |
 
-成片和编辑器是同一页 `edit`：`S.plain` 为真时只看成片，旁边是 `done.js` 管的那几样（漏掉的歌词在 `miss.js`），编辑用的都收着。
-
-编辑器里，左边开着哪一栏记在 `side` 里，用 `openSide()` 换。画面、右边那一栏、时间轴一直都在。
+编辑器里，左边开着哪一栏记在 `side` 里，用 `openSide()` 换。右边“选中的这一句”开着没有记在 `lineOn` 里，用 `setLine()` 开关，`openLine(i)` 是选中第 i 句并打开；手机上它盖在左边那一栏上面。时间轴平时收着，开过就记住。画面上面那一条提示（后台进度、漏掉的歌词、待核对……）都由 `tip.js` 一处管，一次只说一件。
 
 | 位置 | 文件 |
 |---|---|
 | 左边：歌词 | `list.js`，`linemenu.js` 右键菜单，`find.js` 查找替换，`review.js` 待核对的清单 |
-| 左边：样子 | `looks.js` 风格、颜色、字怎么放，`type.js` 字体、大小、译文，`own.js` 自己的照片和视频 |
+| 左边：风格 | `looks.js` 风格、颜色、字怎么放，`type.js` 字体、大小、译文，`own.js` 自己的照片和视频 |
 | 左边：歌曲 | `track.js` 片头片尾，`swap.js` 换音源 |
-| 中间 | `swapin.js` 成片页上点照片就换、`tune.js` 边看边在后台把每个字对准、`player.js`、`ratio.js` 尺寸、`spot.js` 拖歌词、`tap.js` 跟唱打点 |
+| 中间 | `tip.js` 上面那条提示和听歌时的进度、`miss.js` 漏掉的歌词、`swapin.js` 点画面上的照片和字、`tune.js` 边看边在后台把每个字对准、`player.js`、`ratio.js` 尺寸、`spot.js` 拖歌词、`tap.js` 跟唱打点 |
 | 右边：选中的这一句 | `words.js` 改字、`line.js` 时间和分段、`pic.js` 照片、字怎么放、在哪儿唱 |
 | 下面 | `timeline.js`、`shots.js` 画面那一行、`vocals.js` 只听人声 |
 | 顶上 | `project.js` 项目菜单、`past.js` 以前的版本、`skin.js` 深浅色 |
 
 选进来、拖进来的文件都先到 `intake.js`，看是歌、歌词、照片还是项目，再交出去。
 
-样式也分开：`css/base.css` 是两套颜色和通用控件，想换界面的颜色只改它的开头；`layout.css` 是版面怎么分、手机上怎么摆；`pages.css` 是首页、歌曲和歌词、选风格；`style.css` 是编辑器里的每一块；`motion.css` 是界面动画。`fonts.css` 和 `zh-*.css` 是视频里用的字体。
+样式也分开：`css/base.css` 是两套颜色和通用控件，想换界面的颜色只改它的开头；`layout.css` 是版面怎么分、手机上怎么摆；`pages.css` 是首页、歌曲和歌词；`style.css` 是编辑器里的每一块；`motion.css` 是界面动画。`fonts.css` 和 `zh-*.css` 是视频里用的字体。
 
 ## 听歌和听写
 

@@ -89,8 +89,6 @@ function autoForm() {
   $('autoNo').hidden = A.st === 'find';
   $('autoNo').textContent = x ? '不是这首' : '改歌名再找';
 }
-/* 歌词框里还是自动填的那份，没动过 */
-const autoSame = () => auto?.st === 'hit' && $('lyr').value.trim() === auto.L[auto.k].text.trim();
 function autoFill(k) {
   const x = auto.L[k];
   auto.k = k;

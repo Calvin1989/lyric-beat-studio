@@ -43,11 +43,7 @@ function setSkin(v) {
   skinBtn();
   bus.emit('skin');
 }
-const skinBtn = () => {
-  const t = isDark() ? '换成浅色界面' : '换成深色界面';
-  $('skin').title = t;
-  setIcon($('skin'), isDark() ? 'sun' : 'moon', t);
-};
+const skinBtn = () => ($('skin').textContent = isDark() ? '换成浅色界面' : '换成深色界面');
 readSkin();
 /* 滑块左边填色：谁改了值都跟着变，不管是手拖的还是代码写的 */
 const rangeV = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');

@@ -1,5 +1,5 @@
 /* 右边“这一句的画面”和“在哪儿唱”：贴哪张照片、字怎么放、这几句在什么地方。选了好几句就一起改。
-   成片页上点了画面里的照片，也是用这一份来换，见 swapin.js */
+   点了画面里的照片，也是在这里换，见 swapin.js */
 let picK = 0 /* 现在换的是这一句的第几样 */,
   glyph = null; /* 正要换成图的是哪个字 { w 第几个词, at 第几个字母, n 几个, ch } */
 const picLines = () => picks().map(i => S.lines[i]),
@@ -13,7 +13,7 @@ function setLook(k, v) {
     else delete x[k];
   picDone();
 }
-/* 改完：记一步，把这一句放给人看。在成片页上换的，就停在原地看着它变 */
+/* 改完：记一步，把这一句放给人看。正在换画面里点中的那张，就停在原地看着它变 */
 function picDone() {
   after();
   tidyMedia();
@@ -129,10 +129,7 @@ function glyphForm(s) {
         press(b, glyph ? glyph.w === i && glyph.at === k : !!on);
         b.onclick = () => {
           glyph = { w: i, at: k, n, ch: ch.repeat(n) };
-          if (picking) {
-            picking.slot = 'swap';
-            pickingForm();
-          }
+          if (picking) picking.slot = 'swap';
           picShow(true);
           picForm();
           paint();
@@ -152,8 +149,12 @@ function picMark(s, real = true) {
 }
 /* 去换第 i 句的照片 */
 function openPic(i) {
-  select(i, !playing);
-  if (narrow.matches) openSide('line');
+  openLine(i, !playing);
+  seePic();
+}
+/* 翻到“这一句的画面” */
+function seePic() {
+  picForm();
   const d = $('picD'),
     end = performance.now() + 400,
     /* 这一栏是慢慢展开的，展开的时候一直跟着 */

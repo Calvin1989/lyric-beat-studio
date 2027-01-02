@@ -1,9 +1,10 @@
 /* 外壳：换页面、左边的栏、提示、菜单、撤销按钮。每一块的内容在各自的文件里。
-   page：boot 正在打开上次的项目，home 首页，song 歌曲和歌词，proof 校对听写的歌词，pick 选风格，edit 编辑器，export 导出（盖在编辑器上的一层）。
-   side：编辑器左边开着哪一栏。list 歌词，looks 样子，track 歌曲；
-   窄屏放不下右边那一栏，它也成了一个标签，叫 line */
+   page：boot 正在打开上次的项目，home 首页，song 歌曲和歌词，proof 校对听写的歌词，edit 编辑器，export 导出（盖在编辑器上的一层）。
+   side：编辑器左边开着哪一栏。looks 风格，list 歌词，track 歌曲；
+   lineOn：右边“选中的这一句”开着没有。窄屏上它盖在左边那一栏上面 */
 let page = 'boot',
-  side = 'list',
+  side = 'looks',
+  lineOn = false,
   toastT = 0;
 /* 手机和窄窗口。css/layout.css 里写的是同样的条件 */
 const narrow = matchMedia('(max-width:899px),(max-height:500px)'),
@@ -29,7 +30,7 @@ bus.on('say', (s, stay, act) => {
 });
 const onEdit = () => page === 'edit',
   onWork = () => onEdit() || page === 'export',
-  sideOn = (...K) => onEdit() && !S.plain && K.includes(side),
+  sideOn = (...K) => onEdit() && K.includes(side),
   ready = () => !!buf && show.length > 0,
   canGo = p => ['home', 'song'].includes(p) || (!!buf && S.lines.length > 0 && (p !== 'export' || (ready() && !working)));
 /* 换页面。歌和歌词没齐，后面的去不了 */
@@ -53,7 +54,7 @@ function go(p) {
     $('app').dataset.page = p;
     $('veil').hidden = p !== 'export';
     for (const e of document.querySelectorAll('header,#tabs,#left,#look,#props,.tools,#time')) e.inert = p === 'export';
-    /* 编辑器里总有一句是选中的，右边不会空着 */
+    /* 编辑器里总有一句是选中的，打开右边就有东西 */
     if (onEdit() && sel < 0 && show.length) {
       const x = lineAt(now()) || show[0];
       setSel(x.i);
@@ -67,7 +68,7 @@ function go(p) {
   if (p === old) change();
   else {
     glideView(change);
-    const e = { home: 'start', song: 'song', proof: 'proof', pick: 'pick' }[p];
+    const e = { home: 'start', song: 'song', proof: 'proof' }[p];
     if (e) enter($(e).firstElementChild, { y: 14 });
   }
   requestAnimationFrame(paint);
@@ -75,64 +76,81 @@ function go(p) {
 $('expQ').onclick = $('veil').onclick = () => go('edit');
 
 /* 左边的栏 */
-const SIDES = {
-  looks: '样子',
-  track: '歌曲'
-};
-/* 画面的几栏要等每句都有了时间才打得开 */
-const canSide = k => canGo('edit') && (['list', 'line', 'track'].includes(k) || (ready() && !working));
+const SIDES = { looks: '风格', list: '歌词', track: '歌曲' };
 function openSide(k) {
-  if (k === 'line' && !narrow.matches) k = 'list';
-  if (busy || !canSide(k)) return;
+  if (busy || !canGo('edit')) return;
   if (!onEdit()) go('edit');
   if (!onEdit()) return;
-  setPlain(false);
   /* 横着拿时右边一次只放得下一样 */
   if (fineOn && lying.matches) $('fineBtn').click();
-  if (side === k) return;
   flush();
+  pickEnd();
+  $('props').scrollTop = 0;
+  const was = side;
   side = k;
-  $('look').scrollTop = 0;
-  bus.emit('side');
-  paint();
+  if (k !== was) $('look').scrollTop = 0;
+  /* 改歌词时右边陪着；宽屏才放得下 */
+  const on = k === 'list' && !narrow.matches;
+  if (on === lineOn) {
+    bus.emit('side');
+    paint();
+  } else setLine(on);
 }
+/* 右边那一栏打开、关上，画面跟着滑过去 */
+function setLine(on) {
+  if (lineOn === on) return;
+  if (!on) {
+    flush();
+    setLoop(false);
+  }
+  glideView(() => {
+    lineOn = on;
+    bus.emit('side');
+    paint();
+  });
+  if (on) enter($('props'), narrow.matches ? { y: 24 } : { x: 24 });
+}
+$('propsX').onclick = () => setLine(false);
 function sideForm() {
   $('app').dataset.side = side;
-  $('lookT').textContent = SIDES[side] || '';
+  $('app').classList.toggle('line', lineOn);
+  $('lookT').textContent = SIDES[side];
   for (const b of $('tabs').children) {
     b.setAttribute('aria-selected', b.dataset.t === side);
-    b.disabled = busy || !canSide(b.dataset.t);
+    b.disabled = busy;
   }
 }
 for (const b of $('tabs').children) b.onclick = () => openSide(b.dataset.t);
 bus.on('step side state', sideForm);
-/* 要改某一句了：打开歌词那一栏，右边就是这一句 */
-function showLine() {
-  setPlain(false);
-  if (!sideOn('list', 'line')) openSide('list');
+/* 改第 i 句：不换左边的栏。画面停在原地，go 为真才跳到这一句 */
+function openLine(i, go_ = false) {
+  setLine(true);
+  select(i, go_);
 }
-/* 从成片页点了第 i 句：去编辑器里改它 */
-function openLine(i) {
-  openSide(narrow.matches ? 'line' : 'list');
-  select(i);
+/* 刚做好的歌：停在第一句唱完的地方，一打开就看得到字，不是空的前奏 */
+function openNew() {
+  side = 'looks';
+  lineOn = false;
+  if (show.length) cue(goodAt(show[0]));
+  go('edit');
 }
 /* 折起来的几组，记住人的选择 */
-for (const id of ['fineD', 'secD', 'picD', 'atD']) {
+for (const id of ['picD', 'atD', 'fineD', 'secD', 'moreD']) {
   const k = 'lyric-fold-' + id;
   $(id).open = mem(k) ? mem(k) === '1' : id === 'picD';
-  $(id).addEventListener('toggle', () => mem(k, $(id).open ? '1' : '0'));
+  /* 点的时候它还没有变 */
+  $(id).firstElementChild.addEventListener('click', () => mem(k, $(id).open ? '0' : '1'));
 }
 narrow.onchange = () => {
-  if (side === 'line') openSide('line');
+  setLine(side === 'list' && !narrow.matches);
   setFine();
 };
 
-/* 时间轴：默认开着，自己收起过就记住。窄屏地方小，默认收着 */
+/* 时间轴：对时间才用得着，平时收着。打开过就记住 */
 let fineOn = false;
-const TL = 'lyric-tl',
-  wantTL = () => (narrow.matches ? $('app').dataset.tl === '1' : mem(TL) !== '0');
+const TL = 'lyric-tl';
 function setFine() {
-  const on = !S.plain && (onEdit() || (page === 'export' && !narrow.matches)) && wantTL();
+  const on = (onEdit() || (page === 'export' && !narrow.matches)) && mem(TL) === '1';
   press($('fineBtn'), on);
   $('app').classList.toggle('fine', on);
   if (on === fineOn) return;
@@ -140,9 +158,7 @@ function setFine() {
   bus.emit('fine', on);
 }
 $('fineBtn').onclick = () => {
-  const on = !fineOn;
-  if (narrow.matches) $('app').dataset.tl = on ? '1' : '';
-  else mem(TL, on ? '1' : '0');
+  mem(TL, fineOn ? '0' : '1');
   glideView(() => {
     setFine();
     paint();
@@ -195,7 +211,10 @@ bus.on('unkept', id => {
 });
 $('undo').onclick = () => travel(-1);
 $('redo').onclick = () => travel(1);
-$('skin').onclick = () => setSkin(isDark() ? 'light' : 'dark');
+$('skin').onclick = () => {
+  $('mHelp').hidePopover();
+  setSkin(isDark() ? 'light' : 'dark');
+};
 /* 小菜单贴着按钮打开。同一个菜单可能有好几个按钮能打开，记住刚点的是哪个 */
 let opener = null;
 addEventListener('click', e => (opener = e.target.closest('[popovertarget]') || opener), true);

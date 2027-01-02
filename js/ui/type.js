@@ -1,4 +1,4 @@
-/* “样子”里的字：字体、大小、译文，整首歌一起改。还有“换一批画面” */
+/* “风格”里的字：字体、大小、译文，整首歌一起改。还有“换一批画面” */
 fillSelect('face', FONTS, [['', '']]);
 $('face').onchange = e => {
   melt();
@@ -20,7 +20,7 @@ $('trOn').onchange = e => {
   after();
   showOff();
 };
-$('dice').onclick = $('doneDice').onclick = () => {
+$('dice').onclick = () => {
   melt();
   S.seed = (S.seed + 1) % 1e6;
   after();

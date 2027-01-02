@@ -9,7 +9,7 @@
    face 第几款字体，空着按风格配，size 字有多大，trOn 要不要译文，pen 要不要手绘线条，vary 同一句再唱到要不要换个画面，seed 一首歌一个数，定下同一种风格里用哪几样，换一批就加一，mine 抠好的自己的照片
    成片：ratio 画幅，clip 只导出哪一段，film 歌是从哪段视频里来的；
    outs 同一首歌存了哪几个成片版本，各记各的画幅、片段和样子，out 现在是第几个，见 flow/outs.js；
-   name 项目名，空着就用歌名；plain 只看成片：旁边只有选样子和导出，编辑用的都收着；demo 是示例 */
+   name 项目名，空着就用歌名；demo 是示例 */
 const blank = () => ({
   file: '',
   text: '',
@@ -44,7 +44,6 @@ const blank = () => ({
   outs: [],
   out: 0,
   name: '',
-  plain: false,
   demo: false
 });
 /* 项目叫什么：自己起的名、歌名、文件名，有哪个用哪个 */

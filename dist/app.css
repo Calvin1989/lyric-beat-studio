@@ -503,8 +503,13 @@ details[open] {
   border-radius: 8px;
   padding: 10px 16px;
   box-shadow: var(--shade);
+  pointer-events: none;
+}
+[data-page='edit'] #toast {
+  top: 108px;
 }
 #toast button {
+  pointer-events: auto;
   min-height: 24px;
   margin: -3px -8px -3px 8px;
   padding: 0 8px;
@@ -546,15 +551,20 @@ details[open] {
   display: grid;
   gap: 1px;
 }
-.menu button {
+.menu :is(button, a) {
   display: block;
   width: 100%;
   padding: 6px 10px;
   background: transparent;
   text-align: left;
 }
-.menu button:hover {
+.menu :is(button, a):hover {
   background: var(--soft);
+}
+.menu a {
+  color: inherit;
+  text-decoration: none;
+  border-radius: 6px;
 }
 .menu small {
   display: block;
@@ -767,7 +777,7 @@ header {
 }
 
 [data-page='boot'] header,
-.app:not([data-page='edit'], [data-page='export']) :is(#undo, #redo, #saved, #toExp, #help, #prjBtn) {
+.app:not([data-page='edit'], [data-page='export']) :is(#undo, #redo, #saved, #toExp, #prjBtn) {
   display: none;
 }
 main {
@@ -784,12 +794,16 @@ aside {
 
 .app:is([data-page='edit'], [data-page='export']) {
   font-size: 13px;
-  grid-template-columns: 68px clamp(252px, 21vw, 320px) minmax(0, 1fr) clamp(248px, 20vw, 300px);
+  --c: 68px clamp(276px, 24vw, 348px) minmax(0, 1fr);
+  grid-template-columns: var(--c) var(--r, 0);
   grid-template-rows: 52px minmax(0, 1fr) auto auto;
   grid-template-areas: 'top top top top' 'tabs panel mid line' 'tools tools tools tools' 'time time time time';
 }
-.app:is([data-page='edit'], [data-page='export']) #props,
-.app:is([data-page='edit'], [data-page='export']):not([data-side='list'], [data-side='line']) #look {
+.app.line {
+  --r: clamp(264px, 21vw, 312px);
+}
+.app.line:is([data-page='edit'], [data-page='export']) #props,
+.app:is([data-page='edit'], [data-page='export']):not([data-side='list']) #look {
   display: block;
 }
 [data-page='export'] #exp,
@@ -832,9 +846,6 @@ aside {
   padding: 8px 6px;
   background: var(--panel);
   border-right: 1px solid var(--line);
-}
-#tabs [data-t='line'] {
-  display: none;
 }
 #tabs button {
   position: relative;
@@ -975,7 +986,8 @@ aside {
 }
 #cv,
 #ghost,
-#cprev {
+#cprev,
+#waitC {
   position: absolute;
   inset: 0;
   margin: auto;
@@ -1082,7 +1094,7 @@ aside {
     display: none;
   }
 }
-[data-page='export'] .pb :is(#loop, #ratBtn, #fineBtn) {
+[data-page='export'] .pb :is(#ratBtn, #fineBtn) {
   display: none;
 }
 #rate {
@@ -1183,121 +1195,92 @@ aside {
   height: 174px;
 }
 
-.app.plain:is([data-page='edit'], [data-page='export']) {
-  grid-template-columns: minmax(0, 1fr) 380px;
-  grid-template-rows: 52px minmax(0, 1fr);
-  grid-template-areas: 'top top' 'mid panel';
-}
-.app.plain :is(#tabs, #left, #look, #props),
-.plain :is(#loop, #ratBtn, #fineBtn, #help, #toExp) {
-  display: none !important;
-}
-.plain #done {
-  display: block;
-  padding: 20px 20px 0;
-  border: 0;
-  border-left: 1px solid var(--line);
-}
-#done h2 {
-  font-size: 20px;
-}
-#done h3 {
-  margin: 20px 0 10px;
-  font-size: 14px;
-}
-#dRatio {
-  display: flex;
-}
-#dRatio button {
-  flex: 1;
-  padding: 6px 2px;
-}
-:is(#dRatio, #pRatio) small {
-  display: block;
-  font-size: 11px;
-  line-height: 1.3;
-  color: var(--dim);
-}
-#doneN > div,
-#doneJ {
+#tip {
+  position: relative;
+  flex: none;
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 12px;
-  padding: 8px 8px 8px 12px;
-  border-radius: 8px;
+  min-height: 40px;
+  padding: 3px 8px 3px 16px;
+  overflow: hidden;
   background: var(--warnb);
   color: var(--warn);
-}
-#doneN span {
-  flex: 1;
-}
-#doneN button {
-  background: var(--panel);
-}
-#doneN .calm {
-  background: var(--field);
-  color: var(--ink);
-}
-#doneTip {
-  margin: 6px 0 0;
   font-size: 13px;
 }
-#doneP,
-#done.picking > :not(#doneP) {
+#tip[hidden] {
   display: none;
 }
-#done.picking #doneP {
-  display: block;
-  padding-bottom: 20px;
-}
-#doneP > .row {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  padding-bottom: 6px;
+#tip:is(.job, .demo, .seg, .est) {
   background: var(--panel);
-}
-#doneP :is(summary, #shotL) {
-  display: none;
-}
-#doneP #picG {
-  max-height: 300px;
-}
-#donePL {
-  margin: 4px 0 14px;
-}
-#doneJ {
-  background: var(--field);
   color: var(--ink);
+  border-bottom: 1px solid var(--line);
 }
-#doneJ {
-  flex-wrap: wrap;
-}
-#doneJ span {
+#tipT {
   flex: 1;
 }
-#doneJ progress {
-  flex: 1 0 100%;
+#tip button {
+  flex: none;
+  min-height: 30px;
+  font-size: 13px;
 }
-#doneN:not(:empty) {
-  margin-bottom: 14px;
+#tip #tipA {
+  background: var(--panel);
+  color: var(--act);
+  font-weight: 500;
 }
-#doneF {
-  position: sticky;
+#tip.demo #tipA {
+  background: var(--act);
+  color: var(--on);
+}
+#tipP {
+  position: absolute;
+  left: 0;
+  right: 0;
   bottom: 0;
+  width: 100%;
+  height: 3px;
+  border-radius: 0;
+}
+#wait {
+  position: absolute;
+  inset: 0;
   z-index: 2;
   display: grid;
-  gap: 8px;
-  margin: 16px -20px 0;
-  padding: 14px 20px;
+  place-items: center;
+  background: var(--stage);
+}
+#wait[hidden] {
+  display: none;
+}
+#wait canvas {
+  opacity: 0.55;
+}
+#wait > div {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: min(400px, 94%);
+  padding: 20px;
+  border-radius: 12px;
   background: var(--panel);
-  border-top: 1px solid var(--line);
+  box-shadow: var(--shade);
+  text-align: center;
+}
+#wait b {
+  font-size: 17px;
+}
+#wait progress {
+  width: 100%;
+}
+#wait p {
+  color: var(--dim);
+  font-size: 13px;
 }
 
 @media (max-width: 1240px) {
   #durT,
-  #ratN,
   #zoom {
     display: none;
   }
@@ -1309,7 +1292,14 @@ aside {
 }
 @media (max-width: 1060px) {
   .app:is([data-page='edit'], [data-page='export']) {
-    grid-template-columns: 56px 236px minmax(0, 1fr) 232px;
+    --c: 56px 248px minmax(0, 1fr);
+  }
+  .app.line {
+    --r: 244px;
+  }
+  #modes button {
+    padding-inline: 2px;
+    font-size: 12px;
   }
   #tabs {
     padding: 8px 3px;
@@ -1364,9 +1354,6 @@ aside {
     min-height: 50px;
     font-size: 11px;
   }
-  #tabs [data-t='line'] {
-    display: inline-flex;
-  }
   .hasBad #tabs [data-t='list']::after {
     right: calc(50% - 18px);
   }
@@ -1378,7 +1365,7 @@ aside {
     grid-area: panel;
     border-left: 0;
   }
-  .app:not([data-side='line']) #props {
+  .app.line:is([data-page='edit'], [data-page='export']) :is(#left, #look) {
     display: none;
   }
   #time {
@@ -1432,38 +1419,8 @@ aside {
     background-image: none;
     text-align: center;
   }
-  #help,
   #tlN {
     display: none;
-  }
-}
-@media (max-width: 899px) and (min-height: 501px) {
-  .app.plain:is([data-page='edit'], [data-page='export']) {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 52px minmax(250px, 50fr) minmax(0, 50fr);
-    grid-template-areas: 'top' 'mid' 'panel';
-  }
-  .plain #done {
-    padding: 14px 16px 0;
-    border: 0;
-    border-top: 1px solid var(--line);
-  }
-  #doneH {
-    display: none;
-  }
-  #done h3 {
-    margin: 14px 0 8px;
-  }
-  #done > h3:first-of-type {
-    margin-top: 0;
-  }
-  #doneF {
-    grid-template-columns: 1fr 1.4fr;
-    margin: 12px -16px 0;
-    padding: 10px 16px;
-  }
-  #doneX {
-    order: 1;
   }
 }
 @media (max-height: 500px) and (min-width: 600px) {
@@ -1491,6 +1448,10 @@ aside {
   }
 }
 @media (max-width: 640px) {
+  [data-page='edit'] #toast {
+    top: auto;
+    bottom: 68px;
+  }
   header {
     display: flex;
     gap: 2px;
@@ -1526,8 +1487,12 @@ aside {
     padding: 4px 14px;
     margin-left: 2px;
   }
-  #ratN {
+  #full {
     display: none;
+  }
+  .pb > div > #ratBtn {
+    max-width: none;
+    flex: 1.5;
   }
 }
 #dFiles,
@@ -1536,30 +1501,26 @@ aside {
 @media(max-width: 500px) {
   #dFiles,
 #dMiss { padding: 16px; }
-  #toDone { padding-inline: 6px; }
 }
 
 #missX { width: 100%; font-size: 17px; resize: vertical; }
 #missX { line-height: 1.7; }
 #dMiss .row { justify-content: flex-end; flex-wrap: wrap; }
 #subCopy + p { margin-top: 8px; }
-.tapping #toDone { display:none; }
 #boot,
 #start,
 #song,
-#proof,
-#pick {
+#proof {
   grid-area: mid;
   display: none;
   overflow: auto;
 }
 [data-page='home'] #start,
 [data-page='song'] #song,
-[data-page='proof'] #proof,
-[data-page='pick'] #pick {
+[data-page='proof'] #proof {
   display: block;
 }
-:is(#start, #song, #proof, #pick) > .wrap {
+:is(#start, #song, #proof) > .wrap {
   width: min(1280px, 100%);
   margin: 0 auto;
   padding: 32px 40px 48px;
@@ -1757,8 +1718,11 @@ body.dropping::after {
   padding-bottom: 0;
 }
 #song h2,
-#pick h2 {
-  font-size: 26px;
+#song h2 {
+  font-size: 24px;
+}
+#go {
+  flex: none;
 }
 #song h3 {
   margin: 0;
@@ -1986,42 +1950,8 @@ button.link {
   text-align: right;
 }
 
-#pick > .wrap {
-  gap: 24px;
-  padding-bottom: 0;
-}
-#pRatio button {
-  padding: 3px 18px;
-}
-#pickJ {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-#pickJ progress {
-  flex: 1;
-}
-#pick #styles {
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  gap: 22px 18px;
-}
-#pick #styles:is([data-r='v'], [data-r='p']) {
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-}
-#pick #modes {
-  max-width: 420px;
-}
-#pick .wrap > .row:last-child {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  margin: 0 -40px;
-  padding: 14px 40px;
-  background: var(--bg);
-  border-top: 1px solid var(--line);
-}
 @media (max-width: 899px) {
-  :is(#start, #song, #proof, #pick) > .wrap {
+  :is(#start, #song, #proof) > .wrap {
     padding: 20px 16px 24px;
     gap: 24px;
   }
@@ -2047,8 +1977,7 @@ button.link {
   #lyr {
     min-height: 240px;
   }
-  .foot,
-  #pick .wrap > .row:last-child {
+  .foot {
     margin: 0 -16px;
     padding: 10px 16px;
   }
@@ -2057,13 +1986,8 @@ button.link {
   .drop {
     min-height: 140px;
   }
-  #song h2,
-  #proof h2,
-  #pick h2 {
+  #proof h2 {
     font-size: 22px;
-  }
-  #pick #styles {
-    grid-template-columns: 1fr 1fr;
   }
   #proof .row:first-child .sp {
     flex-basis: 100%;
@@ -2071,18 +1995,6 @@ button.link {
   }
   #proof .row:first-child button {
     order: 2;
-  }
-  #pRatio {
-    flex: 1 0 100%;
-  }
-  #pRatio button {
-    padding: 3px 4px;
-  }
-  #pick .row:last-child :is(.dim, .sp) {
-    display: none;
-  }
-  #pickGo {
-    flex: 1;
   }
 }
 .prj:has(input) :is(b, small) {
@@ -2245,39 +2157,6 @@ button.link {
 }
 #chkBtn:hover {
   box-shadow: inset 0 0 0 1px currentColor;
-}
-#chkBtn:disabled {
-  background: transparent;
-  opacity: 1;
-  color: var(--ok);
-}
-#guide {
-  flex: none;
-  margin: 0 0 8px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: var(--field);
-  font-size: 13px;
-}
-#guide .row {
-  margin-top: 8px;
-}
-#guide .row:not(:has(button:not([hidden]))) {
-  display: none;
-}
-#guide .row button {
-  min-height: 32px;
-  font-size: 13px;
-}
-#guide button:not(.main, .quiet) {
-  background: var(--softer);
-}
-#job {
-  margin-top: 10px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px 12px;
-  align-items: center;
 }
 #job progress {
   grid-column: 1/-1;
@@ -2467,22 +2346,16 @@ button.link {
   min-height: 30px;
   background: var(--panel);
 }
-#pLine .two {
+#fineD .two {
   margin-top: 12px;
 }
-#pLine h3 {
-  margin: 20px 0 6px;
+#pLine > .row {
+  margin: 10px 0;
 }
-#pLine details {
-  margin-top: 14px;
-}
-#pLine details + details {
-  margin-top: 0;
-}
-#pLine summary {
+#props summary {
   min-height: 44px;
 }
-#pLine details[open] {
+#props details[open] {
   padding-bottom: 14px;
 }
 #list li.ed .x > span {
@@ -3099,9 +2972,6 @@ button.link {
   padding: 4px;
   min-height: 0;
 }
-#doneT {
-  margin-top: 10px;
-}
 #atG {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -3200,9 +3070,6 @@ button.link {
   width: 92px;
   padding: 4px 8px;
 }
-#findF:not([hidden]) ~ #guide {
-  display: none;
-}
 #fdN:empty {
   display: none;
 }
@@ -3260,7 +3127,7 @@ button.link {
 #push:empty {
   display: none;
 }
-#pLine .wide {
+#props .wide {
   margin-top: 8px;
 }
 @media (max-width: 899px), (max-height: 500px) {
@@ -3349,14 +3216,6 @@ button.link {
 }
 #eSum {
   margin-top: 8px;
-}
-.lh {
-  justify-content: space-between;
-  min-height: 24px;
-  margin-bottom: 8px;
-}
-.lh b {
-  font-weight: 500;
 }
 #p-track h3 {
   margin: 20px 0 4px;

@@ -207,15 +207,9 @@ bus.on('refresh', () => {
   bus.emit('edited');
   refreshState();
 });
-/* 点画面播放、暂停 */
+/* 点画面：停着的时候点到照片、字就去改，别处是播放、暂停 */
 cv.onclick = e => {
   if (!onWork() || tap || busy) return;
-  if (picTap(e)) return;
-  if (S.plain && onEdit() && !playing && !working && pen.box) {
-    const r = cvRect(), b = pen.box,
-      x = (e.offsetX + cv.offsetLeft - r.x) / r.k,
-      y = (e.offsetY + cv.offsetTop - r.y) / r.k;
-    if (x >= b.x && x <= b.x+b.w && y >= b.y && y <= b.y+b.h) return openLine(b.i);
-  }
+  if (tapHit(e)) return;
   $('play').click();
 };

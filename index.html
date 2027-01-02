@@ -38,10 +38,7 @@
           <button id="redo" class="quiet" data-i="redo" data-only title="重做 Ctrl+Y" disabled>重做</button>
         </div>
         <div class="hr">
-          <button id="demoX" hidden>退出示例</button>
-          <button id="skin" class="quiet"></button>
-          <button id="help" class="quiet" data-i="keys" data-only>快捷键</button>
-          <button id="toDone" hidden>看成片</button>
+          <button class="quiet" data-i="help" data-only popovertarget="mHelp">帮助和界面</button>
           <button id="toExp" class="main">导出</button>
         </div>
       </header>
@@ -86,7 +83,7 @@
           </div>
           <div>
             <div class="row">
-              <h3>十四种风格，按歌词自动挑，也可以自己先选一种</h3>
+              <h3>风格会按歌词自动挑，也可以先选一种</h3>
               <span class="sp"></span>
               <div id="demoB"></div>
             </div>
@@ -144,7 +141,8 @@
                       <button class="quiet" data-v="45">45 秒</button>
                     </div>
                   </div>
-                  <div id="partW">
+                  <details id="partW">
+                    <summary>按歌词选从哪句到哪句</summary>
                     <label>
                       <span>从</span>
                       <select id="partI" aria-label="这一段从哪句唱起"></select>
@@ -153,7 +151,7 @@
                       <span>到</span>
                       <select id="partJ" aria-label="这一段唱到哪句"></select>
                     </label>
-                  </div>
+                  </details>
                   <p id="partH" class="dim" role="status"></p>
                 </div>
               </div>
@@ -194,7 +192,7 @@
               </div>
               <div id="scrF" hidden>
                 <div class="row" id="scrA">
-                  <b>没有歌词？</b>
+                  <b></b>
                   <div class="seg" id="scrL" role="group" aria-label="唱的是哪种语言">
                     <button data-v="zh">中文</button>
                     <button data-v="en">英文</button>
@@ -208,7 +206,7 @@
                   <span></span>
                   <button>取消</button>
                 </div>
-                <p class="dim">写出来的是草稿，会有错字，下一步边听边改。歌还是只在你自己的设备上听，不会上传。</p>
+                <p class="dim">写出来的是草稿，会有错字，下一步边听边改。歌只在你自己的设备上听，不会上传。</p>
               </div>
               <textarea id="lyr" aria-label="歌词" placeholder="把歌词粘贴到这里，一句一行。&#10;纯文字、LRC、SRT 都可以，网易云的 YRC、Apple Music 的 TTML 也行，带中文翻译的可以一起贴。"></textarea>
               <label class="f" id="multiRows" hidden>同一时间的多行字幕
@@ -231,7 +229,7 @@
             <button id="songX"></button>
             <span class="sp"></span>
             <p class="dim" id="needN" role="status"></p>
-            <button id="go" class="main big" disabled>开始</button>
+            <button id="go" class="main big" disabled>开始制作</button>
           </div>
         </div>
       </section>
@@ -250,61 +248,16 @@
           <ol id="pfL"></ol>
           <div class="foot">
             <button id="pfX">返回</button>
-            <button id="pfOk" class="main big">改好了，选风格</button>
+            <button id="pfOk" class="main big">改好了，下一步</button>
           </div>
         </div>
       </section>
 
-      <!-- 选风格：趁它听歌的时候选 -->
-      <section id="pick" aria-label="选择风格">
-        <div class="wrap">
-          <div id="pickJ" role="status">
-            <span></span>
-            <progress max="1" value="0"></progress>
-            <button class="quiet">取消</button>
-          </div>
-          <div class="row">
-            <h2 id="pickT">选一种风格</h2>
-            <span class="sp"></span>
-            <div class="seg" id="pRatio" role="group" aria-label="画面尺寸"></div>
-          </div>
-          <div id="pickBox">
-            <!-- 风格、颜色、字怎么放。只有这一份，选风格、成片、编辑器三处轮着用 -->
-            <div id="looks">
-              <div id="styles" role="group" aria-label="风格"></div>
-              <button id="stylesMore" class="quiet"></button>
-              <h3>颜色</h3>
-              <div id="skins" role="group" aria-label="颜色"></div>
-              <h3>字怎么放</h3>
-              <div id="modes" class="seg" role="group" aria-label="字怎么放"></div>
-              <label class="chk">
-                <input type="checkbox" id="penOn" checked>
-                手绘线条，唱到重点词时画上去
-              </label>
-              <label class="chk">
-                <input type="checkbox" id="varyOn" checked>
-                同一句再唱到，换个画面
-              </label>
-              <label class="chk" id="playL">
-                <input type="checkbox" id="playOn" checked>
-                字和图互动，比如墨镜当 look 里的 oo
-              </label>
-            </div>
-          </div>
-          <div class="row">
-            <span class="dim">小图里是你这首歌的歌词，鼠标停在上面会动。之后随时能换。</span>
-            <span class="sp"></span>
-            <button id="pickGo" class="main big">就用这个</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- 编辑器。左边一列图标，点哪个就在旁边打开哪一栏；中间画面，右边选中的这一句，下面时间轴，这几样一直在原来的位置。
-     “调整”只在窄屏上出现，宽屏上它一直在右边 -->
+      <!-- 编辑器只有这一个界面：左边点图标换一栏，中间画面，下面时间轴（要用才打开）。
+     点了画面里的字、照片，或者歌词里的一句，右边才出来这一句的设置 -->
       <nav id="tabs" role="tablist" aria-label="面板">
+        <button role="tab" data-t="looks" data-i="looks">风格</button>
         <button role="tab" data-t="list" data-i="lyrics">歌词</button>
-        <button role="tab" data-t="line" data-i="pen">调整</button>
-        <button role="tab" data-t="looks" data-i="looks">样子</button>
         <button role="tab" data-t="track" data-i="note">歌曲</button>
       </nav>
 
@@ -314,6 +267,7 @@
           <small id="lyN" class="dim"></small>
           <span class="sp"></span>
           <button id="chkBtn" aria-pressed="false" title="只看需要核对的句子"></button>
+          <button id="tapBtn" class="quiet" title="重新对时间，或者跟着唱打点" popovertarget="mTap">对时间</button>
           <button id="findBtn" class="quiet" data-i="find" data-only aria-pressed="false" title="Ctrl+F">查找和替换</button>
         </div>
         <div id="findF" hidden>
@@ -327,22 +281,18 @@
           </div>
           <small id="fdN" class="dim" role="status"></small>
         </div>
-        <div id="guide">
-          <p id="gT"></p>
-          <div id="job" hidden role="status">
-            <progress id="jobP" max="1" value="0"></progress>
-            <span id="jobT"></span>
-            <button id="jobX">取消</button>
-          </div>
-          <div class="row">
-            <button id="gA"></button>
-            <button id="gB" class="quiet"></button>
-          </div>
-        </div>
         <ol id="list" tabindex="0" aria-label="歌词列表"></ol>
       </aside>
 
       <main>
+        <!-- 有事要说才出来，一次只说一件 -->
+        <div id="tip" role="status" hidden>
+          <span id="tipT"></span>
+          <button id="tipA"></button>
+          <button id="tipB" class="quiet"></button>
+          <button id="tipX" class="quiet" data-i="close" data-only>知道了</button>
+          <progress id="tipP" max="1" value="0"></progress>
+        </div>
         <div id="stage">
           <div id="tapbox" hidden>
             <div class="th">
@@ -371,10 +321,21 @@
             </div>
             <p id="tapHint"></p>
           </div>
+          <!-- 歌词还没有时间，先等它听完 -->
+          <div id="wait" role="status" hidden>
+            <canvas id="waitC" aria-hidden="true"></canvas>
+            <div>
+              <b>正在听这首歌，把歌词对上</b>
+              <progress id="waitP" max="1" value="0"></progress>
+              <p id="waitT"></p>
+              <p>这会儿可以先挑风格</p>
+              <button id="waitX">取消</button>
+            </div>
+          </div>
           <i id="gx" class="guide"></i>
           <i id="gy" class="guide"></i>
-          <i id="pbox" hidden><span>换图</span></i>
-          <div id="tbox" hidden tabindex="0" role="group" aria-label="歌词位置，拖动或用方向键移动，连点两下改字"><i id="tgrip" title="拖动改大小"></i></div>
+          <i id="pbox" hidden><span></span></i>
+          <div id="tbox" hidden tabindex="0" role="group" aria-label="歌词位置，拖动或用方向键移动，点一下改字"><i id="tgrip" title="拖动改大小"></i></div>
           <div id="tbar" class="cbar" hidden>
             <span id="tAll"></span>
             <button id="treset" class="quiet">恢复</button>
@@ -403,7 +364,6 @@
               <button id="mute" class="quiet" data-i="vol" data-only>静音</button>
               <span><input type="range" id="volume" min="0" max="1" step="0.02" aria-label="音量"></span>
             </div>
-            <button id="loop" class="quiet" data-i="loop" data-only aria-pressed="false" title="L">循环本句</button>
             <select id="rate" aria-label="播放速度" title="播放速度">
               <option value="0.5">0.5×</option>
               <option value="0.75">0.75×</option>
@@ -424,14 +384,17 @@
         </section>
       </main>
 
-      <!-- 右边：选中的这一句，改字、改时间、换画面 -->
+      <!-- 右边：选中的这一句。先是字，再是画面，时间和分段收着 -->
       <aside id="props" aria-label="选中的歌词">
-        <p class="dim" id="noLine">点一句歌词，在这里改文字和时间。</p>
+        <div class="phead">
+          <h2 id="pNo"></h2>
+          <span id="pSt"></span>
+          <span class="sp"></span>
+          <button id="mOne" class="quiet">只选一句</button>
+          <button id="propsX" class="quiet" data-i="close" data-only title="Esc">关闭</button>
+        </div>
+        <p class="dim" id="noLine">点一句歌词，在这里改它的字、画面和时间。</p>
         <div id="pLine">
-          <div class="row lh">
-            <b id="pNo"></b>
-            <span id="pSt"></span>
-          </div>
           <div class="edit">
             <div class="edt">
               <textarea id="edT" rows="2" aria-label="歌词"></textarea>
@@ -443,65 +406,13 @@
             <span></span>
             <button id="fixGo"></button>
           </div>
-          <div class="stps">
-            <div class="stp">
-              <span id="tName">开始</span>
-              <button id="nb" title="提前 0.05 秒 [">−</button>
-              <input type="text" id="ls" inputmode="decimal" aria-label="时间">
-              <button id="nf" title="延后 0.05 秒 ]">+</button>
-              <button id="here" class="quiet" title="整句移到播放头的位置。只想改开头，按 I">到播放头</button>
-            </div>
-            <div class="stp" id="eRow">
-              <span>结束</span>
-              <button id="eb" title="早 0.05 秒结束">−</button>
-              <input type="text" id="le" inputmode="decimal" aria-label="结束时间">
-              <button id="ef" title="晚 0.05 秒结束">+</button>
-              <button id="hereE" class="quiet" title="在播放头的位置结束 O">到播放头</button>
-            </div>
+          <div class="row">
+            <button id="hear" data-i="play" title="从头听到尾 R">听这一句</button>
+            <button id="loop" class="quiet" data-i="loop" aria-pressed="false" title="L">循环</button>
           </div>
-          <div class="row two">
-            <button id="hearA" title="只听开头，看有没有切掉第一个字 W">听开头</button>
-            <button id="hear" title="从头听到尾 R">听整句</button>
-            <button id="hearZ" title="只听结尾，看有没有切掉尾音 F">听结尾</button>
-          </div>
-          <button id="tapOne" class="wide" data-i="tap" title="放慢这一句，跟着按空格重新对时间 T">跟唱打点</button>
           <button id="okLine" class="main wide" title="快捷键 K"></button>
-          <p class="dim" id="push" role="status"></p>
-          <details id="fineD">
-            <summary>
-              逐字时间
-              <small id="v-fine"></small>
-            </summary>
-            <p class="dim">点一个字，上面的“开始”就改这个字。</p>
-            <div id="chips" class="chips"></div>
-            <button id="redo1" class="wide">按人声重新识别这一句</button>
-            <button id="same" class="wide" hidden></button>
-            <label class="chk">
-              <input type="checkbox" id="fix">
-              锁定，整首重新对齐时不动它
-            </label>
-          </details>
-          <details id="secD">
-            <summary>
-              分段和副歌
-              <small id="v-sec"></small>
-            </summary>
-            <label class="chk">
-              <input type="checkbox" id="brk">
-              从这一句开始新的一段
-            </label>
-            <label class="chk">
-              <input type="checkbox" id="cho">
-              这一段是副歌
-            </label>
-          </details>
         </div>
         <div id="pMany" hidden>
-          <div class="row lh">
-            <b id="mN"></b>
-            <span class="sp"></span>
-            <button id="mOne" class="quiet">只选一句</button>
-          </div>
           <div class="stp many">
             <span>一起挪</span>
             <button id="mb" title="提前 0.05 秒 [">−</button>
@@ -558,73 +469,109 @@
           <button id="atOwn" class="wide" data-i="add">用自己的照片或视频</button>
           <button id="atAuto" class="wide" hidden>恢复自动</button>
         </details>
+        <div id="pTime">
+          <details id="fineD">
+            <summary>
+              时间
+              <small id="v-fine"></small>
+            </summary>
+            <div class="stps">
+              <div class="stp">
+                <span id="tName">开始</span>
+                <button id="nb" title="提前 0.05 秒 [">−</button>
+                <input type="text" id="ls" inputmode="decimal" aria-label="时间">
+                <button id="nf" title="延后 0.05 秒 ]">+</button>
+                <button id="here" class="quiet" title="整句移到播放头的位置。只想改开头，按 I">到播放头</button>
+              </div>
+              <div class="stp" id="eRow">
+                <span>结束</span>
+                <button id="eb" title="早 0.05 秒结束">−</button>
+                <input type="text" id="le" inputmode="decimal" aria-label="结束时间">
+                <button id="ef" title="晚 0.05 秒结束">+</button>
+                <button id="hereE" class="quiet" title="在播放头的位置结束 O">到播放头</button>
+              </div>
+            </div>
+            <div class="row two">
+              <button id="hearA" title="只听开头，看有没有切掉第一个字 W">听开头</button>
+              <button id="hearZ" title="只听结尾，看有没有切掉尾音 F">听结尾</button>
+            </div>
+            <p class="dim" id="push" role="status"></p>
+            <button id="tapOne" class="wide" data-i="tap" title="放慢这一句，跟着按空格重新对时间 T">跟唱打点</button>
+            <p class="dim">点一个字，上面的“开始”就改这个字。</p>
+            <div id="chips" class="chips"></div>
+            <button id="redo1" class="wide">按人声重新识别这一句</button>
+            <button id="same" class="wide" hidden></button>
+            <label class="chk">
+              <input type="checkbox" id="fix">
+              锁定，整首重新对齐时不动它
+            </label>
+          </details>
+          <details id="secD">
+            <summary>
+              分段和副歌
+              <small id="v-sec"></small>
+            </summary>
+            <label class="chk">
+              <input type="checkbox" id="brk">
+              从这一句开始新的一段
+            </label>
+            <label class="chk">
+              <input type="checkbox" id="cho">
+              这一段是副歌
+            </label>
+          </details>
+        </div>
       </aside>
 
-      <!-- 成片：做好以后先看这里。换样子、换尺寸、导出，别的都在“细调”里 -->
-      <aside id="done" aria-label="成片">
-        <h2 id="doneH"></h2>
-        <p id="doneTip" class="dim">停下来的时候，点画面上的照片就能换，点字就能改。</p>
-        <p id="demoP" class="dim" hidden>歌词、音乐是原创的，画面是它读完歌词自己拼的。点下面的风格，看看同一首歌换个样子。</p>
-        <div id="doneJ" hidden role="status">
-          <progress max="1" value="0"></progress>
-          <span></span>
-          <button class="quiet">取消</button>
-        </div>
-        <div id="doneN"></div>
-        <!-- 在画面上点了一张照片，就在这里换。里面那一份和编辑器用的是同一份 -->
-        <div id="doneP">
-          <div class="row">
-            <h2 id="donePT"></h2>
-            <span class="sp"></span>
-            <button id="donePX" class="main">好了</button>
-          </div>
-          <p class="dim" id="donePL"></p>
-        </div>
-        <div id="dOuts"></div>
-        <h3>画面尺寸</h3>
-        <div class="seg" id="dRatio" role="group" aria-label="画面尺寸"></div>
-        <h3>换个风格</h3>
-        <div id="doneT"></div>
-        <h3>画面</h3>
-        <div class="row two">
-          <button id="doneDice" data-i="redo1">换一批</button>
-          <button id="doneMine"></button>
-        </div>
-        <div id="doneF">
-          <button id="doneX" class="main big"></button>
-          <button id="doneE" class="wide">细调歌词和时间</button>
-        </div>
-      </aside>
-
-      <!-- 左边这一栏：样子、歌曲 -->
-      <aside id="look" aria-label="样子、歌曲">
+      <!-- 左边这一栏：风格、歌曲 -->
+      <aside id="look" aria-label="风格、歌曲">
         <div class="phead">
-          <h2 id="lookT">样子</h2>
+          <h2 id="lookT">风格</h2>
         </div>
         <div class="pane" id="p-looks">
-          <div id="looksAt"></div>
-          <button id="dice" class="wide" data-i="redo1">换一批画面</button>
+          <div id="dOuts"></div>
+          <div id="styles" role="group" aria-label="风格"></div>
+          <button id="stylesMore" class="quiet"></button>
+          <button id="dice" class="wide" data-i="redo1" title="风格不变，换一批地方、照片和颜色">换一批画面</button>
+          <h3>颜色</h3>
+          <div id="skins" role="group" aria-label="颜色"></div>
+          <h3>字怎么放</h3>
+          <div id="modes" class="seg" role="group" aria-label="字怎么放"></div>
           <h3>自己的照片和视频</h3>
           <div id="mineP"></div>
           <button id="mineGo" class="wide" data-i="add">放进照片或视频</button>
-          <p class="dim">照片会抠出主角，贴到没唱到具体东西的句子里；视频整段当背景。只在你自己的设备上处理，也可以直接拖进来。</p>
+          <p class="dim">照片会自动抠出主角贴进画里，视频整段当背景。只在你自己的设备上处理。</p>
           <button id="filmGo" class="wide" hidden>用歌曲自带的画面当背景</button>
-          <h3>字</h3>
-          <label class="f">
-            字体
-            <select id="face"></select>
-          </label>
-          <label class="f">
-            <span>
-              大小
-              <b id="sizeV">100%</b>
-            </span>
-            <input type="range" id="size" min="0.5" max="1.5" step="0.05">
-          </label>
-          <label class="chk" id="trF">
-            <input type="checkbox" id="trOn" checked>
-            显示译文
-          </label>
+          <details id="moreD">
+            <summary>字体、译文和别的</summary>
+            <label class="f">
+              字体
+              <select id="face"></select>
+            </label>
+            <label class="f">
+              <span>
+                大小
+                <b id="sizeV">100%</b>
+              </span>
+              <input type="range" id="size" min="0.5" max="1.5" step="0.05">
+            </label>
+            <label class="chk" id="trF">
+              <input type="checkbox" id="trOn" checked>
+              显示译文
+            </label>
+            <label class="chk">
+              <input type="checkbox" id="penOn" checked>
+              手绘线条，唱到重点词时画上去
+            </label>
+            <label class="chk">
+              <input type="checkbox" id="varyOn" checked>
+              同一句再唱到，换个画面
+            </label>
+            <label class="chk" id="playL">
+              <input type="checkbox" id="playOn" checked>
+              字和图互动，比如墨镜当 look 里的 oo
+            </label>
+          </details>
         </div>
         <div class="pane" id="p-track">
           <div class="sc">
@@ -664,8 +611,6 @@
           <button id="joinL" class="quiet" data-i="join" title="和下一句合并 M">合并</button>
           <button id="addL" class="quiet" data-i="add" title="在这一句后面加一句">加一句</button>
           <button id="delL" class="quiet" data-i="del" title="删除选中的句子 Delete">删除</button>
-          <span class="cut"></span>
-          <button id="tapBtn" class="quiet" data-i="wand" title="重新对时间" popovertarget="mTap">重新对时间</button>
         </div>
         <button id="voxBtn" data-i="mic" aria-pressed="false" title="去掉伴奏，只留人声，对时间时听得更清楚。不影响导出">只听人声</button>
         <div class="zm">
@@ -892,6 +837,13 @@
           保存成文件
           <small>歌曲、歌词、时间点、照片都存进去</small>
         </button>
+      </div>
+      <div id="mHelp" class="menu" popover>
+        <button id="skin"></button>
+        <button id="help">快捷键</button>
+        <hr>
+        <a href="https://github.com/Calvin1989/lyric-beat-studio/blob/main/docs/guide.md" target="_blank" rel="noopener">使用说明</a>
+        <a href="https://github.com/Calvin1989/lyric-beat-studio/issues" target="_blank" rel="noopener">提问题、提想法</a>
       </div>
       <div id="mCard" class="menu" popover>
         <button id="mcName">改名</button>

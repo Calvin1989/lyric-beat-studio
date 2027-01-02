@@ -57,7 +57,6 @@ const trusted = x => !S.lines[x.i].weak;
 function tapOne(queue) {
   if (tap || working || busy || S.demo) return;
   flush();
-  showLine();
   const Q = queue ? queue.slice() : sel >= 0 ? [sel] : [];
   if (!Q.length || !show.some(s => s.i === Q[0])) return;
   setLoop(false);
@@ -312,7 +311,6 @@ function closeTap() {
 /* 从头点到尾 */
 function beginTap(words) {
   flush();
-  showLine();
   if (S.lines.some(x => x.t != null)) keepPast('重新打点之前');
   const from = sel > 0 && S.lines.slice(0, sel).every(x => x.t != null) ? sel : 0;
   setTap({ mode: 'all', words, i: from, k: 0, from, rate0: +$('rate').value, old: JSON.stringify(S.lines) });

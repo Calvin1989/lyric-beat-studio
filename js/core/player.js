@@ -172,7 +172,7 @@ function tickPlay(me, ms) {
     paint();
     return;
   }
-  if (loopSel && stopAt == null && sel >= 0 && !tap && !S.plain) {
+  if (loopSel && stopAt == null && sel >= 0 && !tap) {
     const x = show.find(s => s.i === sel);
     if (x && now() > x.end + 0.15) {
       clock.at = 0;

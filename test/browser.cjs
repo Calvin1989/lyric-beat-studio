@@ -33,7 +33,7 @@ async function run() {
     if (await p.locator('#styles [data-v=garden]').isHidden()) await click('stylesMore');
     await p.click('#styles [data-v=garden]');
     assert.deepEqual(await p.evaluate(() => [S.style,world.kind]),['garden','road']);
-    /* 成片页上点画面里的照片，换成猫，再把一个字换成月亮 */
+    /* 点画面里的照片，换成猫，再把一个字换成月亮 */
     await p.evaluate(() => (stop(), seek(goodAt(show[0]))));
     await p.waitForFunction(() => pen.hits.some(h => h.i === 0 && h.slot === 0),null,{timeout:30000});
     const spot = await p.evaluate(() => {
@@ -47,11 +47,18 @@ async function run() {
     await p.click('#picG [data-v="c:moon"]');
     assert.deepEqual(await p.evaluate(() => [S.lines[0].icon,S.lines[0].swap.ch,actOf(world.st.find(s => s.L === show[0])).p.id]),['c:cat','句','moon']);
     await p.click('#picAuto');
-    await click('donePX');
+    await click('propsX');
     assert.deepEqual(await p.evaluate(() => [S.lines[0].icon,S.lines[0].swap,picking].map(x => !x)),[true,true,true]);
-    /* 细调里改一句，撤销、重做 */
-    await click('doneE');
-    await p.evaluate(() => { openSide('line'); select(0); });
+    /* 点画面里的字，改一句，撤销、重做 */
+    await p.touchscreen.tap(...(await p.evaluate(() => {
+      const r = cvRect(), o = $('stage').getBoundingClientRect(), b = pen.box;
+      for (let x = b.x + 9; x < b.x + b.w; x += 9)
+        for (let y = b.y + 9; y < b.y + b.h; y += 9) {
+          const q = [o.left + r.x + x * r.k, o.top + r.y + y * r.k];
+          if (hitAt({ clientX: q[0], clientY: q[1] })?.text) return q;
+        }
+    })));
+    await p.waitForFunction(() => lineOn && !picking);
     await p.fill('#edT','新内容');
     await p.locator('#edT').blur();
     await p.evaluate(() => persist());

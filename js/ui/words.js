@@ -175,13 +175,13 @@ function joinUp() {
   after();
   editRow(sel, n);
 }
-/* 菜单、F2、新加一句：宽屏就在列表里改，窄屏去“调整”里改 */
+/* 菜单、F2、点画面里的字、新加一句：看得到列表就在列表里改，看不到就去右边那一栏改 */
 function editNow() {
-  if (!narrow.matches) {
+  if (side === 'list' && !narrow.matches) {
     editRow(sel);
     return;
   }
-  openSide('line');
+  setLine(true);
   edT.focus();
   edT.select();
 }

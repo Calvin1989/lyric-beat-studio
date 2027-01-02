@@ -25,7 +25,7 @@ const KEYS = [
   ['双击歌词或 F2', '在列表里直接改这一句的字'],
   ['改字时', '回车存下，Shift + 回车换行，Ctrl + 回车从光标处拆成两句，在列表里最前面按退格和上一句合并，Esc 不改了'],
   ['打点时', '空格打一下，退格退一下，Shift + 退格重来，从头打点按 P 暂停'],
-  ['Esc', '只留一句选中；关闭导出']
+  ['Esc', '只留一句选中；关掉右边那一栏；关闭导出']
 ];
 $('keys').innerHTML = KEYS.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
 /* 停下来，走到前一帧或后一帧。一帧多长跟着导出的选择 */
@@ -41,7 +41,11 @@ let tabbed = false; /* 光标是不是用 Tab 走过来的 */
 const onKey = e => tabbed && e.target.matches('button,summary,a,[type=checkbox]');
 addEventListener('pointerdown', () => (tabbed = false), true);
 addEventListener('keydown', e => e.key === 'Tab' && (tabbed = true), true);
-$('help').onclick = () => $('dHelp').showModal();
+$('help').hidden = touchy.matches;
+$('help').onclick = () => {
+  $('mHelp').hidePopover();
+  $('dHelp').showModal();
+};
 addEventListener('keydown', e => {
   if (document.querySelector('dialog[open],.menu:popover-open')) return;
   const c = e.code,
@@ -51,7 +55,7 @@ addEventListener('keydown', e => {
     return;
   }
   if (busy) return;
-  if (ctl && c === 'KeyF' && onEdit() && !S.plain) {
+  if (ctl && c === 'KeyF' && onEdit()) {
     e.preventDefault();
     openFind();
     return;
@@ -80,15 +84,15 @@ addEventListener('keydown', e => {
     saveProject();
     return;
   }
-  if (ctl && c === 'KeyA' && onEdit() && !S.plain && show.length) {
+  if (ctl && c === 'KeyA' && onEdit() && show.length) {
     e.preventDefault();
     pickMany(S.lines.map((_, i) => i));
     return;
   }
   if (!onWork() || ctl || !buf || (c === 'Enter' && e.target.closest('button,li'))) return;
-  /* 改句子的键，要看得见句子才管用。宽屏上选中的那句一直在右边；窄屏要开着歌词，或者时间轴 */
-  const full = onEdit() && !S.plain,
-    two = full && (!narrow.matches || sideOn('list', 'line') || fineOn);
+  /* 改句子的键，要看得见选中的是哪句才管用：开着歌词、右边那一栏，或者时间轴 */
+  const full = onEdit(),
+    two = full && (side === 'list' || lineOn || fineOn);
   const up = () => step(-1, e.shiftKey && two),
     down = () => step(1, e.shiftKey && two),
     back = () => seek(now() - (e.shiftKey ? 0.1 : 1)),
@@ -111,7 +115,7 @@ addEventListener('keydown', e => {
     KeyR: hear,
     KeyW: () => sel >= 0 && hearHead(),
     KeyF: () => sel >= 0 && hearLine(true),
-    Escape: () => (finding ? openFind(false) : page === 'export' ? go('edit') : many() && select(sel, false)),
+    Escape: () => (finding ? openFind(false) : page === 'export' ? go('edit') : many() ? select(sel, false) : setLine(false)),
     Comma: () => frameStep(-1),
     Period: () => frameStep(1),
     ...(full ? { KeyT: () => tapOne(), KeyN: () => nextBad(), KeyV: soloVoice } : {}),

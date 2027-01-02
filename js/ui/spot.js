@@ -1,7 +1,6 @@
-/* 在预览上直接拖歌词：拖动移动位置，拖右下角改大小；只点一下是播放，连点两下是改字。
+/* 在预览上直接拖歌词：拖动移动位置，拖右下角改大小；只点一下是改字。
    拼贴里拖的是选中的这一句；字幕、滚动、KTV 整首共用一个位置，一起拖 */
-let grab = null,
-  tapT = 0; /* 点了一下，等一小会儿看是不是连点两下 */
+let grab = null;
 const touchy = matchMedia('(hover:none)'),
   posLines = () => (!inPic() ? S.lines : picks().map(i => S.lines[i]));
 /* 画布在页面上的实际位置（四周可能有留黑） */
@@ -22,7 +21,7 @@ function showBox() {
       !picking &&
       pen.box &&
       onEdit() &&
-      (side === 'line' || !touchy.matches) &&
+      lineOn &&
       sel >= 0 &&
       pen.box.i === sel
     ),
@@ -109,17 +108,12 @@ $('tbox').onpointerup = $('tbox').onpointercancel = e => {
   if (m) {
     commit();
     paint();
-  } else if (tapped && picTap(e)) return;
-  else if (tapped && S.plain) openLine(sel);
-  else if (tapped && tapT) {
-    clearTimeout(tapT);
-    tapT = 0;
-    editNow();
-  } else if (tapped)
-    tapT = setTimeout(() => {
-      tapT = 0;
-      $('play').click();
-    }, 260);
+  } else if (tapped) {
+    /* 照片和字叠在一起，点到照片先算照片 */
+    const h = hitAt(e);
+    if (h && !h.text) tapHit(e);
+    else editNow();
+  }
 };
 $('treset').onclick = () => {
   setPos(HOLD);

@@ -1,20 +1,18 @@
-/* 编辑器之外的几页：打开时的等待、首页、歌曲和歌词、选模板 */
+/* 编辑器之外的几页：打开时的等待、首页、歌曲和歌词 */
 #boot,
 #start,
 #song,
-#proof,
-#pick {
+#proof {
   grid-area: mid;
   display: none;
   overflow: auto;
 }
 [data-page='home'] #start,
 [data-page='song'] #song,
-[data-page='proof'] #proof,
-[data-page='pick'] #pick {
+[data-page='proof'] #proof {
   display: block;
 }
-:is(#start, #song, #proof, #pick) > .wrap {
+:is(#start, #song, #proof) > .wrap {
   width: min(1280px, 100%);
   margin: 0 auto;
   padding: 32px 40px 48px;
@@ -216,8 +214,12 @@ body.dropping::after {
   padding-bottom: 0;
 }
 #song h2,
-#pick h2 {
-  font-size: 26px;
+#song h2 {
+  font-size: 24px;
+}
+/* 主按钮的字一直写全，旁边的说明让一让 */
+#go {
+  flex: none;
 }
 #song h3 {
   margin: 0;
@@ -447,43 +449,8 @@ button.link {
   text-align: right;
 }
 
-/* 选风格 */
-#pick > .wrap {
-  gap: 24px;
-  padding-bottom: 0;
-}
-#pRatio button {
-  padding: 3px 18px;
-}
-#pickJ {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-#pickJ progress {
-  flex: 1;
-}
-#pick #styles {
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
-  gap: 22px 18px;
-}
-#pick #styles:is([data-r='v'], [data-r='p']) {
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-}
-#pick #modes {
-  max-width: 420px;
-}
-#pick .wrap > .row:last-child {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  margin: 0 -40px;
-  padding: 14px 40px;
-  background: var(--bg);
-  border-top: 1px solid var(--line);
-}
 @media (max-width: 899px) {
-  :is(#start, #song, #proof, #pick) > .wrap {
+  :is(#start, #song, #proof) > .wrap {
     padding: 20px 16px 24px;
     gap: 24px;
   }
@@ -509,8 +476,7 @@ button.link {
   #lyr {
     min-height: 240px;
   }
-  .foot,
-  #pick .wrap > .row:last-child {
+  .foot {
     margin: 0 -16px;
     padding: 10px 16px;
   }
@@ -519,13 +485,8 @@ button.link {
   .drop {
     min-height: 140px;
   }
-  #song h2,
-  #proof h2,
-  #pick h2 {
+  #proof h2 {
     font-size: 22px;
-  }
-  #pick #styles {
-    grid-template-columns: 1fr 1fr;
   }
   #proof .row:first-child .sp {
     flex-basis: 100%;
@@ -533,18 +494,6 @@ button.link {
   }
   #proof .row:first-child button {
     order: 2;
-  }
-  #pRatio {
-    flex: 1 0 100%;
-  }
-  #pRatio button {
-    padding: 3px 4px;
-  }
-  #pick .row:last-child :is(.dim, .sp) {
-    display: none;
-  }
-  #pickGo {
-    flex: 1;
   }
 }
 /* 正在改名：原来的名字先让开 */
@@ -672,5 +621,3 @@ button.link {
 #pfL .on .row button:hover {
   background: var(--panel);
 }
-
-/* 首页第二排：朴素的几种 */

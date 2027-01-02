@@ -1,4 +1,4 @@
-/* 左边的歌词列表和引导 */
+/* 左边的歌词列表 */
 function inList(e) {
   const l = $('list'),
     a = e.offsetTop - l.offsetTop - l.scrollTop;
@@ -106,12 +106,10 @@ function renderList() {
 }
 bus.on('edited', () => {
   renderList();
-  guide();
   paint();
 });
 bus.on('state', () => {
   renderList();
-  guide();
 });
 bus.on('times bad', renderList);
 const markPicks = () => {
@@ -134,57 +132,6 @@ bus.on('line', i => {
     if (h && playing && !tap && !strayed) reveal(e);
   }
 });
-/* 引导：有事要做才出现，一次只说一件，一行说完 */
-function guide() {
-  const un = S.lines.length - show.length,
-    A = $('gA'),
-    B = $('gB'),
-    set = (t, a, b, mild) => {
-      $('guide').hidden = !t;
-      if (!t) return;
-      $('gT').textContent = t;
-      A.hidden = !a;
-      B.hidden = !b;
-      A.className = mild ? '' : 'main';
-      if (a) [A.textContent, A.onclick] = a;
-      if (b) [B.textContent, B.onclick] = b;
-    },
-    tapFrom = () => {
-      setSel(S.lines.findIndex(x => x.t == null));
-      beginTap(false);
-    };
-  if (working) set('正在听这首歌，大约一两分钟。');
-  else if (S.demo || !S.lines.length) set('');
-  else if (un && !canHear()) set('自动识别只会中文和英文。放一遍歌，唱到哪句按一下空格。', ['开始打点', () => beginTap(false)]);
-  else if (un)
-    set(
-      `还有 ${un} 句没有时间。`,
-      un < S.lines.length
-        ? ['自动补上', () => autoAlign(null, new Set(S.lines.flatMap((x, i) => (x.t == null ? [i] : []))))]
-        : ['自动对时间', () => autoAlign()],
-      ['跟唱打点', tapFrom]
-    );
-  else if (missNow().length) {
-    const M = missNow();
-    set(M.length > 1 ? `有 ${M.length} 处在唱，但没有歌词。` : `${missText(M[0])} 在唱，但没有歌词。`, ['看看补什么', () => openMiss()], null, true);
-  } else if (S.est && !tuning && canHear() && S.lines.some(x => !x.heard))
-    set('每句的时间来自歌词文件，字的时间是估算的。', ['按人声对准每个字', () => autoAlign()], null, true);
-  else set('');
-}
-bus.on('play', guide);
-bus.on('job', (s, v) => {
-  $('job').hidden = !s;
-  $('jobT').textContent = s ? jobText(s, v) : '';
-  $('jobP').value = v;
-});
-$('jobX').onclick = () => {
-  tuneStop();
-  cancelRun();
-  stopVocals();
-  job('');
-  refreshState();
-  say('已取消。');
-};
 bus.on('aligned', ({ only, some, n, bad: bad_, kept, found, mute }) => {
   if (only) {
     say(S.lines.slice(only[0], only[1] + 1).some(l => l.weak) ? '重新听了一遍，还是没听清，建议点“跟唱打点”。' : '重新对好了。');
@@ -197,9 +144,11 @@ bus.on('aligned', ({ only, some, n, bad: bad_, kept, found, mute }) => {
     return;
   }
   if (mute) {
-    say('几乎没听到人声，每句的时间是估的。要是伴奏或者纯音乐，到“细调”里点“重新对时间”，再选“逐句打点”。', 1);
+    cue(goodAt(show[0]));
+    say('几乎没听到人声，每句的时间是估的。要是伴奏或者纯音乐，点“歌词”里的“对时间”，再选“逐句打点”。', 1);
     return;
   }
+  cue(goodAt(show[0]));
   say(
     bad_ > n * 0.5
       ? '这首歌的人声不太清楚，很多句没听清，可以跟着点一遍。'
@@ -217,7 +166,7 @@ $('list').onclick = e => {
   const i = +li.dataset.i;
   if (e.shiftKey || e.ctrlKey || e.metaKey) pickMore(i, e.shiftKey);
   else if (i !== sel || many()) select(i);
-  else openSide('line');
+  else openLine(i);
 };
 $('list').ondblclick = e => {
   const li = e.target.closest('li');

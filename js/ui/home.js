@@ -25,7 +25,7 @@ $('demoBtn').onclick = async () => {
   const ok = await openDemo().catch(() => false);
   $('demoBtn').disabled = false;
   if (!ok) return;
-  showDone();
+  openNew();
   start(0);
 };
 /* 退出示例：回到首页，自己的歌原样放回来 */
@@ -34,6 +34,4 @@ async function quitDemo() {
   await leaveDemo();
   go('home');
 }
-$('demoX').onclick = quitDemo;
 bus.on('leave', quitDemo);
-bus.on('state', () => ($('demoX').hidden = !S.demo));

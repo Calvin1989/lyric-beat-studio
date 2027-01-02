@@ -1,5 +1,5 @@
 /* 启动：有上次没做完的就接着做，没有就停在首页 */
-bus.on('opened', () => (S.lines.length && !draftOf() ? toEdit() : go('song')));
+bus.on('opened', () => (S.lines.length && !draftOf() ? go('edit') : go('song')));
 /* 上次开着哪一栏、停在哪一句、放到几秒 */
 const AT = 'lyric-at',
   keepAt = () => {
@@ -14,7 +14,7 @@ function goBack() {
   } catch (e) {}
   if (!a || a.f !== S.file) a = {};
   go('edit');
-  if (SIDES[a.side] && !S.plain) openSide(a.side);
+  if (SIDES[a.side]) openSide(a.side);
   if (S.lines[a.i]) select(a.i, false);
   cue(clamp(a.p || 0, 0, dur));
   paint();

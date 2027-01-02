@@ -335,7 +335,7 @@ tl.onpointerdown = e => {
   }
   /* 点画面那一行：去换这几句在哪儿唱 */
   if (h.k === 'pic') {
-    openLine(h.s.i);
+    openLine(h.s.i, true);
     $('atD').open = true;
     $('atD').scrollIntoView({ block: 'nearest' });
     return;
@@ -348,6 +348,7 @@ tl.onpointerdown = e => {
     /* 选中了好几句，按住其中一句拖，就是一起拖 */
     all = many() && also.has(h.s.i);
   if (!all) select(h.s.i, false);
+  if (!narrow.matches) setLine(true);
   setHeld('time');
   drag = { k: all ? 'move' : h.k, w: h.w, i: h.s.i, x, B: shot(h.s.i), G: movers(), moved: false, was, all };
   if (drag.k === 'word' && was) pickWord(drag.w);

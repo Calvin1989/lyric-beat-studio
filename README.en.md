@@ -58,7 +58,7 @@ Add yourself, your friends or your cat. They are cut out for you.
 
 | 1　Add a song | 2　Pick a style | 3　Check and export |
 |:---:|:---:|:---:|
-| <img src="docs/song.webp" alt="The lyrics were found automatically"> | <img src="docs/pick.webp" alt="Style previews using this song's lyrics"> | <img src="docs/export.webp" alt="Choose the shape and length, then export"> |
+| <img src="docs/song.webp" alt="The lyrics were found automatically"> | <img src="docs/done.webp" alt="The editor: pick a style on the left, the picture changes at once"> | <img src="docs/export.webp" alt="Choose the shape and length, then export"> |
 | Lyrics are found for you.<br>Right song? One click. | The previews use<br>your own lyrics | Wide, vertical or square,<br>1080p |
 
 The interface is in Chinese.

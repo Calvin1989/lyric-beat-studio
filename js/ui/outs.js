@@ -42,7 +42,7 @@ function dropOut(k) {
   after();
   outForm();
 }
-/* 一个个版本的按钮。成片那一页只能点着看，导出那里还能删 */
+/* 一个个版本的按钮。编辑器里只能点着看，导出那里还能删 */
 const outBtns = drop => {
   const A = S.outs.length ? S.outs.map((o, i) => (i === S.out ? outNow() : o)) : [outNow()];
   return A.map((o, i) => {
@@ -61,7 +61,7 @@ const outBtns = drop => {
   });
 };
 function outForm() {
-  if (S.plain && onEdit()) $('dOuts').replaceChildren(...(S.outs.length > 1 ? [mk('h3', '', '正在看哪个版本'), ...outBtns(false)] : []));
+  if (onEdit()) $('dOuts').replaceChildren(...(S.outs.length > 1 ? [mk('h3', '', '正在看哪个版本'), ...outBtns(false)] : []));
   if (page !== 'export') return;
   const add = mk('button', 'quiet', '＋ 再做一个版本');
   add.title = '比如横屏整首之外，再做一个竖屏副歌';

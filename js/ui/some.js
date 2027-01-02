@@ -57,11 +57,11 @@ async function someList() {
     await new Promise(ok => setTimeout(ok, 8));
     if (!going()) return;
     const c = $('sList').children[k]?.firstChild;
-    if (c) await lineOn(c, s, going, true);
+    if (c) await lineArt(c, s, going, true);
   }
 }
 /* 把第 s 句唱完时的样子画进 c。字的大小按画布算，换了大小要把排好的版面清掉 */
-const lineOn = async (c, s, going, words) => {
+const lineArt = async (c, s, going, words) => {
   const t = goodAt(s);
   await mediaAt(t);
   await inkSure(
@@ -99,7 +99,7 @@ async function someDraw(P, going) {
   if (!A.length || some.way === 'one') {
     const s = A.find(s => S.lines[s.i] === some.at) || A[0];
     [P.width, P.height] = [w, h];
-    if (s) await lineOn(P, s, going, inked);
+    if (s) await lineArt(P, s, going, inked);
     return;
   }
   const cols = some.way === 'long' ? longOf(A.length, w, h) : gridOf(A.length),
@@ -116,7 +116,7 @@ async function someDraw(P, going) {
   q.fillStyle = skinNow().rim;
   q.fillRect(0, 0, P.width, P.height);
   for (const [i, s] of A.entries()) {
-    await lineOn(c, s, going, inked);
+    await lineArt(c, s, going, inked);
     if (!going()) return;
     const j = Math.floor(i / cols),
       /* 最后一行没放满，就摆在中间 */
@@ -145,7 +145,7 @@ async function saveSome() {
     [c.width, c.height] = SIZES[some.r];
     for (const [i, s] of A.entries()) {
       if (A.length > 1) $('expMsg').textContent = `正在画第 ${i + 1} 张，共 ${A.length} 张……`;
-      await lineOn(c, s, going, inked);
+      await lineArt(c, s, going, inked);
       if (!going()) return null;
       L.push({ n: A.length > 1 ? `${String(i + 1).padStart(2, '0')} ${tag(s)}.jpg` : fileName(` ${tag(s)}.jpg`), b: await jpg(c) });
     }

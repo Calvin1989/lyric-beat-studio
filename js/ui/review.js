@@ -27,9 +27,8 @@ function badForm() {
     b = $('chkBtn');
   $('lyN').textContent = S.lines.length ? `${S.lines.length} 句` : '';
   /* 还有漏掉的歌词没补，就不能说没问题 */
-  b.hidden = !S.lines.length || S.demo || working || (!n && missNow().length > 0);
-  b.textContent = !n ? '未发现明显问题' : onlyBad ? '显示全部' : `待核对 ${n}`;
-  b.disabled = !n;
+  b.hidden = !n;
+  b.textContent = onlyBad ? '显示全部' : `待核对 ${n}`;
   press(b, onlyBad);
   $('app').classList.toggle('hasBad', n > 0);
 }
@@ -45,12 +44,13 @@ function nextBad(hear = true) {
   for (let k = 1; k <= n; k++) {
     const i = (Math.max(sel, -1) + k + n) % n;
     if (!bad.has(i)) continue;
-    showLine();
+    if (narrow.matches) openSide('list');
+    else setLine(true);
     select(i);
     if (hear && S.lines[i].t != null) hearLine();
     return true;
   }
-  say('都核对完了。接着挑样子、改画面，或者直接导出。');
+  say('都核对完了。接着挑风格、改画面，或者直接导出。');
   return false;
 }
 /* 看过了，没问题。以后不再提这一条 */

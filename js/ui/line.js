@@ -5,8 +5,10 @@ function lineForm() {
     f = document.activeElement;
   $('noLine').hidden = !!x;
   manyForm();
-  $('pNo').textContent = $('pSt').textContent = '';
-  $('pLine').hidden = !x || many();
+  $('pNo').textContent = many() ? `选中了 ${picks().length} 句` : '';
+  $('pSt').textContent = '';
+  $('mOne').hidden = !many();
+  $('pLine').hidden = $('pTime').hidden = !x || many();
   $('zl').disabled = !s;
   for (const b of ['splitL', 'joinL', 'addL', 'delL'])
     $(b).disabled = !x || (b === 'splitL' && !s) || (b === 'joinL' && sel >= S.lines.length - 1);
@@ -39,6 +41,7 @@ function lineForm() {
   });
   const K = badOf(sel),
     k = K[0];
+  if (many()) return;
   $('pNo').textContent = `第 ${sel + 1} 句`;
   $('pSt').textContent = k ? '待核对' : x.fix ? '已确认' : '';
   $('pSt').className = k ? 'warn' : 'okc';
@@ -61,13 +64,14 @@ bus.on('select', (i, { moved }) => {
   if (!moved) return;
   nudge = null;
   $('push').textContent = '';
+  /* 要核对的，把时间摊开 */
+  if (badOf(i).length) $('fineD').open = true;
 });
 /* 选中了好几句：一起挪、标副歌、删除 */
 function manyForm() {
   $('pMany').hidden = !many();
   if (!many()) return;
   const L = picks().map(i => S.lines[i]);
-  $('mN').textContent = `选中了 ${L.length} 句`;
   $('mOff').textContent = (nudge && nudge.G ? (nudge.acc > 0 ? '+' : '') + nudge.acc.toFixed(2) : '0.00') + ' 秒';
   $('mCho').textContent = L.every(x => x.cho) ? '不是副歌' : '标成副歌';
   $('mDel').textContent = `删除这 ${L.length} 句`;

@@ -368,7 +368,8 @@ bus.on('lost', () => {
   partAsk = true;
   partKey = '';
   songForm();
-  say('没认出这一段唱的是哪几句，在“做多长”下面选一下从哪句到哪句。', 1);
+  $('partW').open = true;
+  say('没认出这一段唱的是哪几句，选一下从哪句到哪句。', 1);
 });
 bus.on('step', p => p !== 'song' && partStop());
 bus.on('skin', drawPart);

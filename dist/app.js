@@ -2231,7 +2231,6 @@ const blank = () => ({
   outs: [],
   out: 0,
   name: '',
-  plain: false,
   demo: false
 });
 const nameOf = d => d.name || d.ttl || (d.file || '').replace(/\.[^.]+$/, '') || '没有名字';
@@ -2415,7 +2414,7 @@ function tickPlay(me, ms) {
     paint();
     return;
   }
-  if (loopSel && stopAt == null && sel >= 0 && !tap && !S.plain) {
+  if (loopSel && stopAt == null && sel >= 0 && !tap) {
     const x = show.find(s => s.i === sel);
     if (x && now() > x.end + 0.15) {
       clock.at = 0;
@@ -2526,7 +2525,7 @@ function travel(d) {
   flush();
   if (busy || tap || working || hi + d < 0 || hi + d >= hist.length) return;
   hi += d;
-  setState({ ...JSON.parse(hist[hi]), plain: S.plain });
+  setState(JSON.parse(hist[hi]));
   if (sel >= S.lines.length) setSel(-1);
   refresh();
   persist();
@@ -2617,7 +2616,7 @@ function usePast(k) {
   if (JSON.stringify(JSON.parse(p.j).seg || null) !== JSON.stringify(S.seg)) return 'cut';
   flush();
   keepPast('退回之前');
-  setState({ ...cleanProject(JSON.parse(p.j)), file: S.file, film: S.film, plain: S.plain });
+  setState({ ...cleanProject(JSON.parse(p.j)), file: S.file, film: S.film });
   setSel(-1);
   turnedBack();
   return true;
@@ -13162,7 +13161,7 @@ async function pastPart(k) {
   flush();
   cancelRun();
   keepPast('退回之前');
-  setState({ ...cleanProject(j), file: S.file, film: S.film, plain: S.plain });
+  setState({ ...cleanProject(j), file: S.file, film: S.film });
   setSel(-1);
   if (!(await useBuffer(whole))) return false;
   forgetSteps();
@@ -13435,7 +13434,7 @@ function cleanProject(d) {
     };
   for (const [k, n] of Object.entries({ text: 2e5, full: 2e5, ttl: 120, sub: 160, file: 300, name: 60 })) R[k] = str(d[k], n);
   if (typeof d.endt === 'string') R.endt = str(d.endt, 60);
-  for (const k of ['draft', 'plain', 'est', 'baked', 'loose', 'tune']) R[k] = d[k] === true;
+  for (const k of ['draft', 'est', 'baked', 'loose', 'tune']) R[k] = d[k] === true;
   R.zhAs = ['tr', 'sung', 'body', 'translation'].includes(d.zhAs) ? d.zhAs : '';
   R.ratio = Object.hasOwn(SIZES, d.ratio || '') ? d.ratio : 'h';
   R.off = num(d.off, -1, 1, 0);
@@ -13944,11 +13943,7 @@ function setSkin(v) {
   skinBtn();
   bus.emit('skin');
 }
-const skinBtn = () => {
-  const t = isDark() ? '换成浅色界面' : '换成深色界面';
-  $('skin').title = t;
-  setIcon($('skin'), isDark() ? 'sun' : 'moon', t);
-};
+const skinBtn = () => ($('skin').textContent = isDark() ? '换成浅色界面' : '换成深色界面');
 readSkin();
 const rangeV = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
 function fillRange(e) {
@@ -13972,9 +13967,7 @@ const LINES_ = {
   text: '<path d="M4 6V4h12v2M10 4v12M7.500 16h5"/>',
   pic: '<rect x="3" y="4" width="14" height="12" rx="1.600"/><circle cx="7.200" cy="8" r="1.300"/><path d="M3.500 14l4-3.500 3 2.500 2.800-3L17 13.500"/>',
   down: '<path d="M6.500 8.500L10 12l3.500-3.500"/>',
-  keys: '<rect x="2.500" y="5" width="15" height="10" rx="1.600"/><path d="M5.500 8h.01M8.500 8h.01M11.500 8h.01M14.500 8h.01M7 12h6"/>',
-  sun: '<circle cx="10" cy="10" r="3.200"/><path d="M10 2.800v1.700M10 15.500v1.700M2.800 10h1.700M15.500 10h1.700M4.900 4.900l1.200 1.200M13.900 13.900l1.200 1.200M4.900 15.100l1.200-1.200M13.900 6.100l1.200-1.200"/>',
-  moon: '<path d="M16 11.800A6.500 6.500 0 0 1 8.200 4a6.500 6.500 0 1 0 7.800 7.800z"/>',
+  help: '<circle cx="10" cy="10" r="7"/><path d="M7.800 8a2.200 2.200 0 1 1 3.300 1.900c-.8.450-1.100.9-1.100 1.600M10 14h.01"/>',
   close: '<path d="M5.500 5.500l9 9M14.500 5.500l-9 9"/>',
   back: '<path d="M12 4.500L6.500 10l5.500 5.500"/>',
   mic: '<rect x="7.500" y="3" width="5" height="8.500" rx="2.500"/><path d="M4.500 9.500a5.500 5.500 0 0 0 11 0M10 15v2.500M7.500 17.500h5"/>',
@@ -13994,7 +13987,6 @@ const LINES_ = {
   join: '<path d="M3 6.5h5v7H3zM17 6.5h-5v7h5zM8 10h4"/>',
   add: '<path d="M10 4.5v11M4.5 10h11"/>',
   del: '<path d="M4 6h12M8 6V4h4v2M5.5 6l.8 10h7.4l.8-10M8.5 9v4.5M11.5 9v4.5"/>',
-  wand: '<path d="M4 16l8-8M13.5 3.5v3M15 5h-3M16 9.5v2M17 10.5h-2M8 3.5v2M9 4.5H7"/>',
   focus: '<path d="M4 7V4h3M13 4h3v3M16 13v3h-3M7 16H4v-3M7.5 10h5"/>',
   fit: '<path d="M3 10h14M6 7l-3 3 3 3M14 7l3 3-3 3"/>',
   full: '<path d="M4 7.5V4h3.5M12.5 4H16v3.5M16 12.5V16h-3.5M7.5 16H4v-3.5"/>',
@@ -14120,7 +14112,8 @@ bus.on('refresh', () => melt());
 ;
 /* js/ui/shell.js */
 let page = 'boot',
-  side = 'list',
+  side = 'looks',
+  lineOn = false,
   toastT = 0;
 const narrow = matchMedia('(max-width:899px),(max-height:500px)'),
   lying = matchMedia('(max-height:500px) and (min-width:600px)'); /* 横着拿的手机 */
@@ -14145,7 +14138,7 @@ bus.on('say', (s, stay, act) => {
 });
 const onEdit = () => page === 'edit',
   onWork = () => onEdit() || page === 'export',
-  sideOn = (...K) => onEdit() && !S.plain && K.includes(side),
+  sideOn = (...K) => onEdit() && K.includes(side),
   ready = () => !!buf && show.length > 0,
   canGo = p => ['home', 'song'].includes(p) || (!!buf && S.lines.length > 0 && (p !== 'export' || (ready() && !working)));
 function go(p) {
@@ -14180,65 +14173,80 @@ function go(p) {
   if (p === old) change();
   else {
     glideView(change);
-    const e = { home: 'start', song: 'song', proof: 'proof', pick: 'pick' }[p];
+    const e = { home: 'start', song: 'song', proof: 'proof' }[p];
     if (e) enter($(e).firstElementChild, { y: 14 });
   }
   requestAnimationFrame(paint);
 }
 $('expQ').onclick = $('veil').onclick = () => go('edit');
 
-const SIDES = {
-  looks: '样子',
-  track: '歌曲'
-};
-const canSide = k => canGo('edit') && (['list', 'line', 'track'].includes(k) || (ready() && !working));
+const SIDES = { looks: '风格', list: '歌词', track: '歌曲' };
 function openSide(k) {
-  if (k === 'line' && !narrow.matches) k = 'list';
-  if (busy || !canSide(k)) return;
+  if (busy || !canGo('edit')) return;
   if (!onEdit()) go('edit');
   if (!onEdit()) return;
-  setPlain(false);
   if (fineOn && lying.matches) $('fineBtn').click();
-  if (side === k) return;
   flush();
+  pickEnd();
+  $('props').scrollTop = 0;
+  const was = side;
   side = k;
-  $('look').scrollTop = 0;
-  bus.emit('side');
-  paint();
+  if (k !== was) $('look').scrollTop = 0;
+  const on = k === 'list' && !narrow.matches;
+  if (on === lineOn) {
+    bus.emit('side');
+    paint();
+  } else setLine(on);
 }
+function setLine(on) {
+  if (lineOn === on) return;
+  if (!on) {
+    flush();
+    setLoop(false);
+  }
+  glideView(() => {
+    lineOn = on;
+    bus.emit('side');
+    paint();
+  });
+  if (on) enter($('props'), narrow.matches ? { y: 24 } : { x: 24 });
+}
+$('propsX').onclick = () => setLine(false);
 function sideForm() {
   $('app').dataset.side = side;
-  $('lookT').textContent = SIDES[side] || '';
+  $('app').classList.toggle('line', lineOn);
+  $('lookT').textContent = SIDES[side];
   for (const b of $('tabs').children) {
     b.setAttribute('aria-selected', b.dataset.t === side);
-    b.disabled = busy || !canSide(b.dataset.t);
+    b.disabled = busy;
   }
 }
 for (const b of $('tabs').children) b.onclick = () => openSide(b.dataset.t);
 bus.on('step side state', sideForm);
-function showLine() {
-  setPlain(false);
-  if (!sideOn('list', 'line')) openSide('list');
+function openLine(i, go_ = false) {
+  setLine(true);
+  select(i, go_);
 }
-function openLine(i) {
-  openSide(narrow.matches ? 'line' : 'list');
-  select(i);
+function openNew() {
+  side = 'looks';
+  lineOn = false;
+  if (show.length) cue(goodAt(show[0]));
+  go('edit');
 }
-for (const id of ['fineD', 'secD', 'picD', 'atD']) {
+for (const id of ['picD', 'atD', 'fineD', 'secD', 'moreD']) {
   const k = 'lyric-fold-' + id;
   $(id).open = mem(k) ? mem(k) === '1' : id === 'picD';
-  $(id).addEventListener('toggle', () => mem(k, $(id).open ? '1' : '0'));
+  $(id).firstElementChild.addEventListener('click', () => mem(k, $(id).open ? '0' : '1'));
 }
 narrow.onchange = () => {
-  if (side === 'line') openSide('line');
+  setLine(side === 'list' && !narrow.matches);
   setFine();
 };
 
 let fineOn = false;
-const TL = 'lyric-tl',
-  wantTL = () => (narrow.matches ? $('app').dataset.tl === '1' : mem(TL) !== '0');
+const TL = 'lyric-tl';
 function setFine() {
-  const on = !S.plain && (onEdit() || (page === 'export' && !narrow.matches)) && wantTL();
+  const on = (onEdit() || (page === 'export' && !narrow.matches)) && mem(TL) === '1';
   press($('fineBtn'), on);
   $('app').classList.toggle('fine', on);
   if (on === fineOn) return;
@@ -14246,9 +14254,7 @@ function setFine() {
   bus.emit('fine', on);
 }
 $('fineBtn').onclick = () => {
-  const on = !fineOn;
-  if (narrow.matches) $('app').dataset.tl = on ? '1' : '';
-  else mem(TL, on ? '1' : '0');
+  mem(TL, fineOn ? '0' : '1');
   glideView(() => {
     setFine();
     paint();
@@ -14297,7 +14303,10 @@ bus.on('unkept', id => {
 });
 $('undo').onclick = () => travel(-1);
 $('redo').onclick = () => travel(1);
-$('skin').onclick = () => setSkin(isDark() ? 'light' : 'dark');
+$('skin').onclick = () => {
+  $('mHelp').hidePopover();
+  setSkin(isDark() ? 'light' : 'dark');
+};
 let opener = null;
 addEventListener('click', e => (opener = e.target.closest('[popovertarget]') || opener), true);
 for (const m of document.querySelectorAll('.menu'))
@@ -14635,13 +14644,7 @@ bus.on('refresh', () => {
 });
 cv.onclick = e => {
   if (!onWork() || tap || busy) return;
-  if (picTap(e)) return;
-  if (S.plain && onEdit() && !playing && !working && pen.box) {
-    const r = cvRect(), b = pen.box,
-      x = (e.offsetX + cv.offsetLeft - r.x) / r.k,
-      y = (e.offsetY + cv.offsetTop - r.y) / r.k;
-    if (x >= b.x && x <= b.x+b.w && y >= b.y && y <= b.y+b.h) return openLine(b.i);
-  }
+  if (tapHit(e)) return;
   $('play').click();
 };
 ;
@@ -14705,7 +14708,7 @@ $('demoBtn').onclick = async () => {
   const ok = await openDemo().catch(() => false);
   $('demoBtn').disabled = false;
   if (!ok) return;
-  showDone();
+  openNew();
   start(0);
 };
 async function quitDemo() {
@@ -14713,9 +14716,7 @@ async function quitDemo() {
   await leaveDemo();
   go('home');
 }
-$('demoX').onclick = quitDemo;
 bus.on('leave', quitDemo);
-bus.on('state', () => ($('demoX').hidden = !S.demo));
 ;
 /* js/ui/mine.js */
 const dayOf = t => {
@@ -15172,7 +15173,8 @@ bus.on('lost', () => {
   partAsk = true;
   partKey = '';
   songForm();
-  say('没认出这一段唱的是哪几句，在“做多长”下面选一下从哪句到哪句。', 1);
+  $('partW').open = true;
+  say('没认出这一段唱的是哪几句，选一下从哪句到哪句。', 1);
 });
 bus.on('step', p => p !== 'song' && partStop());
 bus.on('skin', drawPart);
@@ -15207,12 +15209,13 @@ function songForm() {
   $('styN').textContent = !old && wantStyle ? `会做成“${styleBy(wantStyle).n}”，之后随时能换。` : '';
   $('scrF').hidden = !has || (!!t && !S.draft && !writing);
   $('scrA').hidden = writing;
-  $('scrA').firstElementChild.textContent = S.draft ? '重新听写' : '没有歌词？';
+  $('scrA').firstElementChild.textContent = S.draft ? '重新听写' : '没有歌词也行，唱的是';
+  $('scrGo').hidden = !t;
   $('scrJ').hidden = !writing;
   $('scrGo').disabled = opening || working;
   for (const b of $('scrL').children) press(b, b.dataset.v === scrLang());
-  $('go').disabled = opening || writing || !has || !t || typeof P === 'string';
-  $('go').textContent = same ? '继续' : move ? (part ? '换成这一段' : '改成整首歌') : old ? '更新歌词' : autoSame() ? '就用这份' : '开始';
+  $('go').disabled = opening || writing || !has || typeof P === 'string' || (!t && (old || working));
+  $('go').textContent = !t && !old ? '听一遍，写出歌词' : same ? '继续' : move ? (part ? '换成这一段' : '改成整首歌') : old ? '更新歌词' : '开始制作';
   const L = has && t && !same ? parse(t, zhAs) : [],
     n = L.filter(x => x.t != null).length;
   $('lyrN').textContent = !L.length ? '' : !n ? `读到 ${L.length} 句` : `读到 ${L.length} 句，${n < L.length ? `${n} 句` : ''}自带时间`;
@@ -15233,7 +15236,7 @@ async function needForm(langs, later_) {
   if (me === needNo) $('needN').textContent = !n
       ? ''
       : !later_
-        ? `第一次用，要先下载 ${n} MB 的识别模型，下过一次就不用再下`
+        ? `第一次用要下载 ${n} MB 的识别模型，只下一次`
         : touchy.matches
           ? ''
           : `马上能看。后台会下载 ${n} MB 的识别模型，把每个字对准，只下一次`;
@@ -15284,7 +15287,7 @@ const writeStop = () => {
 };
 $('scrJ').lastElementChild.onclick = () => {
   writeStop();
-  $('jobX').click();
+  jobStop();
 };
 bus.on('job', (s, v) => {
   if (!s) return;
@@ -15322,7 +15325,7 @@ async function openSong(d, lyr, pics = []) {
   if (!r.again && S.film && $('film').checked) setRatio(filmRatio());
   queuePics(pics);
   if (r.again) {
-    toEdit();
+    go('edit');
     say('接着上次的进度，时间点都还在。');
     return;
   }
@@ -15341,10 +15344,14 @@ async function openSong(d, lyr, pics = []) {
     );
 }
 function begin() {
-  if (!buf || !$('lyr').value.trim()) return;
+  if (!buf) return;
+  if (!$('lyr').value.trim()) {
+    $('scrGo').click();
+    return;
+  }
   writeStop();
   mem(DRAFT, null);
-  if (sameWords() && sameCut(part, S.seg)) toEdit();
+  if (sameWords() && sameCut(part, S.seg)) go('edit');
   else putLyrics($('lyr').value);
 }
 async function putLyrics(t) {
@@ -15366,9 +15373,8 @@ async function putLyrics(t) {
     say(r === 'out' ? '这份歌词的时间，没有一句落在现在做的这一段里。' : '没有读到歌词，请检查一下。', 1);
     return;
   }
-  if (['auto', 'tap'].includes(r)) go('pick');
-  else if (!had) showDone();
-  else toEdit();
+  if (!had) openNew();
+  else go('edit');
   const un = S.lines.length - show.length,
     done = {
       fit: P.cut ? '换好了，歌词的时间已经跟着挪好。' : '改回整首歌了，做好的句子都在原来的位置。',
@@ -15384,12 +15390,12 @@ async function putLyrics(t) {
 }
 $('draftNo').onclick = () => {
   putDraft('');
-  toEdit();
+  go('edit');
 };
 $('songPick').onclick = $('swap').onclick = () => $('fSong').click();
 $('impLyr').onclick = () => $('fLyr').click();
 $('songX').onclick = () => {
-  if (buf && S.lines.length) toEdit();
+  if (buf && S.lines.length) go('edit');
   else {
     if (!S.lines.length && !draftOf() && !S.demo) fresh();
     go('home');
@@ -15611,7 +15617,6 @@ function autoForm() {
   $('autoNo').hidden = A.st === 'find';
   $('autoNo').textContent = x ? '不是这首' : '改歌名再找';
 }
-const autoSame = () => auto?.st === 'hit' && $('lyr').value.trim() === auto.L[auto.k].text.trim();
 function autoFill(k) {
   const x = auto.L[k];
   auto.k = k;
@@ -15846,11 +15851,11 @@ function joinUp() {
   editRow(sel, n);
 }
 function editNow() {
-  if (!narrow.matches) {
+  if (side === 'list' && !narrow.matches) {
     editRow(sel);
     return;
   }
-  openSide('line');
+  setLine(true);
   edT.focus();
   edT.select();
 }
@@ -15883,9 +15888,8 @@ function badForm() {
   const n = bad.size,
     b = $('chkBtn');
   $('lyN').textContent = S.lines.length ? `${S.lines.length} 句` : '';
-  b.hidden = !S.lines.length || S.demo || working || (!n && missNow().length > 0);
-  b.textContent = !n ? '未发现明显问题' : onlyBad ? '显示全部' : `待核对 ${n}`;
-  b.disabled = !n;
+  b.hidden = !n;
+  b.textContent = onlyBad ? '显示全部' : `待核对 ${n}`;
   press(b, onlyBad);
   $('app').classList.toggle('hasBad', n > 0);
 }
@@ -15900,12 +15904,13 @@ function nextBad(hear = true) {
   for (let k = 1; k <= n; k++) {
     const i = (Math.max(sel, -1) + k + n) % n;
     if (!bad.has(i)) continue;
-    showLine();
+    if (narrow.matches) openSide('list');
+    else setLine(true);
     select(i);
     if (hear && S.lines[i].t != null) hearLine();
     return true;
   }
-  say('都核对完了。接着挑样子、改画面，或者直接导出。');
+  say('都核对完了。接着挑风格、改画面，或者直接导出。');
   return false;
 }
 function passLine(next = true) {
@@ -16027,12 +16032,10 @@ function renderList() {
 }
 bus.on('edited', () => {
   renderList();
-  guide();
   paint();
 });
 bus.on('state', () => {
   renderList();
-  guide();
 });
 bus.on('times bad', renderList);
 const markPicks = () => {
@@ -16055,56 +16058,6 @@ bus.on('line', i => {
     if (h && playing && !tap && !strayed) reveal(e);
   }
 });
-function guide() {
-  const un = S.lines.length - show.length,
-    A = $('gA'),
-    B = $('gB'),
-    set = (t, a, b, mild) => {
-      $('guide').hidden = !t;
-      if (!t) return;
-      $('gT').textContent = t;
-      A.hidden = !a;
-      B.hidden = !b;
-      A.className = mild ? '' : 'main';
-      if (a) [A.textContent, A.onclick] = a;
-      if (b) [B.textContent, B.onclick] = b;
-    },
-    tapFrom = () => {
-      setSel(S.lines.findIndex(x => x.t == null));
-      beginTap(false);
-    };
-  if (working) set('正在听这首歌，大约一两分钟。');
-  else if (S.demo || !S.lines.length) set('');
-  else if (un && !canHear()) set('自动识别只会中文和英文。放一遍歌，唱到哪句按一下空格。', ['开始打点', () => beginTap(false)]);
-  else if (un)
-    set(
-      `还有 ${un} 句没有时间。`,
-      un < S.lines.length
-        ? ['自动补上', () => autoAlign(null, new Set(S.lines.flatMap((x, i) => (x.t == null ? [i] : []))))]
-        : ['自动对时间', () => autoAlign()],
-      ['跟唱打点', tapFrom]
-    );
-  else if (missNow().length) {
-    const M = missNow();
-    set(M.length > 1 ? `有 ${M.length} 处在唱，但没有歌词。` : `${missText(M[0])} 在唱，但没有歌词。`, ['看看补什么', () => openMiss()], null, true);
-  } else if (S.est && !tuning && canHear() && S.lines.some(x => !x.heard))
-    set('每句的时间来自歌词文件，字的时间是估算的。', ['按人声对准每个字', () => autoAlign()], null, true);
-  else set('');
-}
-bus.on('play', guide);
-bus.on('job', (s, v) => {
-  $('job').hidden = !s;
-  $('jobT').textContent = s ? jobText(s, v) : '';
-  $('jobP').value = v;
-});
-$('jobX').onclick = () => {
-  tuneStop();
-  cancelRun();
-  stopVocals();
-  job('');
-  refreshState();
-  say('已取消。');
-};
 bus.on('aligned', ({ only, some, n, bad: bad_, kept, found, mute }) => {
   if (only) {
     say(S.lines.slice(only[0], only[1] + 1).some(l => l.weak) ? '重新听了一遍，还是没听清，建议点“跟唱打点”。' : '重新对好了。');
@@ -16117,9 +16070,11 @@ bus.on('aligned', ({ only, some, n, bad: bad_, kept, found, mute }) => {
     return;
   }
   if (mute) {
-    say('几乎没听到人声，每句的时间是估的。要是伴奏或者纯音乐，到“细调”里点“重新对时间”，再选“逐句打点”。', 1);
+    cue(goodAt(show[0]));
+    say('几乎没听到人声，每句的时间是估的。要是伴奏或者纯音乐，点“歌词”里的“对时间”，再选“逐句打点”。', 1);
     return;
   }
+  cue(goodAt(show[0]));
   say(
     bad_ > n * 0.5
       ? '这首歌的人声不太清楚，很多句没听清，可以跟着点一遍。'
@@ -16136,7 +16091,7 @@ $('list').onclick = e => {
   const i = +li.dataset.i;
   if (e.shiftKey || e.ctrlKey || e.metaKey) pickMore(i, e.shiftKey);
   else if (i !== sel || many()) select(i);
-  else openSide('line');
+  else openLine(i);
 };
 $('list').ondblclick = e => {
   const li = e.target.closest('li');
@@ -16278,8 +16233,10 @@ function lineForm() {
     f = document.activeElement;
   $('noLine').hidden = !!x;
   manyForm();
-  $('pNo').textContent = $('pSt').textContent = '';
-  $('pLine').hidden = !x || many();
+  $('pNo').textContent = many() ? `选中了 ${picks().length} 句` : '';
+  $('pSt').textContent = '';
+  $('mOne').hidden = !many();
+  $('pLine').hidden = $('pTime').hidden = !x || many();
   $('zl').disabled = !s;
   for (const b of ['splitL', 'joinL', 'addL', 'delL'])
     $(b).disabled = !x || (b === 'splitL' && !s) || (b === 'joinL' && sel >= S.lines.length - 1);
@@ -16312,6 +16269,7 @@ function lineForm() {
   });
   const K = badOf(sel),
     k = K[0];
+  if (many()) return;
   $('pNo').textContent = `第 ${sel + 1} 句`;
   $('pSt').textContent = k ? '待核对' : x.fix ? '已确认' : '';
   $('pSt').className = k ? 'warn' : 'okc';
@@ -16334,12 +16292,12 @@ bus.on('select', (i, { moved }) => {
   if (!moved) return;
   nudge = null;
   $('push').textContent = '';
+  if (badOf(i).length) $('fineD').open = true;
 });
 function manyForm() {
   $('pMany').hidden = !many();
   if (!many()) return;
   const L = picks().map(i => S.lines[i]);
-  $('mN').textContent = `选中了 ${L.length} 句`;
   $('mOff').textContent = (nudge && nudge.G ? (nudge.acc > 0 ? '+' : '') + nudge.acc.toFixed(2) : '0.00') + ' 秒';
   $('mCho').textContent = L.every(x => x.cho) ? '不是副歌' : '标成副歌';
   $('mDel').textContent = `删除这 ${L.length} 句`;
@@ -16630,7 +16588,6 @@ const trusted = x => !S.lines[x.i].weak;
 function tapOne(queue) {
   if (tap || working || busy || S.demo) return;
   flush();
-  showLine();
   const Q = queue ? queue.slice() : sel >= 0 ? [sel] : [];
   if (!Q.length || !show.some(s => s.i === Q[0])) return;
   setLoop(false);
@@ -16880,7 +16837,6 @@ function closeTap() {
 
 function beginTap(words) {
   flush();
-  showLine();
   if (S.lines.some(x => x.t != null)) keepPast('重新打点之前');
   const from = sel > 0 && S.lines.slice(0, sel).every(x => x.t != null) ? sel : 0;
   setTap({ mode: 'all', words, i: from, k: 0, from, rate0: +$('rate').value, old: JSON.stringify(S.lines) });
@@ -17364,7 +17320,7 @@ tl.onpointerdown = e => {
     return;
   }
   if (h.k === 'pic') {
-    openLine(h.s.i);
+    openLine(h.s.i, true);
     $('atD').open = true;
     $('atD').scrollIntoView({ block: 'nearest' });
     return;
@@ -17376,6 +17332,7 @@ tl.onpointerdown = e => {
   const was = sel === h.s.i,
     all = many() && also.has(h.s.i);
   if (!all) select(h.s.i, false);
+  if (!narrow.matches) setLine(true);
   setHeld('time');
   drag = { k: all ? 'move' : h.k, w: h.w, i: h.s.i, x, B: shot(h.s.i), G: movers(), moved: false, was, all };
   if (drag.k === 'word' && was) pickWord(drag.w);
@@ -17679,10 +17636,10 @@ async function addOwn(fs) {
   say(
     (A.length ? `放进了 ${A.length} 张照片，没唱到具体东西的句子会轮着贴它们。` : '') +
       (B.length ? `${B.length} 个背景已经分给每一段。` : '') +
-      '想指定某一句，选中它，在右边改。'
+      '想指定某一句，点画面上的照片就能换。'
   );
 }
-$('mineGo').onclick = $('doneMine').onclick = () => $('fMine').click();
+$('mineGo').onclick = () => $('fMine').click();
 onFiles('fMine', addOwn);
 $('filmGo').onclick = () => {
   melt();
@@ -17708,7 +17665,6 @@ function ownForm() {
       return b;
     })
   );
-  $('doneMine').textContent = A.length + B.length ? `我的照片 ${A.length + B.length}` : '用自己的照片';
   $('filmGo').hidden = !MEDIA[S.film] || S.lines.every(x => x.at === S.film);
 }
 bus.on('step side edited refresh', ownForm);
@@ -17834,10 +17790,7 @@ function glyphForm(s) {
         press(b, glyph ? glyph.w === i && glyph.at === k : !!on);
         b.onclick = () => {
           glyph = { w: i, at: k, n, ch: ch.repeat(n) };
-          if (picking) {
-            picking.slot = 'swap';
-            pickingForm();
-          }
+          if (picking) picking.slot = 'swap';
           picShow(true);
           picForm();
           paint();
@@ -17855,8 +17808,11 @@ function picMark(s, real = true) {
   return hasCut(p.id) ? { id: `c:${p.id}:${p.n % CUTOUTS[p.id].length}`, n: THING[p.id].n } : { id: p.id, n: '自己的照片' };
 }
 function openPic(i) {
-  select(i, !playing);
-  if (narrow.matches) openSide('line');
+  openLine(i, !playing);
+  seePic();
+}
+function seePic() {
+  picForm();
   const d = $('picD'),
     end = performance.now() + 400,
     follow = () => {
@@ -17946,19 +17902,24 @@ bus.on('step edited select picks', atForm);
 ;
 /* js/ui/swapin.js */
 let picking = null; /* 正在换哪一张 { i 第几句, slot 第几样，'swap' 是顶替了字的 } */
-function picAt(e) {
-  if (!S.plain || !onEdit() || playing || working || busy || grab) return null;
+function hitAt(e) {
+  if (!onEdit() || playing || working || busy || tap || grab) return null;
   const r = cvRect(),
     o = $('stage').getBoundingClientRect(),
     x = (e.clientX - o.left - r.x) / r.k,
-    y = (e.clientY - o.top - r.y) / r.k;
-  return pen.hits.findLast(h => x > h.x + h.w * 0.08 && x < h.x + h.w * 0.92 && y > h.y + h.h * 0.06 && y < h.y + h.h * 0.94 && h.w < cv.width * 0.9) || null;
+    y = (e.clientY - o.top - r.y) / r.k,
+    b = pen.box;
+  return (
+    pen.hits.findLast(h => x > h.x + h.w * 0.08 && x < h.x + h.w * 0.92 && y > h.y + h.h * 0.06 && y < h.y + h.h * 0.94 && h.w < cv.width * 0.9) ||
+    (b && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h ? { x: b.x, y: b.y, w: b.w, h: b.h, i: b.i, text: true } : null)
+  );
 }
-function picFrame(h) {
+function hitFrame(h) {
   const b = $('pbox');
   b.hidden = !h;
   $('stage').classList.toggle('onpic', !!h);
   if (!h) return;
+  b.firstChild.textContent = h.text ? '改字' : '换图';
   const r = cvRect(),
     x0 = Math.max(0, h.x),
     y0 = Math.max(0, h.y),
@@ -17970,52 +17931,44 @@ function picFrame(h) {
   b.style.height = (y1 - y0) * r.k + 'px';
   b.classList.toggle('tiny', (y1 - y0) * r.k < 70 || (x1 - x0) * r.k < 80);
 }
-const picHeld = () => picking && !playing && pen.hits.findLast(h => h.i === picking.i && h.slot === picking.slot);
-$('stage').onpointermove = e => e.pointerType === 'mouse' && picFrame(picAt(e) || picHeld());
-$('stage').onpointerleave = () => picFrame(picHeld());
-bus.on('paint play step side', () => picFrame(S.plain && onEdit() ? picHeld() : null));
-function picTap(e) {
-  const h = picAt(e);
+const picHeld = () => picking && !playing && pen.hits.findLast(h => h.i === picking.i && h.slot === picking.slot),
+  hover = h => (h && h.text && !$('tbox').hidden ? null : h);
+$('stage').onpointermove = e => e.pointerType === 'mouse' && hitFrame(hover(hitAt(e)) || picHeld());
+$('stage').onpointerleave = () => hitFrame(picHeld());
+bus.on('paint play step side', () => hitFrame(onEdit() ? picHeld() : null));
+function tapHit(e) {
+  const h = hitAt(e);
   if (!h) return false;
-  picking = { i: h.i, slot: h.slot };
+  if (h.text) {
+    pickEnd();
+    openLine(h.i);
+    return true;
+  }
   select(h.i, false);
+  picking = { i: h.i, slot: h.slot };
   const a = h.slot === 'swap' ? actOf(spotOf()) : null;
   picK = a ? 0 : h.slot;
   glyph = a && { w: a.w, at: a.at, n: a.n, ch: [...live_().W[a.w].w].slice(a.at, a.at + a.n).join('') };
   $('picQ').value = '';
-  pickingForm();
+  setLine(true);
   picShow(true);
-  picForm();
-  picFrame(h);
-  $('done').scrollTop = 0;
+  seePic();
+  paint();
   return true;
 }
-function pickingForm() {
-  if (picking && !(S.plain && onEdit() && S.lines[picking.i])) picking = null;
-  const on = !!picking;
-  $('done').classList.toggle('picking', on);
-  if (on) {
-    $('doneP').append($('picD'));
-    $('picD').open = true;
-    $('donePT').textContent = picking.slot === 'swap' ? '换掉这个字上的图' : '换掉这张照片';
-    $('donePL').textContent = S.lines[picking.i].text;
-  } else if ($('picD').parentNode === $('doneP')) {
-    $('atD').before($('picD'));
-    picK = 0;
-    picShow(false);
-    picForm();
-  }
-}
-bus.on('step side edited', pickingForm);
-$('donePX').onclick = () => {
+function pickEnd() {
+  if (!picking) return;
   picking = null;
-  pickingForm();
-  picFrame(null);
-};
+  picK = 0;
+  picShow(false);
+  picForm();
+  paint();
+}
+bus.on('select', i => picking && picking.i !== i && pickEnd());
+bus.on('step side edited', () => picking && !(onEdit() && lineOn && S.lines[picking.i]) && pickEnd());
 ;
 /* js/ui/spot.js */
-let grab = null,
-  tapT = 0; /* 点了一下，等一小会儿看是不是连点两下 */
+let grab = null;
 const touchy = matchMedia('(hover:none)'),
   posLines = () => (!inPic() ? S.lines : picks().map(i => S.lines[i]));
 function cvRect() {
@@ -18035,7 +17988,7 @@ function showBox() {
       !picking &&
       pen.box &&
       onEdit() &&
-      (side === 'line' || !touchy.matches) &&
+      lineOn &&
       sel >= 0 &&
       pen.box.i === sel
     ),
@@ -18122,17 +18075,11 @@ $('tbox').onpointerup = $('tbox').onpointercancel = e => {
   if (m) {
     commit();
     paint();
-  } else if (tapped && picTap(e)) return;
-  else if (tapped && S.plain) openLine(sel);
-  else if (tapped && tapT) {
-    clearTimeout(tapT);
-    tapT = 0;
-    editNow();
-  } else if (tapped)
-    tapT = setTimeout(() => {
-      tapT = 0;
-      $('play').click();
-    }, 260);
+  } else if (tapped) {
+    const h = hitAt(e);
+    if (h && !h.text) tapHit(e);
+    else editNow();
+  }
 };
 $('treset').onclick = () => {
   setPos(HOLD);
@@ -18152,11 +18099,10 @@ $('tbox').onkeydown = e => {
 /* js/ui/looks.js */
 let allStyles = false;
 const styleBtns = () => [...$('styles').children];
-function lookDone(t) {
+function lookDone() {
   bus.emit('words');
   after();
   showOff();
-  if (onEdit() && !S.plain) say(`已换成“${t}”，不满意可以撤销。`);
 }
 for (const T of STYLES) {
   const b = mk('button', 'tile sty'),
@@ -18173,7 +18119,8 @@ for (const T of STYLES) {
     reelStop();
     melt();
     putOn(S, T.id);
-    lookDone(T.n);
+    if (!$('wait').hidden) delete b.dataset.k;
+    lookDone();
   };
   $('styles').append(b);
 }
@@ -18193,7 +18140,7 @@ for (const k of ['', ...Object.keys(SKINS)]) {
     if (busy || S.paper === k) return;
     melt();
     S.paper = k;
-    lookDone(b.textContent);
+    lookDone();
   };
   $('skins').append(b);
 }
@@ -18205,7 +18152,7 @@ for (const k in MODES) {
     if (busy || S.mode === k) return;
     melt();
     S.mode = k;
-    lookDone(MODES[k]);
+    lookDone();
   };
   $('modes').append(b);
 }
@@ -18227,8 +18174,7 @@ $('playOn').onchange = e => {
   after();
   showOff();
 };
-const looksMove = () => $(page === 'pick' ? 'pickBox' : S.plain ? 'doneT' : 'looksAt').append($('looks')),
-  looksOn = () => (page === 'pick' || sideOn('looks') || (S.plain && onEdit())) && S.lines.length > 0 && !!buf;
+const looksOn = () => sideOn('looks') && S.lines.length > 0 && !!buf;
 let rankFor = '';
 function looksForm() {
   if (!looksOn()) return;
@@ -18243,7 +18189,7 @@ function looksForm() {
   }
   styleBtns().forEach((b, i) => {
     press(b, b.dataset.v === styleNow().id);
-    b.hidden = !allStyles && i >= (page === 'pick' ? 8 : 6) && b.dataset.v !== styleNow().id;
+    b.hidden = !allStyles && i >= 6 && b.dataset.v !== styleNow().id;
   });
   $('stylesMore').textContent = allStyles ? '收起' : `全部 ${STYLES.length} 种`;
   for (const b of $('skins').children) press(b, b.dataset.v === S.paper);
@@ -18253,7 +18199,6 @@ function looksForm() {
   $('varyOn').checked = S.vary;
   $('playL').hidden = S.mode !== 'word';
 }
-bus.on('step', p => ['pick', 'edit'].includes(p) && looksMove());
 let looksT = 0;
 const big3 = mk('canvas'),
   looksKey = () => JSON.stringify([S.ratio, S.ttl, S.sub, S.trOn, S.pen, S.play, S.vary, S.seed, S.mode, S.mine.length, show.length > 0].concat(S.lines.slice(0, 14).map(x => [withBreaks(x), x.tr, x.at, x.icon, x.shot, x.act])));
@@ -18283,6 +18228,7 @@ async function looksDraw() {
     await Promise.all(lacks.splice(0));
     if (!still_()) return looksSoon();
   }
+  if (!$('wait').hidden && id === styleNow().id) waitArt(big3);
   c.width = 480;
   c.height = Math.round((480 * big3.height) / big3.width);
   c.getContext('2d').drawImage(big3, 0, 0, c.width, c.height);
@@ -18353,7 +18299,7 @@ $('trOn').onchange = e => {
   after();
   showOff();
 };
-$('dice').onclick = $('doneDice').onclick = () => {
+$('dice').onclick = () => {
   melt();
   S.seed = (S.seed + 1) % 1e6;
   after();
@@ -18409,7 +18355,7 @@ function setRatio(v) {
   bus.emit('ratio');
 }
 function ratioForm() {
-  for (const b of document.querySelectorAll('.ratios button,#pRatio button,#dRatio button')) press(b, b.dataset.v === S.ratio);
+  for (const b of document.querySelectorAll('.ratios button')) press(b, b.dataset.v === S.ratio);
   $('ratI').className = 'r' + S.ratio;
   $('ratN').textContent = RATIOS[S.ratio][0];
 }
@@ -18421,7 +18367,6 @@ for (const v in RATIOS) {
     b.onclick = () => setRatio(v);
     box_.append(b);
   };
-  for (const id of ['pRatio', 'dRatio']) add($(id), RATIOS[v][0], mk('small', '', RATIOS[v][1].split('、')[0]));
   for (const e of document.querySelectorAll('.ratios')) add(e, mk('i', 'r' + v), RATIOS[v][0], mk('small', '', RATIOS[v][1]));
 }
 bus.on('ratio refresh step', ratioForm);
@@ -18776,111 +18721,6 @@ $('missYes').onclick = async () => {
   else say(`补上了 ${n} 句，听一遍看看准不准。不满意可以撤销。`);
 };
 ;
-/* js/ui/done.js */
-function setPlain(on) {
-  if (S.plain === on || (on && tap)) return;
-  S.plain = on;
-  if (page !== 'edit') return;
-  persist();
-  plainForm();
-  refreshState();
-  outForm();
-  doneForm();
-  setFine();
-  looksMove();
-  bus.emit('side');
-  paint();
-}
-const plainForm = () => $('app').classList.toggle('plain', S.plain && onWork());
-bus.on('step refresh', plainForm);
-function showDone() {
-  S.plain = show.length > 0 && S.lines.every(x => x.t != null);
-  if (!S.plain) {
-    openSide('list');
-    return;
-  }
-  cue(goodAt(show[0]));
-  go('edit');
-}
-const toEdit = () => (S.plain || S.draft ? go('edit') : openSide('list'));
-let estMB = 0;
-async function estAsk() {
-  const n = await modelMB(langsOf()).catch(() => 0);
-  if (n === estMB) return;
-  estMB = n;
-  doneForm();
-}
-function doneForm() {
-  if (!S.plain || !onEdit()) return;
-  const A = [];
-  if (!working && !tuning && canHear() && estimatedIn(S.clip)) {
-    estAsk();
-    A.push([`每句的时间是准的，每个字是估的。想让字踩准，让它听一遍${estMB ? `（要先下载 ${estMB} MB）` : ''}`, '按人声对准', () => autoAlign()]);
-  }
-  const M = working ? [] : missNow();
-  if (M.length)
-    A.push([
-      M.length > 1 ? `有 ${M.length} 处在唱，但没有歌词` : `${missText(M[0])} 在唱，但没有歌词`,
-      '看看补什么',
-      () => openMiss()
-    ]);
-  if (whole && S.seg && !S.demo)
-    A.push([
-      `现在做的是其中 ${Math.round(dur)} 秒`,
-      '做成整首',
-      () => {
-        go('song');
-        $('partS').lastElementChild.click();
-      },
-      1
-    ]);
-  if (bad.size)
-    A.push([
-      `${bad.size} 句可能要改一下`,
-      '去看看',
-      () => {
-        const i = [...bad.keys()].find(i => show.some(s => s.i === i));
-        if (i != null) openLine(i);
-        else {
-          openSide('list');
-          if (!onlyBad) $('chkBtn').click();
-        }
-      }
-    ]);
-  $('doneN').replaceChildren(
-    ...A.map(([t, b, fn, calm_]) => {
-      const d = mk('div', calm_ ? 'calm' : ''),
-        e = mk('button', '', b);
-      e.onclick = fn;
-      d.append(mk('span', '', t), e);
-      return d;
-    })
-  );
-}
-bus.on('step state bad edited refresh range', doneForm);
-bus.on('state', () => {
-  $('doneH').textContent = S.demo ? '这是示例' : '做好了，看一遍';
-  $('doneX').textContent = S.demo ? '用我的歌做一个' : '导出视频、图片、歌词';
-  $('demoP').hidden = !S.demo;
-});
-bus.on('job', (s, v) => {
-  $('doneJ').hidden = !s;
-  $('doneJ').children[0].value = v;
-  $('doneJ').children[1].textContent = s ? jobText(s, v) + (tuning ? '，不用等它' : '') : '';
-});
-$('doneJ').lastElementChild.onclick = () => $('jobX').click();
-bus.on('state step', () => {
-  $('toDone').hidden = !onEdit() || S.plain || !ready() || !!tap;
-  $('toDone').disabled = busy || working;
-});
-$('toDone').onclick = () => {
-  flush();
-  setPlain(true);
-  $('done').scrollTop = 0;
-};
-$('doneX').onclick = () => (S.demo ? $('pickSong').click() : go('export'));
-$('doneE').onclick = () => openSide('list');
-;
 /* js/ui/tune.js */
 let tuning = null /* 正在听 { no 第几次, key 哪首歌, rest 正在导出，先让一让 } */,
   tuned = null /* 听好的 { key 哪首歌, L 每句的新时间, W 听到的字 }。撤销回去再过来，直接拿来用 */,
@@ -18992,38 +18832,95 @@ bus.on('step state', () => {
 });
 bus.on('history', () => S.tune && tuned?.key === songKey && tuneApply());
 ;
-/* js/ui/choose.js */
-let chosen = false;
-function openFilm() {
-  chosen = false;
-  showDone();
-  if (ready()) start(0);
+/* js/ui/tip.js */
+const tipOff = new Set(); /* 哪首歌的哪几样关掉了 */
+let doing = ['', 0] /* 正在做的事 [写什么, 到几成] */,
+  estMB = 0; /* 按人声对准要先下载多大的模型。查一下要等一会儿，查到了再写上去 */
+async function estAsk() {
+  const n = await modelMB(langsOf()).catch(() => 0);
+  if (n === estMB) return;
+  estMB = n;
+  tipForm();
 }
-function pickForm() {
-  if (page !== 'pick') return;
-  $('pickJ').hidden = !working;
-  $('pickT').textContent = !working ? '选一种风格' : chosen ? '好，听完就打开' : '正在听歌，先选一种风格';
-  $('pickGo').disabled = chosen && working;
-  $('pickGo').textContent = chosen && working ? '马上就好' : '就用这个';
-  if (chosen && !working) openFilm();
+function jobStop() {
+  tuneStop();
+  cancelRun();
+  stopVocals();
+  job('');
+  refreshState();
+  say('已取消。');
 }
-bus.on('step', p => {
-  if (p !== 'pick') return;
-  chosen = false;
-  pickForm();
-});
-bus.on('state', pickForm);
+function tipNow() {
+  if (!S.lines.length || tap) return null;
+  if (S.demo) return { k: 'demo', t: '这是示例，点一种风格，看看同一首歌换个样子。', a: ['用我的歌做一个', () => $('pickSong').click()] };
+  if (doing[0]) return { k: 'job', t: doing[0] + (tuning ? '，不用等它' : ''), b: ['取消', jobStop], v: doing[1] };
+  if (working) return null;
+  const un = S.lines.filter(x => x.t == null).length,
+    M = missNow();
+  if (un && !canHear()) return { k: 'un', t: '自动识别只会中文和英文。放一遍歌，唱到哪句按一下空格。', a: ['开始打点', () => beginTap(false)] };
+  if (un)
+    return {
+      k: 'un',
+      t: `还有 ${un} 句没有时间。`,
+      a:
+        un < S.lines.length
+          ? ['自动补上', () => autoAlign(null, new Set(S.lines.flatMap((x, i) => (x.t == null ? [i] : []))))]
+          : ['自动对时间', () => autoAlign()],
+      b: [
+        '跟唱打点',
+        () => {
+          setSel(S.lines.findIndex(x => x.t == null));
+          beginTap(false);
+        }
+      ]
+    };
+  return [
+    M.length && { k: 'miss', t: M.length > 1 ? `有 ${M.length} 处在唱，但没有歌词。` : `${missText(M[0])} 在唱，但没有歌词。`, a: ['看看补什么', () => openMiss()] },
+    bad.size && !onlyBad && { k: 'bad', t: `${bad.size} 句可能要改一下。`, a: ['去看看', () => nextBad()] },
+    !tuning && canHear() && estimatedIn(S.clip) && { k: 'est', t: `每个字的时间是估的，听一遍更准${estMB ? `（先下载 ${estMB} MB）` : ''}`, a: ['按人声对准', () => autoAlign()] },
+    whole && S.seg && { k: 'seg', t: `现在做的是其中 ${Math.round(dur)} 秒。`, a: ['做成整首', () => (go('song'), $('partS').lastElementChild.click())] }
+  ].find(x => x && !tipOff.has(songKey + x.k));
+}
+function tipForm() {
+  const wait = onEdit() && working && !show.length,
+    x = onEdit() && !wait ? tipNow() : null;
+  if (wait && $('wait').hidden) $('waitC').hidden = true;
+  $('wait').hidden = !wait;
+  $('waitT').textContent = doing[0] || '大约一两分钟';
+  $('waitP').value = doing[1];
+  $('tip').hidden = !x;
+  if (!x) return;
+  if (x.k === 'est') estAsk();
+  $('tip').className = x.k;
+  $('tipT').textContent = x.t;
+  $('tipP').hidden = x.v == null;
+  $('tipP').value = x.v || 0;
+  for (const [id, q] of [
+    ['tipA', x.a],
+    ['tipB', x.b]
+  ]) {
+    $(id).hidden = !q;
+    if (q) [$(id).textContent, $(id).onclick] = q;
+  }
+  $('tipX').hidden = ['job', 'un', 'demo'].includes(x.k);
+  $('tipX').onclick = () => {
+    tipOff.add(songKey + x.k);
+    tipForm();
+  };
+}
+function waitArt(c) {
+  const d = $('waitC');
+  d.hidden = false;
+  d.width = c.width;
+  d.height = c.height;
+  d.getContext('2d').drawImage(c, 0, 0);
+}
+$('waitX').onclick = jobStop;
 bus.on('job', (s, v) => {
-  if (!s) return;
-  $('pickJ').children[0].textContent = jobText(s, v);
-  $('pickJ').children[1].value = v;
+  doing = [s && jobText(s, v), v || 0];
+  tipForm();
 });
-$('pickJ').lastChild.onclick = () => $('jobX').click();
-$('pickGo').onclick = () => {
-  chosen = true;
-  if (working) pickForm();
-  else openFilm();
-};
+bus.on('step state bad edited refresh range', tipForm);
 ;
 /* js/ui/range.js */
 let useClip = false,
@@ -19144,7 +19041,7 @@ const outBtns = drop => {
   });
 };
 function outForm() {
-  if (S.plain && onEdit()) $('dOuts').replaceChildren(...(S.outs.length > 1 ? [mk('h3', '', '正在看哪个版本'), ...outBtns(false)] : []));
+  if (onEdit()) $('dOuts').replaceChildren(...(S.outs.length > 1 ? [mk('h3', '', '正在看哪个版本'), ...outBtns(false)] : []));
   if (page !== 'export') return;
   const add = mk('button', 'quiet', '＋ 再做一个版本');
   add.title = '比如横屏整首之外，再做一个竖屏副歌';
@@ -19360,10 +19257,10 @@ async function someList() {
     await new Promise(ok => setTimeout(ok, 8));
     if (!going()) return;
     const c = $('sList').children[k]?.firstChild;
-    if (c) await lineOn(c, s, going, true);
+    if (c) await lineArt(c, s, going, true);
   }
 }
-const lineOn = async (c, s, going, words) => {
+const lineArt = async (c, s, going, words) => {
   const t = goodAt(s);
   await mediaAt(t);
   await inkSure(
@@ -19399,7 +19296,7 @@ async function someDraw(P, going) {
   if (!A.length || some.way === 'one') {
     const s = A.find(s => S.lines[s.i] === some.at) || A[0];
     [P.width, P.height] = [w, h];
-    if (s) await lineOn(P, s, going, inked);
+    if (s) await lineArt(P, s, going, inked);
     return;
   }
   const cols = some.way === 'long' ? longOf(A.length, w, h) : gridOf(A.length),
@@ -19415,7 +19312,7 @@ async function someDraw(P, going) {
   q.fillStyle = skinNow().rim;
   q.fillRect(0, 0, P.width, P.height);
   for (const [i, s] of A.entries()) {
-    await lineOn(c, s, going, inked);
+    await lineArt(c, s, going, inked);
     if (!going()) return;
     const j = Math.floor(i / cols),
       n = Math.min(cols, A.length - j * cols),
@@ -19442,7 +19339,7 @@ async function saveSome() {
     [c.width, c.height] = SIZES[some.r];
     for (const [i, s] of A.entries()) {
       if (A.length > 1) $('expMsg').textContent = `正在画第 ${i + 1} 张，共 ${A.length} 张……`;
-      await lineOn(c, s, going, inked);
+      await lineArt(c, s, going, inked);
       if (!going()) return null;
       L.push({ n: A.length > 1 ? `${String(i + 1).padStart(2, '0')} ${tag(s)}.jpg` : fileName(` ${tag(s)}.jpg`), b: await jpg(c) });
     }
@@ -19630,9 +19527,9 @@ function fixUp({ k, i, m }) {
     openSide('looks');
     return;
   }
-  showLine();
+  go('edit');
   if (k === 'est') autoAlign();
-  else select(i);
+  else openLine(i, true);
 }
 async function make(a, b) {
   stop();
@@ -19892,7 +19789,7 @@ onFiles('fSwap', async ([f]) => {
     return;
   }
   if (r.d == null) {
-    say('换好了，但两个音源差别比较大。在“细调”里点“重新对时间”，自动对一遍。', 1);
+    say('换好了，但两个音源差别比较大。在“歌词”里点“对时间”，自动对一遍。', 1);
     return;
   }
   say(
@@ -19934,7 +19831,7 @@ const KEYS = [
   ['双击歌词或 F2', '在列表里直接改这一句的字'],
   ['改字时', '回车存下，Shift + 回车换行，Ctrl + 回车从光标处拆成两句，在列表里最前面按退格和上一句合并，Esc 不改了'],
   ['打点时', '空格打一下，退格退一下，Shift + 退格重来，从头打点按 P 暂停'],
-  ['Esc', '只留一句选中；关闭导出']
+  ['Esc', '只留一句选中；关掉右边那一栏；关闭导出']
 ];
 $('keys').innerHTML = KEYS.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
 function frameStep(d) {
@@ -19947,7 +19844,11 @@ let tabbed = false; /* 光标是不是用 Tab 走过来的 */
 const onKey = e => tabbed && e.target.matches('button,summary,a,[type=checkbox]');
 addEventListener('pointerdown', () => (tabbed = false), true);
 addEventListener('keydown', e => e.key === 'Tab' && (tabbed = true), true);
-$('help').onclick = () => $('dHelp').showModal();
+$('help').hidden = touchy.matches;
+$('help').onclick = () => {
+  $('mHelp').hidePopover();
+  $('dHelp').showModal();
+};
 addEventListener('keydown', e => {
   if (document.querySelector('dialog[open],.menu:popover-open')) return;
   const c = e.code,
@@ -19957,7 +19858,7 @@ addEventListener('keydown', e => {
     return;
   }
   if (busy) return;
-  if (ctl && c === 'KeyF' && onEdit() && !S.plain) {
+  if (ctl && c === 'KeyF' && onEdit()) {
     e.preventDefault();
     openFind();
     return;
@@ -19984,14 +19885,14 @@ addEventListener('keydown', e => {
     saveProject();
     return;
   }
-  if (ctl && c === 'KeyA' && onEdit() && !S.plain && show.length) {
+  if (ctl && c === 'KeyA' && onEdit() && show.length) {
     e.preventDefault();
     pickMany(S.lines.map((_, i) => i));
     return;
   }
   if (!onWork() || ctl || !buf || (c === 'Enter' && e.target.closest('button,li'))) return;
-  const full = onEdit() && !S.plain,
-    two = full && (!narrow.matches || sideOn('list', 'line') || fineOn);
+  const full = onEdit(),
+    two = full && (side === 'list' || lineOn || fineOn);
   const up = () => step(-1, e.shiftKey && two),
     down = () => step(1, e.shiftKey && two),
     back = () => seek(now() - (e.shiftKey ? 0.1 : 1)),
@@ -20013,7 +19914,7 @@ addEventListener('keydown', e => {
     KeyR: hear,
     KeyW: () => sel >= 0 && hearHead(),
     KeyF: () => sel >= 0 && hearLine(true),
-    Escape: () => (finding ? openFind(false) : page === 'export' ? go('edit') : many() && select(sel, false)),
+    Escape: () => (finding ? openFind(false) : page === 'export' ? go('edit') : many() ? select(sel, false) : setLine(false)),
     Comma: () => frameStep(-1),
     Period: () => frameStep(1),
     ...(full ? { KeyT: () => tapOne(), KeyN: () => nextBad(), KeyV: soloVoice } : {}),
@@ -20054,7 +19955,7 @@ addEventListener('keyup', e => {
 });
 ;
 /* js/ui/boot.js */
-bus.on('opened', () => (S.lines.length && !draftOf() ? toEdit() : go('song')));
+bus.on('opened', () => (S.lines.length && !draftOf() ? go('edit') : go('song')));
 const AT = 'lyric-at',
   keepAt = () => {
     if (!S.demo && S.file) mem(AT, JSON.stringify({ f: S.file, side, i: sel, p: now() }));
@@ -20068,7 +19969,7 @@ function goBack() {
   } catch (e) {}
   if (!a || a.f !== S.file) a = {};
   go('edit');
-  if (SIDES[a.side] && !S.plain) openSide(a.side);
+  if (SIDES[a.side]) openSide(a.side);
   if (S.lines[a.i]) select(a.i, false);
   cue(clamp(a.p || 0, 0, dur));
   paint();

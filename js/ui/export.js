@@ -164,9 +164,9 @@ function fixUp({ k, i, m }) {
     openSide('looks');
     return;
   }
-  showLine();
+  go('edit');
   if (k === 'est') autoAlign();
-  else select(i);
+  else openLine(i, true);
 }
 /* 把 a 到 b 秒做成视频。返回 { f 文件, ms 用了多久 }，取消或失败返回 null */
 async function make(a, b) {

@@ -1,13 +1,12 @@
-/* 整首歌的样子：风格、颜色、字怎么放。选风格那一页、成片页、编辑器左边用的是同一份，打开哪边就搬到哪边。
+/* 整首歌的样子：风格、颜色、字怎么放。在编辑器左边“风格”那一栏，还在听歌时也能先挑。
    小图不是示意图，是拿现在这首歌的歌词真画出来的 */
 let allStyles = false;
 const styleBtns = () => [...$('styles').children];
 /* 换完样子：记一步，把正在唱的这句放给人看 */
-function lookDone(t) {
+function lookDone() {
   bus.emit('words');
   after();
   showOff();
-  if (onEdit() && !S.plain) say(`已换成“${t}”，不满意可以撤销。`);
 }
 for (const T of STYLES) {
   const b = mk('button', 'tile sty'),
@@ -25,7 +24,9 @@ for (const T of STYLES) {
     reelStop();
     melt();
     putOn(S, T.id);
-    lookDone(T.n);
+    /* 正在听歌，画面中间摆的是选中的这一种：让它再画一遍 */
+    if (!$('wait').hidden) delete b.dataset.k;
+    lookDone();
   };
   $('styles').append(b);
 }
@@ -46,7 +47,7 @@ for (const k of ['', ...Object.keys(SKINS)]) {
     if (busy || S.paper === k) return;
     melt();
     S.paper = k;
-    lookDone(b.textContent);
+    lookDone();
   };
   $('skins').append(b);
 }
@@ -58,7 +59,7 @@ for (const k in MODES) {
     if (busy || S.mode === k) return;
     melt();
     S.mode = k;
-    lookDone(MODES[k]);
+    lookDone();
   };
   $('modes').append(b);
 }
@@ -80,9 +81,7 @@ $('playOn').onchange = e => {
   after();
   showOff();
 };
-/* 放到看得见的那一边 */
-const looksMove = () => $(page === 'pick' ? 'pickBox' : S.plain ? 'doneT' : 'looksAt').append($('looks')),
-  looksOn = () => (page === 'pick' || sideOn('looks') || (S.plain && onEdit())) && S.lines.length > 0 && !!buf;
+const looksOn = () => sideOn('looks') && S.lines.length > 0 && !!buf;
 /* 按歌词从最合的排起；先露几种，别的点一下再出来。正在用的总是看得到 */
 let rankFor = '';
 function looksForm() {
@@ -98,7 +97,7 @@ function looksForm() {
   }
   styleBtns().forEach((b, i) => {
     press(b, b.dataset.v === styleNow().id);
-    b.hidden = !allStyles && i >= (page === 'pick' ? 8 : 6) && b.dataset.v !== styleNow().id;
+    b.hidden = !allStyles && i >= 6 && b.dataset.v !== styleNow().id;
   });
   $('stylesMore').textContent = allStyles ? '收起' : `全部 ${STYLES.length} 种`;
   for (const b of $('skins').children) press(b, b.dataset.v === S.paper);
@@ -108,7 +107,6 @@ function looksForm() {
   $('varyOn').checked = S.vary;
   $('playL').hidden = S.mode !== 'word';
 }
-bus.on('step', p => ['pick', 'edit'].includes(p) && looksMove());
 /* 小图趁空闲一张一张画：编辑器里放歌时不画，换了歌词、画幅、照片才重画 */
 let looksT = 0;
 const big3 = mk('canvas'),
@@ -141,6 +139,7 @@ async function looksDraw() {
     await Promise.all(lacks.splice(0));
     if (!still_()) return looksSoon();
   }
+  if (!$('wait').hidden && id === styleNow().id) waitArt(big3);
   c.width = 480;
   c.height = Math.round((480 * big3.height) / big3.width);
   c.getContext('2d').drawImage(big3, 0, 0, c.width, c.height);

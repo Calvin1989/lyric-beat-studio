@@ -22,8 +22,7 @@ function travel(d) {
   flush();
   if (busy || tap || working || hi + d < 0 || hi + d >= hist.length) return;
   hi += d;
-  /* 看的是成片还是编辑器，不算在撤销里 */
-  setState({ ...JSON.parse(hist[hi]), plain: S.plain });
+  setState(JSON.parse(hist[hi]));
   if (sel >= S.lines.length) setSel(-1);
   refresh();
   persist();
