@@ -25,7 +25,7 @@ function cleanProject(d) {
     };
   for (const [k, n] of Object.entries({ text: 2e5, full: 2e5, ttl: 120, sub: 160, file: 300, name: 60 })) R[k] = str(d[k], n);
   if (typeof d.endt === 'string') R.endt = str(d.endt, 60);
-  for (const k of ['draft', 'plain', 'est', 'baked', 'loose']) R[k] = d[k] === true;
+  for (const k of ['draft', 'plain', 'est', 'baked', 'loose', 'tune']) R[k] = d[k] === true;
   R.zhAs = ['tr', 'sung', 'body', 'translation'].includes(d.zhAs) ? d.zhAs : '';
   R.ratio = Object.hasOwn(SIZES, d.ratio || '') ? d.ratio : 'h';
   R.off = num(d.off, -1, 1, 0);

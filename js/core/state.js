@@ -1,6 +1,6 @@
 /* 项目数据。
    歌和歌词：file 歌曲文件名，text 贴进来的整篇歌词，zhAs 双语歌词里的中文行算什么（tr 译文，sung 也是唱的，空着就自己判断），ttl 歌名，sub 歌手，endt 片尾那句话，
-   seg 只做这首歌的哪一段 { a, b }，空着就是整首，下面所有时间都从 a 算起；full 只做一段时，原来贴的整首歌词，loose 歌词还是整首的、没听出这一段是哪几句；off 整首歌词提前或延后几秒，est 每个字的时间还是估的，baked 时间都写死了没有
+   seg 只做这首歌的哪一段 { a, b }，空着就是整首，下面所有时间都从 a 算起；full 只做一段时，原来贴的整首歌词，loose 歌词还是整首的、没听出这一段是哪几句；off 整首歌词提前或延后几秒，est 每个字的时间还是估的，tune 等着在后台听一遍来对准，baked 时间都写死了没有
    lines 每句：text 原文，tr 译文，t 开始时间，wt 每个词的时间，e 手动指定的结束时间，br 自己定的换行，sec 第几段，cho 是不是副歌，
      at 在哪儿唱（places.js 里的编号，或者自己的照片、视频），icon 贴哪张照片，also 后面几样换成了什么 { 第几样: 照片 }，shot 字怎么放，act 字和图怎么互动，swap 哪个字换成哪张照片 { w 第几个词, at 第几个字母, n 几个, ch 原来的字, id 照片 }，pos 在画面上挪过的位置；
      fix 人确认过，weak 没听清，heard 听准了的，hear 没对上时听到的字，wrote 是补上的、还没核对过，low 听写时没把握的字 { 第几个词: 备选的字 }
@@ -22,6 +22,7 @@ const blank = () => ({
   loose: false,
   off: 0,
   est: false,
+  tune: false,
   baked: false,
   lines: [],
   draft: false,

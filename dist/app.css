@@ -1234,6 +1234,13 @@ aside {
 }
 #dRatio button {
   flex: 1;
+  padding: 6px 2px;
+}
+:is(#dRatio, #pRatio) small {
+  display: block;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--dim);
 }
 #doneN > div,
 #doneJ {
@@ -1288,8 +1295,14 @@ aside {
   background: var(--field);
   color: var(--ink);
 }
-#doneJ progress {
+#doneJ {
+  flex-wrap: wrap;
+}
+#doneJ span {
   flex: 1;
+}
+#doneJ progress {
+  flex: 1 0 100%;
 }
 #doneN:not(:empty) {
   margin-bottom: 14px;
@@ -1923,6 +1936,38 @@ body.dropping::after {
   resize: none;
   font-size: 15px;
   line-height: 1.8;
+}
+#autoF {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--acs);
+}
+#autoF:not([data-st='hit']) {
+  background: var(--field);
+}
+#autoF .row {
+  flex-wrap: nowrap;
+}
+#autoF small {
+  display: block;
+  margin-top: 2px;
+  color: var(--dim);
+}
+#autoF .row button {
+  flex: none;
+  background: var(--panel);
+}
+#autoF p {
+  margin-top: 8px;
+  font-size: 12px;
+}
+button.link {
+  min-height: 0;
+  padding: 0;
+  background: none;
+  color: var(--act);
+  font-size: inherit;
+  text-decoration: underline;
 }
 #netF {
   padding: 14px 16px;

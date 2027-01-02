@@ -29,12 +29,22 @@ function showDone() {
 }
 /* 回去接着做：上次看的是成片还是编辑器，就还是哪个 */
 const toEdit = () => (S.plain || S.draft ? go('edit') : openSide('list'));
+/* 按人声对准要不要先下载模型，多大。查一下要等一会儿，查到了再写上去 */
+let estMB = 0;
+async function estAsk() {
+  const n = await modelMB(langsOf()).catch(() => 0);
+  if (n === estMB) return;
+  estMB = n;
+  doneForm();
+}
 /* 没把握的地方说清楚，点一下就去改 */
 function doneForm() {
   if (!S.plain || !onEdit()) return;
   const A = [];
-  if (!working && canHear() && estimatedIn(S.clip))
-    A.push(['歌词文件只写了每句的时间，字的时间是估的', '按人声对准', () => autoAlign()]);
+  if (!working && !tuning && canHear() && estimatedIn(S.clip)) {
+    estAsk();
+    A.push([`每句的时间是准的，每个字是估的。想让字踩准，让它听一遍${estMB ? `（要先下载 ${estMB} MB）` : ''}`, '按人声对准', () => autoAlign()]);
+  }
   const M = working ? [] : missNow();
   if (M.length)
     A.push([
@@ -84,7 +94,7 @@ bus.on('state', () => {
 bus.on('job', (s, v) => {
   $('doneJ').hidden = !s;
   $('doneJ').children[0].value = v;
-  $('doneJ').children[1].textContent = s ? jobText(s, v) : '';
+  $('doneJ').children[1].textContent = s ? jobText(s, v) + (tuning ? '，不用等它' : '') : '';
 });
 $('doneJ').lastElementChild.onclick = () => $('jobX').click();
 bus.on('state step', () => {

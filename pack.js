@@ -20,7 +20,7 @@ const JS = {
       'demo look outs song zip clean pack project shelf swap',
     'js/ui': `
       dom skin icons motion shell pick player vocals home mine part song intake online words review list
-      linemenu find line tap timeline shots split minimap own pic swapin spot looks type track ratio proof miss done
+      linemenu find line tap timeline shots split minimap own pic swapin spot looks type track ratio proof miss done tune
       choose range outs cover export project past two swap keys boot`
   },
   CSS = 'base layout pages style motion';

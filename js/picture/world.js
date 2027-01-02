@@ -207,7 +207,7 @@ const FLOATS = new Set(
 );
 const floats = id => FLOATS.has(id),
   SKYLY = new Set(['moon', 'sun', 'star', 'cloud']);
-/* 排好的画。kind 哪种排法，st 镜头停的每一站，sc 每一幕，land 地面上的每一处，dec 大画上散着的花草，star 从头跟到尾的那一样 */
+/* 排好的画。kind 哪种排法，st 镜头停的每一站，sc 每一幕，land 地面上的每一处，dec 大画上散着的花草，star 时不时来串门的那一样 */
 let world = { kind: 'road', st: [], sc: [], land: [], dec: [], cast: [], star: null, no: 0 };
 /* 用自己的照片、视频当背景时，周围不添东西 */
 const OWN_PLACE = { n: '自己的照片', near: '', mid: '', air: '' },
@@ -616,7 +616,7 @@ function planMural(acts, seed0) {
           for (let n = 0; n < 2; n++) put(any(rnd(sd + n) < 0.6 ? flora : air, sd + n * 5 + 2), sd + n * 9, { x, y, a: rnd(sd + n * 4) * 6.28, d: 0.05 + n * 0.13, h: 0.13 + 0.06 * rnd(sd + n) });
       }
 }
-/* 从头跟到尾的那一样：歌名里有就用它，不然用唱得最多的，再不然用这种风格自己的 */
+/* 时不时来串门的那一样：歌名里有就用它，不然用唱得最多的，再不然用这种风格自己的 */
 function planStar(seed0) {
   const K = styleNow(),
     small = id => floats(id) || ids(K.star).includes(id),
@@ -628,7 +628,16 @@ function planStar(seed0) {
     named = thingsIn(S.ttl || '', '', toks(S.ttl || ''))[0]?.id,
     own = ids(K.star),
     id = (named && small(named) && named) || most || own[(hashOf(S.ttl || '') + S.seed) % own.length];
-  if (id) world.star = { id, n: flyOf(id, seed0 % 3) };
+  if (!id) return;
+  world.star = { id, n: flyOf(id, seed0 % 3) };
+  /* 唱着的时候别老跟着：画面本来就空的那几句才来，来过一回歇上三句 */
+  let rest = 1;
+  for (const s of world.st) {
+    if (s.kind !== 'line') s.star = true;
+    else if (s.first) s.star = !!s.first.star;
+    else s.star = --rest < 0 && s.pics.length < 3 && !s.pics.some(p => p.id === id) && rnd(s.seed + 77) < 0.6;
+    if (s.star && s.kind === 'line') rest = 3;
+  }
 }
 /* 这一站周围的摆设：角上一丛长在跟前的，远处一两样，天上飘的。不抢主角，也不和它、和上一站 prev 的重样 */
 function dressSet(s, prev) {
@@ -645,16 +654,18 @@ function dressSet(s, prev) {
       if (SKYLY.has(id)) s.sc.body = 1;
       return id;
     },
-    put = (id, o) => id && R.push({ id, n: (o.air ? flyOf : wholeOf)(id, Math.floor(rnd(sd + R.length * 3) * 4)), ...o });
+    put = (id, o) => id && (o.near || far.add(id)) && R.push({ id, n: (o.air ? flyOf : wholeOf)(id, Math.floor(rnd(sd + R.length * 3) * 4)), ...o });
   if ((s.pics || []).some(p => SKYLY.has(p.id))) s.sc.body = 1;
   const night = s.sc.hour === 'night',
     up = P.lie === 'up' || P.lie === 'down';
-  /* 角上的一丛 */
+  /* 角上的一丛。有的两边都有，有的只有一边，有的干干净净，别每句都一个样；接连两句不都空着 */
+  const bare = s.kind === 'line' && r(20) < 0.34 && !!prev?.set?.some(p => p.near),
+    both = r(21) < 0.4;
   for (const [side, k] of [
     [s.s || 1, 1],
     [-(s.s || 1), 2]
   ]) {
-    if (k === 2 && r(20) < 0.35) continue;
+    if (bare || (k === 2 && !both)) continue;
     const id = of(P.near, 30 + k, new Set(near)),
       id2 = of(P.near, 40 + k, new Set(near));
     if (!id) continue;
@@ -669,7 +680,7 @@ function dressSet(s, prev) {
   /* 天上的。字写在上半截的，就挪到边上，不藏在字后面 */
   const busy_ = ['top', 'big', 'side', 'plate', 'note', 'card', 'letter', 'balloons'].includes(s.form) || s.kind === 'title',
     sky = night ? P.air + ' moon star moth' : P.air,
-    /* 跟到尾的那一样多半在这一边的角上，天上别的就往另一边、往中间让 */
+    /* 来串门的那一样多半在这一边的角上，天上别的就往另一边、往中间让 */
     star = (s.s || 1) * (s.form === 'band' || s.form === 'stand' ? -1 : 1),
     fly = (k, x) => put(of(sky, 50 + k), { air: 1, x, y: 0.1 + 0.1 * r(k + 1), h: 0.12 + 0.07 * r(k + 2) });
   if (s.form === 'side' || s.form === 'plate') fly(4, star * (0.06 + 0.12 * r(4)));

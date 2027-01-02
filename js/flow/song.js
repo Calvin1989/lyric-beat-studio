@@ -40,7 +40,8 @@ async function loadSong({ f, tg, b }) {
   bus.emit('ended');
   if (ac.state !== 'running') ac.resume();
   const again = S.file === f.name && !buf && S.lines.some(x => x.t != null),
-    old = S;
+    old = S,
+    name = songName(f.name);
   if (!again) {
     mem(WHEN, null);
     setState({
@@ -48,8 +49,8 @@ async function loadSong({ f, tg, b }) {
       /* 手机上多半是发竖屏 */
       ratio: !old.file && matchMedia('(max-width:640px)').matches ? 'v' : old.ratio,
       file: f.name,
-      ttl: tg.title || f.name.replace(/\.[^.]+$/, ''),
-      sub: tg.artist || ''
+      ttl: tg.title || name.ttl,
+      sub: tg.artist || (tg.title ? '' : name.sub)
     });
     setSel(-1);
     forgetSteps();
@@ -74,7 +75,7 @@ async function loadSong({ f, tg, b }) {
   commit();
   tidyMedia();
   say('');
-  return { again, lyrics: tg.lyrics || '' };
+  return { again, lyrics: tg.lyrics || '', named: !!tg.title };
 }
 const sameLines = (L, M) => L.length === M.length && L.every((x, i) => x.text === M[i].text && (x.tr || '') === (M[i].tr || ''));
 /* 旧版会漏掉没写时间的行。贴的那份里还有、现在的句子里没有，就是当时漏掉的 */
@@ -114,7 +115,7 @@ function addAround(all, inn, d) {
       return Object.assign(x, { sec: m.get(x.sec) });
     });
   });
-  S.est = S.lines.some(x => !x.heard);
+  S.est = S.tune = S.lines.some(x => !x.heard);
   settle(false);
   markChorus();
   if (cho.some(Boolean)) mine.forEach((x, k) => (x.cho = cho[k]));
@@ -238,6 +239,7 @@ function loadLyrics(text, film, zhAs = S.zhAs, style = '', o = {}) {
   const timed = L.some(x => x.t != null);
   /* 多数歌词文件只写了每句的时间，句子里每个字的时间是按长短估的 */
   S.est = L.some(x => x.t != null && !x.wt && toks(x.text).length > 1);
+  S.tune = S.est;
   for (const x of L) if (x.wt && x.wt.every(t => t != null)) x.heard = true;
   firstLook(style);
   if (timed) {

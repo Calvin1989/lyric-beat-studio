@@ -161,8 +161,10 @@ async function modelMB(langs) {
     had = await Promise.all(F.map(modelKept));
   return Math.round(F.reduce((a, f, i) => a + (had[i] ? 0 : partSize(f)), 0) / 1e6);
 }
-let modelP = Promise.resolve();
+let modelP = Promise.resolve(),
+  loading = false; /* 有人等着用模型。点了取消就不再往下下载，也不再报进度 */
 function engine(langs) {
+  loading = true;
   return (modelP = modelP
     .catch(() => {})
     .then(async () => {
@@ -183,7 +185,9 @@ function engine(langs) {
           return s < 5 || !z || r < 5 ? '' : `，大约还要 ${r > 90 ? Math.ceil(r / 60) + ' 分钟' : Math.ceil(r) + ' 秒'}`;
         };
       for (const f of F_) {
+        if (!loading) throw Error('stopped');
         const on = z =>
+          loading &&
           job(
             first ? `第一次用，正在下载识别模型 ${mb(done + z)} / ${mb(all)} MB${left(done + z)}` : '正在载入识别模型',
             (0.3 * (done + z)) / all
@@ -192,7 +196,7 @@ function engine(langs) {
         await getScript(f, first && on);
         done += partSize(f);
       }
-      job('正在启动识别模型', 0.3);
+      if (loading) job('正在启动识别模型', 0.3);
       const has = k => ENGINE.parts.some(p => p[0] === k);
       for (const [k, n] of [
         ['wasm', 'wasm'],
@@ -238,6 +242,7 @@ function forgetHeard() {
 /* 停掉正在进行的识别 */
 function cancelRun() {
   runNo++;
+  loading = false;
   setWorking(false);
   if (!hearing) return;
   hearing.held = true;
@@ -371,6 +376,7 @@ async function recall(w) {
 /* 没有歌词，把整首歌听一遍，写出听到的字。每个字是什么样见 scribe.js */
 async function hearWords(langs, on) {
   if (hearing && hearing.langs !== langs) dropHearing();
+  const me = runNo;
   let w = await helper(langs);
   const get = () => ask(w, { type: 'write', key: songKey, langs }, []);
   /* 听过的不用再听一遍 */
@@ -378,6 +384,7 @@ async function hearWords(langs, on) {
     const q = await get();
     if (q.W) return q.W;
   }
+  if (me !== runNo) throw Error('stopped');
   w = await engine(langs);
   await hearAll(w, langs, on);
   return (await get()).W || [];
@@ -405,6 +412,8 @@ async function listen(jobs, { already = false, near: near_ = false, on, alive = 
     if (q.r) return q.r;
   }
   if (already) return null;
+  /* 还没开始下载就点了取消 */
+  if (!alive()) throw Error('stopped');
   w = await engine(langs);
   if (near_) {
     const a = Math.max(0, Math.min(...jobs.map(j => j.a)) - 3),

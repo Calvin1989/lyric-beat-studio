@@ -50,7 +50,7 @@
 | 左边：歌词 | `list.js`，`linemenu.js` 右键菜单，`find.js` 查找替换，`review.js` 待核对的清单 |
 | 左边：样子 | `looks.js` 风格、颜色、字怎么放，`type.js` 字体、大小、译文，`own.js` 自己的照片和视频 |
 | 左边：歌曲 | `track.js` 片头片尾，`swap.js` 换音源 |
-| 中间 | `swapin.js` 成片页上点照片就换、`player.js`、`ratio.js` 尺寸、`spot.js` 拖歌词、`tap.js` 跟唱打点 |
+| 中间 | `swapin.js` 成片页上点照片就换、`tune.js` 边看边在后台把每个字对准、`player.js`、`ratio.js` 尺寸、`spot.js` 拖歌词、`tap.js` 跟唱打点 |
 | 右边：选中的这一句 | `words.js` 改字、`line.js` 时间和分段、`pic.js` 照片、字怎么放、在哪儿唱 |
 | 下面 | `timeline.js`、`split.js` 调高度、`shots.js` 画面那一行、`minimap.js` 全曲总览、`two.js` 整首校准、`vocals.js` 只听人声 |
 | 顶上 | `project.js` 项目菜单、`past.js` 以前的版本、`skin.js` 深浅色 |

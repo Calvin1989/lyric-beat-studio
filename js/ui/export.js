@@ -77,14 +77,14 @@ function expForm() {
   if (lost) C.push({ k: 'media', t: `${lost} 张照片或视频找不到了` });
   /* 字是逐个亮起来的，字的时间却是估的，要让人知道。只存整句时间的字幕不受影响 */
   if (words && canHear() && estimatedIn(part) && (kind !== 'sub' || SUBS[$('subF').value].word))
-    C.push({ k: 'est', t: '字的时间是估算的，可能踩不准' });
+    C.push(tuning ? { k: 'wait', t: '正在后台把每个字对准，等它好了再导出更准' } : { k: 'est', t: '字的时间是估算的，可能踩不准' });
   $('expChk').hidden = !C.length;
   $('expChk').replaceChildren(
     ...C.map(c => {
       const d = mk('div'),
         b = mk('button', 'quiet', { cut: '补成整句', est: '按人声对准', miss: '看看补什么' }[c.k] || '去看看');
       b.onclick = () => fixUp(c);
-      d.append(mk('span', '', c.t), b);
+      d.append(mk('span', '', c.t), ...(c.k === 'wait' ? [] : [b]));
       return d;
     })
   );

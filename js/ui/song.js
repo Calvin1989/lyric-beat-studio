@@ -12,6 +12,7 @@ function songForm() {
   const has = !!buf,
     t = $('lyr').value.trim(),
     old = has && S.lines.length > 0;
+  autoForm();
   partForm();
   const P = partNow(),
     move = old && !sameCut(part, S.seg),
@@ -34,13 +35,13 @@ function songForm() {
   $('scrGo').disabled = opening || working;
   for (const b of $('scrL').children) press(b, b.dataset.v === scrLang());
   $('go').disabled = opening || writing || !has || !t || typeof P === 'string';
-  $('go').textContent = same ? '继续' : move ? (part ? '换成这一段' : '改成整首歌') : old ? '更新歌词' : '开始';
+  $('go').textContent = same ? '继续' : move ? (part ? '换成这一段' : '改成整首歌') : old ? '更新歌词' : autoSame() ? '就用这份' : '开始';
   /* 读到几句、有没有时间，点之前就让人知道 */
   const L = has && t && !same ? parse(t, zhAs) : [],
     n = L.filter(x => x.t != null).length;
   $('lyrN').textContent = !L.length ? '' : !n ? `读到 ${L.length} 句` : `读到 ${L.length} 句，${n < L.length ? `${n} 句` : ''}自带时间`;
   /* 要听歌才用得着模型：没有歌词的要听写，有歌词没时间的要对时间 */
-  needForm(!has || writing || same || opening ? '' : !t ? scrLang() : L.every(x => x.t == null) && canHear(L) ? langsOf(L) : '');
+  needForm(!has || writing || same || opening ? '' : !t ? scrLang() : canHear(L) && !L.some(x => x.wt) ? langsOf(L) : '', L.some(x => x.t != null));
   $('filmF').hidden = !S.film || old;
   $('draftNo').hidden = !(old && !!draftOf());
   /* 一句英文一句中文的歌词，中文是译文还是也要唱，让人看一眼 */
@@ -53,10 +54,16 @@ function songForm() {
 }
 /* 第一次用要下载模型，点之前就说清楚有多大 */
 let needNo = 0;
-async function needForm(langs) {
+async function needForm(langs, later_) {
   const me = ++needNo,
     n = langs ? await modelMB(langs) : 0;
-  if (me === needNo) $('needN').textContent = n ? `第一次用，要先下载 ${n} MB 的识别模型，下过一次就不用再下` : '';
+  if (me === needNo) $('needN').textContent = !n
+      ? ''
+      : !later_
+        ? `第一次用，要先下载 ${n} MB 的识别模型，下过一次就不用再下`
+        : touchy.matches
+          ? ''
+          : `马上能看。后台会下载 ${n} MB 的识别模型，把每个字对准，只下一次`;
 }
 const multiCue = t => /-->[^\n]*\n[^\n]+\n[^\s]/.test(t.replace(/\r/g,''));
 $('rowKind').onchange = e => {
@@ -156,11 +163,12 @@ async function openSong(d, lyr, pics = []) {
   S.text = '';
   keepDraft();
   songForm();
+  if (!$('lyr').value.trim()) autoFind(r.named);
   if (lyr && multiCue(lyr)) say('读到多行字幕。请确认第二行是正文还是译文，再开始。');
   else if (lyr) begin();
   else
     say(
-      pics.length ? '已暂存 ' + pics.length + ' 张照片，歌词对好后贴进画里。' : r.lyrics && !put.trim() ? '歌曲文件里带了歌词，已经填好。' : $('lyr').value.trim() ? '' : '把歌词贴进来，或者让它听一遍写出来。',
+      pics.length ? '已暂存 ' + pics.length + ' 张照片，歌词对好后贴进画里。' : r.lyrics && !put.trim() ? '歌曲文件里带了歌词，已经填好。' : $('lyr').value.trim() || auto ? '' : '把歌词贴进来，或者让它听一遍写出来。',
       1
     );
 }

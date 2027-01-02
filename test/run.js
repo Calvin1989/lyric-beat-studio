@@ -337,6 +337,31 @@ test('网上找的歌词：长短对得上才用里面的时间，纯音乐和�
   );
   same($('rankLyrics({ error: 1 }, 180)'), []);
 });
+test('后台对准每个字：只写进没动过的句子；没听清、差太远的不用；同样的两句各归各', $ => {
+  $(source('ui/tune').match(/const newTimes[\s\S]*?\n(?=function tuneApply)/)[0]);
+  const A = ['甲乙', '丙丁', '甲乙', '戊己', '庚辛', '壬癸'].map((text, i) => ({ text, t: i * 5 + 1 })),
+    C = A.map((a, i) => ({ text: a.text, t: a.t + (i === 3 ? 3 : 0.2), wt: [a.t + 0.2, a.t + 0.9], weak: i === 1 }));
+  const r = $(`((A, C) => {
+    const N = newTimes(A, C), L = A.map(a => ({ ...a }));
+    L[4].t += 0.5; L[5].text = '改过'; L.splice(1, 0, { text: '新加的', t: 3 });
+    return [tuneInto(L, N), L.map(x => [x.t, x.wt?.[1], !!x.heard])];
+  })(${JSON.stringify(A)}, ${JSON.stringify(C)})`);
+  same(r, [2, [[1.2, 1.9, true], [3, undefined, false], [6, undefined, false], [11.2, 11.9, true], [16, undefined, false], [21.5, undefined, false], [26, undefined, false]]]);
+});
+test('从文件名认出歌名歌手：去掉序号、音质、网站名；找到的是不是这一首', $ => {
+  const N = f => $(`(o => [o.ttl, o.sub])(songName(${JSON.stringify(f)}))`);
+  same(
+    ['周杰伦 - 晴天.mp3', '01. 周杰伦 - 七里香 (Live)_320k.flac', '03 晴天.mp3', '陈奕迅-富士山下 [mqms2].mp3', 'Ed Sheeran - Shape of You (Official Video).mp4', '7 rings.mp3', 'Ka-Ching.mp3', '1989.mp3'].map(N),
+    [['晴天', '周杰伦'], ['七里香 (Live)', '周杰伦'], ['晴天', ''], ['富士山下', '陈奕迅'], ['Shape of You', 'Ed Sheeran'], ['7 rings', ''], ['Ka-Ching', ''], ['1989', '']]
+  );
+  same(['录音 3', 'Recording_12', '新录音(2)', '晴天', 'mmexport1690', '2024'].map(t => $(`noName(${JSON.stringify(t)})`)), [true, true, true, false, true, true]);
+  const Y = (x, a, b) => $(`sameSong(${JSON.stringify({ off: 1, ...x })}, '${a}', '${b}')`);
+  same(
+    [Y({ n: '周杰伦-晴天', by: '周杰伦' }, '晴天', '周杰伦'), Y({ n: '晴天', by: '周杰伦' }, '周杰伦', '晴天'), Y({ n: '晴天', by: '别人', off: 2.5 }, '晴天', '周杰伦'), Y({ n: '晴天', by: '周杰伦', off: 9 }, '晴天', '周杰伦'), Y({ n: '雨天', by: '孙燕姿' }, '晴天', '')],
+    [true, true, false, false, false]
+  );
+  same($(`[{ n: '005_赵雷 - 成都', by: '赵雷' }, { n: '成都-赵雷', by: '赵雷' }, { n: '晴天', by: '' }, { n: 'Ed Sheeran - Shape of You', by: 'Ed Sheeran' }, { n: 'Beyond', by: 'Beyond' }].map(bareName)`), ['成都', '成都', '晴天', 'Shape of You', 'Beyond']);
+});
 test('只做一段：带时间的按时间挑、从头算起；没时间的按选的句子；本来就是这一段的不再挑', $ => {
   same(
     $(`partLines(parse('${LRC}'), { a: 7, b: 14 }).map(x => [x.text, x.t])`),

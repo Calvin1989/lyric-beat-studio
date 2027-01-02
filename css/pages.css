@@ -364,6 +364,39 @@ body.dropping::after {
   font-size: 15px;
   line-height: 1.8;
 }
+/* 自动找到的歌词 */
+#autoF {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--acs);
+}
+#autoF:not([data-st='hit']) {
+  background: var(--field);
+}
+#autoF .row {
+  flex-wrap: nowrap;
+}
+#autoF small {
+  display: block;
+  margin-top: 2px;
+  color: var(--dim);
+}
+#autoF .row button {
+  flex: none;
+  background: var(--panel);
+}
+#autoF p {
+  margin-top: 8px;
+  font-size: 12px;
+}
+button.link {
+  min-height: 0;
+  padding: 0;
+  background: none;
+  color: var(--act);
+  font-size: inherit;
+  text-decoration: underline;
+}
 #netF {
   padding: 14px 16px;
   border-radius: 10px;

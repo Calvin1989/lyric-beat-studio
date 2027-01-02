@@ -2207,6 +2207,7 @@ const blank = () => ({
   loose: false,
   off: 0,
   est: false,
+  tune: false,
   baked: false,
   lines: [],
   draft: false,
@@ -5197,8 +5198,10 @@ async function modelMB(langs) {
     had = await Promise.all(F.map(modelKept));
   return Math.round(F.reduce((a, f, i) => a + (had[i] ? 0 : partSize(f)), 0) / 1e6);
 }
-let modelP = Promise.resolve();
+let modelP = Promise.resolve(),
+  loading = false; /* 有人等着用模型。点了取消就不再往下下载，也不再报进度 */
 function engine(langs) {
+  loading = true;
   return (modelP = modelP
     .catch(() => {})
     .then(async () => {
@@ -5218,7 +5221,9 @@ function engine(langs) {
           return s < 5 || !z || r < 5 ? '' : `，大约还要 ${r > 90 ? Math.ceil(r / 60) + ' 分钟' : Math.ceil(r) + ' 秒'}`;
         };
       for (const f of F_) {
+        if (!loading) throw Error('stopped');
         const on = z =>
+          loading &&
           job(
             first ? `第一次用，正在下载识别模型 ${mb(done + z)} / ${mb(all)} MB${left(done + z)}` : '正在载入识别模型',
             (0.3 * (done + z)) / all
@@ -5227,7 +5232,7 @@ function engine(langs) {
         await getScript(f, first && on);
         done += partSize(f);
       }
-      job('正在启动识别模型', 0.3);
+      if (loading) job('正在启动识别模型', 0.3);
       const has = k => ENGINE.parts.some(p => p[0] === k);
       for (const [k, n] of [
         ['wasm', 'wasm'],
@@ -5270,6 +5275,7 @@ function forgetHeard() {
 }
 function cancelRun() {
   runNo++;
+  loading = false;
   setWorking(false);
   if (!hearing) return;
   hearing.held = true;
@@ -5396,12 +5402,14 @@ async function recall(w) {
 }
 async function hearWords(langs, on) {
   if (hearing && hearing.langs !== langs) dropHearing();
+  const me = runNo;
   let w = await helper(langs);
   const get = () => ask(w, { type: 'write', key: songKey, langs }, []);
   if (!hearing && (await recall(w))) {
     const q = await get();
     if (q.W) return q.W;
   }
+  if (me !== runNo) throw Error('stopped');
   w = await engine(langs);
   await hearAll(w, langs, on);
   return (await get()).W || [];
@@ -5426,6 +5434,7 @@ async function listen(jobs, { already = false, near: near_ = false, on, alive = 
     if (q.r) return q.r;
   }
   if (already) return null;
+  if (!alive()) throw Error('stopped');
   w = await engine(langs);
   if (near_) {
     const a = Math.max(0, Math.min(...jobs.map(j => j.a)) - 3),
@@ -5776,6 +5785,27 @@ async function getVocals(on) {
 ;
 /* js/song/online.js */
 const LRCLIB = 'https://lrclib.net/api/search?q=';
+function songName(file) {
+  const s = file
+      .replace(/\.[^.]+$/, '')
+      .replace(/_+/g, ' ')
+      .replace(/[[【(（][^\]】)）]*(mqms|official|lyrics?|audio|video|\bmv\b|\bh[dq]\b|\bsq\b|kbps|www\.|\.com|无损|高清|高音质|歌词|官方)[^\]】)）]*[\]】)）]/gi, ' ')
+      .replace(/(^|\s|-)(\d{3}k(bps)?|flac|mp3|hi-?res|mqms\d?|无损)(?=\s|$)/gi, ' ')
+      .replace(/^\s*\d{1,3}\s*[.、\-\s]\s*(?=\S*[^\d\s])/, (m, at, all) => (/[.、\-]/.test(m) || isC(all) ? '' : m))
+      .replace(/\s+/g, ' ')
+      .trim(),
+    p = s.split(/\s+[-–—]\s+/),
+    q = p.length < 2 && isC(s) ? s.split(/\s*[-–—]\s*/).filter(Boolean) : p;
+  return q.length > 1 ? { ttl: q.slice(1).join(' - '), sub: q[0] } : { ttl: s, sub: '' };
+}
+const noName = t => !/[\p{L}]/u.test(t) || /^(新?录音|录屏|未命名|音频|视频|伴奏|recording|record|audio|video|track|untitled|voice|mmexport|img|vid|wx|screen)[\s\d_\-()（）]*$/i.test(t);
+function sameSong(x, ttl, sub) {
+  const [n, by, a, b] = [x.n, x.by, ttl, sub].map(keyOf),
+    in_ = (p, q) => !!p && !!q && (p.includes(q) || q.includes(p));
+  return x.off <= 3 && ((in_(n, a) && (!b || in_(by, b) || x.off <= 1.5)) || (in_(n, b) && in_(by, a)));
+}
+const bareName = x =>
+  (x.by ? x.n.replace(x.by, ' ') : x.n).replace(/^[\s\d.\-–—_]+(?=\S)|[\s\-–—_]+$/g, '').trim() || x.n;
 function rankLyrics(A, len) {
   const S_ = v => (typeof v === 'string' ? v.trim() : ''),
     num = v => (typeof v === 'number' && isFinite(v) ? v : null);
@@ -8741,7 +8771,15 @@ function planStar(seed0) {
     named = thingsIn(S.ttl || '', '', toks(S.ttl || ''))[0]?.id,
     own = ids(K.star),
     id = (named && small(named) && named) || most || own[(hashOf(S.ttl || '') + S.seed) % own.length];
-  if (id) world.star = { id, n: flyOf(id, seed0 % 3) };
+  if (!id) return;
+  world.star = { id, n: flyOf(id, seed0 % 3) };
+  let rest = 1;
+  for (const s of world.st) {
+    if (s.kind !== 'line') s.star = true;
+    else if (s.first) s.star = !!s.first.star;
+    else s.star = --rest < 0 && s.pics.length < 3 && !s.pics.some(p => p.id === id) && rnd(s.seed + 77) < 0.6;
+    if (s.star && s.kind === 'line') rest = 3;
+  }
 }
 function dressSet(s, prev) {
   const P = placeInfo(s.sc.pl),
@@ -8756,15 +8794,17 @@ function dressSet(s, prev) {
       if (SKYLY.has(id)) s.sc.body = 1;
       return id;
     },
-    put = (id, o) => id && R.push({ id, n: (o.air ? flyOf : wholeOf)(id, Math.floor(rnd(sd + R.length * 3) * 4)), ...o });
+    put = (id, o) => id && (o.near || far.add(id)) && R.push({ id, n: (o.air ? flyOf : wholeOf)(id, Math.floor(rnd(sd + R.length * 3) * 4)), ...o });
   if ((s.pics || []).some(p => SKYLY.has(p.id))) s.sc.body = 1;
   const night = s.sc.hour === 'night',
     up = P.lie === 'up' || P.lie === 'down';
+  const bare = s.kind === 'line' && r(20) < 0.34 && !!prev?.set?.some(p => p.near),
+    both = r(21) < 0.4;
   for (const [side, k] of [
     [s.s || 1, 1],
     [-(s.s || 1), 2]
   ]) {
-    if (k === 2 && r(20) < 0.35) continue;
+    if (bare || (k === 2 && !both)) continue;
     const id = of(P.near, 30 + k, new Set(near)),
       id2 = of(P.near, 40 + k, new Set(near));
     if (!id) continue;
@@ -10748,10 +10788,13 @@ function drawStar(t, C) {
     s = A[C.i],
     q = A[C.i - 1],
     spot = (o, i) => {
-      const at = cornersOf(o, o.kind === 'line' && planOf(o))[0];
-      return [0.5 + at[0], at[1] + 0.04 * rnd(i * 7)];
-    },
-    b = spot(s, C.i),
+      const at = cornersOf(o, o.kind === 'line' && planOf(o))[0],
+        x = 0.5 + at[0],
+        y = at[1] + 0.04 * rnd(i * 7);
+      return o.star ? [x, y] : [x < 0.5 ? -0.2 : 1.2, y - 0.12];
+    };
+  if (!s.star && !q?.star) return;
+  const b = spot(s, C.i),
     a = q ? spot(q, C.i - 1) : b,
     k = q ? out(clamp((t - s.t + s.lead + 0.15) / (s.lead + s.tail))) : 1,
     T = t,
@@ -12788,15 +12831,16 @@ async function loadSong({ f, tg, b }) {
   bus.emit('ended');
   if (ac.state !== 'running') ac.resume();
   const again = S.file === f.name && !buf && S.lines.some(x => x.t != null),
-    old = S;
+    old = S,
+    name = songName(f.name);
   if (!again) {
     mem(WHEN, null);
     setState({
       ...blank(),
       ratio: !old.file && matchMedia('(max-width:640px)').matches ? 'v' : old.ratio,
       file: f.name,
-      ttl: tg.title || f.name.replace(/\.[^.]+$/, ''),
-      sub: tg.artist || ''
+      ttl: tg.title || name.ttl,
+      sub: tg.artist || (tg.title ? '' : name.sub)
     });
     setSel(-1);
     forgetSteps();
@@ -12820,7 +12864,7 @@ async function loadSong({ f, tg, b }) {
   commit();
   tidyMedia();
   say('');
-  return { again, lyrics: tg.lyrics || '' };
+  return { again, lyrics: tg.lyrics || '', named: !!tg.title };
 }
 const sameLines = (L, M) => L.length === M.length && L.every((x, i) => x.text === M[i].text && (x.tr || '') === (M[i].tr || ''));
 const missedLines = () => {
@@ -12853,7 +12897,7 @@ function addAround(all, inn, d) {
       return Object.assign(x, { sec: m.get(x.sec) });
     });
   });
-  S.est = S.lines.some(x => !x.heard);
+  S.est = S.tune = S.lines.some(x => !x.heard);
   settle(false);
   markChorus();
   if (cho.some(Boolean)) mine.forEach((x, k) => (x.cho = cho[k]));
@@ -12967,6 +13011,7 @@ function loadLyrics(text, film, zhAs = S.zhAs, style = '', o = {}) {
   if (!S.ttl && head) S.ttl = head.split(/\s[-–—]\s/)[0];
   const timed = L.some(x => x.t != null);
   S.est = L.some(x => x.t != null && !x.wt && toks(x.text).length > 1);
+  S.tune = S.est;
   for (const x of L) if (x.wt && x.wt.every(t => t != null)) x.heard = true;
   firstLook(style);
   if (timed) {
@@ -13260,7 +13305,7 @@ function cleanProject(d) {
     };
   for (const [k, n] of Object.entries({ text: 2e5, full: 2e5, ttl: 120, sub: 160, file: 300, name: 60 })) R[k] = str(d[k], n);
   if (typeof d.endt === 'string') R.endt = str(d.endt, 60);
-  for (const k of ['draft', 'plain', 'est', 'baked', 'loose']) R[k] = d[k] === true;
+  for (const k of ['draft', 'plain', 'est', 'baked', 'loose', 'tune']) R[k] = d[k] === true;
   R.zhAs = ['tr', 'sung', 'body', 'translation'].includes(d.zhAs) ? d.zhAs : '';
   R.ratio = Object.hasOwn(SIZES, d.ratio || '') ? d.ratio : 'h';
   R.off = num(d.off, -1, 1, 0);
@@ -15019,6 +15064,7 @@ function songForm() {
   const has = !!buf,
     t = $('lyr').value.trim(),
     old = has && S.lines.length > 0;
+  autoForm();
   partForm();
   const P = partNow(),
     move = old && !sameCut(part, S.seg),
@@ -15040,11 +15086,11 @@ function songForm() {
   $('scrGo').disabled = opening || working;
   for (const b of $('scrL').children) press(b, b.dataset.v === scrLang());
   $('go').disabled = opening || writing || !has || !t || typeof P === 'string';
-  $('go').textContent = same ? '继续' : move ? (part ? '换成这一段' : '改成整首歌') : old ? '更新歌词' : '开始';
+  $('go').textContent = same ? '继续' : move ? (part ? '换成这一段' : '改成整首歌') : old ? '更新歌词' : autoSame() ? '就用这份' : '开始';
   const L = has && t && !same ? parse(t, zhAs) : [],
     n = L.filter(x => x.t != null).length;
   $('lyrN').textContent = !L.length ? '' : !n ? `读到 ${L.length} 句` : `读到 ${L.length} 句，${n < L.length ? `${n} 句` : ''}自带时间`;
-  needForm(!has || writing || same || opening ? '' : !t ? scrLang() : L.every(x => x.t == null) && canHear(L) ? langsOf(L) : '');
+  needForm(!has || writing || same || opening ? '' : !t ? scrLang() : canHear(L) && !L.some(x => x.wt) ? langsOf(L) : '', L.some(x => x.t != null));
   $('filmF').hidden = !S.film || old;
   $('draftNo').hidden = !(old && !!draftOf());
   const as = has ? zhAsNow($('lyr').value, zhAs) : '';
@@ -15055,10 +15101,16 @@ function songForm() {
   for (const b of $('zhAs').children) press(b, b.dataset.v === as);
 }
 let needNo = 0;
-async function needForm(langs) {
+async function needForm(langs, later_) {
   const me = ++needNo,
     n = langs ? await modelMB(langs) : 0;
-  if (me === needNo) $('needN').textContent = n ? `第一次用，要先下载 ${n} MB 的识别模型，下过一次就不用再下` : '';
+  if (me === needNo) $('needN').textContent = !n
+      ? ''
+      : !later_
+        ? `第一次用，要先下载 ${n} MB 的识别模型，下过一次就不用再下`
+        : touchy.matches
+          ? ''
+          : `马上能看。后台会下载 ${n} MB 的识别模型，把每个字对准，只下一次`;
 }
 const multiCue = t => /-->[^\n]*\n[^\n]+\n[^\s]/.test(t.replace(/\r/g,''));
 $('rowKind').onchange = e => {
@@ -15153,11 +15205,12 @@ async function openSong(d, lyr, pics = []) {
   S.text = '';
   keepDraft();
   songForm();
+  if (!$('lyr').value.trim()) autoFind(r.named);
   if (lyr && multiCue(lyr)) say('读到多行字幕。请确认第二行是正文还是译文，再开始。');
   else if (lyr) begin();
   else
     say(
-      pics.length ? '已暂存 ' + pics.length + ' 张照片，歌词对好后贴进画里。' : r.lyrics && !put.trim() ? '歌曲文件里带了歌词，已经填好。' : $('lyr').value.trim() ? '' : '把歌词贴进来，或者让它听一遍写出来。',
+      pics.length ? '已暂存 ' + pics.length + ' 张照片，歌词对好后贴进画里。' : r.lyrics && !put.trim() ? '歌曲文件里带了歌词，已经填好。' : $('lyr').value.trim() || auto ? '' : '把歌词贴进来，或者让它听一遍写出来。',
       1
     );
 }
@@ -15364,6 +15417,24 @@ $('netBtn').onclick = () => {
   if (!$('netQ').value) $('netQ').value = `${S.ttl} ${S.sub}`.replace(/[_\s]+/g, ' ').trim();
   $('netQ').focus();
 };
+function netList(L) {
+  $('netL').replaceChildren(
+    ...L.map(x => {
+      const b = mk('button', 'lrow'),
+        t = mk('span', '', x.n);
+      t.append(mk('small', '', x.by));
+      b.append(t, mk('small', '', `${x.len == null ? '' : fmt(x.len) + '，'}${x.fits ? '带时间' : '只用文字'}`));
+      b.onclick = () => {
+        auto = null;
+        $('lyr').value = x.text;
+        $('lyr').dispatchEvent(new Event('input'));
+        netShow(false);
+        say(`填好了“${x.n}”的歌词，看一眼对不对，再点“${$('go').textContent}”。`, 1);
+      };
+      return b;
+    })
+  );
+}
 async function netFind() {
   const q = $('netQ').value.trim();
   if (!q || !buf) return;
@@ -15384,27 +15455,101 @@ async function netFind() {
     : L.length
       ? `你的歌长 ${fmt(songLen())}，长短越接近的排得越靠前。`
       : '没有找到。只写歌名再试一次，或者把歌词粘贴到下面。';
-  for (const x of L || []) {
-    const b = mk('button', 'lrow'),
-      t = mk('span', '', x.n);
-    t.append(mk('small', '', x.by));
-    b.append(t, mk('small', '', `${x.len == null ? '' : fmt(x.len) + '，'}${x.fits ? '带时间' : '只用文字'}`));
-    b.onclick = () => {
-      $('lyr').value = x.text;
-      $('lyr').dispatchEvent(new Event('input'));
-      netShow(false);
-      say(`填好了“${x.n}”的歌词，看一眼对不对，再点“${$('go').textContent}”。`, 1);
-    };
-    $('netL').append(b);
-  }
+  netList(L || []);
 }
 $('netGo').onclick = netFind;
 onEnter('netQ', netFind);
 bus.on('song', () => {
   netClear();
+  auto = null;
   $('netQ').value = '';
   netShow(false);
 });
+const NO_AUTO = 'lyric-no-find';
+let auto = null; /* { st 走到哪一步：find 正在找，hit 填好了，none 没找到，L 对得上的几份, k 现在是第几份, was 原来的歌名歌手, named 歌名是文件里写好的 } */
+function autoForm() {
+  const A = auto,
+    x = A?.L?.[A.k];
+  $('autoF').hidden = !A;
+  $('autoOn').hidden = !mem(NO_AUTO);
+  if (!A) return;
+  const n = `《${x ? bareName(x) : A.was[0]}》`;
+  $('autoF').dataset.st = A.st;
+  $('autoT').textContent = { find: `正在找${n}的歌词……`, hit: `找到了${n}的歌词，是这首吗？`, none: `没找到${n}的歌词` }[A.st];
+  $('autoS').textContent = x
+    ? [x.by, x.len && fmt(x.len), x.fits ? '每句的时间都有' : '没有时间，会听一遍来对'].filter(Boolean).join('，')
+    : A.st === 'none'
+      ? '改一下歌名再找，或者自己贴，也可以让它听一遍写出来。'
+      : '';
+  $('autoNext').hidden = !x || A.L.length < 2;
+  $('autoNo').hidden = A.st === 'find';
+  $('autoNo').textContent = x ? '不是这首' : '改歌名再找';
+}
+const autoSame = () => auto?.st === 'hit' && $('lyr').value.trim() === auto.L[auto.k].text.trim();
+function autoFill(k) {
+  const x = auto.L[k];
+  auto.k = k;
+  if (!auto.named) [S.ttl, S.sub] = [bareName(x), x.by || auto.was[1]];
+  $('lyr').value = x.text;
+  $('lyr').dispatchEvent(new Event('input'));
+}
+async function autoFind(named) {
+  const me = netNo,
+    [ttl, sub] = [S.ttl, S.sub];
+  if (mem(NO_AUTO) || noName(ttl)) return;
+  auto = { st: 'find', was: [ttl, sub], named };
+  songForm();
+  let L = null;
+  try {
+    L = await findLyrics(`${ttl} ${sub}`.trim(), songLen());
+    if (!L.length && sub) L = await findLyrics(ttl, songLen());
+  } catch (e) {
+    console.warn(e);
+  }
+  if (me !== netNo || !auto) return;
+  if (!L || $('lyr').value.trim() || writing || page !== 'song') {
+    auto = null;
+    songForm();
+    return;
+  }
+  const A = L.filter(x => sameSong(x, ttl, sub));
+  if (A.length) {
+    Object.assign(auto, { st: 'hit', L: A });
+    autoFill(0);
+  } else if (L.length) {
+    auto = null;
+    netShow(true);
+    $('netQ').value = `${ttl} ${sub}`.trim();
+    $('netN').textContent = `有几份像的，点一份看看。你的歌长 ${fmt(songLen())}，长短越接近的排得越靠前。`;
+    netList(L);
+  } else auto.st = 'none';
+  songForm();
+}
+$('autoNext').onclick = () => autoFill((auto.k + 1) % auto.L.length);
+$('autoNo').onclick = () => {
+  const hit = auto.st === 'hit';
+  if (hit) {
+    [S.ttl, S.sub] = auto.was;
+    $('lyr').value = '';
+    $('lyr').dispatchEvent(new Event('input'));
+  }
+  auto = null;
+  netShow(true);
+  $('netQ').value = `${S.ttl} ${S.sub}`.trim();
+  songForm();
+  $('netQ').select();
+};
+$('autoOff').onclick = () => {
+  mem(NO_AUTO, '1');
+  if (auto.st !== 'hit') auto = null;
+  songForm();
+  say('好，以后不自动找了。要用的时候点“在网上找歌词”。');
+};
+$('autoOn').onclick = () => {
+  mem(NO_AUTO, null);
+  songForm();
+  say('好，下次放进歌就自动找。');
+};
 ;
 /* js/ui/words.js */
 const edT = $('edT'),
@@ -15816,7 +15961,7 @@ function guide() {
   else if (missNow().length) {
     const M = missNow();
     set(M.length > 1 ? `有 ${M.length} 处在唱，但没有歌词。` : `${missText(M[0])} 在唱，但没有歌词。`, ['看看补什么', () => openMiss()], null, true);
-  } else if (S.est && canHear() && S.lines.some(x => !x.heard))
+  } else if (S.est && !tuning && canHear() && S.lines.some(x => !x.heard))
     set('每句的时间来自歌词文件，字的时间是估算的。', ['按人声对准每个字', () => autoAlign()], null, true);
   else set('');
 }
@@ -15827,6 +15972,7 @@ bus.on('job', (s, v) => {
   $('jobP').value = v;
 });
 $('jobX').onclick = () => {
+  tuneStop();
   cancelRun();
   stopVocals();
   job('');
@@ -18261,7 +18407,7 @@ function trackForm() {
 bus.on('step side edited', trackForm);
 ;
 /* js/ui/ratio.js */
-const RATIOS = { h: ['横屏', 'B 站、YouTube'], v: ['竖屏', '抖音、视频号'], p: ['3:4', '小红书'], s: ['方形', '唱片风'] };
+const RATIOS = { h: ['横屏', 'B 站、YouTube'], v: ['竖屏', '抖音、视频号'], p: ['3:4', '小红书'], s: ['方形', '朋友圈'] };
 function setRatio(v) {
   if (busy || S.ratio === v) return;
   melt();
@@ -18285,7 +18431,7 @@ for (const v in RATIOS) {
     b.onclick = () => setRatio(v);
     box_.append(b);
   };
-  for (const id of ['pRatio', 'dRatio']) add($(id), RATIOS[v][0]);
+  for (const id of ['pRatio', 'dRatio']) add($(id), RATIOS[v][0], mk('small', '', RATIOS[v][1].split('、')[0]));
   for (const e of document.querySelectorAll('.ratios')) add(e, mk('i', 'r' + v), RATIOS[v][0], mk('small', '', RATIOS[v][1]));
 }
 bus.on('ratio refresh step', ratioForm);
@@ -18667,11 +18813,20 @@ function showDone() {
   go('edit');
 }
 const toEdit = () => (S.plain || S.draft ? go('edit') : openSide('list'));
+let estMB = 0;
+async function estAsk() {
+  const n = await modelMB(langsOf()).catch(() => 0);
+  if (n === estMB) return;
+  estMB = n;
+  doneForm();
+}
 function doneForm() {
   if (!S.plain || !onEdit()) return;
   const A = [];
-  if (!working && canHear() && estimatedIn(S.clip))
-    A.push(['歌词文件只写了每句的时间，字的时间是估的', '按人声对准', () => autoAlign()]);
+  if (!working && !tuning && canHear() && estimatedIn(S.clip)) {
+    estAsk();
+    A.push([`每句的时间是准的，每个字是估的。想让字踩准，让它听一遍${estMB ? `（要先下载 ${estMB} MB）` : ''}`, '按人声对准', () => autoAlign()]);
+  }
   const M = working ? [] : missNow();
   if (M.length)
     A.push([
@@ -18721,7 +18876,7 @@ bus.on('state', () => {
 bus.on('job', (s, v) => {
   $('doneJ').hidden = !s;
   $('doneJ').children[0].value = v;
-  $('doneJ').children[1].textContent = s ? jobText(s, v) : '';
+  $('doneJ').children[1].textContent = s ? jobText(s, v) + (tuning ? '，不用等它' : '') : '';
 });
 $('doneJ').lastElementChild.onclick = () => $('jobX').click();
 bus.on('state step', () => {
@@ -18735,6 +18890,117 @@ $('toDone').onclick = () => {
 };
 $('doneX').onclick = () => (S.demo ? $('pickSong').click() : go('export'));
 $('doneE').onclick = () => openSide('list');
+;
+/* js/ui/tune.js */
+let tuning = null /* 正在听 { no 第几次, key 哪首歌, rest 正在导出，先让一让 } */,
+  tuned = null /* 听好的 { key 哪首歌, L 每句的新时间, W 听到的字 }。撤销回去再过来，直接拿来用 */,
+  tuneNo = 0,
+  tuneSkip = 0; /* 这首歌不自己听 */
+async function tuneOk() {
+  const c = navigator.connection;
+  if (touchy.matches) return false;
+  return !(c?.saveData || c?.type === 'cellular') || !(await modelMB(langsOf()).catch(() => 1));
+}
+const newTimes = (A, C) => A.map((a, i) => ({ text: a.text, was: a.t, t: C[i].t, wt: C[i].wt, ok: !C[i].weak && !!C[i].wt && Math.abs(C[i].t - a.t) < 1.6 }));
+function tuneInto(L, N) {
+  const used = new Set();
+  let n = 0;
+  for (const x of L) {
+    if (x.heard || x.fix || x.pin) continue;
+    const k = N.findIndex((q, j) => !used.has(j) && q.text === x.text && Math.abs(q.was - x.t) < 0.06);
+    if (k < 0) continue;
+    used.add(k);
+    if (!N[k].ok) continue;
+    Object.assign(x, { t: N[k].t, wt: N[k].wt.slice(), heard: true, weak: false, end: null });
+    n++;
+  }
+  return n;
+}
+function tuneApply() {
+  const n = tuneInto(S.lines, tuned.L);
+  S.est = S.tune = false;
+  compareSung(tuned.W);
+  settle(false);
+  bus.emit('edited');
+  return n;
+}
+async function tuneGo() {
+  if (tuning || !S.tune || !S.est || !buf || S.demo || working || page !== 'edit' || tuneSkip === songKey || S.lines.some(x => x.t == null) || !canHear()) return;
+  const no = ++tuneNo,
+    key = songKey,
+    on = () => no === tuneNo && key === songKey;
+  tuning = { no, key };
+  let again = false;
+  try {
+    if (!(await tuneOk())) {
+      tuneSkip = key;
+      return;
+    }
+    if (!on()) return;
+    refreshState();
+    const A = S.lines.map(x => ({ text: x.text, t: x.t })),
+      C = A.map(x => ({ ...x })),
+      prior = A.flatMap(x => wordsOf(x).map((_, k) => (k ? null : x.t + S.off))),
+      r = await listen([{ words: A.flatMap(wordsOf), a: 0, b: dur, prior, sg: 1.2 }], {
+        alive: on,
+        on: v => on() && job('正在后台听歌，把每个字对准', 0.3 + 0.7 * v)
+      });
+    if (!on()) return;
+    const W = (await heardWords()) || [];
+    if (!on()) return;
+    if (r?.[0]) writeBack(C, 0, C.length - 1, r[0], 0, dur);
+    while (on() && (busy || tap || held || working)) await new Promise(z => setTimeout(z, 300));
+    if (!on() || !S.tune) return;
+    if (!r?.[0] || noVoice(W)) {
+      S.est = S.tune = false;
+      commit(true);
+      bus.emit('edited');
+      say('几乎没听到人声，每个字的时间还是按长短估的。');
+      return;
+    }
+    tuned = { key, L: newTimes(A, C), W };
+    melt();
+    const n = tuneApply();
+    commit(true);
+    const own = S.lines.flatMap((x, i) => (x.heard || x.fix || x.pin || A.some(a => a.text === x.text) ? [] : [i]));
+    if (own.length) autoAlign(null, new Set(own), true);
+    else say(n ? `对准了，${n} 句的每个字都跟着人声走。` : '听完了，每个字的时间还是按长短估的。');
+  } catch (e) {
+    if (!on()) return;
+    if (e.message === 'stopped') again = true;
+    else {
+      console.warn(e);
+      tuneSkip = key;
+    }
+  } finally {
+    if (no === tuneNo) {
+      tuning = null;
+      job('');
+      refreshState();
+      if (again) setTimeout(tuneGo, 4000);
+    }
+  }
+}
+function tuneStop() {
+  tuneNo++;
+  tuning = null;
+  if (S.tune) {
+    S.tune = false;
+    persist();
+  }
+}
+bus.on('step state', () => {
+  if (tuning && hearing && !!tuning.rest !== busy) {
+    tuning.rest = hearing.held = busy;
+    tell(busy ? 'hold' : 'go');
+  }
+  if (tuning && (tuning.key !== songKey || working)) {
+    tuneNo++;
+    tuning = null;
+  }
+  tuneGo();
+});
+bus.on('history', () => S.tune && tuned?.key === songKey && tuneApply());
 ;
 /* js/ui/choose.js */
 let chosen = false;
@@ -19081,14 +19347,14 @@ function expForm() {
   }
   if (lost) C.push({ k: 'media', t: `${lost} 张照片或视频找不到了` });
   if (words && canHear() && estimatedIn(part) && (kind !== 'sub' || SUBS[$('subF').value].word))
-    C.push({ k: 'est', t: '字的时间是估算的，可能踩不准' });
+    C.push(tuning ? { k: 'wait', t: '正在后台把每个字对准，等它好了再导出更准' } : { k: 'est', t: '字的时间是估算的，可能踩不准' });
   $('expChk').hidden = !C.length;
   $('expChk').replaceChildren(
     ...C.map(c => {
       const d = mk('div'),
         b = mk('button', 'quiet', { cut: '补成整句', est: '按人声对准', miss: '看看补什么' }[c.k] || '去看看');
       b.onclick = () => fixUp(c);
-      d.append(mk('span', '', c.t), b);
+      d.append(mk('span', '', c.t), ...(c.k === 'wait' ? [] : [b]));
       return d;
     })
   );

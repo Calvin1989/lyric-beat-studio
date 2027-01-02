@@ -107,7 +107,8 @@ function cornersOf(o, q) {
     [-k * xs, low]
   ].sort((a, b) => over(a) - over(b));
 }
-/* 从头跟到尾的那一样：总在画面的一角，镜头去下一站，它就先飞过去等着。画在字的后面，飞过去也挡不住歌词 */
+/* 时不时来串门的那一样：开头、没人唱的时候、片尾都在，唱着的时候隔几句才来一回（见 planStar）。
+   来的时候待在空着的角上，走的时候飞出画面。画在字的后面，飞过去也挡不住歌词 */
 function drawStar(t, C) {
   const p = world.star;
   if (!p || pen.bare) return;
@@ -118,10 +119,13 @@ function drawStar(t, C) {
     s = A[C.i],
     q = A[C.i - 1],
     spot = (o, i) => {
-      const at = cornersOf(o, o.kind === 'line' && planOf(o))[0];
-      return [0.5 + at[0], at[1] + 0.04 * rnd(i * 7)];
-    },
-    b = spot(s, C.i),
+      const at = cornersOf(o, o.kind === 'line' && planOf(o))[0],
+        x = 0.5 + at[0],
+        y = at[1] + 0.04 * rnd(i * 7);
+      return o.star ? [x, y] : [x < 0.5 ? -0.2 : 1.2, y - 0.12];
+    };
+  if (!s.star && !q?.star) return;
+  const b = spot(s, C.i),
     a = q ? spot(q, C.i - 1) : b,
     k = q ? out(clamp((t - s.t + s.lead + 0.15) / (s.lead + s.tail))) : 1,
     T = t,

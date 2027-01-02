@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="72" viewBox="0 0 300 72" role="img" aria-label="打开就能用">
+  <rect x="3" y="6" width="294" height="62" rx="14" fill="#14204d" opacity=".25"/>
+  <rect x="3" y="3" width="294" height="62" rx="14" fill="#2347e0"/>
+  <text x="150" y="44" text-anchor="middle" font-family="system-ui,'PingFang SC','Microsoft YaHei','Noto Sans SC',sans-serif" font-size="27" font-weight="700" fill="#fff">打开就能用 →</text>
+</svg>

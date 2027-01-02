@@ -69,14 +69,14 @@
           <div id="hero" class="hero" hidden>
             <div class="ht">
               <h2>放一首歌，自动做成歌词视频</h2>
-              <p>它读懂歌词，把照片剪下来拼成一幅连着的画，唱到什么就贴上什么，字跟着歌声一个个掉进来。每首歌做出来都不一样，做好就能导出发出去。</p>
+              <p>唱到什么就贴上什么，字跟着歌声一个个掉进来。</p>
               <div id="mkA">
                 <div id="mk">
                   <button id="pickSong" class="main" data-i="add">选一首歌或视频</button>
                   <button id="prjOpen">打开项目文件</button>
                 </div>
               </div>
-              <p class="dim">放视频会自动取出声音，翻唱、录屏的都行。歌和歌词文件可以一起拖进来。歌只在你自己的设备上处理，不会上传。</p>
+              <p class="dim">歌词自动帮你找。歌不上传，不用注册。放视频也行，会取出里面的声音。</p>
             </div>
             <div class="hv" id="demoA">
               <video id="heroV" src="img/hero.mp4" poster="img/hero.webp" muted loop playsinline aria-label="做好的歌词视频"></video>
@@ -166,12 +166,28 @@
                 <button id="impLyr" class="quiet">从文件导入</button>
                 <button id="netBtn" class="quiet" data-i="find" aria-expanded="false">在网上找歌词</button>
               </div>
+              <!-- 放进歌就按歌名去找，找到了先填好，人看一眼再点“就用这份” -->
+              <div id="autoF" hidden>
+                <div class="row">
+                  <div role="status">
+                    <b id="autoT"></b>
+                    <small id="autoS"></small>
+                  </div>
+                  <span class="sp"></span>
+                  <button id="autoNext">换一份</button>
+                  <button id="autoNo"></button>
+                </div>
+                <p class="dim">
+                  按歌名在 lrclib.net（公开的歌词库）找的，只发了歌名和歌手，歌没有发出去。歌词的版权归原作者。
+                  <button id="autoOff" class="link">以后不自动找</button>
+                </p>
+              </div>
               <div id="netF" hidden>
                 <div class="row">
                   <input type="text" id="netQ" maxlength="120" placeholder="歌名 歌手" aria-label="歌名和歌手">
                   <button id="netGo">搜索</button>
                 </div>
-                <p class="dim">点“搜索”会把上面这几个字发给 lrclib.net（公开的歌词库），歌不会发出去。歌词的版权归原作者，公开发布前请确认有权使用。</p>
+                <p class="dim">点“搜索”会把上面这几个字发给 lrclib.net（公开的歌词库），歌不会发出去。歌词的版权归原作者，公开发布前请确认有权使用。<button id="autoOn" class="link" hidden>以后放进歌就自动找</button></p>
                 <p id="netN" role="status"></p>
                 <div id="netL"></div>
               </div>

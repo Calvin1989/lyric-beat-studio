@@ -3,7 +3,7 @@
    paper 能配哪几种颜色（skins.js），font 能配哪几款字（fonts.js），walls 大画能用哪几面墙，每首歌从里面定一样（skins.js 的 myLook）；
    backs 大画每一格后面垫什么（walls.js 的 BACKS，- 是不垫），轮着发，不会接连两句一样；views 垫实景时用哪几处，scraps 散在边上的碎纸；
    hour 平常是什么天色（land.js），也是每首歌定一样，sky 晚上换哪片天；
-   places 常去的地方，props 带的东西，flora 点缀的花草，air 飘着的，star 从头跟到尾的那一样，marks 随手画的线条（doodle.js），- 是不画；
+   places 常去的地方，props 带的东西，flora 点缀的花草，air 飘着的，star 时不时来串门的那一样，marks 随手画的线条（doodle.js），- 是不画；
    form 字爱怎么写（world.js 的 FORMS），like 歌词里有这些词就往这边靠。想加一种，照着写一条 */
 const STYLES = [
   {
