@@ -313,7 +313,7 @@ const pickOf = v => {
     return m && hasCut(m[1]) ? { id: m[1], n: +(m[2] || 0) % CUTOUTS[m[1]].length, wi: -1 } : null;
   };
 /* 加白边和影子，做成贴纸。p 是 { id, n 第几张 }，h 多高。返回画布，四周留了 pad 那么宽的空 */
-const stickers = new Map(),
+const stickers = poolOf(60),
   /* 刚才那一帧缺了哪几张，画小图的等它们到了再画一次 */
   lacks = [];
 /* 印成报纸那样的网点。就地改这块画布 */
@@ -337,38 +337,41 @@ function stickerOf(p, h) {
   const own = !hasCut(p.id),
     m = own ? MEDIA[p.id] : CUT[p.id] && CUT[p.id][p.n % CUT[p.id].length];
   if (!m) {
-    if (!own) lacks.push(needCut(p.id));
+    if (!own && !pen.warm) lacks.push(needCut(p.id));
+    if (pen.warm) pen.warm.left = true;
     return null;
   }
-  const H = Math.max(40, Math.ceil(h / 24) * 24),
-    K = skinNow(),
-    key = [p.id, p.n, H, K.n].join('|');
-  let c = stickers.get(key);
-  if (c) {
-    c.k = h / H;
-    return c;
-  }
-  if (pen.warm != null && pen.warm-- <= 0) return null;
+  /* 只做几档大小，差不多高的共用一张；镜头站远了看，用小的那档就够 */
+  const want = h * (pen.far || 1);
+  let H = 64;
+  while (H < want) H = Math.round(H * 1.36);
+  const K = skinNow(),
+    c = make_(stickers, [p.id, p.n % 97, H, K.n].join('|'), () => cutSticker(p, m, own, H, K), q => areaOf(q.c));
+  if (c) c.k = h / H;
+  return c;
+}
+function cutSticker(p, m, own, H, K) {
   const img = own ? pic(m) : m,
     w0 = own ? m.w : img.width,
     h0 = own ? m.h : img.height,
     W = (w0 * H) / h0,
     rim = Math.max(3, Math.min(13, H * 0.02)),
     pad = Math.ceil(rim * 2.6 + H * 0.03),
-    mk_ = () => {
+    mk_ = dots => {
       const c = document.createElement('canvas');
       c.width = Math.ceil(W + pad * 2);
       c.height = Math.ceil(H + pad * 2);
-      return [c, c.getContext('2d')];
+      return [c, c.getContext('2d', { willReadFrequently: !!dots })];
     },
     [a, x] = mk_(),
-    [b, y] = mk_(),
+    [b, y] = mk_(K.dots),
     [d, z] = mk_(),
     s = H + p.n * 7;
   y.imageSmoothingQuality = 'high';
   if (K.pic) y.filter = K.pic;
   y.drawImage(img, pad, pad, W, H);
   y.filter = 'none';
+  if (K.duo) duoInk(y, b, K.duo.pic);
   if (K.dots) inkDots(y, b.width, b.height, Math.max(5, H / 95));
   for (let i = 0; i < 28; i++) {
     const r = rim * (0.75 + 0.4 * rnd(Math.floor(i / 3) + s)),
@@ -385,10 +388,7 @@ function stickerOf(p, h) {
   x.drawImage(d, 0, 0);
   x.shadowColor = 'transparent';
   x.drawImage(b, 0, 0);
-  c = { c: a, w: W, h: H, pad, k: h / H };
-  if (stickers.size > 90) stickers.delete(stickers.keys().next().value);
-  stickers.set(key, c);
-  return c;
+  return { c: a, w: W, h: H, pad, k: 1 };
 }
 /* 宽高比：没载入时也要知道，才能先把字摆好 */
 function aspectOf(p) {

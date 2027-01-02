@@ -215,6 +215,7 @@ test('小图案按整个词配，不按单个字', $ => {
 test('剪贴拼贴：唱到什么配什么照片，没有照片的不配', $ => {
   $(`var addScript = () => {}, SKIES = {};
     ${fs.readFileSync(path.join(root, 'lib/cutouts.js'), 'utf8')}
+    ${source('picture/pool')}
     ${source('picture/cutouts')}`);
   const ids = t => $(`thingsIn(${JSON.stringify(t)}, '', toks(${JSON.stringify(t)})).map(q => q.id)`);
   same(
@@ -537,7 +538,7 @@ const lib = f => fs.readFileSync(path.join(root, 'lib', f + '.js'), 'utf8'),
     $(`var addScript = () => {}, MEDIA = {}, pen = { peek: true }, FONTS = [1, 2, 3, 4, 5], SIZES = { h: 1, v: 1, p: 1, s: 1 };
       ${lib('cutouts')}
       ${lib('places')}
-      ${['color', 'skins', 'cutouts', 'places', 'land', 'styles', 'world', 'weather'].map(f => source('picture/' + f)).join('\n')}
+      ${['pool', 'color', 'skins', 'cutouts', 'places', 'land', 'styles', 'world', 'weather', 'walls'].map(f => source('picture/' + f)).join('\n')}
       ${['look', 'outs', 'clean'].map(f => source('flow/' + f)).join('\n')}
       var draw = (L, style) => { S.lines = L.map((text, i) => ({ text, tr: '', t: 6 + i * 3, sec: Math.floor(i / 6) })); putOn(S, style); build(); };
       draw(${JSON.stringify(L)}, ${JSON.stringify(style)})`);
@@ -586,13 +587,34 @@ test('每种风格都拼得出来，用的地方、照片、颜色、放法都�
   scene($, SONG);
   same($(`STYLES.flatMap(s => [s.props, s.flora, s.air, s.star].join(' ').split(' ')).concat(FEEL.flatMap(f => f[1])).filter(id => !hasCut(id))`), []);
   same($(`STYLES.flatMap(s => s.places.split(' ')).filter(id => id && !PLACES[id])`), []);
-  same($(`STYLES.filter(s => !SKINS[s.paper] || (s.hour && !HOURS[s.hour]) || Object.keys(s.form).some(f => !FORMS[f])).map(s => s.id)`), []);
+  same($(`STYLES.filter(s => s.paper.split(' ').some(k => !SKINS[k]) || s.font.split(' ').some(k => !FONTS[k]) || (s.hour || 'day').split(' ').some(k => !HOURS[k]) || Object.keys(s.form).some(f => !FORMS[f])).map(s => s.id)`), []);
   same($(`STYLES.map(s => (draw(${JSON.stringify(SONG)}, s.id), world.st.filter(q => q.kind === 'line').length)).filter(n => n !== 8)`), []);
   const used = `new Set([...STYLES.flatMap(s => [s.props, s.flora, s.air, s.star].join(' ').split(' ')), ...Object.values(PLACES).flatMap(p => [p.near, p.mid, p.air].join(' ').split(' '))])`;
   same($(`(u => Object.keys(CUTOUTS).filter(id => !u.has(id)))(${used})`), []);
   same($(`Object.keys(PLACES).filter(id => !STYLES.some(s => s.places.split(' ').includes(id)))`), []);
   /* 从头跟到尾的那一样得会飞，不能是一只狗在天上跑 */
   same($(`STYLES.filter(s => s.plan === 'road').flatMap(s => s.star.split(' ')).filter(id => !floats(id) && !/parrot|bird|crane/.test(id))`), []);
+});
+test('大画的底纸：接连两句不一样，有的句子不垫；再唱到同一句还是那块；换一批，颜色和墙跟着换', $ => {
+  const L = Array.from({ length: 40 }, (_, i) => '第' + '一二三四五六七八九十'[i % 10] + '句' + '甲乙丙丁'[Math.floor(i / 10)]);
+  scene($, L);
+  for (const id of $(`STYLES.filter(s => s.plan === 'mural').map(s => s.id)`)) {
+    $(`draw(${JSON.stringify([...L, L[0]])}, '${id}')`);
+    const B = $(`world.st.filter(s => s.kind === 'line').map(s => (s.back ? s.back.kind + s.back.c : ''))`);
+    same([id, B.slice(0, 40).filter((b, i) => i && b && b === B[i - 1]).length], [id, 0]);
+    same([id, $(`world.st.filter(s => s.kind === 'line').slice(0, 40).filter((s, i, A) => i && (s.back?.kind || '') === (A[i - 1].back?.kind || '')).length`)], [id, 0]);
+    const none = B.slice(0, 40).filter(b => !b).length;
+    same([id, none > 3 && none < 16], [id, true]);
+    same(B[40], B[0]);
+    /* 连着换六批，六面墙各来一回 */
+    same([id, $(`new Set([0, 1, 2, 3, 4, 5].map(n => ((S.seed = n), JSON.stringify(myLook().wall)))).size`)], [id, 6]);
+    $('S.seed = 0');
+  }
+});
+test('做好的图放在池子里：放满了先扔最久没用的，用过的留着', $ => {
+  $(source('picture/pool') + `;var P = poolOf(3), M = 1e6 * ROOM; P.put('a', 1, M); P.put('b', 2, M); P.put('c', 3, M); P.get('a'); P.put('d', 4, M)`);
+  same($(`['a', 'b', 'c', 'd'].map(k => P.get(k))`), [1, null, 3, 4]);
+  same($('P.full'), 1);
 });
 test('实景素材：清单、文件、地方表、来源、小图对得上；提到的照片都有', $ => {
   scene($, SONG);
@@ -611,8 +633,14 @@ test('实景素材：清单、文件、地方表、来源、小图对得上；�
     if (!from.includes(`| ${id} |`)) bad.push(id + ' 来源');
   }
   same(bad, []);
-  same($(`STYLES.filter(s => s.plan === 'mural' && s.wall[0] !== 3).map(s => s.wall[0]).sort()`), [0, 1, 2]);
-  same(load('walls'), 3);
+  same($(`Object.values(WALL_PICS).filter(w => w[0] === 'walls').length`), load('walls'));
+  /* 大画的墙、底纸、碎纸、底纸里的实景都画得出来，写了的都有风格用 */
+  const murals = `STYLES.filter(s => s.plan === 'mural')`;
+  same($(`[...new Set(${murals}.flatMap(s => s.walls.map(w => w[0])))].sort().join()`), $(`[...Object.keys(WALL_PICS), ...Object.keys(WEAVE)].sort().join()`));
+  same($(`[...new Set(${murals}.flatMap(s => s.backs.split(' ')))].filter(k => k !== '-').sort().join()`), $(`Object.keys(BACKS).sort().join()`));
+  same($(`[...new Set(${murals}.flatMap(s => s.scraps.split(' ')))].sort().join()`), $(`Object.keys(SCRAPS).sort().join()`));
+  same($(`${murals}.flatMap(s => s.views.split(' ')).filter(id => !PLACES[id])`), []);
+  same($(`Object.keys(SKINS).filter(k => !WALL_COL[k])`), []);
   same($('Object.keys(PLACES).sort().join() === Object.keys(PLACE_PICS).sort().join()'), true);
   same($(`Object.values(PLACES).flatMap(p => [p.near, p.mid, p.air].join(' ').split(' ')).filter(id => id && !hasCut(id))`), []);
   same($(`Object.values(PLACES).map(p => p.front).filter(id => id && !PLACES[id])`), []);

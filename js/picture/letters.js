@@ -1,12 +1,13 @@
 /* 剪贴拼贴里的字。一个中文字、一个英文词画成一小块剪纸，画好存着，之后只是贴上去 */
-const scraps = new Map();
+const scraps = poolOf(50);
 /* 画好的一块 { c 画布, w 字有多宽, z 字号 }。how：cut 剪下来的字，带白边；stand 立起来的字，有厚度；ink 印在纸上的字 */
 function bitOf(s, z, cjk, how, col) {
   z = Math.max(18, Math.round(z / 4) * 4);
   const K = skinNow(),
     key = [s, z, how, col, K.n, fontKey()].join('|');
-  let b = scraps.get(key);
-  if (b) return b;
+  return make_(scraps, key, () => cutBit(s, z, cjk, how, col, K), b => areaOf(b.c) * (b.sh ? 2 : 1));
+}
+function cutBit(s, z, cjk, how, col, K) {
   const c = document.createElement('canvas'),
     f = font(z, cjk),
     A = [...s],
@@ -118,7 +119,7 @@ function bitOf(s, z, cjk, how, col) {
       x.drawImage(face_, 0, 0);
     }
   }
-  b = { c, w, z };
+  const b = { c, w, z };
   if (how === 'stand') {
     /* 倒在地上的影子，只要形状 */
     const q = (b.sh = document.createElement('canvas')).getContext('2d');
@@ -131,14 +132,12 @@ function bitOf(s, z, cjk, how, col) {
     q.fillStyle = '#140c08';
     q.fillRect(0, 0, c.width, c.height);
   }
-  if (scraps.size > 400) scraps.delete(scraps.keys().next().value);
-  scraps.set(key, b);
   return b;
 }
 bus.on('fonts', () => scraps.clear());
 /* 贴一块字：z 是要画多大，s 是出场时的大小 */
 function putBit(b, z, x, y, r = 0, s = 1) {
-  if (s <= 0) return;
+  if (s <= 0 || !b) return;
   const k = (z / b.z) * s;
   g.save();
   g.translate(x, y);

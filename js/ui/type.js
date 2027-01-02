@@ -30,7 +30,7 @@ $('dice').onclick = $('doneDice').onclick = () => {
 function typeForm() {
   if (!onEdit()) return;
   $('face').value = S.face ?? '';
-  $('face').options[0].textContent = `按颜色配（${FONTS[skinNow().font].n}）`;
+  $('face').options[0].textContent = `按风格配（${FONTS[myLook().font].n}）`;
   $('size').value = S.size;
   $('sizeV').textContent = Math.round(S.size * 100) + '%';
   $('trF').hidden = !S.lines.some(x => x.tr);

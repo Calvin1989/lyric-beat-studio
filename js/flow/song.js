@@ -237,7 +237,7 @@ function loadLyrics(text, film, zhAs = S.zhAs, style = '', o = {}) {
   /* 多数歌词文件只写了每句的时间，句子里每个字的时间是按长短估的 */
   S.est = L.some(x => x.t != null && !x.wt && toks(x.text).length > 1);
   for (const x of L) if (x.wt && x.wt.every(t => t != null)) x.heard = true;
-  putOn(S, style || rankNow()[0]);
+  firstLook(style);
   if (timed) {
     if (tooLong(L)) splitSections(L);
     settle(false);
@@ -289,7 +289,7 @@ async function writeDown(langs, cut, style) {
     S.draft = true;
     S.est = S.baked = false;
     splitSections(S.lines);
-    putOn(S, style || rankNow()[0]);
+    firstLook(style);
     settle(false);
     refresh();
     commit();
@@ -309,7 +309,7 @@ function draftDone() {
   for (const x of S.lines) x.sec = 0;
   S.draft = S.baked = false;
   setSel(-1);
-  putOn(S, S.style || rankNow()[0]);
+  firstLook(S.style);
   commit();
   bus.emit('words');
   return autoAlign(null, null, true, true);
@@ -356,7 +356,7 @@ async function openDemo() {
   setSel(-1);
   forgetSteps();
   if (!(await useBuffer(d.buffer))) return false;
-  putOn(S, rankNow()[0]);
+  firstLook();
   settle(false);
   refresh();
   commit();

@@ -6,7 +6,7 @@
      fix 人确认过，weak 没听清，heard 听准了的，hear 没对上时听到的字，wrote 是补上的、还没核对过，low 听写时没把握的字 { 第几个词: 备选的字 }
    draft 歌词是听写出来的、还没校对完；miss 听到在唱、歌词里却没有的地方，见 song/compare.js：{ a, b 从几秒到几秒, n 听到几个字, p 多大把握, L 该补的句子, no 人说过不是歌词 }
    样子：style 哪种风格（styles.js），paper 哪种颜色（skins.js），空着就用这种风格自己的；mode 字怎么放，空着是拼在画里，sub 底部字幕，ktv 双行；
-   face 第几款字体，空着按颜色配，size 字有多大，trOn 要不要译文，seed 换一批照片和地方，mine 抠好的自己的照片
+   face 第几款字体，空着按风格配，size 字有多大，trOn 要不要译文，seed 一首歌一个数，定下同一种风格里用哪几样，换一批就加一，mine 抠好的自己的照片
    成片：ratio 画幅，clip 只导出哪一段，film 歌是从哪段视频里来的；
    outs 同一首歌存了哪几个成片版本，各记各的画幅、片段和样子，out 现在是第几个，见 flow/outs.js；
    name 项目名，空着就用歌名；plain 只看成片：旁边只有选样子和导出，编辑用的都收着；demo 是示例 */

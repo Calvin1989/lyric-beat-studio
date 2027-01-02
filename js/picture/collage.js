@@ -75,122 +75,7 @@ function camAt(t) {
     i
   };
 }
-/* 把一张墙大块的深浅抹平，只留细的纹路，翻着面铺开才看不出是同一张 */
-function evenOut(img) {
-  const [s, z] = sheetOf(40, 27),
-    [c, x] = sheetOf(img.width, img.height);
-  z.drawImage(img, 0, 0, 40, 27);
-  /* 原图减去它自己糊掉的样子 */
-  x.drawImage(img, 0, 0);
-  x.globalAlpha = 0.5;
-  x.filter = 'invert(1) blur(12px)';
-  x.drawImage(s, -60, -60, img.width + 120, img.height + 120);
-  x.filter = 'none';
-  x.globalAlpha = 1;
-  const [d, y] = sheetOf(1600, Math.round((img.height * 1600) / img.width));
-  y.filter = 'grayscale(1) contrast(2) brightness(1.55)';
-  y.drawImage(c, 0, 0, d.width, d.height);
-  return d;
-}
-/* 大画的底子：一面墙、一张旧木桌、一块粗布，染成这种风格的颜色 */
-function wallArt() {
-  const [k, col] = styleNow().wall || [0, '#e9dcc0'],
-    dull = ['news', 'ink'].includes(paperNow()),
-    c_ = paperNow() === styleNow().paper ? col : { pop: '#f0b22e', retro: '#a5855c', news: '#d8cfbb', night: '#232a4f', sweet: '#f2b6c4', ink: '#d9cfb6', velvet: '#17352f' }[paperNow()] || col;
-  return baked(`wall|${k}|${c_}`, [k === 3 ? 'table' : 'walls'], () => {
-    const img = evenOut(LAND_RAW[k === 3 ? 'table' : 'walls'][k === 3 ? 0 : k]),
-      [c, x] = sheetOf(1600, Math.round((img.height * 1600) / img.width));
-    x.fillStyle = c_;
-    x.fillRect(0, 0, c.width, c.height);
-    x.globalCompositeOperation = isLight(c_) || k === 3 ? 'multiply' : 'soft-light';
-    if (k === 3) x.filter = 'grayscale(1) brightness(1.5)';
-    x.drawImage(img, 0, 0, c.width, c.height);
-    if (x.globalCompositeOperation === 'soft-light') {
-      x.globalCompositeOperation = 'overlay';
-      x.globalAlpha = 0.5;
-      x.drawImage(img, 0, 0, c.width, c.height);
-    }
-    if (dull) inkDots(x, c.width, c.height, 9);
-    return c;
-  });
-}
-function drawWall(cx, cy, z) {
-  const W = cv.width,
-    H = cv.height,
-    c = wallArt();
-  if (!c) {
-    g.fillStyle = skinNow().paper;
-    g.fillRect(0, 0, W, H);
-    return;
-  }
-  const w = Math.max(W, H) * 1.1 * z,
-    h = (w * c.height) / c.width,
-    /* 左右、上下都翻着面铺，没有接缝 */
-    ox = W / 2 - cx * W * z,
-    oy = H / 2 - cy * H * z;
-  for (let j = Math.floor(-oy / h); oy + j * h < H; j++)
-    for (let i = Math.floor(-ox / w); ox + i * w < W; i++) {
-      g.save();
-      g.translate(ox + (i + (i & 1)) * w, oy + (j + (j & 1)) * h);
-      g.scale(i & 1 ? -1 : 1, j & 1 ? -1 : 1);
-      g.drawImage(c, 0, 0, w + 1, h + 1);
-      g.restore();
-    }
-}
-/* 大画上每一格垫在最底下的一块彩纸：圆、放射的光、撕下来的一张，颜色和墙不一样 */
-function drawBack(s, q, X, t) {
-  const W = cv.width,
-    H = cv.height,
-    u = Math.min(W, H),
-    K = skinNow(),
-    wall = styleNow().wall?.[1] || K.paper,
-    far = c => [1, 3, 5].reduce((a, i) => a + Math.abs(parseInt(c.slice(i, i + 2), 16) - parseInt(wall.slice(i, i + 2), 16)), 0),
-    C = [...new Set([...K.cut.flat(), K.band, K.paper])].filter(c => far(c) > 130),
-    col = C[s.seed % C.length],
-    big = !S.mode && s.form === 'big',
-    b = big || (!S.mode && s.form === 'balloons') ? { x: 0, y: 0.45 } : q.H[0],
-    y = big || b.mid || q.air ? b.y : b.y - b.h * 0.45,
-    r = u * (q.wide ? 0.39 : 0.43),
-    kind = ['disc', 'rays', 'torn'][(s.seed >> 2) % 3],
-    P = new Path2D();
-  g.save();
-  g.translate(X + b.x * W, y * H);
-  g.rotate((rnd(s.seed + 61) - 0.5) * 0.24);
-  if (kind === 'rays') {
-    const n = 15;
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 + Math.floor(t * 2) * 0.02,
-        k = r * (1.16 + 0.1 * rnd(s.seed + i));
-      P.moveTo(0, 0);
-      P.lineTo(Math.cos(a) * k, Math.sin(a) * k);
-      P.lineTo(Math.cos(a + 0.22) * k, Math.sin(a + 0.22) * k);
-      P.closePath();
-    }
-  } else if (kind === 'disc')
-    for (let i = 0; i <= 60; i++) {
-      const a = (i / 60) * Math.PI * 2,
-        k = r * (1 + 0.008 * (rnd(s.seed + (i % 60)) - 0.5));
-      P.lineTo(Math.cos(a) * k, Math.sin(a) * k);
-    }
-  else {
-    const w = r * 0.94,
-      h = r * 1.08;
-    for (let i = 0; i < 48; i++) {
-      const e = Math.floor(i / 12),
-        f = (i % 12) / 6 - 1,
-        j = (rnd(s.seed + i) - 0.5) * r * 0.07;
-      P.lineTo([f * w, w + j, -f * w, -w + j][e], [-h + j, f * h, h + j, -f * h][e]);
-    }
-  }
-  P.closePath();
-  castOn(u * 0.7);
-  g.fillStyle = col;
-  g.fill(P);
-  castOff();
-  grainIn(P);
-  g.restore();
-}
-/* 大画上交界处的一丛丛花草 */
+/* 大画上散着的花草和碎纸 */
 function drawDec(cx, cy, z, t) {
   const W = cv.width,
     H = cv.height,
@@ -199,7 +84,10 @@ function drawDec(cx, cy, z, t) {
     sway = Math.sin(hold12(t) * 0.9) * 0.02;
   for (const o of world.dec) {
     if (Math.abs(o.x - cx) > rx || Math.abs(o.y - cy) > rx) continue;
-    putPic(o, W / 2 + (o.x - cx) * W + Math.cos(o.a) * o.d * u * 1.5, H / 2 + (o.y - cy) * H + Math.sin(o.a) * o.d * u * 1.5, o.h * u * 1.5, o.h * u, { r: o.a + 1.57 + sway, seed: o.seed, t });
+    const X = W / 2 + (o.x - cx) * W + Math.cos(o.a) * o.d * u * 1.5,
+      Y = H / 2 + (o.y - cy) * H + Math.sin(o.a) * o.d * u * 1.5;
+    if (o.id[0] === '#') drawScrap(o, X, Y, Math.round((o.h * u) / 30) * 30, o.a + 1.57);
+    else putPic(o, X, Y, o.h * u * 1.5, o.h * u, { r: o.a + 1.57 + sway, seed: o.seed, t });
   }
 }
 /* 从头跟到尾的那一样：总在画面的一角，镜头去下一站，它就先飞过去等着 */
@@ -425,7 +313,7 @@ function drawBlock(s, b, x, y, t, k) {
       g.translate(x + o.x, y + o.y);
       g.rotate((rnd(s.seed + i * 3) - 0.5) * 0.07 + jig(s.seed + i, t, 0.004));
       g.scale(z, z);
-      plateShape(o.q, c.z * 1.36, pair, u);
+      sprite('plate' + pair, o.q, c.z * 1.36, () => plateShape(o.q, c.z * 1.36, pair, u));
       let X = -o.q / 2 + c.z * 0.36;
       for (const q of o.ws) {
         X += q.s;
@@ -445,7 +333,7 @@ function drawBlock(s, b, x, y, t, k) {
     g.translate(x, y);
     g.rotate(b.sheet.r);
     g.scale(popStep(a), popStep(a));
-    sheetShape(b.sheet.w * W, b.sheet.h * H, s.seed % 89, u, b.sheet.kind);
+    sprite('sheet' + (s.seed % 89) + (b.sheet.kind || ''), b.sheet.w * W, b.sheet.h * H, () => sheetShape(b.sheet.w * W, b.sheet.h * H, s.seed % 89, u, b.sheet.kind));
     g.restore();
     if (a < 0) return null;
     g.save();
@@ -461,7 +349,9 @@ function drawBlock(s, b, x, y, t, k) {
     g.rect(x - W, 0, W * 2 * a, H * 2);
     g.clip();
     g.translate(x, y);
-    bandShape(w + c.z * 1.1, c.h * 1.06 + c.z * 0.16, u);
+    const bw = w + c.z * 1.1,
+      bh = c.h * 1.06 + c.z * 0.16;
+    sprite('band', bw + bh * 1.6, bh * 1.5, () => bandShape(bw, bh, u));
     g.restore();
   }
   const ink = b.band ? ['#fff6e4', '#ffe08a'] : how === 'ink' ? K.ink : how === 'stand' ? [K.stand, K.cut[1][1]] : cols;
@@ -472,6 +362,7 @@ function drawBlock(s, b, x, y, t, k) {
       const B = bitOf(o.w.w, c.z, o.c, how, ink[s.mark.has(o.w) ? 1 : 0]),
         X = x + o.x,
         Y = y + o.y;
+      if (!B) return;
       if (!pass) {
         /* 立着的字，影子倒在地上 */
         g.save();
@@ -554,24 +445,26 @@ function drawBalloon(s, o, z, x, y, i, a, t) {
   g.moveTo(0, h);
   g.quadraticCurveTo(z * 0.3, h + z * 0.8, -z * 0.05, h + z * 1.7);
   g.stroke();
-  const P = new Path2D();
-  P.ellipse(0, 0, w, h, 0, 0, 7);
-  P.moveTo(-z * 0.1, h + z * 0.12);
-  P.lineTo(0, h - z * 0.06);
-  P.lineTo(z * 0.1, h + z * 0.12);
-  castOn(u);
-  g.lineWidth = u * 0.012;
-  g.strokeStyle = K.rim;
-  g.stroke(P);
-  castOff();
-  g.fillStyle = col;
-  g.fill(P);
-  const G = g.createRadialGradient(-w * 0.35, -h * 0.45, 0, -w * 0.1, -h * 0.1, w * 1.25);
-  G.addColorStop(0, 'rgba(255,255,255,.55)');
-  G.addColorStop(0.25, 'rgba(255,255,255,.1)');
-  G.addColorStop(1, 'rgba(20,8,10,.28)');
-  g.fillStyle = G;
-  g.fill(P);
+  sprite('balloon' + col, w * 2, h * 2 + z * 0.3, () => {
+    const P = new Path2D();
+    P.ellipse(0, 0, w, h, 0, 0, 7);
+    P.moveTo(-z * 0.1, h + z * 0.12);
+    P.lineTo(0, h - z * 0.06);
+    P.lineTo(z * 0.1, h + z * 0.12);
+    castOn(u);
+    g.lineWidth = u * 0.012;
+    g.strokeStyle = K.rim;
+    g.stroke(P);
+    castOff();
+    g.fillStyle = col;
+    g.fill(P);
+    const G = g.createRadialGradient(-w * 0.35, -h * 0.45, 0, -w * 0.1, -h * 0.1, w * 1.25);
+    G.addColorStop(0, 'rgba(255,255,255,.55)');
+    G.addColorStop(0.25, 'rgba(255,255,255,.1)');
+    G.addColorStop(1, 'rgba(20,8,10,.28)');
+    g.fillStyle = G;
+    g.fill(P);
+  });
   const ink = isLight(col) ? K.ink[0] : '#fff8ea';
   let q0 = -o.q / 2 + z * 0.36;
   for (const q of o.ws) {
@@ -597,10 +490,12 @@ function drawTr(s, x, y, mw, t) {
   g.rotate((rnd(s.seed + 77) - 0.5) * 0.03);
   const a = popStep(t - s.t - 0.12);
   g.scale(a, a);
-  castOn(u * 0.7);
-  g.fillStyle = K.paper;
-  g.fillRect(-w / 2, -h / 2, w, h);
-  castOff();
+  sprite('slip', w, h, () => {
+    castOn(u * 0.7);
+    g.fillStyle = K.paper;
+    g.fillRect(-w / 2, -h / 2, w, h);
+    castOff();
+  });
   g.font = trFont(z);
   g.textAlign = 'center';
   g.textBaseline = 'middle';
@@ -759,26 +654,32 @@ function drawStrip(C, t) {
 }
 /* 隔着镜头的放大看 */
 function through(C, fn) {
+  const far = pen.far;
+  pen.far = C.z < 0.5 ? 0.5 : 1;
   g.save();
   g.translate(cv.width / 2, cv.height / 2);
   g.scale(C.z, C.z);
   g.translate(-cv.width / 2, -cv.height / 2);
   fn();
   g.restore();
+  pen.far = far;
 }
 /* 整张画上的颗粒和四角压暗，把照片、实景和纸捏在一起 */
 function bindAll() {
   const W = cv.width,
-    H = cv.height,
-    s = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.hypot(W, H) * 0.56);
-  s.addColorStop(0, 'rgba(30,16,8,0)');
-  s.addColorStop(1, 'rgba(30,16,8,.3)');
-  g.fillStyle = s;
-  g.fillRect(0, 0, W, H);
+    H = cv.height;
   g.save();
-  g.globalAlpha = 0.4;
-  g.fillStyle = paperGrain(g);
-  g.fillRect(0, 0, W, H);
+  g.translate(W / 2, H / 2);
+  sprite('bind', W, H, () => {
+    const s = g.createRadialGradient(0, 0, Math.min(W, H) * 0.45, 0, 0, Math.hypot(W, H) * 0.56);
+    s.addColorStop(0, 'rgba(30,16,8,0)');
+    s.addColorStop(1, 'rgba(30,16,8,.3)');
+    g.fillStyle = s;
+    g.fillRect(-W / 2, -H / 2, W, H);
+    g.globalAlpha = 0.4;
+    g.fillStyle = paperGrain(g);
+    g.fillRect(-W / 2, -H / 2, W, H);
+  });
   g.restore();
 }
 /* 画出第 t 秒 */
@@ -810,20 +711,23 @@ function collage(t) {
   if (s.kind === 'end') drawBye(t - s.t - 0.8);
   if (S.mode) rows(t);
   bindAll();
-  ahead(C.i);
+  ahead(C, t);
 }
-/* 趁现在这一站没事，把下一站的贴纸一帧做一张，镜头到了才不会卡。片尾要的那几格也一样 */
-const warmed = new WeakSet();
-function ahead(i) {
-  const s = world.st[i + 1];
-  if (pen.peek || !s) return;
-  if (world.kind === 'road' && lastOf(world.st).kind === 'end' && i + 9 > world.st.length) snapScroll(1);
-  if (s.kind === 'end' || warmed.has(s)) return;
-  const { box, at } = pen;
-  pen.warm = 1;
-  onSheet('ahead', () => drawStrip({ x: s.x, y: s.y, z: 1, i: i + 1 }, s.t + s.len));
-  if (pen.warm >= 0) warmed.add(s);
-  Object.assign(pen, { box, at, warm: null });
+/* 趁现在这一站没事，把后面几站要用的先做好，镜头走过去才不会卡。没在放的时候，把整首歌都做了 */
+let idleT = 0;
+function ahead(C, t) {
+  if (pen.peek || busy) return;
+  const s = world.st[C.i];
+  if (playing) {
+    if (t > s.t + s.tail) warmUp(5, C.i + 1, 4);
+    return;
+  }
+  clearTimeout(idleT);
+  const full = spilt(),
+    go = () => {
+      if (!playing && !busy && !pen.peek && show.length && warmUp(12, C.i, 400) && spilt() === full) idleT = setTimeout(go, 24);
+    };
+  idleT = setTimeout(go, 120);
 }
 /* 片尾那句话，a 是出现了多久 */
 function drawBye(a) {

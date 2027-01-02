@@ -252,13 +252,14 @@ function pickPlace(T, used, seed) {
   }
   return best;
 }
-/* 唱到了什么天色。没说就接着上一处的 */
+/* 唱到了什么天色。没说就接着上一处的。月亮、星星、梦常常只是比方，只提到一回不算天黑，月亮挂在白天也好看 */
 const hourWords = groupsIn(Object.values(HOURS).map(h => (h.en + ' ' + h.w).split(' '))),
+  likening = /^(月|星|流星|银河|梦|做梦|moon|star|dream|dark)/,
   hourOf = (T, was) => {
     const V = {};
-    for (const x of T) for (const [, A] of hourWords(x.text)) for (const i of A) V[i] = (V[i] || 0) + 1;
+    for (const x of T) for (const [w, A] of hourWords(x.text)) for (const i of A) V[i] = (V[i] || 0) + (likening.test(w) ? 0.5 : 1);
     const i = Object.keys(V).sort((a, b) => V[b] - V[a])[0];
-    return i ? Object.keys(HOURS)[i] : was;
+    return V[i] >= 1 ? Object.keys(HOURS)[i] : was;
   };
 /* 一段歌词分成几幕。一幕两三句，最多四句；唱到了别的地方，或者人另外指定了地方，就换一幕 */
 function actsOf(A) {
@@ -305,8 +306,8 @@ function keyWord(W, hits) {
 function planPlaces(acts, seed0) {
   const places = new Map(),
     used = [],
-    K = styleNow();
-  let hour = K.hour || 'day';
+    own_ = myLook().hour;
+  let hour = own_;
   for (const L of acts) {
     const T = L.map(x => S.lines[x.i]),
       key = T.map(x => keyOf(x.text)).join('|'),
@@ -316,7 +317,7 @@ function planPlaces(acts, seed0) {
     if (!q) places.set(key, (q = { pl: pickPlace(T, used, seed), hour: hourOf(T, '') }));
     used.push(q.pl);
     /* 没再提天色，就慢慢转回原来的：天黑了先天亮，再到白天 */
-    hour = q.hour || (own && hourOf(T, '')) || (hour === 'night' && K.hour !== 'night' ? 'dawn' : K.hour || 'day');
+    hour = q.hour || (own && hourOf(T, '')) || (hour === 'night' && own_ !== 'night' ? 'dawn' : own_);
     /* 晚上拍的城，天也得是黑的 */
     const at = PLACES[q.pl]?.lit ? 'night' : hour;
     let c = lastOf(world.sc);
@@ -563,14 +564,20 @@ function planMural(acts, seed0) {
   if (G && G.kind === 'out') st.push({ kind: 'end', t: G.a + 0.3, sc: c, seed: seed0 + 9 });
   const F = fitAll();
   for (const s of st) if (s.all || s.kind === 'end') Object.assign(s, F);
+  /* 唱过的那一格再唱到，垫的还是原来那块 */
+  dealBacks(
+    [...cells.values()].map(q => q.s),
+    seed0
+  );
+  for (const s of st) if (s.first) s.back = s.first.back;
   planStar(seed0);
   /* 格子四角各长一大丛，边上零星几朵，相邻的格子共用，所以镜头走过去是连着的 */
   const K = styleNow(),
-    flora = ids(K.flora).filter(id => id !== world.star?.id),
+    flora = [...ids(K.flora).filter(id => id !== world.star?.id), ...K.scraps.split(' ')],
     air = ids(K.air).filter(id => id !== world.star?.id),
     seen = new Set(),
     any = (A, v) => A[Math.floor(rnd(v) * A.length)],
-    put = (id, sd, o) => id && world.dec.push({ id, n: flyOf(id, Math.floor(rnd(sd) * 4)), seed: sd, ...o });
+    put = (id, sd, o) => id && world.dec.push({ id, n: id[0] === '#' ? 0 : flyOf(id, Math.floor(rnd(sd) * 4)), seed: sd, ...o });
   for (const [a, b] of [[0, 0], ...[...cells.values()].map(q => q.at)])
     for (let i = -1; i < 2; i++)
       for (let j = -1; j < 2; j++) {

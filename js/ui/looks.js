@@ -97,7 +97,7 @@ async function looksDraw() {
   if (!b) return;
   const id = b.dataset.v,
     c = b.firstChild,
-    n = SKINS[styleBy(id).paper].font,
+    n = FONTS[S.face] ? S.face : lookOf(id).font,
     tx = S.lines.slice(0, 14).map(x => x.text).join('') + S.ttl,
     still_ = () => looksOn() && !busy && k === looksKey();
   await needZh(n);

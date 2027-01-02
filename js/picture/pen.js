@@ -3,8 +3,8 @@ let cv = document.createElement('canvas'),
   g = cv.getContext('2d', { alpha: false });
 /* beat 现在是第几拍、刚过去多久；box 正在唱的这句占了哪一块，拖动框用；at 停在长卷的第几站；
    bare 不画跟着走的那一样，hush 不写正在唱的这一句（都是做封面时用）；flat 远近不错开，整幅铺开时用；
-   peek 正在一份抄出来的项目上画小图；warm 提前备料时，这一趟还能做几张贴纸 */
-const pen = { beat: { i: 0, p: 0, x: 0, d: 1 }, box: null, at: null, bare: false, hush: false, flat: 0, peek: false, warm: null };
+   peek 正在一份抄出来的项目上画小图；far 镜头站远了看，东西缩到几成；warm 正在提前备料，见 pool.js */
+const pen = { beat: { i: 0, p: 0, x: 0, d: 1 }, box: null, at: null, bare: false, hush: false, flat: 0, peek: false, far: 1, warm: null };
 /* 临时换一块小画布来画（缩略图用）。画完画布和画笔都恢复原样，不影响预览 */
 function onCanvas(c, fn, beat) {
   const a = cv,
@@ -40,6 +40,11 @@ const shapeOf = () => {
 /* 另开一层透明的来画，画完再盖上去。同样大小的层反复用，不会越开越多 */
 const sheets = new Map();
 function onSheet(i, fn) {
+  /* 提前备料时画出来的不要，不用真开一层 */
+  if (pen.warm?.dry) {
+    fn();
+    return dryInk().canvas;
+  }
   const a = cv,
     b = g,
     id = i + '|' + a.width + '|' + a.height;

@@ -43,7 +43,11 @@ Each style has its own places, objects, colors and lettering, plus one object th
 
 Some styles travel, like the picture above. Others are one big wall with a cell for each line. The camera moves in and out, and goes back to the same spot when the chorus returns:
 
-<img src="docs/mural.webp" width="100%" alt="A sad song as a wall: dark green, with roses, a telephone, a lock and an eye">
+<img src="docs/mural.webp" width="100%" alt="A sad song as a wall: old wallpaper with roses, a lock, a mask and two hands">
+
+Two songs in the same style still look different. Every style has several sets of colors, fonts and skies, the walls come in six kinds each, and the lyrics decide which ones a song gets. The paper behind each line keeps changing too. Here is one line in one style, six ways:
+
+<img src="docs/same.webp" width="100%" alt="The street press style in six looks: gray brick, newspaper, red plaster, red brick, yellow stripes and kraft paper">
 
 Colors can be changed separately: pop, retro, newspaper, late night, cream, ink and velvet. Words can be part of the picture, sit at the bottom as subtitles, or run as two-line karaoke, over the same picture.
 

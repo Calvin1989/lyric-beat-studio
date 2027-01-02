@@ -6,8 +6,8 @@ const FONTS = [
   { n: '窄长电影', en: '400 _ "Bebas Neue"', zh: '700 _ "Noto Sans SC"', css: 'css/zh-noto.css' },
   { n: '手写毛笔', en: '400 _ "Caveat Brush"', zh: '400 _ "Ma Shan Zheng"', css: 'css/zh-brush.css' }
 ];
-/* 现在用第几款：自己挑的优先，没挑就用这种颜色配的 */
-const fontNo = () => (FONTS[S.face] ? S.face : skinNow().font),
+/* 现在用第几款：自己挑的优先，没挑就用这种风格配的 */
+const fontNo = () => (FONTS[S.face] ? S.face : myLook().font),
   fontNow = () => FONTS[fontNo()],
   /* 存画好的字时当记号用 */
   fontKey = () => fontNo() + '|';

@@ -6,9 +6,9 @@
 const HOURS = {
   day: { tint: [255, 255, 255], en: 'sun sunny sunshine blue noon day daylight summer', w: '阳光 晴 晴天 晴朗 太阳 蓝天 白云 正午 中午 白天 夏天 盛夏 天亮' },
   dawn: { tint: [255, 226, 196], en: 'morning sunrise dawn', w: '清晨 早晨 黎明 日出 早安 晨光 破晓' },
-  dusk: { tint: [246, 200, 184], en: 'sunset dusk evening twilight', w: '黄昏 夕阳 日落 晚霞 傍晚 落日 余晖 再见 告别 离别 回忆 从前 往事' },
+  dusk: { tint: [246, 200, 184], en: 'sunset dusk evening twilight', w: '黄昏 夕阳 日落 晚霞 傍晚 落日 余晖 秋天 秋风 再见 告别 离别 回忆 从前 往事' },
   night: { tint: [132, 144, 204], en: 'night nights midnight tonight moon moonlight star stars dark dream dreams dreaming', w: '夜 夜晚 夜里 黑夜 今夜 今晚 深夜 晚上 午夜 半夜 凌晨 月亮 月光 月色 星星 星空 星光 银河 流星 梦 梦里 梦见 做梦 失眠 晚安 灯火 霓虹' },
-  grey: { tint: [206, 214, 224], en: 'rain rainy raining cloudy fog foggy storm grey gray cold', w: '雨 下雨 大雨 雨天 雨中 淋雨 雨季 细雨 阴天 乌云 雾 大雾 风雨 暴雨 秋天 秋风 冷' }
+  grey: { tint: [206, 214, 224], en: 'rain rainy raining cloudy fog foggy storm grey gray cold', w: '雨 下雨 大雨 雨天 雨中 淋雨 雨季 细雨 阴天 乌云 雾 大雾 风雨 暴雨 冷' }
 };
 const HZ = 0.6, /* 地平线在画面的几成，每一处都对到这里 */
   wideNow = () => cv.width > cv.height * 1.05,
@@ -18,7 +18,7 @@ const HZ = 0.6, /* 地平线在画面的几成，每一处都对到这里 */
 /* 载入 */
 const LAND_RAW = {},
   landJobs = {},
-  landArt = new Map();
+  landArt = poolOf(76);
 function needPart(k) {
   return (landJobs[k] ??= (async () => {
     try {
@@ -42,25 +42,16 @@ function needPart(k) {
 }
 const frontOf = id => PLACES[id].front || id,
   needPlace = id => Promise.all([...new Set([id, frontOf(id), ...(PLACES[id].lie === 'down' ? ['sea', 'beach'] : [])])].map(needPart));
-/* 存着的成品，没有就做一份。要用的原图还没到，先空着 */
+/* 做好的成品。要用的原图还没到，先空着 */
 function baked(key, parts, make) {
-  const id = key + '|' + S.paper;
-  let c = landArt.get(id);
-  if (c) {
-    /* 刚用过的排到最后，先扔很久没用的 */
-    landArt.delete(id);
-    landArt.set(id, c);
-    return c;
-  }
   const lack = parts.filter(k => !LAND_RAW[k]);
   if (lack.length) {
-    lacks.push(Promise.all(lack.map(needPart)));
+    const job = Promise.all(lack.map(needPart));
+    if (pen.warm) pen.warm.left = true;
+    else lacks.push(job);
     return null;
   }
-  c = make();
-  if (landArt.size > 16) landArt.delete(landArt.keys().next().value);
-  landArt.set(id, c);
-  return c;
+  return make_(landArt, key + '|' + skinNow().n, make, areaOf);
 }
 const sheetOf = (w, h) => {
   const c = document.createElement('canvas');
@@ -68,8 +59,8 @@ const sheetOf = (w, h) => {
   c.height = h;
   return [c, c.getContext('2d')];
 };
-/* 按现在的颜色调色。lit 是晚上拍的，先提亮，后面那层夜色再把它压回来 */
-function toned(img, lit) {
+/* 按现在的颜色调色。id 是哪一处地方，不写就是天。lit 是晚上拍的，先提亮，后面那层夜色再把它压回来 */
+function toned(img, lit, id) {
   const K = skinNow(),
     w = img.width,
     h = img.height,
@@ -77,6 +68,7 @@ function toned(img, lit) {
   y.filter = [lit ? 'brightness(1.5)' : '', K.back || ''].join(' ').trim() || 'none';
   y.drawImage(img, 0, 0);
   y.filter = 'none';
+  if (K.duo) duoInk(y, a, id ? K.duo.land[hashOf(id) % K.duo.land.length] : K.duo.sky);
   if (K.wash) {
     /* 只染有图的地方 */
     const [m, q] = sheetOf(w, h);
@@ -93,26 +85,48 @@ function toned(img, lit) {
   if (K.dots) inkDots(y, w, h, 7);
   return a;
 }
+/* 只用两种颜色印：暗的地方印成 c[0]，亮的地方露出纸 c[1]。x 是已经变成灰度的那块 */
+function duoInk(x, c, [dark, light]) {
+  const [m, q] = sheetOf(c.width, c.height);
+  q.drawImage(c, 0, 0);
+  for (const [how, col] of [
+    ['multiply', light],
+    ['lighten', dark]
+  ]) {
+    x.globalCompositeOperation = how;
+    x.fillStyle = col;
+    x.fillRect(0, 0, c.width, c.height);
+  }
+  x.globalCompositeOperation = 'destination-in';
+  x.drawImage(m, 0, 0);
+  x.globalCompositeOperation = 'source-over';
+}
 /* 给剪下来的一张垫一道撕开的白边和一点影子。四周要先留出 RIM 那么宽 */
 const RIM = 26;
 function rimmed(a) {
+  /* 白边和影子都是糊的，用小一半的图做，快好几倍 */
   const K = skinNow(),
+    w = Math.ceil(a.width / 2),
+    h = Math.ceil(a.height / 2),
     [c, x] = sheetOf(a.width, a.height),
-    [r, z] = sheetOf(a.width, a.height);
-  for (let i = 0; i < 20; i++) {
-    const v = (i / 20) * Math.PI * 2,
-      k = 6 + 3 * rnd(i * 3 + a.width);
-    z.drawImage(a, Math.cos(v) * k, Math.sin(v) * k);
+    [s, y] = sheetOf(w, h),
+    [r, z] = sheetOf(w, h);
+  y.drawImage(a, 0, 0, w, h);
+  for (let i = 0; i < 14; i++) {
+    const v = (i / 14) * Math.PI * 2,
+      k = 3 + 1.5 * rnd(i * 3 + a.width);
+    z.drawImage(s, Math.cos(v) * k, Math.sin(v) * k);
   }
   z.globalCompositeOperation = 'source-in';
   z.fillStyle = K.rim;
-  z.fillRect(0, 0, a.width, a.height);
-  x.shadowColor = 'rgba(20,14,12,.42)';
-  x.shadowBlur = 16;
-  x.shadowOffsetY = -4;
-  x.shadowOffsetX = -3;
-  x.drawImage(r, 0, 0);
-  x.shadowColor = 'transparent';
+  z.fillRect(0, 0, w, h);
+  y.clearRect(0, 0, w, h);
+  y.shadowColor = 'rgba(20,14,12,.42)';
+  y.shadowBlur = 8;
+  y.shadowOffsetY = -2;
+  y.shadowOffsetX = -1.5;
+  y.drawImage(r, 0, 0);
+  x.drawImage(s, 0, 0, a.width, a.height);
   x.drawImage(a, 0, 0);
   return c;
 }
@@ -125,7 +139,7 @@ function farArt(id, e, e2, len = 1920) {
   len = Math.round(len);
   return baked(['far', id, e, e2, len].join('|'), [id], () => {
     const { lie, lit } = PLACES[id],
-      img = toned(LAND_RAW[id][0], lit),
+      img = toned(LAND_RAW[id][0], lit, id),
       w = img.width,
       h = img.height,
       [a, x] = sheetOf(len + RIM * 2, h + RIM),
@@ -189,22 +203,22 @@ function bankArt(id, cap, water) {
       x.fillStyle = G;
       x.fillRect(0, 0, w, BANK + RIM);
       x.globalAlpha = 0.5;
-      x.drawImage(toned(img), 0, img.height - 260, w, 260, 0, 0, w, BANK + RIM);
+      x.drawImage(toned(img, false, id), 0, img.height - 260, w, 260, 0, 0, w, BANK + RIM);
     } else {
       const d = Math.min(BANK, img.height * (PLACES[id].soil || 1));
-      x.drawImage(toned(img), 0, img.height - d, img.width, d, 0, RIM, w, BANK);
+      x.drawImage(toned(img, false, id), 0, img.height - d, img.width, d, 0, RIM, w, BANK);
     }
     return rimmed(a);
   });
 }
 /* 一片天。同一种天色有好几片，每一处挑一片；有的风格晚上用自己的 */
-const SKY_OF = { dusk: ['dusk', 'pink', 'red'], dawn: ['dawn', 'ember'] },
+const SKY_OF = { dusk: ['dusk', 'pink', 'red'], dawn: ['dawn', 'ember'], night: ['night', 'cosmos'] },
   skyOf = c => (c.hour === 'night' && styleNow().sky) || (SKY_OF[c.hour] || [c.hour])[(c.seed || 0) % (SKY_OF[c.hour]?.length || 1)];
-const skyArt = k => baked('sky|' + k, ['sky_' + k], () => toned(LAND_RAW['sky_' + k][0], k === 'night' || k === 'cosmos'));
+const skyArt = k => baked('sky|' + k, ['sky_' + k], () => toned(LAND_RAW['sky_' + k][0], ['night', 'cosmos'].includes(k)));
 /* 云上、水底：整张铺满，边上化开 */
 function deepArt(id) {
   return baked('deep|' + id, [id], () => {
-    const c = toned(LAND_RAW[id][0]),
+    const c = toned(LAND_RAW[id][0], false, id),
       x = c.getContext('2d'),
       G = x.createLinearGradient(0, 0, 0, c.height),
       soft = PLACES[id].lie === 'up' ? [0.16, 0.8] : [0.14, 1];
@@ -412,7 +426,7 @@ function needWorld() {
   const things = new Set([...world.cast, world.star?.id, ...[...world.dec, ...world.st.flatMap(s => [...s.pics, ...s.set])].map(p => p.id)]);
   return Promise.all([
     ...[...new Set([...world.sc, ...world.land].map(c => c.pl))].filter(id => PLACES[id]).map(needPlace),
-    ...(world.kind === 'mural' ? [needPart(styleNow().wall?.[0] === 3 ? 'table' : 'walls')] : [...new Set(world.sc.map(skyOf))].map(k => needPart('sky_' + k))),
+    ...(world.kind === 'mural' ? [wallPart(), ...world.st.flatMap(s => (s.back?.kind === 'view' ? [s.back.pl, 'sky_' + viewSky(s.back.pl)] : []))].filter(Boolean).map(needPart) : [...new Set(world.sc.map(skyOf))].map(k => needPart('sky_' + k))),
     ...[...things].filter(hasCut).map(needCut)
   ]);
 }

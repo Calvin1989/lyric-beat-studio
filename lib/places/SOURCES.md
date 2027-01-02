@@ -60,6 +60,5 @@
 | sky_cosmos | https://commons.wikimedia.org/wiki/File:NASA%E2%80%99s_Webb_Reveals_Cosmic_Cliffs,_Glittering_Landscape_of_Star_Birth.jpg | Public domain |
 | sky_night | https://commons.wikimedia.org/wiki/File:Milky_Way_and_starry_night_sky_(26972689115).jpg | Public domain |
 | walls | https://commons.wikimedia.org/wiki/File:Surfaces_painted_brick_in_a_basement.JPG | CC0 |
-| walls | https://commons.wikimedia.org/wiki/File:Surfaces_exterior_wall_of_a_restaurant_painted_orange_closeup_view.JPG | CC0 |
 | walls | https://commons.wikimedia.org/wiki/File:Surfaces_wall_textured_painted_blue.JPG | CC0 |
 | table | https://commons.wikimedia.org/wiki/File:Weatherworn_planks_on_top_of_wooden_table.jpg | CC0 |

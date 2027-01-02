@@ -1,6 +1,10 @@
 /* 把走过的长卷整幅铺开：片尾镜头往后退，看到一路走来的全画；导出“整幅长画”也用它。
    一格一格地拍。拍的时候远近都不错开（pen.flat），所以一格接一格严丝合缝 */
-let paved = { key: '', A: [] };
+/* 拍好的格子：前一份片尾用，后一份导出整幅用，两边可能同时在拍，不能共用 */
+const paved = [
+  { key: '', A: [] },
+  { key: '', A: [] }
+];
 /* 一共走了多长，分几格拍。all 为假是片尾用的：正好铺满一屏，太长就从后往前留 */
 function scrollPlan(all) {
   const L = world.st.filter(s => s.kind !== 'end'),
@@ -23,26 +27,26 @@ const levelAt = x => {
 /* 再拍 n 格，每格 w 像素宽 */
 function snapScroll(n, w = 560, all = false) {
   const key = [world.no, cv.width, cv.height, w, all].join();
-  if (paved.key !== key) paved = { key, A: [], P: scrollPlan(all) };
-  const { a, step } = paved.P;
-  while (n-- > 0 && paved.A.length < paved.P.n) {
-    const x = a + step * paved.A.length,
+  if (paved[+all].key !== key) paved[+all] = { key, A: [], P: scrollPlan(all) };
+  const { A: done, P } = paved[+all];
+  while (n-- > 0 && done.length < P.n) {
+    const x = P.a + P.step * done.length,
       { box, beat, at } = pen,
       lack = lacks.length,
       c = document.createElement('canvas'),
       q = c.getContext('2d'),
       H = cv.height;
     /* 一格正好走 step 那么宽，不到一屏 */
-    c.width = Math.round(step * w);
+    c.width = Math.round(P.step * w);
     c.height = Math.round(w * (H / cv.width));
     q.imageSmoothingQuality = 'high';
     Object.assign(pen, { at: null, beat: { ...beat, p: 0 }, flat: 1 });
     /* 要往天上升、往水里潜的那几格，切成竖条，一条条斜着接上去 */
-    const A = [0, 1].map(k => levelAt(x + (k - 0.5) * step)),
+    const A = [0, 1].map(k => levelAt(x + (k - 0.5) * P.step)),
       N = Math.abs(A[1] - A[0]) > 0.01 || Math.abs(levelAt(x) - A[0]) > 0.01 ? 8 : 1,
-      v = step / N;
+      v = P.step / N;
     for (let i = 0; i < N; i++) {
-      const X = x - step / 2 + v * (i + 0.5),
+      const X = x - P.step / 2 + v * (i + 0.5),
         y0 = levelAt(X - v / 2),
         y1 = levelAt(X + v / 2),
         s = onSheet('scroll', () => drawStrip({ x: X, y: (y0 + y1) / 2, z: 1, i: 0 }, 1e6));
@@ -61,17 +65,19 @@ function snapScroll(n, w = 560, all = false) {
     pen.flat = 0;
     Object.assign(pen, { box, beat, at });
     if (lacks.length > lack) return false;
-    paved.A.push(c);
+    done.push(c);
   }
-  return paved.A.length >= paved.P.n;
+  return done.length >= P.n;
 }
 /* 整幅画铺在 W × H 里，每行之间露一条纸边 */
-function spread(W, H, gap = H * 0.011) {
-  const { rows: R, per } = paved.P,
+function spread(W, H, gap = H * 0.011, all = false) {
+  const {
+      A,
+      P: { rows: R, per }
+    } = paved[+all],
     K = skinNow(),
     h = (H - gap * (R + 1)) / R,
-    w = (W - gap * 2) / per,
-    A = paved.A;
+    w = (W - gap * 2) / per;
   g.fillStyle = K.rim;
   g.fillRect(0, 0, W, H);
   for (let r = 0; r < R; r++) {
@@ -99,7 +105,7 @@ function drawScroll(s, t) {
   const k = ease(a / 3.4),
     big = onSheet('spread', () => spread(W, H)),
     C = camAt(s.t - s.lead - 1e-3),
-    { rows: R, per, step } = paved.P,
+    { rows: R, per, step } = paved[0].P,
     gap = H * 0.011,
     /* 铺开以后一屏有多宽，镜头最后停的地方在哪儿：从它正好占满画面的时候开始退 */
     w1 = (W - gap * 2) / per / step,
@@ -166,7 +172,8 @@ async function wholePic(P, going = () => true) {
     if (!going()) return;
     P.width = Math.round(per * step * w) + gap * 2;
     P.height = Math.round((w * H) / W) * R + gap * (R + 1);
-    onCanvas(P, () => spread(P.width, P.height, gap));
+    onCanvas(P, () => spread(P.width, P.height, gap, true));
+    paved[1] = { key: '', A: [] };
   } else {
     /* 片尾那样站远了，正好看到全部 */
     const A = world.st.filter(s => s.kind === 'line' || s.kind === 'title'),
