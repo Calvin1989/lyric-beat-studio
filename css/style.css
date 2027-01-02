@@ -997,28 +997,10 @@
 #list.finding li:not(.hit) {
   opacity: 0.35;
 }
-/* 以前的版本、整首校准 */
+/* 以前的版本 */
 #past {
   max-height: min(50vh, 420px);
   overflow-y: auto;
-}
-#dTwo {
-  width: min(560px, 94vw);
-}
-.tw {
-  display: grid;
-  grid-template-columns: 36px minmax(0, 1fr) 84px;
-  gap: 4px 10px;
-  align-items: center;
-  margin-bottom: 10px;
-}
-.tw small {
-  grid-column: 2/-1;
-  color: var(--warn);
-  min-height: 20px;
-}
-#twoHit {
-  min-height: 72px;
 }
 /* 导出、成片：几个成片版本 */
 #dOuts:empty {

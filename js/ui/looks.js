@@ -68,6 +68,12 @@ $('penOn').onchange = e => {
   after();
   showOff();
 };
+$('varyOn').onchange = e => {
+  melt();
+  S.vary = e.target.checked;
+  after();
+  showOff();
+};
 $('playOn').onchange = e => {
   melt();
   S.play = e.target.checked;
@@ -99,13 +105,14 @@ function looksForm() {
   for (const b of $('modes').children) press(b, b.dataset.v === S.mode);
   $('penOn').checked = S.pen;
   $('playOn').checked = S.play;
+  $('varyOn').checked = S.vary;
   $('playL').hidden = S.mode !== 'word';
 }
 bus.on('step', p => ['pick', 'edit'].includes(p) && looksMove());
 /* 小图趁空闲一张一张画：编辑器里放歌时不画，换了歌词、画幅、照片才重画 */
 let looksT = 0;
 const big3 = mk('canvas'),
-  looksKey = () => JSON.stringify([S.ratio, S.ttl, S.sub, S.trOn, S.pen, S.play, S.seed, S.mode, S.mine.length, show.length > 0].concat(S.lines.slice(0, 14).map(x => [withBreaks(x), x.tr, x.at, x.icon, x.shot, x.act])));
+  looksKey = () => JSON.stringify([S.ratio, S.ttl, S.sub, S.trOn, S.pen, S.play, S.vary, S.seed, S.mode, S.mine.length, show.length > 0].concat(S.lines.slice(0, 14).map(x => [withBreaks(x), x.tr, x.at, x.icon, x.shot, x.act])));
 function looksSoon(ms = 200) {
   clearTimeout(looksT);
   if (looksOn()) looksT = setTimeout(() => later(looksDraw), ms);

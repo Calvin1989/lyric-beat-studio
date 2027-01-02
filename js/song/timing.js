@@ -200,3 +200,18 @@ function pinWord(i, k) {
 }
 /* 没听清的句子 */
 const weakLines = () => show.filter(s => S.lines[s.i].weak).map(s => s.i);
+/* 一句里相邻两个字隔了六秒以上，就是有几个字对到别处去了。留下挨在一起最多的那一串，其余的按平常快慢接在它前后。
+   直接改 w，不早于 lo；返回挪了几个字 */
+function gather(w, lo = 0) {
+  const cut = [0, ...w.flatMap((t, k) => (k && t - w[k - 1] > 6 ? [k] : [])), w.length];
+  if (cut.length < 3) return 0;
+  let a = 0,
+    b = 0;
+  for (let i = 1; i < cut.length; i++) if (cut[i] - cut[i - 1] > b - a) [a, b] = [cut[i - 1], cut[i]];
+  const d = b - a > 1 ? clamp((w[b - 1] - w[a]) / (b - a - 1), 0.15, 0.6) : 0.3,
+    /* 前面地方不够，就挤一挤 */
+    e = a ? Math.min(d, Math.max(0, w[a] - lo) / a) : 0;
+  for (let k = a - 1; k >= 0; k--) w[k] = w[k + 1] - e;
+  for (let k = b; k < w.length; k++) w[k] = Math.min(w[k], w[k - 1] + d);
+  return w.length - (b - a);
+}

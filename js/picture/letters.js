@@ -15,7 +15,7 @@ function cutBit(s, z, cjk, how, col, K) {
     sd = A.reduce((a, q) => (a * 31 + q.codePointAt(0)) % 9973, 7);
   g.save();
   g.font = f;
-  const at = A.map((q, i) => {
+  const at = A.map((_, i) => {
       const l = g.measureText(A.slice(0, i).join('')).width,
         r = g.measureText(A.slice(0, i + 1).join('')).width;
       return (l + r) / 2;

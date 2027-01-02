@@ -207,8 +207,8 @@ const FLOATS = new Set(
 );
 const floats = id => FLOATS.has(id),
   SKYLY = new Set(['moon', 'sun', 'star', 'cloud']);
-/* 排好的画。kind 哪种排法，st 镜头停的每一站，sc 每一幕，land 地面上的每一处，dec 大画上散着的花草，star 时不时来串门的那一样 */
-let world = { kind: 'road', st: [], sc: [], land: [], dec: [], cast: [], star: null, no: 0 };
+/* 排好的画。kind 哪种排法，st 镜头停的每一站，sc 每一幕，land 地面上的每一处，dec 大画上散着的花草，spare 大画末尾空着的几格，star 时不时来串门的那一样 */
+let world = { kind: 'road', st: [], sc: [], land: [], dec: [], spare: [], cast: [], star: null, no: 0 };
 /* 用自己的照片、视频当背景时，周围不添东西 */
 const OWN_PLACE = { n: '自己的照片', near: '', mid: '', air: '' },
   WALL_PLACE = { n: '大画', near: '', mid: '', air: '', wall: 1 },
@@ -302,7 +302,7 @@ function keyWord(W, hits) {
   if (rest.length && best[1] && rest.reduce((a, w) => a + unitsOf(w.w), 0) <= 2) best[1] += rest.length;
   return best;
 }
-/* 定好每一幕在哪儿。同样的几句再唱一遍，还回同一个地方；和上一幕同一个地方的，就接着往下走，不换 */
+/* 定好每一幕在哪儿。同样的几句再唱一遍，还回同一个地方（S.vary 开着就当成新的）；和上一幕同一个地方的，就接着往下走，不换 */
 function planPlaces(acts, seed0) {
   const places = new Map(),
     used = [],
@@ -310,7 +310,7 @@ function planPlaces(acts, seed0) {
   let hour = own_;
   for (const L of acts) {
     const T = L.map(x => S.lines[x.i]),
-      key = T.map(x => keyOf(x.text)).join('|'),
+      key = T.map(x => keyOf(x.text)).join('|') + (S.vary ? '|' + used.length : ''),
       seed = hashOf(key) + seed0,
       own = T.map(x => x.at).find(id => PLACES[id] || MEDIA[id]);
     let q = own ? { pl: own } : places.get(key);
@@ -325,12 +325,12 @@ function planPlaces(acts, seed0) {
     L.sc = c;
   }
 }
-/* 一句里请哪几样东西来，字怎么放。last 是上一句的放法，met 是刚来过的，尽量不连着用 */
-function planLine(x, c, seed0, take, last, mine, met) {
+/* 一句里请哪几样东西来，字怎么放。last 是上一句的放法，met 是刚来过的，尽量不连着用；nth 是同一句第几次唱，次次换样子时才不是 0 */
+function planLine(x, c, seed0, take, last, mine, met, nth) {
   const Ln = S.lines[x.i],
     P = placeInfo(c.pl),
     K = styleNow(),
-    seed = hashOf(keyOf(Ln.text) + c.pl) + seed0,
+    seed = hashOf(keyOf(Ln.text) + c.pl) + seed0 + nth * 131,
     no = Ln.icon === 'none',
     hit = no ? [] : thingsIn(Ln.text, Ln.tr, x.W, seed).slice(0, 3),
     pics = hit.map(h => take(h.id, h.wi)),
@@ -398,7 +398,7 @@ function planLine(x, c, seed0, take, last, mine, met) {
 }
 function planWorld() {
   const K = styleNow();
-  world = { kind: K.plan, st: [], sc: [], land: [], dec: [], cast: [], star: null, no: world.no + 1 };
+  world = { kind: K.plan, st: [], sc: [], land: [], dec: [], spare: [], cast: [], star: null, no: world.no + 1 };
   if (!show.length) return;
   /* 每句都指定了地方的（比如拿自己的视频当背景），大画也得走着看 */
   if (S.lines.some(x => x.at)) world.kind = 'road';
@@ -419,15 +419,18 @@ function planWorld() {
     for (const L of acts) L.sc = c;
   } else planPlaces(acts, seed0);
   const had = new Map(),
+    times = {},
     met = [];
   let last = '';
-  /* 先把每一句的内容定好，同样的句子定一次 */
+  /* 先把每一句的内容定好，同样的句子定一次；要次次换样子的，唱一次定一次 */
   for (const L of acts)
     L.forEach(x => {
       const Ln = S.lines[x.i],
-        k = JSON.stringify([keyOf(Ln.text), Ln.icon, Ln.also, Ln.shot, Ln.act, Ln.swap, L.sc.pl]);
+        w = keyOf(Ln.text),
+        no = S.vary ? (times[w] = (times[w] ?? -1) + 1) : 0,
+        k = JSON.stringify([w, no, Ln.icon, Ln.also, Ln.shot, Ln.act, Ln.swap, L.sc.pl]);
       let q = had.get(k);
-      if (!q) had.set(k, (q = { k, ...planLine(x, L.sc, seed0, take, last, mine, met) }));
+      if (!q) had.set(k, (q = { k, ...planLine(x, L.sc, seed0, take, last, mine, met, no) }));
       last = q.form;
       met.push(...q.pics.map(p => p.id));
       met.splice(0, met.length - 9);
@@ -451,8 +454,9 @@ function planWorld() {
     s.len = s.L ? s.L.end - s.t : (q ? q.t : dur) - s.t;
     /* 镜头提前多久动身：等上一句的最后一个词唱出来；tail 是开口以后还要走多久才停稳 */
     const [stop, a, b] = S.mode === 'word' ? [0.4, 0.2, 0.75] : [0.12, 0.3, 1.25]; /* 逐词出现的，唱完整句多留一会儿再走 */
-    s.lead = !p ? 0 : clamp(s.t - (p.L ? lastOf(p.L.W).t + stop : p.t + 0.6), a, b);
-    s.tail = clamp(s.len * 0.2, 0.32, 0.8);
+    /* 站远了看全部、再回来，差着好几倍，走慢一点才不晕 */
+    s.lead = !p ? 0 : clamp(s.t - (p.L ? lastOf(p.L.W).t + stop : p.t + 0.6), a, p.all ? 1.7 : b);
+    s.tail = s.all ? clamp(s.len * 0.4, 0.8, 2) : clamp(s.len * 0.2, 0.32, 0.8);
     /* 动身晚了，就边唱边走完，不急着赶 */
     if (S.mode === 'word' && p) s.tail = Math.max(s.tail, Math.min(s.len * 0.4, 1.35 - s.lead));
   });
@@ -529,40 +533,26 @@ function planRoad(acts, seed0) {
     world.land.push({ ...c, c, pl: lie === 'down' ? 'sea' : c.pl, water: lie === 'down', edge: !!p, x0: before ? (before.x + c.xa) / 2 : -9 });
   }
 }
-/* 大画上第 i 格在哪儿：从正中开始一圈圈往外绕 */
-function cellAt(i) {
-  let x = 0,
-    y = 0,
-    dx = 1,
-    dy = 0,
-    run = 1,
-    left = 1,
-    turn = 0;
-  while (i-- > 0) {
-    x += dx;
-    y += dy;
-    if (!--left) {
-      [dx, dy] = [-dy, dx];
-      if (++turn % 2 === 0) run++;
-      left = run;
-    }
-  }
-  return [x, y];
-}
-/* 大画：歌名在正中，一句一格绕着排；格子和格子交界的地方长满花草，镜头拉远看是连着的一整张 */
+/* 大画上两格隔多远，按一屏宽算 */
+const STEP = 1.03;
+/* 大画上第 i 格在哪儿：一行往右，下一行往左，像蛇一样走。下一句总在隔壁，拼出来是满满的一整张 */
+const cellAt = (i, cols) => {
+  const y = Math.floor(i / cols),
+    x = i % cols;
+  return [y % 2 ? cols - 1 - x : x, y];
+};
+/* 大画：歌名在头一格，一句一格接着排；格子和格子交界的地方长满花草，镜头拉远看是连着的一整张 */
 function planMural(acts, seed0) {
   const { st, sc } = world,
     c = sc[0],
     cells = new Map(),
-    STEP = 1.03,
-    fitAll = () => {
-      const A = [...cells.values()].map(q => q.at).concat([[0, 0]]),
-        X = A.map(a => a[0]),
-        Y = A.map(a => a[1]),
-        w = Math.max(...X) - Math.min(...X) + 1,
-        h = Math.max(...Y) - Math.min(...Y) + 1;
-      return { x: ((Math.max(...X) + Math.min(...X)) / 2) * STEP, y: ((Math.max(...Y) + Math.min(...Y)) / 2) * STEP, z: Math.min(0.9, 0.97 / (Math.max(w, h) * STEP)) };
-    };
+    n = new Set(acts.flat().map(x => x.plan.k)).size + 1,
+    cols = Math.ceil(Math.sqrt(n)),
+    rows_ = Math.ceil(n / cols),
+    /* 站远了看全部 */
+    F = { x: ((cols - 1) / 2) * STEP, y: ((rows_ - 1) / 2) * STEP, z: Math.min(0.9, 0.97 / (Math.max(cols, rows_) * STEP)) },
+    /* 最后一行没排满的几格，摆上唱到过的东西 */
+    spare = Array.from({ length: cols * rows_ - n }, (_, i) => cellAt(n + i, cols));
   st.push({ kind: 'title', t: -1, sc: c, seed: seed0 + 3, x: 0, y: 0, z: 1, s: 1 });
   const G0 = GAPS[0];
   if (G0 && G0.kind === 'intro' && G0.b > 7) st.push({ kind: 'look', t: G0.b * 0.5, sc: c, all: 1 });
@@ -571,7 +561,7 @@ function planMural(acts, seed0) {
       const s = stopOf(x, c, cells.size),
         q = cells.get(x.plan.k);
       if (q) Object.assign(s, { first: q.s, s: q.s.s, set: q.s.set });
-      else cells.set(x.plan.k, { s, at: cellAt(cells.size + 1) });
+      else cells.set(x.plan.k, { s, at: cellAt(cells.size + 1, cols) });
       const [a, b] = cells.get(x.plan.k).at;
       Object.assign(s, { x: a * STEP, y: b * STEP, z: 1 });
       if (!q) s.set = [];
@@ -581,7 +571,7 @@ function planMural(acts, seed0) {
     });
   const G = lastOf(GAPS);
   if (G && G.kind === 'out') st.push({ kind: 'end', t: G.a + 0.3, sc: c, seed: seed0 + 9 });
-  const F = fitAll();
+  world.spare = spare.map(([x, y], i) => ({ kind: 'rest', x: x * STEP, y: y * STEP, sc: c, pics: [], set: [], seed: seed0 + 60 + i * 7, row: i, t: -9 }));
   for (const s of st) if (s.all || s.kind === 'end') Object.assign(s, F);
   /* 唱过的那一格再唱到，垫的还是原来那块 */
   dealBacks(
@@ -597,7 +587,7 @@ function planMural(acts, seed0) {
     seen = new Set(),
     any = (A, v) => A[Math.floor(rnd(v) * A.length)],
     put = (id, sd, o) => id && world.dec.push({ id, n: id[0] === '#' ? 0 : flyOf(id, Math.floor(rnd(sd) * 4)), seed: sd, ...o });
-  for (const [a, b] of [[0, 0], ...[...cells.values()].map(q => q.at)])
+  for (const [a, b] of [[0, 0], ...[...cells.values()].map(q => q.at), ...spare])
     for (let i = -1; i < 2; i++)
       for (let j = -1; j < 2; j++) {
         const k = a + i / 2 + '|' + (b + j / 2),

@@ -16,11 +16,13 @@ No install, no account, your song is never uploaded　·　[简体中文](README
 
 <img src="docs/demo.webp" width="100%" alt="A finished video: a lion walks into the picture as it is sung, letters drop in one by one, and the camera keeps moving">
 
+**[▶ Watch 26 seconds with sound](https://calvin1989.github.io/lyric-beat-studio/docs/feel.mp4)**
+
 <br><br>
 
 ## One song, one picture
 
-The sky changes with the lyrics, the ground never breaks, and the camera never cuts.
+The sky changes with the lyrics, the ground never breaks, and the camera keeps moving.<br>Save the whole thing as one big poster, with or without the words.
 
 <img src="docs/road.webp" width="100%" alt="A whole song as one long picture: savanna, room, cape, city, snow and seabed">
 
@@ -70,7 +72,7 @@ The interface is in Chinese.
 - **Just the chorus:** long songs start with the loudest half minute, and one click makes the whole song
 - **Several versions** of one song, each with its own shape and style, exported together
 - **Swap the audio** for a better recording or a backing track and keep your work
-- **Other files:** the full picture, a cover image, LRC, SRT or TTML lyrics
+- **Other files:** a cover image, LRC, SRT or TTML lyrics
 - **Autosave** with older versions you can go back to
 
 The [guide](docs/guide.md) (in Chinese) explains each one.
@@ -91,6 +93,8 @@ The [guide](docs/guide.md) (in Chinese) explains each one.
 
 **Other languages?** You can make the video, but you tap along to set the timing yourself.
 
+**Can I make it on a phone?** Yes: Chrome on Android, Safari on iPhone. Before iOS 26 the export records in real time, so it takes as long as the song.
+
 **No sound on a phone?** Export with the latest Chrome or Edge.
 
 </details>
@@ -101,6 +105,6 @@ The [guide](docs/guide.md) (in Chinese) explains each one.
 
 [Guide](docs/guide.md)　·　[Issues](https://github.com/Calvin1989/lyric-beat-studio/issues)　·　[Code](docs/code.md)　·　[Photo and font sources](THIRD_PARTY.md)
 
-The song and lyrics in the pictures are original
+The song and lyrics in the pictures are original. The clip with sound uses [Feel (Stripped)](https://www.jamendo.com/track/1481500/feel-stripped) by Cortéz, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), excerpt
 
 </div>

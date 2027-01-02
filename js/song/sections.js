@@ -84,7 +84,7 @@ function markChorus() {
 bus.on('settled', () => {
   if (show.length && show.every(x => S.lines[x.i].cho == null)) markChorus();
 });
-/* 每一段从几秒到几秒、是不是副歌，播放条和总览上画颜色用 */
+/* 每一段从几秒到几秒、是不是副歌，播放条上画颜色用 */
 let SECS = [];
 /* 没人唱的地方：前奏 intro、间奏 mid、尾奏 out */
 let GAPS = [];

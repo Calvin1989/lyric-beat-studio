@@ -55,10 +55,9 @@ function melt(ms = 260) {
   };
 }
 /* 一个数值平滑地走到目标。返回的函数用来中途停下 */
-function tween(ms, fn, end) {
+function tween(ms, fn) {
   if (calm.matches) {
     fn(1);
-    end && end();
     return () => {};
   }
   const t0 = performance.now();
@@ -68,10 +67,7 @@ function tween(ms, fn, end) {
     const p = clamp((performance.now() - t0) / ms);
     fn(out(p));
     if (p < 1) requestAnimationFrame(go);
-    else {
-      on = false;
-      end && end();
-    }
+    else on = false;
   };
   go();
   return () => (on = false);

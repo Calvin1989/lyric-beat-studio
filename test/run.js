@@ -560,7 +560,7 @@ test('听写时副歌几遍各错各的，找得出是同一句；不相干的�
 /* 排画面要用到的文件，画布不用 */
 const lib = f => fs.readFileSync(path.join(root, 'lib', f + '.js'), 'utf8'),
   scene = ($, L, style = 'travel') =>
-    $(`var addScript = () => {}, MEDIA = {}, pen = { peek: true }, FONTS = [1, 2, 3, 4, 5], SIZES = { h: 1, v: 1, p: 1, s: 1 };
+    $(`var addScript = () => {}, MEDIA = {}, pen = { peek: true }, FONTS = [1, 2, 3, 4, 5], SIZES = { h: 1, v: 1, p: 1, s: 1 }, modeNow = () => S.mode;
       ${lib('cutouts')}
       ${lib('places')}
       ${['pool', 'color', 'skins', 'cutouts', 'places', 'land', 'styles', 'world', 'weather', 'walls', 'doodle', 'play'].map(f => source('picture/' + f)).join('\n')}
@@ -568,8 +568,15 @@ const lib = f => fs.readFileSync(path.join(root, 'lib', f + '.js'), 'utf8'),
       var draw = (L, style) => { S.lines = L.map((text, i) => ({ text, tr: '', t: 6 + i * 3, sec: Math.floor(i / 6) })); putOn(S, style); build(); };
       draw(${JSON.stringify(L)}, ${JSON.stringify(style)})`);
 const SONG = ['我坐在海边等你', '海风吹过灯塔', '狮子躺在草原上', '火车开往远方', '下雪了', '好想再见你一次', '我坐在海边等你', '海风吹过灯塔'];
+test('对准：一句里有几个字被甩到老远，收回到它旁边；好好的不动', $ => {
+  const go = (w, lo = 0) => $(`(() => { const w = ${JSON.stringify(w)}, n = gather(w, ${lo}); return [n, w.map(t => +t.toFixed(2))]; })()`);
+  same(go([1, 1.4, 1.8, 2.2, 30, 31]), [2, [1, 1.4, 1.8, 2.2, 2.6, 3]]);
+  same(go([2, 20, 20.3, 20.6], 19.9), [1, [19.9, 20, 20.3, 20.6]]);
+  same(go([1, 5, 6]), [0, [1, 5, 6]]);
+});
 test('长卷：唱到的东西在画里；同样的歌词再唱一遍，还是同一个地方、同一张照片；一站接一站，中间不空', $ => {
   scene($, SONG);
+  $('S.vary = false; build()');
   const at = $(`S.lines.map((_, i) => { const s = world.st.find(q => q.L === show[i]); return [s.sc.pl, s.pics[0]?.id]; })`);
   same([at[0][0], at[1][1], at[2][1], at[3][1], at[4][0]], ['beach', 'lighthouse', 'lion', 'train', 'snow']);
   same(at.slice(6), at.slice(0, 2));
@@ -579,12 +586,29 @@ test('长卷：唱到的东西在画里；同样的歌词再唱一遍，还是�
 });
 test('大画：一句一格，再唱到同一句就回到老地方；没人唱时站远了看得到全部', $ => {
   scene($, SONG, 'heart');
+  $('S.vary = false; build()');
   same($('[world.kind, world.st.filter(s => s.first).length]'), ['mural', 2]);
   const P = $('world.st.filter(s => s.kind === "line").map(s => s.x + "," + s.y)');
   same([P[6], P[7], new Set(P).size], [P[0], P[1], 6]);
   same($('(e => world.st.every(s => Math.abs(s.x - e.x) * e.z <= 0.5 && Math.abs(s.y - e.y) * e.z <= 0.5))(world.st.at(-1))'), true);
   /* 拿自己的照片、视频当背景时，走着看 */
   same($('(S.lines.forEach(x => (x.at = "city")), build(), world.kind)'), 'road');
+});
+test('同一句再唱到换个画面：大画上下一句总在隔壁，排得满满的；长卷里照片或放法不重样；关掉就还是原来那样', $ => {
+  const L = ['夜里的街灯还亮着', '请你给我一朵玫瑰', '星星落进海里面', '我们跳舞到天亮', '火车开过旧车站', '请你给我一朵玫瑰', '星星落进海里面', '我们跳舞到天亮', '把名字写在雪地'];
+  scene($, L, 'heart');
+  const st = `world.st.filter(s => ['title', 'line'].includes(s.kind))`;
+  same($(`[${st}.length, world.st.filter(s => s.first).length, ${st}.every((s, i, A) => !i || Math.abs(Math.hypot(s.x - A[i - 1].x, s.y - A[i - 1].y) - STEP) < 1e-9)]`), [10, 0, true]);
+  /* 十格排成四列三行，空的两格也有东西 */
+  same($(`[world.spare.length, new Set([...${st}, ...world.spare].map(s => s.x + ',' + s.y)).size]`), [2, 12]);
+  const look = `(s => JSON.stringify([s.pics.map(p => [p.id, p.n]), s.form, s.sc.pl]))`;
+  for (const id of ['heart', 'travel']) {
+    $(`S.style = '${id}'; S.vary = true; build()`);
+    same([1, 2, 3].map(i => $(`${look}(world.st.find(s => s.L === show[${i}])) !== ${look}(world.st.find(s => s.L === show[${i + 4}]))`)), [true, true, true]);
+    $('S.vary = false; build()');
+    if (id === 'heart') same([1, 2, 3].map(i => $(`world.st.find(s => s.L === show[${i}]).pics.map(p => p.id + p.n).join() === world.st.find(s => s.L === show[${i + 4}]).pics.map(p => p.id + p.n).join()`)), [true, true, true]);
+  }
+  same([$('cleanProject({ lines: [{ text: "a" }] }).vary'), $('cleanProject({ vary: true, lines: [{ text: "a" }] }).vary'), $('blank().vary')], [false, true, true]);
 });
 test('人指定的地方、照片、放法都照着来；换一批以后，指定过的不变；换成字幕，画还是那幅画', $ => {
   scene($, SONG);
@@ -708,6 +732,7 @@ test('每种风格都拼得出来，用的地方、照片、颜色、放法都�
 test('大画的底纸：接连两句不一样，有的句子不垫；再唱到同一句还是那块；换一批，颜色和墙跟着换', $ => {
   const L = Array.from({ length: 40 }, (_, i) => '第' + '一二三四五六七八九十'[i % 10] + '句' + '甲乙丙丁'[Math.floor(i / 10)]);
   scene($, L);
+  $('S.vary = false');
   for (const id of $(`STYLES.filter(s => s.plan === 'mural').map(s => s.id)`)) {
     $(`draw(${JSON.stringify([...L, L[0]])}, '${id}')`);
     const B = $(`world.st.filter(s => s.kind === 'line').map(s => (s.back ? s.back.kind + s.back.c : ''))`);
@@ -801,7 +826,7 @@ test('早先版本做的项目：歌词、时间、分段、自己的背景都�
   const P = $(`cleanProject({ ttl: '老歌', tpl: 'retro', theme: 'x', font: 7, ink: { c: '#ff0000', s: 1.1 }, cover: 'mabcdef', logo: { t: '@我' }, outs: [{ ratio: 'v', safe: '', clip: null, look: { tpl: 'roll' } }],
     lines: [{ text: '下雪的冬天', tr: '', t: 1, wt: [1, 1.5, 2, 2.5, 3], sec: 0, cho: true, style: 4, cb: 'x', bg: 'mabcdef', em: { 0: 'big' } }, { text: '雪花落在北方', t: 5, sec: 1, seen: 'fast' }] })`);
   same([P.ttl, P.style, P.paper, P.mode, P.face, P.size], ['老歌', 'winter', 'retro', '', null, 1.1]);
-  same(P.outs[0].look, { style: 'winter', paper: '', mode: 'ktv', face: null, pen: true, play: true, size: 1 });
+  same(P.outs[0].look, { style: 'winter', paper: '', mode: 'ktv', face: null, pen: true, play: true, vary: false, size: 1 });
   same(P.lines[0], { text: '下雪的冬天', tr: '', sec: 0, t: 1, wt: [1, 1.5, 2, 2.5, 3], cho: true, at: 'mabcdef' });
   same([P.lines[1].seen, 'theme' in P, 'logo' in P, 'cover' in P], ['fast', false, false, false]);
   same($(`(P => [P.style, P.paper, P.mode])(cleanProject({ style: 'sea', paper: 'news', mode: 'sub', lines: [{ text: '啊', t: 1 }] }))`), ['sea', 'news', 'sub']);

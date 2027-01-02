@@ -35,7 +35,8 @@ function paperGrain(x) {
   return x.createPattern(grainOf, 'repeat');
 }
 /* 镜头在第 t 秒看着哪里：x y 画上的位置，z 放大多少，i 停在第几站。
-   停着的时候也一直慢慢地挪，动身和停下都接着那个速度，所以从头到尾没有顿一下的地方 */
+   停着的时候也一直慢慢地挪，动身和停下都接着那个速度，所以从头到尾没有顿一下的地方。
+   大画上隔得远的两句不扫过去，看着晕：像翻画报一样，上一格化开，下一格露出来。这时 from 是上一格的镜头，k 化开了几成 */
 function camAt(t) {
   const A = world.st;
   let i = 0;
@@ -65,9 +66,17 @@ function camAt(t) {
     k2 = k * k,
     k3 = k2 * k,
     e = ease(k),
-    /* 走得远，中途先退远一点再凑近 */
-    far = Math.max(Math.abs(s.x - p.x), Math.abs(s.y - p.y)),
-    back = world.kind === 'mural' && s.z === 1 && p.z === 1 ? 1 / (1 + Math.max(0, far - 0.4) * 0.3 * Math.sin(Math.PI * k)) : 1;
+    /* 走到一半稍微退远一点，再凑近 */
+    flat = world.kind === 'mural' && s.z === 1 && p.z === 1,
+    far = Math.hypot(s.x - p.x, s.y - p.y),
+    back = flat ? 1 / (1 + 0.07 * Math.sin(Math.PI * k)) : 1;
+  if (flat && far > 1.2) {
+    const u = t - s.t + s.lead,
+      on = (o, S_) => at(o, S_, ((t - S_.a) / (S_.b - S_.a)) * 2 - 1),
+      [x, y, z] = on(s, S1),
+      [fx, fy, fz] = on(p, S0);
+    return { x, y, z, i, k: ease(u / Math.min(T, s.lead + 0.3)), from: { x: fx, y: fy, z: fz, i: i - 1 } };
+  }
   return {
     x: (2 * k3 - 3 * k2 + 1) * a[0] + (k3 - 2 * k2 + k) * T * S0.v + (3 * k2 - 2 * k3) * b[0] + (k3 - k2) * T * S1.v,
     y: a[1] + (b[1] - a[1]) * e,
@@ -80,7 +89,8 @@ function drawDec(cx, cy, z, t) {
   const W = cv.width,
     H = cv.height,
     u = Math.min(W, H),
-    rx = 0.5 / z + 0.25,
+    /* 拼画报时一块接一块，边上那一丛要多留点，不能齐着边切掉 */
+    rx = 0.5 / z + (pen.flat ? 0.6 : 0.25),
     sway = Math.sin(t * 0.9) * 0.02;
   for (const o of world.dec) {
     if (Math.abs(o.x - cx) > rx || Math.abs(o.y - cy) > rx) continue;
@@ -188,9 +198,9 @@ function putPic(p, x, y, bw, bh, { foot = false, a = 9, r = 0, seed = 0, t = 0, 
   return { w: h * as, h };
 }
 /* 字是不是写在画里、跟着画走的；不然就是固定在屏幕下面的字幕 */
-const inPic = () => !S.mode || S.mode === 'word',
+const inPic = () => !modeNow() || modeNow() === 'word',
   /* 这一站的字现在是哪种放法，字幕没有 */
-  formOf = s => (S.mode === 'word' ? s.form && spellForm(s) : S.mode ? '' : s.form);
+  formOf = s => (modeNow() === 'word' ? s.form && spellForm(s) : modeNow() ? '' : s.form);
 /* 这一站的版面 */
 function planOf(s) {
   const P = placeInfo(s.sc.pl),
@@ -204,9 +214,11 @@ function planOf(s) {
       air: !p || nowhere || floats(p.id),
       gy: wide ? (nowhere ? 0.93 : 0.92) : 0.83
     };
+  /* 大画上不写字，空得出地方，东西放大一点 */
+  if (pen.mode === 'none' && nowhere) return { ...q, B: [], H: SOLO(q).H.map(b => ({ ...b, x: b.x * 1.1, y: b.y + 0.07, w: b.w * 1.25, h: b.h * 1.25 })) };
   const f = formOf(s);
-  if (S.mode === 'word' && f) return { ...q, ...spellPlan(q, s) };
-  return f ? { ...q, ...FORMS[f].at(q) } : S.mode ? { ...q, ...SOLO(q) } : q;
+  if (modeNow() === 'word' && f) return { ...q, ...spellPlan(q, s) };
+  return f ? { ...q, ...FORMS[f].at(q) } : modeNow() ? { ...q, ...SOLO(q) } : q;
 }
 /* 唱到的那几样。sky 为真只画太阳、月亮这些，它们在最后面 */
 function drawPics(s, q, X, t, sky) {
@@ -336,7 +348,7 @@ function drawBlock(s, b, x, y, t, k) {
     dim = w => (t < w.t ? old : 1),
     cols = K.cut[world.kind === 'mural' ? s.seed % 3 : s.sc.pal];
   if (b.how === 'spell') return drawSpell(s, b, x, y, mw, mh, t);
-  if (b.how === 'orbit') return drawOrbit(s, b, x, y, t);
+  if (b.how === 'orbit') return drawOrbit(s, b, x, t);
   if (b.how === 'arc') return drawArc(s, words, x, y, b.w * Math.min(W, H * 1.25), cols, age, t, size);
   if (b.how === 'plate' || b.how === 'balloons') {
     const air = b.how === 'balloons',
@@ -646,9 +658,9 @@ function stopsNear(C, t) {
   if (world.kind === 'road') return A.filter(s => Math.abs(s.x - C.x) < 1.25 && Math.abs(s.y - C.y) < 1.1);
   const r = 0.5 / C.z + 0.55,
     M = new Map();
-  for (const s of A) {
+  for (const s of [...A, ...world.spare]) {
     if (Math.abs(s.x - C.x) > r || Math.abs(s.y - C.y) > r) continue;
-    const k = s.k || s.kind;
+    const k = s.k || s.kind + (s.row ?? '');
     if (!M.has(k) || t >= s.t - s.lead) M.set(k, s);
   }
   return [...M.values()];
@@ -690,6 +702,8 @@ function drawStrip(C, t, star) {
       if (inPic()) drawMarks(s, Q.get(s), X(s), t);
     }
     else if (s.kind === 'rest') drawRest(s, X(s), t);
+    /* 纯画面的画报上没有歌名，空出来的地方也摆上东西 */
+    else if (pen.mode === 'none' && s.kind === 'title') drawRest({ ...s, pics: [], row: 7 }, X(s), t);
   });
   each(s => drawSet(s, X(s), C.x, t, true));
   if (star) {
@@ -705,7 +719,7 @@ function drawStrip(C, t, star) {
     Object.assign(
       s => {
         if (s.kind === 'line') say(s) && drawWords(s, Q.get(s), X(s), t, false);
-        else if (s.kind === 'title' && !pen.hush) drawTitle(s, X(s), t);
+        else if (s.kind === 'title' && !pen.hush && pen.mode !== 'none') drawTitle(s, X(s), t);
       },
       { words: 1 }
     )
@@ -756,8 +770,19 @@ function collage(t) {
   }
   /* 唱到副歌，跟着鼓点轻轻顶一下 */
   if (s.L && s.L.cho) C.z *= 1 + 0.014 * (b.i % 4 ? 0.3 : 1) * b.p;
-  if (world.kind === 'mural') drawWall(C.x, C.y, C.z);
-  through(C, () => drawStrip(C, t, true));
+  const view = (C, star) => {
+    if (world.kind === 'mural') drawWall(C.x, C.y, C.z);
+    through(C, () => drawStrip(C, t, star));
+  };
+  if (C.from && C.k < 1) {
+    view(C.from);
+    pen.hits = [];
+    pen.box = null;
+    const next = onSheet('next', () => view(C, true));
+    g.globalAlpha = C.k;
+    g.drawImage(next, 0, 0);
+    g.globalAlpha = 1;
+  } else view(C, true);
   /* 拖动用的框要跟着镜头的放大算 */
   if (pen.box) {
     const q = pen.box,

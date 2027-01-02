@@ -17,3 +17,7 @@ const stamp = t => {
 const lastOf = a => a[a.length - 1];
 const isC = s => /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(s);
 const keyOf = s => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+/* 苹果的手机和平板。平板报自己是 Mac，靠能触摸认出来 */
+const IOS = (n => !!n && (/iPhone|iPad|iPod/.test(n.userAgent) || (/Mac/.test(n.platform) && n.maxTouchPoints > 1)))(globalThis.navigator);
+/* 内存有多宽裕，电脑算 1。苹果的手机、平板一共只给网页三百多兆画图，比别的手机还少 */
+const ROOM = IOS ? 0.25 : /Mobi|Android/.test(globalThis.navigator?.userAgent || '') ? 0.4 : 1;

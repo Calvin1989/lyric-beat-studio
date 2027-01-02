@@ -15,31 +15,16 @@ const HZ = 0.6, /* 地平线在画面的几成，每一处都对到这里 */
   /* 跟前那条地从画面的几成开始 */
   bankTop = () => (wideNow() ? 0.79 : 0.74),
   BANK = 300; /* 那条地有多高，按 1080 算 */
-/* 载入 */
-const LAND_RAW = {},
-  landJobs = {},
-  landArt = poolOf(76);
-function needPart(k) {
-  return (landJobs[k] ??= (async () => {
-    try {
-      await addScript(`lib/places/${k}.js`);
-      const A = window.PLACE_IN[k];
-      delete window.PLACE_IN[k];
-      LAND_RAW[k] = await Promise.all(
-        A.map(async u => {
-          const i = new Image();
-          i.src = u;
-          await i.decode();
-          return i;
-        })
-      );
-      paint();
-    } catch (e) {
-      console.warn('实景没有载入', k, e);
-      setTimeout(() => delete landJobs[k], 4000);
-    }
-  })());
+/* 按渐变 G 的浓淡留下画好的，淡的地方化开 */
+function keepIn(G) {
+  g.globalCompositeOperation = 'destination-in';
+  g.fillStyle = G;
+  g.fillRect(0, 0, cv.width, cv.height);
+  g.globalCompositeOperation = 'source-over';
 }
+const LAND_RAW = {},
+  needPart = loader('places', 'PLACE_IN', LAND_RAW),
+  landArt = poolOf(76);
 const frontOf = id => PLACES[id].front || id,
   needPlace = id => Promise.all([...new Set([id, frontOf(id), ...(PLACES[id].lie === 'down' ? ['sea', 'beach'] : [])])].map(needPart));
 /* 做好的成品。要用的原图还没到，先空着 */
@@ -276,10 +261,7 @@ function drawSky(cx, cy, t) {
       put();
       const G = g.createLinearGradient(0, 0, W, 0);
       for (let k = 0; k <= 6; k++) G.addColorStop(k / 6, `rgba(0,0,0,${turnAt(c, cx - 0.5 + k / 6).toFixed(3)})`);
-      g.globalCompositeOperation = 'destination-in';
-      g.fillStyle = G;
-      g.fillRect(0, 0, W, H);
-      g.globalCompositeOperation = 'source-over';
+      keepIn(G);
     });
     g.drawImage(m, 0, 0);
   });
@@ -331,10 +313,7 @@ function drawOwn(c, cx) {
     const G = g.createLinearGradient(x, 0, x + W * 0.5, 0);
     G.addColorStop(0, 'rgba(0,0,0,0)');
     G.addColorStop(1, '#000');
-    g.globalCompositeOperation = 'destination-in';
-    g.fillStyle = G;
-    g.fillRect(0, 0, W, H);
-    g.globalCompositeOperation = 'source-over';
+    keepIn(G);
   });
   g.drawImage(a, 0, 0);
 }

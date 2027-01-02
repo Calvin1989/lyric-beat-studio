@@ -478,9 +478,12 @@ function writeBack(L, a, b, r, lo, hi) {
     w.forEach((t, k) => {
       if (t == null) w[k] = w[k - 1] + 0.12;
     });
+    /* 唱的和写的不一样时，对不上的几个字会被甩到老远，收回来 */
+    const lost = gather(w, prev);
+    if (lost) l.t = w[0];
     l.wt = w;
     l.heard = true;
-    l.weak = c.reduce((x, y) => x + y, 0) / c.length < weakAt(l.text);
+    l.weak = lost > w.length * 0.3 || c.reduce((x, y) => x + y, 0) / c.length < weakAt(l.text);
     prev = w[w.length - 1];
   }
 }

@@ -88,7 +88,6 @@ function openTap(i) {
 function playTap(note) {
   tap.phase = 'tap';
   tap.at = [];
-  tap.hitAt = 0;
   setRate(tapSpeed);
   tapHint(note || '');
   tapView();

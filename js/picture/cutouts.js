@@ -283,31 +283,33 @@ function thingsIn(text, tr, W, seed = 0) {
   }
   return R.sort((a, b) => b.v - a.v);
 }
-/* 载入。CUT[id] 是这样东西的几张图，没到之前是空的 */
+/* 载入 lib 里某个文件夹的图，照片和实景都用它。返回一个函数：要哪样就载哪样，载过的不再载；图放进 into，没到之前是空的 */
+const loader = (dir, box, into) => {
+  const jobs = {};
+  return id =>
+    (jobs[id] ??= (async () => {
+      try {
+        await addScript(`lib/${dir}/${id}.js`);
+        const A = window[box][id];
+        delete window[box][id];
+        into[id] = await Promise.all(
+          A.map(async u => {
+            const i = new Image();
+            i.src = u;
+            await i.decode();
+            return i;
+          })
+        );
+        paint();
+      } catch (e) {
+        console.warn('图没有载入', dir, id, e);
+        /* 断网时先不放，连上了下一次还能再试 */
+        setTimeout(() => delete jobs[id], 4000);
+      }
+    })());
+};
 const CUT = {},
-  cutJobs = {};
-function needCut(id) {
-  return (cutJobs[id] ??= (async () => {
-    try {
-      await addScript(`lib/cutouts/${id}.js`);
-      const A = window.CUT_IN[id];
-      delete window.CUT_IN[id];
-      CUT[id] = await Promise.all(
-        A.map(async u => {
-          const i = new Image();
-          i.src = u;
-          await i.decode();
-          return i;
-        })
-      );
-      paint();
-    } catch (e) {
-      console.warn('照片没有载入', id, e);
-      /* 断网时先不放，连上了下一次还能再试 */
-      setTimeout(() => delete cutJobs[id], 4000);
-    }
-  })());
-}
+  needCut = loader('cutouts', 'CUT_IN', CUT);
 /* 人给这一句挑的照片写成 c:cat:1，是猫的第二张；不写第几张就是第一张 */
 const pickOf = v => {
     const m = /^c:(\w+)(?::(\d+))?$/.exec(v || '');

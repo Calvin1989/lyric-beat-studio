@@ -1,6 +1,6 @@
 /* 在线版：把页面和识别模型存进浏览器，第二次打开不用再下载，断网也能用。真正存取的是根目录的 sw.js。
-   直接双击 index.html 打开时，文件本来就在电脑上，用不着；在 claude.ai 里打开时也不启用 */
-const canKeep = !hosted && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol);
+   直接双击 index.html 打开时，文件本来就在电脑上，用不着 */
+const canKeep = 'serviceWorker' in navigator && /^https?:$/.test(location.protocol);
 if (canKeep) {
   const l = document.createElement('link');
   l.rel = 'manifest';

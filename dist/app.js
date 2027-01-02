@@ -48,7 +48,7 @@ CUTOUTS = {
   moth: [[720, 624], [620, 720], [720, 663]],
   mushroom: [[720, 385], [680, 671], [535, 720]],
   narcissus: [[459, 543], [413, 541]],
-  orange: [[459, 594]],
+  orange: [[544, 531]],
   orchid: [[463, 317], [720, 471], [541, 437]],
   owl: [[502, 396]],
   parrot: [[270, 720], [542, 391], [448, 720]],
@@ -73,7 +73,7 @@ CUTOUTS = {
   tulip: [[223, 244]],
   turtle: [[720, 485, 2], [669, 521], [720, 334]],
   whale: [[525, 327]],
-  wolf: [[277, 219, 3], [344, 433, 3], [306, 716]],
+  wolf: [[277, 219, 3], [306, 716]],
   zebra: [[720, 655, 3], [667, 636, 2], [650, 615, 2]],
   rose: [[577, 502], [425, 293], [460, 467], [640, 439, 1]],
   record: [[620, 620]],
@@ -104,7 +104,7 @@ CUTOUTS = {
   radio: [[527, 640], [618, 640]],
   boombox: [[640, 394], [640, 318]],
   car: [[640, 322, 2], [640, 368, 2], [640, 518, 2]],
-  taxi: [[640, 521, 3], [640, 290, 3], [640, 421, 2]],
+  taxi: [[640, 521, 3], [640, 290, 3]],
   bus: [[640, 335, 3]],
   train: [[640, 227, 2], [640, 152, 3], [640, 294, 3]],
   motorcycle: [[640, 478, 2], [391, 640]],
@@ -2174,6 +2174,8 @@ const stamp = t => {
 const lastOf = a => a[a.length - 1];
 const isC = s => /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(s);
 const keyOf = s => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+const IOS = (n => !!n && (/iPhone|iPad|iPod/.test(n.userAgent) || (/Mac/.test(n.platform) && n.maxTouchPoints > 1)))(globalThis.navigator);
+const ROOM = IOS ? 0.25 : /Mobi|Android/.test(globalThis.navigator?.userAgent || '') ? 0.4 : 1;
 ;
 /* js/core/bus.js */
 const bus = {
@@ -2220,6 +2222,7 @@ const blank = () => ({
   trOn: true,
   pen: true,
   play: true,
+  vary: true,
   seed: 0,
   mine: [],
   ratio: 'h',
@@ -2627,29 +2630,14 @@ function turnedBack() {
 }
 ;
 /* js/core/files.js */
-let dl = null;
-const hosted = !!window.claude;
-if (hosted)
-  Promise.resolve(window.claude.use?.('downloads'))
-    .then(d => (dl = d || null))
-    .catch(() => {});
-async function saveFile(n, d) {
-  if (!hosted) {
-    const a = document.createElement('a'),
-      u = URL.createObjectURL(d instanceof Blob ? d : new Blob([d], { type: 'text/plain' }));
-    a.href = u;
-    a.download = n;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(u), 60000);
-    return '已开始下载，存到浏览器的下载文件夹。';
-  }
-  if (!dl) return '这个窗口不能保存文件，请在 claude.ai 里打开，或使用电脑上的本地版。';
-  try {
-    await dl.save({ filename: n, data: d });
-    return '已保存。';
-  } catch (e) {
-    return e.code === 'declined' ? '没有保存，需要时可以再点一次。' : '保存没有成功，请再试一次。';
-  }
+function saveFile(n, d) {
+  const a = document.createElement('a'),
+    u = URL.createObjectURL(d instanceof Blob ? d : new Blob([d], { type: 'text/plain' }));
+  a.href = u;
+  a.download = n;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(u), 60000);
+  return '已开始下载，存到浏览器的下载文件夹。';
 }
 ;
 /* js/core/awake.js */
@@ -2675,7 +2663,7 @@ bus.on('state', stayAwake);
 document.addEventListener('visibilitychange', stayAwake);
 ;
 /* js/core/offline.js */
-const canKeep = !hosted && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol);
+const canKeep = 'serviceWorker' in navigator && /^https?:$/.test(location.protocol);
 if (canKeep) {
   const l = document.createElement('link');
   l.rel = 'manifest';
@@ -3780,6 +3768,18 @@ function pinWord(i, k) {
   }
 }
 const weakLines = () => show.filter(s => S.lines[s.i].weak).map(s => s.i);
+function gather(w, lo = 0) {
+  const cut = [0, ...w.flatMap((t, k) => (k && t - w[k - 1] > 6 ? [k] : [])), w.length];
+  if (cut.length < 3) return 0;
+  let a = 0,
+    b = 0;
+  for (let i = 1; i < cut.length; i++) if (cut[i] - cut[i - 1] > b - a) [a, b] = [cut[i - 1], cut[i]];
+  const d = b - a > 1 ? clamp((w[b - 1] - w[a]) / (b - a - 1), 0.15, 0.6) : 0.3,
+    e = a ? Math.min(d, Math.max(0, w[a] - lo) / a) : 0;
+  for (let k = a - 1; k >= 0; k--) w[k] = w[k + 1] - e;
+  for (let k = b; k < w.length; k++) w[k] = Math.min(w[k], w[k - 1] + d);
+  return w.length - (b - a);
+}
 ;
 /* js/song/edit.js */
 const cur = () => S.lines[sel],
@@ -5497,9 +5497,11 @@ function writeBack(L, a, b, r, lo, hi) {
     w.forEach((t, k) => {
       if (t == null) w[k] = w[k - 1] + 0.12;
     });
+    const lost = gather(w, prev);
+    if (lost) l.t = w[0];
     l.wt = w;
     l.heard = true;
-    l.weak = c.reduce((x, y) => x + y, 0) / c.length < weakAt(l.text);
+    l.weak = lost > w.length * 0.3 || c.reduce((x, y) => x + y, 0) / c.length < weakAt(l.text);
     prev = w[w.length - 1];
   }
 }
@@ -6112,7 +6114,8 @@ function checkUp(clip) {
 /* js/picture/pen.js */
 let cv = document.createElement('canvas'),
   g = cv.getContext('2d', { alpha: false });
-const pen = { beat: { i: 0, p: 0, x: 0, d: 1 }, box: null, hits: [], at: null, bare: false, hush: false, flat: 0, peek: false, far: 1, warm: null };
+const pen = { beat: { i: 0, p: 0, x: 0, d: 1 }, box: null, hits: [], at: null, bare: false, hush: false, flat: 0, mode: null, peek: false, far: 1, warm: null };
+const modeNow = () => pen.mode ?? S.mode;
 function noteHit(i, slot, x, y, w, h) {
   if (pen.warm || pen.peek) return;
   const m = g.getTransform(),
@@ -6135,8 +6138,17 @@ function onCanvas(c, fn, beat) {
   }
 }
 const SIZES = { h: [1920, 1080], v: [1080, 1920], p: [1080, 1440], s: [1080, 1080] };
+let fine = ROOM === 1;
 function sizeCanvas(v, c = cv) {
-  [c.width, c.height] = SIZES[v] || SIZES.h;
+  const k = c === cv && !fine ? 2 / 3 : 1;
+  [c.width, c.height] = (SIZES[v] || SIZES.h).map(n => n * k);
+}
+function fullSize(on) {
+  if (ROOM === 1 || fine === on) return;
+  fine = on;
+  sizeCanvas(S.ratio);
+  cache.clear();
+  paint();
 }
 function shrinkTo(c, a, h) {
   c.height = h;
@@ -6184,7 +6196,7 @@ const disc = (x, y, r) => {
 };
 ;
 /* js/picture/pool.js */
-const ROOM = /Mobi|Android/.test(globalThis.navigator?.userAgent || '') ? 0.4 : 1;
+const PIC_MAX = ROOM < 1 ? 16e6 : 64e6;
 const pools = [];
 function poolOf(max) {
   const M = new Map(),
@@ -7242,29 +7254,31 @@ function thingsIn(text, tr, W, seed = 0) {
   }
   return R.sort((a, b) => b.v - a.v);
 }
+const loader = (dir, box, into) => {
+  const jobs = {};
+  return id =>
+    (jobs[id] ??= (async () => {
+      try {
+        await addScript(`lib/${dir}/${id}.js`);
+        const A = window[box][id];
+        delete window[box][id];
+        into[id] = await Promise.all(
+          A.map(async u => {
+            const i = new Image();
+            i.src = u;
+            await i.decode();
+            return i;
+          })
+        );
+        paint();
+      } catch (e) {
+        console.warn('图没有载入', dir, id, e);
+        setTimeout(() => delete jobs[id], 4000);
+      }
+    })());
+};
 const CUT = {},
-  cutJobs = {};
-function needCut(id) {
-  return (cutJobs[id] ??= (async () => {
-    try {
-      await addScript(`lib/cutouts/${id}.js`);
-      const A = window.CUT_IN[id];
-      delete window.CUT_IN[id];
-      CUT[id] = await Promise.all(
-        A.map(async u => {
-          const i = new Image();
-          i.src = u;
-          await i.decode();
-          return i;
-        })
-      );
-      paint();
-    } catch (e) {
-      console.warn('照片没有载入', id, e);
-      setTimeout(() => delete cutJobs[id], 4000);
-    }
-  })());
-}
+  needCut = loader('cutouts', 'CUT_IN', CUT);
 const pickOf = v => {
     const m = /^c:(\w+)(?::(\d+))?$/.exec(v || '');
     return m && hasCut(m[1]) ? { id: m[1], n: +(m[2] || 0) % CUTOUTS[m[1]].length, wi: -1 } : null;
@@ -7444,30 +7458,15 @@ const HZ = 0.6, /* 地平线在画面的几成，每一处都对到这里 */
   wideNow = () => cv.width > cv.height * 1.05,
   bankTop = () => (wideNow() ? 0.79 : 0.74),
   BANK = 300; /* 那条地有多高，按 1080 算 */
-const LAND_RAW = {},
-  landJobs = {},
-  landArt = poolOf(76);
-function needPart(k) {
-  return (landJobs[k] ??= (async () => {
-    try {
-      await addScript(`lib/places/${k}.js`);
-      const A = window.PLACE_IN[k];
-      delete window.PLACE_IN[k];
-      LAND_RAW[k] = await Promise.all(
-        A.map(async u => {
-          const i = new Image();
-          i.src = u;
-          await i.decode();
-          return i;
-        })
-      );
-      paint();
-    } catch (e) {
-      console.warn('实景没有载入', k, e);
-      setTimeout(() => delete landJobs[k], 4000);
-    }
-  })());
+function keepIn(G) {
+  g.globalCompositeOperation = 'destination-in';
+  g.fillStyle = G;
+  g.fillRect(0, 0, cv.width, cv.height);
+  g.globalCompositeOperation = 'source-over';
 }
+const LAND_RAW = {},
+  needPart = loader('places', 'PLACE_IN', LAND_RAW),
+  landArt = poolOf(76);
 const frontOf = id => PLACES[id].front || id,
   needPlace = id => Promise.all([...new Set([id, frontOf(id), ...(PLACES[id].lie === 'down' ? ['sea', 'beach'] : [])])].map(needPart));
 function baked(key, parts, make) {
@@ -7688,10 +7687,7 @@ function drawSky(cx, cy, t) {
       put();
       const G = g.createLinearGradient(0, 0, W, 0);
       for (let k = 0; k <= 6; k++) G.addColorStop(k / 6, `rgba(0,0,0,${turnAt(c, cx - 0.5 + k / 6).toFixed(3)})`);
-      g.globalCompositeOperation = 'destination-in';
-      g.fillStyle = G;
-      g.fillRect(0, 0, W, H);
-      g.globalCompositeOperation = 'source-over';
+      keepIn(G);
     });
     g.drawImage(m, 0, 0);
   });
@@ -7740,10 +7736,7 @@ function drawOwn(c, cx) {
     const G = g.createLinearGradient(x, 0, x + W * 0.5, 0);
     G.addColorStop(0, 'rgba(0,0,0,0)');
     G.addColorStop(1, '#000');
-    g.globalCompositeOperation = 'destination-in';
-    g.fillStyle = G;
-    g.fillRect(0, 0, W, H);
-    g.globalCompositeOperation = 'source-over';
+    keepIn(G);
   });
   g.drawImage(a, 0, 0);
 }
@@ -8384,7 +8377,7 @@ const FLOATS = new Set(
 );
 const floats = id => FLOATS.has(id),
   SKYLY = new Set(['moon', 'sun', 'star', 'cloud']);
-let world = { kind: 'road', st: [], sc: [], land: [], dec: [], cast: [], star: null, no: 0 };
+let world = { kind: 'road', st: [], sc: [], land: [], dec: [], spare: [], cast: [], star: null, no: 0 };
 const OWN_PLACE = { n: '自己的照片', near: '', mid: '', air: '' },
   WALL_PLACE = { n: '大画', near: '', mid: '', air: '', wall: 1 },
   placeInfo = pl => PLACES[pl] || (MEDIA[pl] ? OWN_PLACE : WALL_PLACE);
@@ -8476,7 +8469,7 @@ function planPlaces(acts, seed0) {
   let hour = own_;
   for (const L of acts) {
     const T = L.map(x => S.lines[x.i]),
-      key = T.map(x => keyOf(x.text)).join('|'),
+      key = T.map(x => keyOf(x.text)).join('|') + (S.vary ? '|' + used.length : ''),
       seed = hashOf(key) + seed0,
       own = T.map(x => x.at).find(id => PLACES[id] || MEDIA[id]);
     let q = own ? { pl: own } : places.get(key);
@@ -8489,11 +8482,11 @@ function planPlaces(acts, seed0) {
     L.sc = c;
   }
 }
-function planLine(x, c, seed0, take, last, mine, met) {
+function planLine(x, c, seed0, take, last, mine, met, nth) {
   const Ln = S.lines[x.i],
     P = placeInfo(c.pl),
     K = styleNow(),
-    seed = hashOf(keyOf(Ln.text) + c.pl) + seed0,
+    seed = hashOf(keyOf(Ln.text) + c.pl) + seed0 + nth * 131,
     no = Ln.icon === 'none',
     hit = no ? [] : thingsIn(Ln.text, Ln.tr, x.W, seed).slice(0, 3),
     pics = hit.map(h => take(h.id, h.wi)),
@@ -8558,7 +8551,7 @@ function planLine(x, c, seed0, take, last, mine, met) {
 }
 function planWorld() {
   const K = styleNow();
-  world = { kind: K.plan, st: [], sc: [], land: [], dec: [], cast: [], star: null, no: world.no + 1 };
+  world = { kind: K.plan, st: [], sc: [], land: [], dec: [], spare: [], cast: [], star: null, no: world.no + 1 };
   if (!show.length) return;
   if (S.lines.some(x => x.at)) world.kind = 'road';
   const seed0 = S.seed * 17,
@@ -8577,14 +8570,17 @@ function planWorld() {
     for (const L of acts) L.sc = c;
   } else planPlaces(acts, seed0);
   const had = new Map(),
+    times = {},
     met = [];
   let last = '';
   for (const L of acts)
     L.forEach(x => {
       const Ln = S.lines[x.i],
-        k = JSON.stringify([keyOf(Ln.text), Ln.icon, Ln.also, Ln.shot, Ln.act, Ln.swap, L.sc.pl]);
+        w = keyOf(Ln.text),
+        no = S.vary ? (times[w] = (times[w] ?? -1) + 1) : 0,
+        k = JSON.stringify([w, no, Ln.icon, Ln.also, Ln.shot, Ln.act, Ln.swap, L.sc.pl]);
       let q = had.get(k);
-      if (!q) had.set(k, (q = { k, ...planLine(x, L.sc, seed0, take, last, mine, met) }));
+      if (!q) had.set(k, (q = { k, ...planLine(x, L.sc, seed0, take, last, mine, met, no) }));
       last = q.form;
       met.push(...q.pics.map(p => p.id));
       met.splice(0, met.length - 9);
@@ -8606,8 +8602,8 @@ function planWorld() {
     s.set ??= [];
     s.len = s.L ? s.L.end - s.t : (q ? q.t : dur) - s.t;
     const [stop, a, b] = S.mode === 'word' ? [0.4, 0.2, 0.75] : [0.12, 0.3, 1.25]; /* 逐词出现的，唱完整句多留一会儿再走 */
-    s.lead = !p ? 0 : clamp(s.t - (p.L ? lastOf(p.L.W).t + stop : p.t + 0.6), a, b);
-    s.tail = clamp(s.len * 0.2, 0.32, 0.8);
+    s.lead = !p ? 0 : clamp(s.t - (p.L ? lastOf(p.L.W).t + stop : p.t + 0.6), a, p.all ? 1.7 : b);
+    s.tail = s.all ? clamp(s.len * 0.4, 0.8, 2) : clamp(s.len * 0.2, 0.32, 0.8);
     if (S.mode === 'word' && p) s.tail = Math.max(s.tail, Math.min(s.len * 0.4, 1.35 - s.lead));
   });
 }
@@ -8677,38 +8673,21 @@ function planRoad(acts, seed0) {
     world.land.push({ ...c, c, pl: lie === 'down' ? 'sea' : c.pl, water: lie === 'down', edge: !!p, x0: before ? (before.x + c.xa) / 2 : -9 });
   }
 }
-function cellAt(i) {
-  let x = 0,
-    y = 0,
-    dx = 1,
-    dy = 0,
-    run = 1,
-    left = 1,
-    turn = 0;
-  while (i-- > 0) {
-    x += dx;
-    y += dy;
-    if (!--left) {
-      [dx, dy] = [-dy, dx];
-      if (++turn % 2 === 0) run++;
-      left = run;
-    }
-  }
-  return [x, y];
-}
+const STEP = 1.03;
+const cellAt = (i, cols) => {
+  const y = Math.floor(i / cols),
+    x = i % cols;
+  return [y % 2 ? cols - 1 - x : x, y];
+};
 function planMural(acts, seed0) {
   const { st, sc } = world,
     c = sc[0],
     cells = new Map(),
-    STEP = 1.03,
-    fitAll = () => {
-      const A = [...cells.values()].map(q => q.at).concat([[0, 0]]),
-        X = A.map(a => a[0]),
-        Y = A.map(a => a[1]),
-        w = Math.max(...X) - Math.min(...X) + 1,
-        h = Math.max(...Y) - Math.min(...Y) + 1;
-      return { x: ((Math.max(...X) + Math.min(...X)) / 2) * STEP, y: ((Math.max(...Y) + Math.min(...Y)) / 2) * STEP, z: Math.min(0.9, 0.97 / (Math.max(w, h) * STEP)) };
-    };
+    n = new Set(acts.flat().map(x => x.plan.k)).size + 1,
+    cols = Math.ceil(Math.sqrt(n)),
+    rows_ = Math.ceil(n / cols),
+    F = { x: ((cols - 1) / 2) * STEP, y: ((rows_ - 1) / 2) * STEP, z: Math.min(0.9, 0.97 / (Math.max(cols, rows_) * STEP)) },
+    spare = Array.from({ length: cols * rows_ - n }, (_, i) => cellAt(n + i, cols));
   st.push({ kind: 'title', t: -1, sc: c, seed: seed0 + 3, x: 0, y: 0, z: 1, s: 1 });
   const G0 = GAPS[0];
   if (G0 && G0.kind === 'intro' && G0.b > 7) st.push({ kind: 'look', t: G0.b * 0.5, sc: c, all: 1 });
@@ -8717,7 +8696,7 @@ function planMural(acts, seed0) {
       const s = stopOf(x, c, cells.size),
         q = cells.get(x.plan.k);
       if (q) Object.assign(s, { first: q.s, s: q.s.s, set: q.s.set });
-      else cells.set(x.plan.k, { s, at: cellAt(cells.size + 1) });
+      else cells.set(x.plan.k, { s, at: cellAt(cells.size + 1, cols) });
       const [a, b] = cells.get(x.plan.k).at;
       Object.assign(s, { x: a * STEP, y: b * STEP, z: 1 });
       if (!q) s.set = [];
@@ -8727,7 +8706,7 @@ function planMural(acts, seed0) {
     });
   const G = lastOf(GAPS);
   if (G && G.kind === 'out') st.push({ kind: 'end', t: G.a + 0.3, sc: c, seed: seed0 + 9 });
-  const F = fitAll();
+  world.spare = spare.map(([x, y], i) => ({ kind: 'rest', x: x * STEP, y: y * STEP, sc: c, pics: [], set: [], seed: seed0 + 60 + i * 7, row: i, t: -9 }));
   for (const s of st) if (s.all || s.kind === 'end') Object.assign(s, F);
   dealBacks(
     [...cells.values()].map(q => q.s),
@@ -8741,7 +8720,7 @@ function planMural(acts, seed0) {
     seen = new Set(),
     any = (A, v) => A[Math.floor(rnd(v) * A.length)],
     put = (id, sd, o) => id && world.dec.push({ id, n: id[0] === '#' ? 0 : flyOf(id, Math.floor(rnd(sd) * 4)), seed: sd, ...o });
-  for (const [a, b] of [[0, 0], ...[...cells.values()].map(q => q.at)])
+  for (const [a, b] of [[0, 0], ...[...cells.values()].map(q => q.at), ...spare])
     for (let i = -1; i < 2; i++)
       for (let j = -1; j < 2; j++) {
         const k = a + i / 2 + '|' + (b + j / 2),
@@ -8941,7 +8920,7 @@ function cutBit(s, z, cjk, how, col, K) {
     sd = A.reduce((a, q) => (a * 31 + q.codePointAt(0)) % 9973, 7);
   g.save();
   g.font = f;
-  const at = A.map((q, i) => {
+  const at = A.map((_, i) => {
       const l = g.measureText(A.slice(0, i).join('')).width,
         r = g.measureText(A.slice(0, i + 1).join('')).width;
       return (l + r) / 2;
@@ -9459,7 +9438,7 @@ function dealActs() {
   return M;
 }
 function actOf(s) {
-  if (S.mode !== 'word' || s.kind !== 'line') return null;
+  if (modeNow() !== 'word' || s.kind !== 'line') return null;
   const k = skinNow().n + S.play;
   if (world.actsKey !== k) Object.assign(world, { actsKey: k, acts: dealActs() });
   return world.acts.get(s) || null;
@@ -10027,7 +10006,7 @@ function oneRow(s, P, key) {
   cache.set(id, r);
   return r;
 }
-function drawOrbit(s, b, x, y, t) {
+function drawOrbit(s, b, x, t) {
   const on = pen.warm ? 1 : stillHere(s, t),
     u = Math.min(cv.width, cv.height),
     A = groupsOf(s),
@@ -10739,8 +10718,16 @@ function camAt(t) {
     k2 = k * k,
     k3 = k2 * k,
     e = ease(k),
-    far = Math.max(Math.abs(s.x - p.x), Math.abs(s.y - p.y)),
-    back = world.kind === 'mural' && s.z === 1 && p.z === 1 ? 1 / (1 + Math.max(0, far - 0.4) * 0.3 * Math.sin(Math.PI * k)) : 1;
+    flat = world.kind === 'mural' && s.z === 1 && p.z === 1,
+    far = Math.hypot(s.x - p.x, s.y - p.y),
+    back = flat ? 1 / (1 + 0.07 * Math.sin(Math.PI * k)) : 1;
+  if (flat && far > 1.2) {
+    const u = t - s.t + s.lead,
+      on = (o, S_) => at(o, S_, ((t - S_.a) / (S_.b - S_.a)) * 2 - 1),
+      [x, y, z] = on(s, S1),
+      [fx, fy, fz] = on(p, S0);
+    return { x, y, z, i, k: ease(u / Math.min(T, s.lead + 0.3)), from: { x: fx, y: fy, z: fz, i: i - 1 } };
+  }
   return {
     x: (2 * k3 - 3 * k2 + 1) * a[0] + (k3 - 2 * k2 + k) * T * S0.v + (3 * k2 - 2 * k3) * b[0] + (k3 - k2) * T * S1.v,
     y: a[1] + (b[1] - a[1]) * e,
@@ -10752,7 +10739,7 @@ function drawDec(cx, cy, z, t) {
   const W = cv.width,
     H = cv.height,
     u = Math.min(W, H),
-    rx = 0.5 / z + 0.25,
+    rx = 0.5 / z + (pen.flat ? 0.6 : 0.25),
     sway = Math.sin(t * 0.9) * 0.02;
   for (const o of world.dec) {
     if (Math.abs(o.x - cx) > rx || Math.abs(o.y - cy) > rx) continue;
@@ -10851,8 +10838,8 @@ function putPic(p, x, y, bw, bh, { foot = false, a = 9, r = 0, seed = 0, t = 0, 
   g.restore();
   return { w: h * as, h };
 }
-const inPic = () => !S.mode || S.mode === 'word',
-  formOf = s => (S.mode === 'word' ? s.form && spellForm(s) : S.mode ? '' : s.form);
+const inPic = () => !modeNow() || modeNow() === 'word',
+  formOf = s => (modeNow() === 'word' ? s.form && spellForm(s) : modeNow() ? '' : s.form);
 function planOf(s) {
   const P = placeInfo(s.sc.pl),
     wide = wideNow(),
@@ -10865,9 +10852,10 @@ function planOf(s) {
       air: !p || nowhere || floats(p.id),
       gy: wide ? (nowhere ? 0.93 : 0.92) : 0.83
     };
+  if (pen.mode === 'none' && nowhere) return { ...q, B: [], H: SOLO(q).H.map(b => ({ ...b, x: b.x * 1.1, y: b.y + 0.07, w: b.w * 1.25, h: b.h * 1.25 })) };
   const f = formOf(s);
-  if (S.mode === 'word' && f) return { ...q, ...spellPlan(q, s) };
-  return f ? { ...q, ...FORMS[f].at(q) } : S.mode ? { ...q, ...SOLO(q) } : q;
+  if (modeNow() === 'word' && f) return { ...q, ...spellPlan(q, s) };
+  return f ? { ...q, ...FORMS[f].at(q) } : modeNow() ? { ...q, ...SOLO(q) } : q;
 }
 function drawPics(s, q, X, t, sky) {
   const W = cv.width,
@@ -10987,7 +10975,7 @@ function drawBlock(s, b, x, y, t, k) {
     dim = w => (t < w.t ? old : 1),
     cols = K.cut[world.kind === 'mural' ? s.seed % 3 : s.sc.pal];
   if (b.how === 'spell') return drawSpell(s, b, x, y, mw, mh, t);
-  if (b.how === 'orbit') return drawOrbit(s, b, x, y, t);
+  if (b.how === 'orbit') return drawOrbit(s, b, x, t);
   if (b.how === 'arc') return drawArc(s, words, x, y, b.w * Math.min(W, H * 1.25), cols, age, t, size);
   if (b.how === 'plate' || b.how === 'balloons') {
     const air = b.how === 'balloons',
@@ -11289,9 +11277,9 @@ function stopsNear(C, t) {
   if (world.kind === 'road') return A.filter(s => Math.abs(s.x - C.x) < 1.25 && Math.abs(s.y - C.y) < 1.1);
   const r = 0.5 / C.z + 0.55,
     M = new Map();
-  for (const s of A) {
+  for (const s of [...A, ...world.spare]) {
     if (Math.abs(s.x - C.x) > r || Math.abs(s.y - C.y) > r) continue;
-    const k = s.k || s.kind;
+    const k = s.k || s.kind + (s.row ?? '');
     if (!M.has(k) || t >= s.t - s.lead) M.set(k, s);
   }
   return [...M.values()];
@@ -11331,6 +11319,7 @@ function drawStrip(C, t, star) {
       if (inPic()) drawMarks(s, Q.get(s), X(s), t);
     }
     else if (s.kind === 'rest') drawRest(s, X(s), t);
+    else if (pen.mode === 'none' && s.kind === 'title') drawRest({ ...s, pics: [], row: 7 }, X(s), t);
   });
   each(s => drawSet(s, X(s), C.x, t, true));
   if (star) {
@@ -11345,7 +11334,7 @@ function drawStrip(C, t, star) {
     Object.assign(
       s => {
         if (s.kind === 'line') say(s) && drawWords(s, Q.get(s), X(s), t, false);
-        else if (s.kind === 'title' && !pen.hush) drawTitle(s, X(s), t);
+        else if (s.kind === 'title' && !pen.hush && pen.mode !== 'none') drawTitle(s, X(s), t);
       },
       { words: 1 }
     )
@@ -11392,8 +11381,19 @@ function collage(t) {
     return;
   }
   if (s.L && s.L.cho) C.z *= 1 + 0.014 * (b.i % 4 ? 0.3 : 1) * b.p;
-  if (world.kind === 'mural') drawWall(C.x, C.y, C.z);
-  through(C, () => drawStrip(C, t, true));
+  const view = (C, star) => {
+    if (world.kind === 'mural') drawWall(C.x, C.y, C.z);
+    through(C, () => drawStrip(C, t, star));
+  };
+  if (C.from && C.k < 1) {
+    view(C.from);
+    pen.hits = [];
+    pen.box = null;
+    const next = onSheet('next', () => view(C, true));
+    g.globalAlpha = C.k;
+    g.drawImage(next, 0, 0);
+    g.globalAlpha = 1;
+  } else view(C, true);
   if (pen.box) {
     const q = pen.box,
       fx = v => W / 2 + (v - W / 2) * C.z,
@@ -11437,40 +11437,63 @@ const paved = [
 ];
 function scrollPlan(all) {
   const L = world.st.filter(s => s.kind !== 'end'),
-    end = lastOf(L).x + 0.5,
-    full = end - L[0].x + 0.5,
-    rows_ = Math.max(1, all ? Math.round(Math.sqrt(full * 1.2)) : Math.floor(Math.sqrt(full) + 0.12)),
-    len = all ? full : Math.min(full, rows_ * rows_),
-    per = Math.max(1, Math.ceil(len / rows_ / 0.99));
-  return { rows: rows_, per, n: rows_ * per, step: len / (rows_ * per), a: end - len + len / (rows_ * per) / 2 };
+    cut = L.map((s, i) => (i ? (L[i - 1].x + s.x) / 2 : s.x - 0.5)).concat(lastOf(L).x + 0.5),
+    full = lastOf(cut) - cut[0],
+    R = Math.max(1, all ? Math.round(Math.sqrt(full * 1.2)) : Math.floor(Math.sqrt(full) + 0.12)),
+    rows = [];
+  if (all) {
+    const at = [0];
+    for (let r = 1; r < R; r++) {
+      const want = cut[0] + (full * r) / R,
+        far = i => Math.abs(cut[i] - want) - (L[i].sc !== L[i - 1].sc ? 0.5 : 0);
+      let b = lastOf(at) + 1;
+      for (let i = b; i < L.length - (R - 1 - r); i++) if (far(i) < far(b)) b = i;
+      at.push(b);
+    }
+    at.push(L.length);
+    for (let r = 0; r < R; r++) rows.push({ a: cut[at[r]], len: cut[at[r + 1]] - cut[at[r]] });
+  } else
+    for (let r = 0, z = L.length; r < R && z > 0; r++) {
+      let i = z - 1;
+      while (i > 0 && cut[z] - cut[i - 1] <= R + 0.01) i--;
+      rows.unshift({ a: cut[i], len: cut[z] - cut[i] });
+      z = i;
+    }
+  for (const q of rows) q.per = Math.max(1, Math.ceil(q.len / 0.99));
+  return {
+    R: rows.length,
+    rows,
+    tiles: rows.flatMap((q, r) => Array.from({ length: q.per }, (_, c) => ({ x: q.a + (q.len / q.per) * (c + 0.5), step: q.len / q.per, r, c })))
+  };
 }
 const levelAt = x => {
   const A = world.st.filter(s => s.kind !== 'end'),
     i = A.findIndex(s => s.x >= x),
     q = i < 0 ? lastOf(A) : A[i],
-    p = A[i - 1] || q;
-  return q === p ? q.y : p.y + (q.y - p.y) * ease((x - p.x) / (q.x - p.x));
+    p = A[i - 1] || q,
+    d = q.x - p.x;
+  return q === p ? q.y : p.y + (q.y - p.y) * ease((x - p.x - 0.36) / (d - 0.72));
 };
 function snapScroll(n, w = 560, all = false) {
-  const key = [world.no, cv.width, cv.height, w, all].join();
+  const key = [world.no, cv.width, cv.height, w, all, pen.mode].join();
   if (paved[+all].key !== key) paved[+all] = { key, A: [], P: scrollPlan(all) };
   const { A: done, P } = paved[+all];
-  while (n-- > 0 && done.length < P.n) {
-    const x = P.a + P.step * done.length,
+  while (n-- > 0 && done.length < P.tiles.length) {
+    const { x, step } = P.tiles[done.length],
       { box, beat, at } = pen,
       lack = lacks.length,
       c = document.createElement('canvas'),
       q = c.getContext('2d'),
       H = cv.height;
-    c.width = Math.round(P.step * w);
+    c.width = Math.round(step * w);
     c.height = Math.round(w * (H / cv.width));
     q.imageSmoothingQuality = 'high';
     Object.assign(pen, { at: null, beat: { ...beat, p: 0 }, flat: 1 });
-    const A = [0, 1].map(k => levelAt(x + (k - 0.5) * P.step)),
-      N = Math.abs(A[1] - A[0]) > 0.01 || Math.abs(levelAt(x) - A[0]) > 0.01 ? 8 : 1,
-      v = P.step / N;
+    const A = [0, 1].map(k => levelAt(x + (k - 0.5) * step)),
+      N = Math.abs(A[1] - A[0]) > 0.01 || Math.abs(levelAt(x) - A[0]) > 0.01 ? 24 : 1,
+      v = step / N;
     for (let i = 0; i < N; i++) {
-      const X = x - P.step / 2 + v * (i + 0.5),
+      const X = x - step / 2 + v * (i + 0.5),
         y0 = levelAt(X - v / 2),
         y1 = levelAt(X + v / 2),
         s = onSheet('scroll', () => drawStrip({ x: X, y: (y0 + y1) / 2, z: 1, i: 0 }, 1e6));
@@ -11490,32 +11513,27 @@ function snapScroll(n, w = 560, all = false) {
     if (lacks.length > lack) return false;
     done.push(c);
   }
-  return done.length >= P.n;
+  return done.length >= P.tiles.length;
 }
 function spread(W, H, gap = H * 0.011, all = false) {
-  const {
-      A,
-      P: { rows: R, per }
-    } = paved[+all],
-    K = skinNow(),
-    h = (H - gap * (R + 1)) / R,
-    w = (W - gap * 2) / per;
-  g.fillStyle = K.rim;
+  const { A, P } = paved[+all],
+    h0 = (H - gap * (P.R + 1)) / P.R;
+  let y = gap;
+  g.fillStyle = skinNow().rim;
   g.fillRect(0, 0, W, H);
-  for (let r = 0; r < R; r++) {
-    const y = gap + r * (h + gap);
+  P.rows.forEach((q, r) => {
+    const w = (W - gap * 2) / q.per,
+      c0 = A[P.tiles.findIndex(t => t.r === r)],
+      ch = c0 ? (w * c0.height) / c0.width : h0,
+      h = all ? ch : h0;
     g.save();
     g.beginPath();
     g.rect(gap, y, W - gap * 2, h);
     g.clip();
-    for (let i = 0; i < per; i++) {
-      const c = A[r * per + i];
-      if (!c) continue;
-      const ch = (w * c.height) / c.width;
-      g.drawImage(c, gap + i * w, y - (ch - h) * 0.55, w + 1, ch);
-    }
+    P.tiles.forEach((t, i) => t.r === r && A[i] && g.drawImage(A[i], gap + t.c * w, y - (ch - h) * 0.55, w + 1, ch));
     g.restore();
-  }
+    y += h + gap;
+  });
 }
 function drawScroll(s, t) {
   const W = cv.width,
@@ -11525,9 +11543,9 @@ function drawScroll(s, t) {
   const k = ease(a / 3.4),
     big = onSheet('spread', () => spread(W, H)),
     C = camAt(s.t - s.lead - 1e-3),
-    { rows: R, per, step } = paved[0].P,
+    { R, rows } = paved[0].P,
     gap = H * 0.011,
-    w1 = (W - gap * 2) / per / step,
+    w1 = (W - gap * 2) / lastOf(rows).len,
     h1 = (H - gap * (R + 1)) / R,
     cx = W - gap - w1 * (s.x + 0.5 - C.x),
     cy = H - gap - h1 * 0.45 - (w1 * H) / W / 20,
@@ -11550,9 +11568,7 @@ function drawScroll(s, t) {
         G.addColorStop(0.12, '#000');
         G.addColorStop(0.88, '#000');
         G.addColorStop(1, e);
-        g.globalCompositeOperation = 'destination-in';
-        g.fillStyle = G;
-        g.fillRect(0, 0, W, H);
+        keepIn(G);
       }
     });
     g.globalAlpha = clamp(1 - k / 0.3);
@@ -11563,14 +11579,20 @@ function drawScroll(s, t) {
   g.restore();
   drawBye(a - 2.6);
 }
-async function wholePic(P, going = () => true) {
+async function wholePic(P, going = () => true, words = true) {
   const W = cv.width,
     H = cv.height,
     road = world.kind === 'road',
     sure = async fn => {
       for (let i = 0; i < 9 && going(); i++) {
         lacks.length = 0;
-        const r = fn();
+        pen.mode = !words ? 'none' : inPic() ? null : 'word';
+        let r;
+        try {
+          r = fn();
+        } finally {
+          pen.mode = null;
+        }
         if (!lacks.length) return r;
         await Promise.all(lacks.splice(0));
       }
@@ -11580,34 +11602,51 @@ async function wholePic(P, going = () => true) {
   await needWorld();
   if (!going()) return;
   if (road) {
-    const { rows: R, per, step } = scrollPlan(true),
-      w = Math.round(Math.min(W * 0.7, 8000 / (per * step))),
+    const { rows } = scrollPlan(true),
+      long = Math.max(...rows.map(q => q.len)),
+      w = Math.round(Math.min(W * 0.7, 8000 / long, Math.sqrt((PIC_MAX * 0.96) / ((long * long * H * rows.reduce((a, q) => a + 1 / q.len, 0)) / W)))),
       gap = Math.round(w * 0.012);
     while (going() && !(await sure(() => snapScroll(1, w, true)))) await rest();
     if (!going()) return;
-    P.width = Math.round(per * step * w) + gap * 2;
-    P.height = Math.round((w * H) / W) * R + gap * (R + 1);
+    const inner = Math.round(long * w);
+    P.width = inner + gap * 2;
+    P.height = Math.round(rows.reduce((a, q) => a + ((inner / q.len) * H) / W + gap, gap));
     onCanvas(P, () => spread(P.width, P.height, gap, true));
     paved[1] = { key: '', A: [] };
   } else {
     const A = world.st.filter(s => s.kind === 'line' || s.kind === 'title'),
       [X, Y] = ['x', 'y'].map(k => [Math.min(...A.map(s => s[k])) - 0.5, Math.max(...A.map(s => s[k])) + 0.5]),
       z = 0.97 / Math.max(X[1] - X[0], Y[1] - Y[0]),
-      n = clamp(Math.floor(0.55 / z), 1, 4);
+      n = clamp(Math.ceil((X[1] - X[0]) * 0.55), 1, Math.min(4, Math.floor(Math.sqrt(PIC_MAX / (W * H))))),
+      rowsRight = fn => {
+        const cells = [...world.st.filter(s => !s.all && s.kind !== 'end'), ...world.spare],
+          was = cells.map(s => s.x);
+        for (const s of cells) if (Math.round(s.y / STEP) % 2) s.x = X[0] + X[1] - s.x;
+        pen.flat = 1;
+        try {
+          return fn();
+        } finally {
+          cells.forEach((s, i) => (s.x = was[i]));
+          pen.flat = 0;
+        }
+      };
     P.width = W * n;
-    P.height = H * n;
+    P.height = Math.min(H * n, Math.round(H * n * z * (Y[1] - Y[0] + 0.1)));
+    const off = (H * n - P.height) / 2;
     const q = P.ctx || (P.ctx = P.getContext('2d', { alpha: false }));
     for (let j = 0; j < n; j++)
       for (let i = 0; i < n; i++) {
         const C = { x: (X[0] + X[1]) / 2 + (i - (n - 1) / 2) / (z * n), y: (Y[0] + Y[1]) / 2 + (j - (n - 1) / 2) / (z * n), z: z * n, i: 0 },
           c = await sure(() =>
-            onSheet('whole', () => {
-              drawWall(C.x, C.y, C.z);
-              through(C, () => drawStrip(C, 1e6));
-            })
+            rowsRight(() =>
+              onSheet('whole', () => {
+                drawWall(C.x, C.y, C.z);
+                through(C, () => drawStrip(C, 1e6));
+              })
+            )
           );
         if (!going()) return;
-        q.drawImage(c, i * W, j * H);
+        q.drawImage(c, i * W, j * H - off);
         await rest();
       }
   }
@@ -12773,7 +12812,7 @@ async function makeDemo() {
 }
 ;
 /* js/flow/look.js */
-const LOOK_KEYS = ['style', 'paper', 'mode', 'face', 'size', 'pen', 'play'];
+const LOOK_KEYS = ['style', 'paper', 'mode', 'face', 'size', 'pen', 'play', 'vary'];
 const putOn = (P, id) => Object.assign(P, { style: id, paper: '' }),
   rankNow = () => rankStyles([S.ttl, ...S.lines.map(x => x.text + ' ' + (x.tr || ''))].join('\n')),
   firstLook = style => {
@@ -13165,13 +13204,11 @@ function wakeMedia() {
         .catch(() => {});
 }
 bus.on('back', wakeMedia);
-async function restore(d) {
-  if (!d || !d.lines)
-    try {
-      d = JSON.parse(localStorage.getItem(KEY));
-    } catch (e) {
-      d = null;
-    }
+async function restore() {
+  let d = null;
+  try {
+    d = JSON.parse(localStorage.getItem(KEY));
+  } catch (e) {}
   if (d && d.lines && !d.demo) {
     setState(cleanProject(d));
   }
@@ -13300,6 +13337,7 @@ function cleanProject(d) {
         face: FONTS[o.face] ? o.face : null,
         pen: o.pen !== false,
         play: o.play !== false,
+        vary: o.vary === true,
         size: num(o.size ?? o.ink?.s, 0.5, 1.5, 1)
       };
     };
@@ -13951,10 +13989,9 @@ function melt(ms = 260) {
     if (melting === m) ghost.hidden = true;
   };
 }
-function tween(ms, fn, end) {
+function tween(ms, fn) {
   if (calm.matches) {
     fn(1);
-    end && end();
     return () => {};
   }
   const t0 = performance.now();
@@ -13964,10 +14001,7 @@ function tween(ms, fn, end) {
     const p = clamp((performance.now() - t0) / ms);
     fn(out(p));
     if (p < 1) requestAnimationFrame(go);
-    else {
-      on = false;
-      end && end();
-    }
+    else on = false;
   };
   go();
   return () => (on = false);
@@ -16534,7 +16568,6 @@ function openTap(i) {
 function playTap(note) {
   tap.phase = 'tap';
   tap.at = [];
-  tap.hitAt = 0;
   setRate(tapSpeed);
   tapHint(note || '');
   tapView();
@@ -16935,14 +16968,8 @@ const RU = 24,
   PY = 90,
   PH = 24,
   WY = 120;
-let WH = 48,
-  TH = 174;
-function setTall(h) {
-  WH = h;
-  TH = WY + h + 6;
-  $('time').style.setProperty('--wave-h', h + 'px');
-  if (fineOn) drawTL();
-}
+const WH = 48 /* 歌声那一行有多高 */,
+  TH = WY + WH + 6;
 const CY = LY + 29,
   CH = 25,
   FONT = 'system-ui,"PingFang SC","Microsoft YaHei",sans-serif';
@@ -16979,7 +17006,8 @@ function slideTo(v, x) {
     drawTL();
   });
 }
-function zoomBy(k, cx = anchor()) {
+function zoomBy(k) {
+  const cx = anchor();
   const v = clamp(pps * k, Math.max(1, box.clientWidth / dur), 400);
   slideTo(v, Math.max(0, T(cx) - cx / v));
 }
@@ -17178,11 +17206,6 @@ function drawTL() {
   box_(px - 5.5, 0, 11, 14, [3, 3, 6, 6]);
   c2.fill();
   dragTip();
-}
-function lookAt(t, k = 0) {
-  sliding();
-  box.scrollLeft = Math.max(0, t * pps - box.clientWidth * k);
-  drawTL();
 }
 function homeZoom() {
   const w = box.clientWidth,
@@ -17479,138 +17502,6 @@ function hitShot(x) {
     i = world.sc.findLastIndex(c => c.t <= t);
   return i >= 0 && t < sceneEnd(i) ? { k: 'pic', s: show.find(s => s.t >= world.sc[i].t) } : null;
 }
-;
-/* js/ui/split.js */
-const TALL = 'lyric-tl-h',
-  TALL0 = 48,
-  TALL_MIN = 24;
-let tallWant = +mem(TALL) || TALL0,
-  tallDrag = null;
-const tallMax = () => Math.max(TALL_MIN, Math.min(260, WH + $('stage').clientHeight - 160)),
-  fitTall = () => setTall(narrow.matches ? TALL0 : clamp(tallWant, TALL_MIN, tallMax()));
-function putTall(h, keep) {
-  tallWant = Math.round(clamp(h, TALL_MIN, tallMax()));
-  fitTall();
-  $('split').setAttribute('aria-valuenow', tallWant);
-  if (keep) mem(TALL, tallWant === TALL0 ? null : tallWant);
-  paint();
-}
-$('split').onpointerdown = e => {
-  if (e.button) return;
-  e.preventDefault();
-  $('split').setPointerCapture(e.pointerId);
-  tallDrag = { y: e.clientY, h: WH };
-};
-$('split').onpointermove = e => tallDrag && putTall(tallDrag.h + tallDrag.y - e.clientY);
-$('split').onpointerup = $('split').onpointercancel = () => {
-  if (tallDrag) putTall(tallWant, true);
-  tallDrag = null;
-};
-$('split').ondblclick = () => putTall(TALL0, true);
-$('split').onkeydown = e => {
-  const d = { ArrowUp: 12, ArrowDown: -12 }[e.key];
-  if (!d) return;
-  e.preventDefault();
-  e.stopPropagation();
-  putTall(WH + d, true);
-};
-addEventListener('resize', fitTall);
-bus.on('fine', on => on && requestAnimationFrame(fitTall));
-;
-/* js/ui/minimap.js */
-const mini = $('mini'),
-  m3 = mini.getContext('2d'),
-  MH = 20;
-let miniDrag = null;
-const miniT = e => clamp((e.clientX - mini.getBoundingClientRect().left) / mini.clientWidth) * dur,
-  seen = () => [T(0), T(box.clientWidth)];
-function drawMini() {
-  const d = devicePixelRatio || 1,
-    w = mini.clientWidth;
-  if (!fineOn || !w || !buf) return;
-  if (mini.width !== Math.round(w * d)) {
-    mini.width = Math.round(w * d);
-    mini.height = MH * d;
-  }
-  const x_ = t => (t / dur) * w;
-  m3.setTransform(d, 0, 0, d, 0, 0);
-  m3.fillStyle = skin.panel;
-  m3.fillRect(0, 0, w, MH);
-  m3.font = '11px system-ui,"Microsoft YaHei",sans-serif';
-  m3.textBaseline = 'middle';
-  SECS.forEach((s, i) => {
-    const cho = s.cho,
-      a = x_(s.a),
-      z = Math.max(1, x_(s.b) - a - 2);
-    m3.fillStyle = cho ? skin.cho : i % 2 ? skin.secb : skin.seca;
-    m3.fillRect(a, 3, z, MH - 6);
-    if (cho && z > 30) {
-      m3.fillStyle = skin.chot;
-      m3.fillText('副歌', a + 5, MH / 2 + 0.5);
-    }
-  });
-  m3.fillStyle = '#e2660f';
-  for (const s of show)
-    if (bad.has(s.i)) {
-      m3.beginPath();
-      m3.arc(x_(s.t), MH - 4, 2.5, 0, 7);
-      m3.fill();
-    }
-  const [a, b] = seen();
-  if (b - a < dur * 0.995) {
-    m3.globalAlpha = 0.55;
-    m3.fillStyle = skin.panel;
-    m3.fillRect(0, 0, x_(a), MH);
-    m3.fillRect(x_(b), 0, w - x_(b), MH);
-    m3.globalAlpha = 1;
-    m3.strokeStyle = skin.ink;
-    m3.lineWidth = 1.5;
-    m3.beginPath();
-    m3.roundRect(x_(a) + 1, 1, Math.max(4, x_(b - a) - 2), MH - 2, 4);
-    m3.stroke();
-  }
-  m3.fillStyle = skin.ink;
-  m3.fillRect(x_(now()) - 1, 0, 2, MH);
-}
-const miniSeek = (t, go = seek) => {
-  go(t);
-  const [a, b] = seen();
-  if (t < a || t > b) lookAt(t, 0.3);
-};
-mini.onpointerdown = e => {
-  if (!buf || busy || tap || e.button) return;
-  mini.setPointerCapture(e.pointerId);
-  const t = miniT(e),
-    [a, b] = seen();
-  miniDrag = { t, x: e.clientX, a, pan: b - a < dur * 0.995 && t >= a && t <= b };
-  if (!miniDrag.pan) miniSeek(t);
-};
-mini.onpointermove = e => {
-  const D = miniDrag,
-    t = miniT(e);
-  if (!D) {
-    const [a, b] = buf ? seen() : [0, 0];
-    mini.style.cursor = b - a < dur * 0.995 && t >= a && t <= b ? 'grab' : 'pointer';
-    return;
-  }
-  if (!D.moved && Math.abs(e.clientX - D.x) < 3) return;
-  D.moved = true;
-  if (D.pan) {
-    lookAway();
-    lookAt(D.a + t - D.t);
-  } else miniSeek(t, scrub);
-};
-mini.onpointerup = mini.onpointercancel = e => {
-  const D = miniDrag;
-  miniDrag = null;
-  if (!D || (D.pan && D.moved) || dropHead()) return;
-  if (D.pan && e.type === 'pointerup') seek(D.t);
-  const x = !playing && lineAt(now());
-  if (x) select(x.i, false);
-};
-bus.on('paint bad fine edited song skin', drawMini);
-box.addEventListener('scroll', drawMini);
-new ResizeObserver(drawMini).observe(mini);
 ;
 /* js/ui/own.js */
 async function takeMedia(f) {
@@ -18232,6 +18123,12 @@ $('penOn').onchange = e => {
   after();
   showOff();
 };
+$('varyOn').onchange = e => {
+  melt();
+  S.vary = e.target.checked;
+  after();
+  showOff();
+};
 $('playOn').onchange = e => {
   melt();
   S.play = e.target.checked;
@@ -18261,12 +18158,13 @@ function looksForm() {
   for (const b of $('modes').children) press(b, b.dataset.v === S.mode);
   $('penOn').checked = S.pen;
   $('playOn').checked = S.play;
+  $('varyOn').checked = S.vary;
   $('playL').hidden = S.mode !== 'word';
 }
 bus.on('step', p => ['pick', 'edit'].includes(p) && looksMove());
 let looksT = 0;
 const big3 = mk('canvas'),
-  looksKey = () => JSON.stringify([S.ratio, S.ttl, S.sub, S.trOn, S.pen, S.play, S.seed, S.mode, S.mine.length, show.length > 0].concat(S.lines.slice(0, 14).map(x => [withBreaks(x), x.tr, x.at, x.icon, x.shot, x.act])));
+  looksKey = () => JSON.stringify([S.ratio, S.ttl, S.sub, S.trOn, S.pen, S.play, S.vary, S.seed, S.mode, S.mine.length, show.length > 0].concat(S.lines.slice(0, 14).map(x => [withBreaks(x), x.tr, x.at, x.icon, x.shot, x.act])));
 function looksSoon(ms = 200) {
   clearTimeout(looksT);
   if (looksOn()) looksT = setTimeout(() => later(looksDraw), ms);
@@ -18889,6 +18787,10 @@ $('toDone').onclick = () => {
   $('done').scrollTop = 0;
 };
 $('doneX').onclick = () => (S.demo ? $('pickSong').click() : go('export'));
+$('doneW').onclick = () => {
+  go('export');
+  setKind('whole');
+};
 $('doneE').onclick = () => openSide('list');
 ;
 /* js/ui/tune.js */
@@ -19190,7 +19092,9 @@ async function drawStill() {
     P = $('cprev');
   if (cov.whole) {
     $('csafe').hidden = true;
-    await wholePic(P, () => me === covNo);
+    fullSize(true);
+    await wholePic(P, () => me === covNo, cov.words);
+    if (me === covNo) fullSize(false);
     return;
   }
   const t = still(now());
@@ -19221,17 +19125,27 @@ function covView() {
   $('covV').hidden = !cov || playing || busy;
   if (cov && !cov.whole && !playing && !busy) covSoon();
 }
+let wholeDone = null;
+function wholeNew(words) {
+  cov = { whole: 1, words };
+  for (const b of $('wWords').children) press(b, !!b.dataset.v === words);
+  shrinkTo($('cprev'), cv, 90);
+  covView();
+  wholeDone = drawStill();
+}
+$('wWords').onclick = e => {
+  const v = e.target.dataset.v;
+  if (v != null && cov?.whole && !!v !== cov.words) wholeNew(!!v);
+};
 bus.on('kind', async k => {
   cov = null;
   covNo++;
+  fullSize(false);
   covView();
   if (!['cover', 'whole'].includes(k)) return;
   stop();
   if (k === 'whole') {
-    cov = { whole: 1 };
-    shrinkTo($('cprev'), cv, 90);
-    covView();
-    drawStill();
+    wholeNew(true);
     return;
   }
   if (covFor !== S.file + S.ttl + S.sub) {
@@ -19267,9 +19181,11 @@ for (const id of ['cttl', 'csub', 'cr', 'cy', 'csize', 'clyr'])
 bus.on('play paint', covView);
 async function saveStill() {
   stop();
-  await drawStill();
+  const c = cov;
+  await (c.whole ? wholeDone : drawStill());
+  if (cov !== c) return null;
   const b = await new Promise(ok => $('cprev').toBlob(ok, 'image/jpeg', 0.92));
-  return saveFile(fileName(cov.whole ? ' 整幅画.jpg' : ' 封面.jpg'), b);
+  return { n: fileName(c.whole ? (c.words ? ' 画报.jpg' : ' 画报 无字.jpg') : ' 封面.jpg'), b };
 }
 ;
 /* js/ui/export.js */
@@ -19278,7 +19194,7 @@ let kind = 'video',
   queue = ''; /* 一次导出几个版本时，现在是第几个 */
 const KINDS = {
   video: { t: '导出视频', go: '导出视频', note: '' },
-  whole: { t: '整幅长画', go: '保存成图片', note: '', use: '一张大图，当海报、当配图' },
+  whole: { t: '整幅画报', go: '保存成图片', note: '', use: '一张大图，带不带歌词都行' },
   cover: { t: '封面图', go: '保存封面', note: '拖画面下面的进度条挑一帧，标题在这里改。', use: 'JPG' },
   sub: { t: '歌词、字幕文件', go: '保存成文件', note: '只要歌词和时间。放进剪映、Premiere 用 SRT；传到音乐平台用 LRC。', use: 'LRC、SRT、TTML……' }
 };
@@ -19328,14 +19244,17 @@ function expForm() {
   $('expT').textContent = K.t;
   $('expB').hidden = kind === 'video';
   for (const e of $('eForm').querySelectorAll('[data-for]')) e.hidden = !e.dataset.for.split(' ').includes(kind);
-  const note = kind === 'whole' ? (world.kind === 'road' ? '整首歌走过的路，从头到尾铺成一张图。' : '整首歌拼成的这张大画。') + '拼一次要等几秒。' : K.note;
+  const note = kind === 'whole' ? `全部 ${show.length} 句的画面都在这一张图上${S.vary ? '' : '，唱过好几遍的只画一次'}。拼一次要等一会儿。` : K.note;
   $('eNote').textContent = note;
   $('eNote').hidden = !note;
   $('eSum').textContent = SIZES[S.ratio].map(n => Math.round(n * qual().k)).join(' × ') + guess_();
   $('expGo').textContent = made && made.k === kind ? '再导出一次' : K.go;
   $('allGo').hidden = kind !== 'video' || S.outs.length < 2;
   $('allGo').textContent = `${S.outs.length} 个版本一次导出`;
-  $('expSave').hidden = !made || made.k !== kind;
+  const ready_ = !!made && made.k === kind;
+  $('expSave').hidden = !ready_;
+  $('expSave').classList.toggle('main', ALBUM);
+  $('expGo').classList.toggle('main', !(ALBUM && ready_));
   $('aud').hidden = kind !== 'video' || aud === 'aac';
   const part = useClip && S.clip,
     words = ['video', 'sub'].includes(kind),
@@ -19386,7 +19305,7 @@ async function audNote() {
     aud === 'opus'
       ? '这个浏览器只能导出 Opus 格式的声音，部分手机和剪辑软件放不出来。换最新版的 Edge 或 Chrome 打开再导出，一般就能用通用的 AAC。'
       : aud === 'live'
-        ? '这个浏览器不支持快速导出，会边放边录，歌多长就要等多久。用最新版的 Edge 或 Chrome 会快很多。'
+        ? '这个浏览器不支持快速导出，会边放边录，歌多长就要等多久。' + (IOS ? '系统升到 iOS 26 以上，或者用电脑做，会快很多。' : '用最新版的 Edge 或 Chrome 会快很多。')
         : '';
   expForm();
 }
@@ -19438,6 +19357,7 @@ async function make(a, b) {
     t0 = performance.now(),
     FPS = is60() ? 60 : 30;
   refreshState();
+  fullSize(true);
   $('tbox').hidden = $('tbar').hidden = true;
   $('prog').hidden = $('expX').hidden = false;
   $('prog').value = 0;
@@ -19475,6 +19395,7 @@ async function make(a, b) {
     console.warn(e);
   }
   setBusy(false);
+  fullSize(false);
   cue(keep);
   $('prog').hidden = $('expX').hidden = true;
   refreshState();
@@ -19500,14 +19421,14 @@ async function exportVideo(all) {
     if (!r) break;
     const item = { b: r.f, n: fileName(outTag() + extOf_(r)) };
     L.push(item);
-    if (!hosted && all) {
+    if (all) {
       let bytes = r.f.size;
       for (let i = L.length - 2; i >= 0 && L[i].b; i--) {
         bytes += L[i].b.size;
         if (bytes > 128 * 1024 * 1024) L[i].b = null;
       }
     }
-    if (!hosted) msg = await saveFile(item.n, item.b);
+    msg = ALBUM ? ALBUM_SAY : saveFile(item.n, item.b);
   }
   queue = '';
   const why = $('expMsg').textContent;
@@ -19516,38 +19437,53 @@ async function exportVideo(all) {
   if (!L.length) return;
   made = { k: kind, L: L.filter(q => q.b) };
   expForm();
-  $('expSave').textContent = hosted ? '保存视频' : made.L.length < L.length ? '再下载最近 ' + made.L.length + ' 个' : '再下载一次';
+  if (!ALBUM) $('expSave').textContent = made.L.length < L.length ? '再下载最近 ' + made.L.length + ' 个' : '再下载一次';
   $('expMsg').textContent =
     (L.length < K.length ? `做好了前 ${L.length} 个，后面的停下了。` : all ? `${L.length} 个版本都做好了。` : '视频做好了，') +
     (all ? '' : `${mb(L[0].b.size)} MB。`) +
     (aud === 'aac' ? '声音是 AAC，手机和剪辑软件都能放。' : '') +
     (made.L.length < L.length ? '较早的版本请在下载记录中查看。' : '') +
-    (hosted ? '点“保存视频”存到电脑。' : msg + (all ? '浏览器问要不要下载多个文件时，选允许。' : ''));
+    msg +
+    (all ? '浏览器问要不要下载多个文件时，选允许。' : '');
 }
+const ALBUM = (() => {
+    try {
+      return IOS && navigator.canShare({ files: [new File(['a'], 'a.jpg', { type: 'image/jpeg' })] });
+    } catch (e) {
+      return false;
+    }
+  })(),
+  ALBUM_SAY = '点“存到相册”，在弹出来的面板里选“存储”。';
+if (ALBUM) $('expSave').textContent = '存到相册';
 const subsNow = () =>
   SUBS[$('subF').value].make(
     subLines(useClip && S.clip /* 选了一段，字幕也只要那一段 */, $('subTr').checked, $('subOrigin').value === 'source'),
-    cv.width,
-    cv.height
+    ...SIZES[S.ratio]
   );
 $('subCopy').onclick = async () => {
   const ok = await copyText(subsNow());
   $('expMsg').textContent = ok ? '复制好了，去要用的地方粘贴。' : '没有复制成功，请点“保存成文件”。';
 };
-async function exportSubs() {
-  const f = SUBS[$('subF').value],
-    ext = hosted ? f.ext.replace('.', '_').toUpperCase() + '.txt' : f.ext;
-  $('expMsg').textContent = await saveFile(fileName(outTag() + ext), subsNow());
-}
 $('expGo').onclick = async () => {
   if (busy) return;
-  if (kind === 'sub') exportSubs();
-  else if (kind !== 'video') $('expMsg').textContent = await saveStill();
+  if (kind === 'sub') $('expMsg').textContent = saveFile(fileName(outTag() + SUBS[$('subF').value].ext), subsNow());
+  else if (kind !== 'video') {
+    if (kind === 'whole') $('expMsg').textContent = '正在拼，拼好就存……';
+    const q = await saveStill();
+    if (!q) return;
+    if (!q.b) $('expMsg').textContent = '没有存成，这张图对浏览器来说太大了，换电脑再试。';
+    else if (ALBUM) {
+      made = { k: kind, L: [q] };
+      expForm();
+      $('expMsg').textContent = '做好了。' + ALBUM_SAY;
+    } else $('expMsg').textContent = saveFile(q.n, q.b);
+  }
   else exportVideo();
 };
 $('allGo').onclick = () => busy || exportVideo(true);
-$('expSave').onclick = async () => {
-  for (const q of made.L) $('expMsg').textContent = await saveFile(q.n, q.b);
+$('expSave').onclick = () => {
+  if (ALBUM) navigator.share({ files: made.L.map(q => new File([q.b], q.n, { type: q.b.type })) }).catch(e => e.name === 'AbortError' || ($('expMsg').textContent = saveFile(made.L[0].n, made.L[0].b)));
+  else for (const q of made.L) $('expMsg').textContent = saveFile(q.n, q.b);
 };
 $('expX').onclick = () => setQuit(true);
 $('subOrigin').onchange = $('subF').onchange = expForm;
@@ -19659,117 +19595,6 @@ $('pastBtn').onclick = () => {
 };
 bus.on('state edited', () => ($('pastBtn').disabled = S.demo || !S.lines.length));
 ;
-/* js/ui/two.js */
-let two = null; /* { at: [开头按在几秒, 结尾按在几秒], on 正在听哪一处 } */
-const twoLine = k => show[+$(k ? 'twoB' : 'twoA').value];
-function openTwo(note = '') {
-  if (busy || tap || working || S.demo || !show.length) return;
-  flush();
-  stop();
-  two = { at: [null, null], on: -1 };
-  for (const [id, n] of [
-    ['twoA', 0],
-    ['twoB', show.length - 1]
-  ]) {
-    $(id).replaceChildren(...lineOpts());
-    $(id).value = n;
-  }
-  $('twoN').textContent = note || '歌词整体早了、晚了，或者越到后面越不准，用这个。';
-  twoForm();
-  $('dTwo').showModal();
-}
-const lateBy = k => two.at[k] - twoLine(k).t,
-  sayLate = d => (Math.abs(d) < 0.05 ? '很准' : `歌词${d > 0 ? '早' : '晚'}了 ${Math.abs(d).toFixed(2)} 秒`);
-function twoForm() {
-  if (!two) return;
-  const [a, b] = two.at;
-  for (const k of [0, 1]) {
-    $(k ? 'twoBt' : 'twoAt').textContent = two.at[k] != null ? sayLate(lateBy(k)) : '';
-    setIcon($(k ? 'twoBp' : 'twoAp'), two.on === k ? 'pause' : 'play', two.on === k ? '停下' : '听', false);
-  }
-  $('twoHit').disabled = two.on < 0;
-  $('twoHit').textContent = two.on < 0 ? '先点上面的“听”' : `唱到“${toks(S.lines[twoLine(two.on).i].text)[0]?.w || ''}”时，按这里或空格`;
-  $('twoOk').disabled = (a == null && b == null) || !twoMap();
-  $('twoOk').textContent = a != null && b != null ? '把整首歌拉匀' : '整首歌一起挪';
-}
-function twoMap() {
-  const [a, b] = two.at;
-  if (a == null || b == null) {
-    const d = lateBy(a == null ? 1 : 0);
-    return t => t + d;
-  }
-  const p = twoLine(0).t,
-    q = twoLine(1).t,
-    k = (b - a) / (q - p);
-  return q - p > 5 && k > 0.5 && k < 2 ? t => a + (t - p) * k : null;
-}
-function twoPlay(k) {
-  if (two.on === k) {
-    stop();
-    return;
-  }
-  setRate(1);
-  $('rate').value = '1';
-  start(Math.max(0, twoLine(k).t - 5)).then(() => {
-    if (!two) return;
-    two.on = k;
-    twoForm();
-  });
-}
-function twoHit() {
-  if (!two || two.on < 0 || !playing) return;
-  const k = two.on;
-  two.at[k] = Math.max(0, now() - lag);
-  stop();
-  twoForm();
-  if (two.at[1 - k] == null) $(k ? 'twoAp' : 'twoBp').focus();
-  else $('twoOk').focus();
-}
-$('twoAp').onclick = () => twoPlay(0);
-$('twoBp').onclick = () => twoPlay(1);
-$('twoHit').onclick = twoHit;
-for (const [id, k] of [
-  ['twoA', 0],
-  ['twoB', 1]
-])
-  $(id).onchange = () => {
-    stop();
-    two.at[k] = null;
-    twoForm();
-  };
-bus.on('play', () => {
-  if (!two || playing) return;
-  two.on = -1;
-  twoForm();
-});
-$('dTwo').addEventListener('keydown', e => {
-  if (e.code !== 'Space' || !two || two.on < 0) return;
-  e.preventDefault();
-  if (!e.repeat) twoHit();
-});
-$('dTwo').addEventListener('keyup', e => e.code === 'Space' && e.preventDefault());
-$('dTwo').addEventListener('close', () => {
-  stop();
-  two = null;
-});
-$('twoOk').onclick = () => {
-  const f = twoMap(),
-    both = two.at.every(t => t != null);
-  if (!f) return;
-  $('dTwo').close();
-  keepPast('整首校准之前');
-  mapTimes(f);
-  after();
-  bus.emit('times');
-  say(both ? '整首歌已经拉匀，听听看。不满意点“撤销”。' : '整首歌已经一起挪好，听听看。不满意点“撤销”。', 1);
-  showLine();
-  start(Math.max(0, show[0].t - 1));
-};
-$('twoBtn').onclick = () => {
-  $('mTap').hidePopover();
-  openTwo();
-};
-;
 /* js/ui/swap.js */
 $('swapBtn').onclick = () => $('fSwap').click();
 onFiles('fSwap', async ([f]) => {
@@ -19781,7 +19606,7 @@ onFiles('fSwap', async ([f]) => {
     return;
   }
   if (r.d == null) {
-    openTwo('换好了，但两个音源差别比较大，没法自动对上。跟着听一下头尾，就能对齐。');
+    say('换好了，但两个音源差别比较大。在“细调”里点“重新对时间”，自动对一遍。', 1);
     return;
   }
   say(
@@ -19962,6 +19787,7 @@ function goBack() {
   cue(clamp(a.p || 0, 0, dur));
   paint();
 }
+$('inside').hidden = !/MicroMessenger|QQ\/|aweme|Weibo|XiaoHongShu|xhsdiscover/i.test(navigator.userAgent);
 async function boot() {
   sweepGone();
   let old = null;

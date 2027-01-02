@@ -19,6 +19,8 @@ function goBack() {
   cue(clamp(a.p || 0, 0, dur));
   paint();
 }
+/* 微信、抖音这些软件里打开的网页存不了文件，先说 */
+$('inside').hidden = !/MicroMessenger|QQ\/|aweme|Weibo|XiaoHongShu|xhsdiscover/i.test(navigator.userAgent);
 async function boot() {
   sweepGone();
   let old = null;

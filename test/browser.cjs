@@ -99,7 +99,15 @@ async function run() {
     await p.click('#eMore button[data-k=whole]');
     const whole = p.waitForEvent('download', { timeout: 60000 });
     await click('expGo');
-    assert.match((await whole).suggestedFilename(),/整幅画\.jpg$/);
+    assert.match((await whole).suggestedFilename(),/画报\.jpg$/);
+    /* 不带歌词的再来一张，和带歌词的不是同一张图 */
+    const look = () => p.evaluate(() => wholeDone.then(() => $('cprev').toDataURL('image/jpeg', .2)));
+    const had = await look();
+    await p.click('#wWords button:last-child');
+    assert.ok((await look()) !== had,'不带歌词的和带歌词的是同一张图');
+    const bare = p.waitForEvent('download', { timeout: 60000 });
+    await click('expGo');
+    assert.match((await bare).suggestedFilename(),/画报 无字\.jpg$/);
     await click('expB');
     /* 两个版本一次导出 */
     await p.click('#v-adv');

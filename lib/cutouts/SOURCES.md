@@ -190,8 +190,7 @@
 | turtle | 3 | https://www.inaturalist.org/photos/483304777 |
 | whale | 1 | https://www.inaturalist.org/photos/722924299 |
 | wolf | 1 | https://www.inaturalist.org/photos/607190588 |
-| wolf | 2 | https://www.inaturalist.org/photos/97065788 |
-| wolf | 3 | https://www.inaturalist.org/photos/147935857 |
+| wolf | 2 | https://www.inaturalist.org/photos/147935857 |
 | zebra | 1 | https://www.inaturalist.org/photos/37689807 |
 | zebra | 2 | https://www.inaturalist.org/photos/96190867 |
 | zebra | 3 | https://www.inaturalist.org/photos/573197331 |
@@ -256,7 +255,6 @@
 | car | 3 | https://commons.wikimedia.org/wiki/File:White_and_blue_vintage_car_near_the_Serdobol_cafe_in_Sortavala_2025.jpg |
 | taxi | 1 | https://commons.wikimedia.org/wiki/File:Chrysler_of_Yellow_cab_on_Universal_Studios_Japan.jpg |
 | taxi | 2 | https://commons.wikimedia.org/wiki/File:Yellow_cab_at_Universal_Studios_Florida_(May_2023).JPG |
-| taxi | 3 | https://commons.wikimedia.org/wiki/File:Universal_Studios_Hollywood_Yellow_cab.jpg |
 | bus | 1 | https://commons.wikimedia.org/wiki/File:2024_EV_Motors_Japan_F8_series2-City_Bus_10.5m_Hiroshima_Bus.jpg |
 | train | 1 | https://commons.wikimedia.org/wiki/File:South_Australian_Railways_C_class_steam_locomotive_number_6_(HTSA_GN13486).jpg |
 | train | 2 | https://commons.wikimedia.org/wiki/File:South_Australian_Railways_710_class_steam_locomotive_no_710_--_builder%27s_photo.jpg |

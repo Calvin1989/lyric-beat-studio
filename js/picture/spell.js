@@ -532,7 +532,7 @@ function oneRow(s, P, key) {
   return r;
 }
 /* 绕着主角写一圈，从左上往右上，越长绕得越多 */
-function drawOrbit(s, b, x, y, t) {
+function drawOrbit(s, b, x, t) {
   const on = pen.warm ? 1 : stillHere(s, t),
     u = Math.min(cv.width, cv.height),
     A = groupsOf(s),

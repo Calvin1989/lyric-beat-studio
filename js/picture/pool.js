@@ -1,6 +1,7 @@
 /* 做好的图放在这里：贴纸、字、纸片、远景，做一次很费时间，之后只是贴上去，镜头走到哪儿都不用现做。
-   按占多少地方算，放不下了先扔最久没用的。手机内存小，少放一点 */
-const ROOM = /Mobi|Android/.test(globalThis.navigator?.userAgent || '') ? 0.4 : 1;
+   按占多少地方算，放不下了先扔最久没用的。手机内存小，少放一点（ROOM） */
+/* 一张图最多多少像素。手机上再大就存不出来，是一张白的 */
+const PIC_MAX = ROOM < 1 ? 16e6 : 64e6;
 const pools = [];
 /* max 最多放多少百万像素 */
 function poolOf(max) {

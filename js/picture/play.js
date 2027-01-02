@@ -160,7 +160,7 @@ function dealActs() {
   return M;
 }
 function actOf(s) {
-  if (S.mode !== 'word' || s.kind !== 'line') return null;
+  if (modeNow() !== 'word' || s.kind !== 'line') return null;
   const k = skinNow().n + S.play;
   if (world.actsKey !== k) Object.assign(world, { actsKey: k, acts: dealActs() });
   return world.acts.get(s) || null;

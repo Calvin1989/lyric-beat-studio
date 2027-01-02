@@ -20,6 +20,8 @@ function cleanProject(d) {
         face: FONTS[o.face] ? o.face : null,
         pen: o.pen !== false,
         play: o.play !== false,
+        /* 早先做的项目没有这一项，还照原来的 */
+        vary: o.vary === true,
         size: num(o.size ?? o.ink?.s, 0.5, 1.5, 1)
       };
     };

@@ -56,6 +56,7 @@
       <!-- 首页 -->
       <section id="start" aria-label="首页">
         <div class="wrap">
+          <p id="inside" class="note" hidden>在这个软件里打开，做好的视频存不下来。点右上角的“…”，选“用浏览器打开”。</p>
           <div id="mine" hidden>
             <div class="row">
               <h2>我的项目</h2>
@@ -279,6 +280,10 @@
               <label class="chk">
                 <input type="checkbox" id="penOn" checked>
                 手绘线条，唱到重点词时画上去
+              </label>
+              <label class="chk">
+                <input type="checkbox" id="varyOn" checked>
+                同一句再唱到，换个画面
               </label>
               <label class="chk" id="playL">
                 <input type="checkbox" id="playOn" checked>
@@ -587,7 +592,10 @@
         </div>
         <div id="doneF">
           <button id="doneX" class="main big">导出视频</button>
-          <button id="doneE">细调<span>歌词、时间、照片</span></button>
+          <div class="row two">
+            <button id="doneW" title="整首歌的画铺成一张大图">存成画报</button>
+            <button id="doneE">细调</button>
+          </div>
         </div>
       </aside>
 
@@ -654,7 +662,6 @@
 
       <!-- 时间轴的工具：改句子、听人声、缩放。时间轴收起时一起收起 -->
       <section class="tools" aria-label="时间轴工具">
-        <div id="split" role="separator" aria-orientation="horizontal" aria-label="时间轴高度，上下键调整" tabindex="0" title="上下拖动改时间轴的高度，双击恢复"></div>
         <div class="ed">
           <button id="splitL" class="quiet" data-i="split" title="在播放头的位置分成两句 S">拆开</button>
           <button id="joinL" class="quiet" data-i="join" title="和下一句合并 M">合并</button>
@@ -681,7 +688,6 @@
           <span>画面</span>
           <span>歌声</span>
         </div>
-        <canvas id="mini" aria-label="全曲总览，点击跳转，拖动方框看别处"></canvas>
         <div id="tlbox">
           <div id="tlpad"><canvas id="tl" aria-label="时间轴，点击跳转，拖动歌词块改时间"></canvas></div>
         </div>
@@ -765,6 +771,12 @@
             </label>
             <button id="subCopy" class="wide">复制内容</button>
             <p class="dim">要传到音乐平台的，可以复制下来，贴进它上传歌词的地方。</p>
+          </div>
+          <div data-for="whole">
+            <div class="seg" id="wWords" role="group" aria-label="画报上要不要歌词">
+              <button data-v="1">带歌词</button>
+              <button data-v="">只要画</button>
+            </div>
           </div>
           <div data-for="cover">
             <label class="f">
@@ -859,10 +871,6 @@
           自动对齐整首歌
           <small>已确认的句子不动</small>
         </button>
-        <button id="twoBtn">
-          整首歌一起校准
-          <small>整体早了晚了，或者越到后面越不准</small>
-        </button>
         <label class="f">
           <span>
             整首提前或延后
@@ -900,28 +908,6 @@
       <div class="row">
         <span class="sp"></span>
         <button data-close>关闭</button>
-      </div>
-    </dialog>
-    <dialog id="dTwo">
-      <h2>整首歌一起校准</h2>
-      <p id="twoN" class="dim"></p>
-      <div class="tw">
-        <b>开头</b>
-        <select id="twoA" aria-label="开头用哪一句"></select>
-        <button id="twoAp">听</button>
-        <small id="twoAt" role="status"></small>
-      </div>
-      <div class="tw">
-        <b>结尾</b>
-        <select id="twoB" aria-label="结尾用哪一句"></select>
-        <button id="twoBp">听</button>
-        <small id="twoBt" role="status"></small>
-      </div>
-      <button id="twoHit" class="wide big"></button>
-      <div class="row">
-        <span class="sp"></span>
-        <button data-close>取消</button>
-        <button id="twoOk" class="main"></button>
       </div>
     </dialog>
     <dialog id="dMiss" aria-labelledby="missTitle">

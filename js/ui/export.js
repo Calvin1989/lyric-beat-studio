@@ -4,7 +4,7 @@ let kind = 'video',
   queue = ''; /* 一次导出几个版本时，现在是第几个 */
 const KINDS = {
   video: { t: '导出视频', go: '导出视频', note: '' },
-  whole: { t: '整幅长画', go: '保存成图片', note: '', use: '一张大图，当海报、当配图' },
+  whole: { t: '整幅画报', go: '保存成图片', note: '', use: '一张大图，带不带歌词都行' },
   cover: { t: '封面图', go: '保存封面', note: '拖画面下面的进度条挑一帧，标题在这里改。', use: 'JPG' },
   sub: { t: '歌词、字幕文件', go: '保存成文件', note: '只要歌词和时间。放进剪映、Premiere 用 SRT；传到音乐平台用 LRC。', use: 'LRC、SRT、TTML……' }
 };
@@ -56,14 +56,18 @@ function expForm() {
   $('expT').textContent = K.t;
   $('expB').hidden = kind === 'video';
   for (const e of $('eForm').querySelectorAll('[data-for]')) e.hidden = !e.dataset.for.split(' ').includes(kind);
-  const note = kind === 'whole' ? (world.kind === 'road' ? '整首歌走过的路，从头到尾铺成一张图。' : '整首歌拼成的这张大画。') + '拼一次要等几秒。' : K.note;
+  const note = kind === 'whole' ? `全部 ${show.length} 句的画面都在这一张图上${S.vary ? '' : '，唱过好几遍的只画一次'}。拼一次要等一会儿。` : K.note;
   $('eNote').textContent = note;
   $('eNote').hidden = !note;
   $('eSum').textContent = SIZES[S.ratio].map(n => Math.round(n * qual().k)).join(' × ') + guess_();
   $('expGo').textContent = made && made.k === kind ? '再导出一次' : K.go;
   $('allGo').hidden = kind !== 'video' || S.outs.length < 2;
   $('allGo').textContent = `${S.outs.length} 个版本一次导出`;
-  $('expSave').hidden = !made || made.k !== kind;
+  const ready_ = !!made && made.k === kind;
+  $('expSave').hidden = !ready_;
+  /* 要人自己点一下才存得进相册，做好以后就把它摆在最显眼的位置 */
+  $('expSave').classList.toggle('main', ALBUM);
+  $('expGo').classList.toggle('main', !(ALBUM && ready_));
   $('aud').hidden = kind !== 'video' || aud === 'aac';
   /* 导出前看一眼：漏掉的、没把握的先说清楚 */
   const part = useClip && S.clip,
@@ -119,7 +123,7 @@ async function audNote() {
     aud === 'opus'
       ? '这个浏览器只能导出 Opus 格式的声音，部分手机和剪辑软件放不出来。换最新版的 Edge 或 Chrome 打开再导出，一般就能用通用的 AAC。'
       : aud === 'live'
-        ? '这个浏览器不支持快速导出，会边放边录，歌多长就要等多久。用最新版的 Edge 或 Chrome 会快很多。'
+        ? '这个浏览器不支持快速导出，会边放边录，歌多长就要等多久。' + (IOS ? '系统升到 iOS 26 以上，或者用电脑做，会快很多。' : '用最新版的 Edge 或 Chrome 会快很多。')
         : '';
   expForm();
 }
@@ -175,6 +179,7 @@ async function make(a, b) {
     t0 = performance.now(),
     FPS = is60() ? 60 : 30;
   refreshState();
+  fullSize(true);
   $('tbox').hidden = $('tbar').hidden = true;
   $('prog').hidden = $('expX').hidden = false;
   $('prog').value = 0;
@@ -213,6 +218,7 @@ async function make(a, b) {
     console.warn(e);
   }
   setBusy(false);
+  fullSize(false);
   cue(keep);
   $('prog').hidden = $('expX').hidden = true;
   refreshState();
@@ -239,15 +245,15 @@ async function exportVideo(all) {
     if (!r) break;
     const item = { b: r.f, n: fileName(outTag() + extOf_(r)) };
     L.push(item);
-    /* 大批量下载时只保留最近的成品。托管环境要等手动保存，不能提前释放。 */
-    if (!hosted && all) {
+    /* 大批量下载时只保留最近的成品 */
+    if (all) {
       let bytes = r.f.size;
       for (let i = L.length - 2; i >= 0 && L[i].b; i--) {
         bytes += L[i].b.size;
         if (bytes > 128 * 1024 * 1024) L[i].b = null;
       }
     }
-    if (!hosted) msg = await saveFile(item.n, item.b);
+    msg = ALBUM ? ALBUM_SAY : saveFile(item.n, item.b);
   }
   queue = '';
   const why = $('expMsg').textContent;
@@ -256,38 +262,55 @@ async function exportVideo(all) {
   if (!L.length) return;
   made = { k: kind, L: L.filter(q => q.b) };
   expForm();
-  $('expSave').textContent = hosted ? '保存视频' : made.L.length < L.length ? '再下载最近 ' + made.L.length + ' 个' : '再下载一次';
+  if (!ALBUM) $('expSave').textContent = made.L.length < L.length ? '再下载最近 ' + made.L.length + ' 个' : '再下载一次';
   $('expMsg').textContent =
     (L.length < K.length ? `做好了前 ${L.length} 个，后面的停下了。` : all ? `${L.length} 个版本都做好了。` : '视频做好了，') +
     (all ? '' : `${mb(L[0].b.size)} MB。`) +
     (aud === 'aac' ? '声音是 AAC，手机和剪辑软件都能放。' : '') +
     (made.L.length < L.length ? '较早的版本请在下载记录中查看。' : '') +
-    (hosted ? '点“保存视频”存到电脑。' : msg + (all ? '浏览器问要不要下载多个文件时，选允许。' : ''));
+    msg +
+    (all ? '浏览器问要不要下载多个文件时，选允许。' : '');
 }
+/* 苹果手机上，下载的东西进“文件”，相册里找不到；从分享面板存才进相册。
+   要人点了按钮才许打开面板，所以做好以后先等人点 */
+const ALBUM = (() => {
+    try {
+      return IOS && navigator.canShare({ files: [new File(['a'], 'a.jpg', { type: 'image/jpeg' })] });
+    } catch (e) {
+      return false;
+    }
+  })(),
+  ALBUM_SAY = '点“存到相册”，在弹出来的面板里选“存储”。';
+if (ALBUM) $('expSave').textContent = '存到相册';
 const subsNow = () =>
   SUBS[$('subF').value].make(
     subLines(useClip && S.clip /* 选了一段，字幕也只要那一段 */, $('subTr').checked, $('subOrigin').value === 'source'),
-    cv.width,
-    cv.height
+    ...SIZES[S.ratio]
   );
 $('subCopy').onclick = async () => {
   const ok = await copyText(subsNow());
   $('expMsg').textContent = ok ? '复制好了，去要用的地方粘贴。' : '没有复制成功，请点“保存成文件”。';
 };
-async function exportSubs() {
-  const f = SUBS[$('subF').value],
-    ext = hosted ? f.ext.replace('.', '_').toUpperCase() + '.txt' : f.ext;
-  $('expMsg').textContent = await saveFile(fileName(outTag() + ext), subsNow());
-}
 $('expGo').onclick = async () => {
   if (busy) return;
-  if (kind === 'sub') exportSubs();
-  else if (kind !== 'video') $('expMsg').textContent = await saveStill();
+  if (kind === 'sub') $('expMsg').textContent = saveFile(fileName(outTag() + SUBS[$('subF').value].ext), subsNow());
+  else if (kind !== 'video') {
+    if (kind === 'whole') $('expMsg').textContent = '正在拼，拼好就存……';
+    const q = await saveStill();
+    if (!q) return;
+    if (!q.b) $('expMsg').textContent = '没有存成，这张图对浏览器来说太大了，换电脑再试。';
+    else if (ALBUM) {
+      made = { k: kind, L: [q] };
+      expForm();
+      $('expMsg').textContent = '做好了。' + ALBUM_SAY;
+    } else $('expMsg').textContent = saveFile(q.n, q.b);
+  }
   else exportVideo();
 };
 $('allGo').onclick = () => busy || exportVideo(true);
-$('expSave').onclick = async () => {
-  for (const q of made.L) $('expMsg').textContent = await saveFile(q.n, q.b);
+$('expSave').onclick = () => {
+  if (ALBUM) navigator.share({ files: made.L.map(q => new File([q.b], q.n, { type: q.b.type })) }).catch(e => e.name === 'AbortError' || ($('expMsg').textContent = saveFile(made.L[0].n, made.L[0].b)));
+  else for (const q of made.L) $('expMsg').textContent = saveFile(q.n, q.b);
 };
 $('expX').onclick = () => setQuit(true);
 $('subOrigin').onchange = $('subF').onchange = expForm;

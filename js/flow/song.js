@@ -402,13 +402,11 @@ function wakeMedia() {
 }
 bus.on('back', wakeMedia);
 /* 打开页面时恢复上次的项目 */
-async function restore(d) {
-  if (!d || !d.lines)
-    try {
-      d = JSON.parse(localStorage.getItem(KEY));
-    } catch (e) {
-      d = null;
-    }
+async function restore() {
+  let d = null;
+  try {
+    d = JSON.parse(localStorage.getItem(KEY));
+  } catch (e) {}
   if (d && d.lines && !d.demo) {
     setState(cleanProject(d));
   }

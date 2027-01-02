@@ -14,6 +14,10 @@
 | 照片素材 | `lib/cutouts/`、`lib/cutouts.js` | [iNaturalist](https://www.inaturalist.org) 和[维基共享资源](https://commons.wikimedia.org)上的照片，包括大都会艺术博物馆等公开的藏品照，每张的原图地址在 `lib/cutouts/SOURCES.md` | CC0 1.0 或公有领域，不用署名 | 抠图、调亮度、缩小；抠图用的是 [IS-Net](https://github.com/xuebinqin/DIS)，只在制作时用，没有放进项目 |
 | 实景照片 | `lib/places/`、`lib/places.js` | [维基共享资源](https://commons.wikimedia.org)，每张的原图地址在 `lib/places/SOURCES.md` | CC0 1.0 或公有领域，不用署名 | 抠天空、调亮度、缩小、拼接 |
 
+## 示例视频里的歌
+
+`docs/feel.mp4` 用的是 Cortéz 的 [Feel (Stripped)](https://www.jamendo.com/track/1481500/feel-stripped)，[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)，截取了 26 秒，配上了画面，开头结尾加了淡入淡出。
+
 ## 字体
 
 英文字体都只保留了常用拉丁字符。协议要求：裁剪过的字体不能再用作者保留的名字，所以有三款换了名字，字形没有改。

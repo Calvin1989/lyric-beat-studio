@@ -52,7 +52,7 @@
 | 左边：歌曲 | `track.js` 片头片尾，`swap.js` 换音源 |
 | 中间 | `swapin.js` 成片页上点照片就换、`tune.js` 边看边在后台把每个字对准、`player.js`、`ratio.js` 尺寸、`spot.js` 拖歌词、`tap.js` 跟唱打点 |
 | 右边：选中的这一句 | `words.js` 改字、`line.js` 时间和分段、`pic.js` 照片、字怎么放、在哪儿唱 |
-| 下面 | `timeline.js`、`split.js` 调高度、`shots.js` 画面那一行、`minimap.js` 全曲总览、`two.js` 整首校准、`vocals.js` 只听人声 |
+| 下面 | `timeline.js`、`shots.js` 画面那一行、`vocals.js` 只听人声 |
 | 顶上 | `project.js` 项目菜单、`past.js` 以前的版本、`skin.js` 深浅色 |
 
 选进来、拖进来的文件都先到 `intake.js`，看是歌、歌词、照片还是项目，再交出去。
@@ -82,7 +82,7 @@
 
 长卷的天地由 `land.js` 画：全曲共用一片天，`turnAt` 说画上某个位置有多少已经是新的天色，天和光都照它一路变过去；远景两头剪成山坡，到了以后几乎不动，要走了再跟着地面退出去；地面一条接一条。画里的横向位置以一屏宽为 1，`y` 是高低，0 在地面，-1 在云上，1 在水底。
 
-`scroll.js` 把整幅画铺开，片尾和“整幅长画”导出都用它。这时 `pen.flat` 为真，远近不错开，一格接一格才严丝合缝。
+`scroll.js` 把整幅画铺开，片尾和“整幅画报”导出都用它。这时 `pen.flat` 为真，远近不错开，一格接一格才严丝合缝。
 
 人指定过的都记在这一句上：`at` 在哪儿唱，`icon` 贴哪张照片，`shot` 字怎么放，`pos` 拖到了哪里。
 
@@ -113,7 +113,7 @@
 |---|---|
 | `engine/` | 识别模型，不用改。`cut.js` 是抠图的，放自己的照片时才载入。`zh` 开头的是中文，歌词里有中文才载入 |
 | `lib/mp4-muxer.js` | 生成 MP4 的库 |
-| `lib/cutouts/` | 照片素材。加一样东西：放一个同名的 `.js`（几张图的 data URL），在 `lib/cutouts.js` 写上每张的宽高，在 `cutouts.js` 的 `THINGS` 写上词，在 `SOURCES.md` 记下来源。只收放弃版权的（CC0、公版），不收认得出的人、商标和作品角色 |
+| `lib/cutouts/` | 照片素材。加一样东西：放一个同名的 `.js`（几张图的 data URL），在 `lib/cutouts.js` 写上每张的宽高，在 `cutouts.js` 的 `THINGS` 写上词，在 `SOURCES.md` 记下来源，再把 `small.webp` 重做一遍：小图按 `lib/cutouts.js` 的顺序一张张排，一行 12 张，加一张、删一张后面的都要挪。只收放弃版权的（CC0、公版），不收认得出的人、商标和作品角色 |
 | `lib/places/` | 实景。一处地方一个文件，第一张是抠掉天空的远景，宽 1920，有第二张的是它跟前的地；高度、地平线写在 `lib/places.js`，`sky_` 开头的是天空，`walls.js`、`table.js` 是大画的底子。小图在 `small.webp` 里按同样的顺序排。来源记在 `SOURCES.md` |
 | `sw.js` | 让在线版断网也能用。照片和实景跟着页面更新，不用管；换了 `engine/` 或 `lib/` 里别的文件，要把里面 `BIG` 的编号加一，不然用过的人还是旧的 |
 | `img/`、`icon.svg` | 首页的样片和小图，图标 |

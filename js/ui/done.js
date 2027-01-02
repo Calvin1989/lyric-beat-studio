@@ -108,4 +108,8 @@ $('toDone').onclick = () => {
 };
 /* 看示例时，最要紧的是换成自己的歌 */
 $('doneX').onclick = () => (S.demo ? $('pickSong').click() : go('export'));
+$('doneW').onclick = () => {
+  go('export');
+  setKind('whole');
+};
 $('doneE').onclick = () => openSide('list');

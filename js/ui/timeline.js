@@ -14,15 +14,8 @@ const RU = 24,
   PY = 90,
   PH = 24,
   WY = 120;
-/* 歌声那一行有多高，整个跟着多高。拖画面和时间轴中间的线来改，见 split.js */
-let WH = 48,
-  TH = 174;
-function setTall(h) {
-  WH = h;
-  TH = WY + h + 6;
-  $('time').style.setProperty('--wave-h', h + 'px');
-  if (fineOn) drawTL();
-}
+const WH = 48 /* 歌声那一行有多高 */,
+  TH = WY + WH + 6;
 /* 一句的方块分两行：上面是整句，下面一个字一格 */
 const CY = LY + 29,
   CH = 25,
@@ -63,7 +56,8 @@ function slideTo(v, x) {
     drawTL();
   });
 }
-function zoomBy(k, cx = anchor()) {
+function zoomBy(k) {
+  const cx = anchor();
   const v = clamp(pps * k, Math.max(1, box.clientWidth / dur), 400);
   slideTo(v, Math.max(0, T(cx) - cx / v));
 }
@@ -272,13 +266,7 @@ function drawTL() {
   c2.fill();
   dragTip();
 }
-/* 把第 t 秒挪进窗口里看 */
-function lookAt(t, k = 0) {
-  sliding();
-  box.scrollLeft = Math.max(0, t * pps - box.clientWidth * k);
-  drawTL();
-}
-/* 刚打开时的大小：一屏大约 18 秒，每个字都有自己的一格。看全曲有上面那条总览 */
+/* 刚打开时的大小：一屏大约 18 秒，每个字都有自己的一格 */
 function homeZoom() {
   const w = box.clientWidth,
     s = show.find(q => q.i === sel) || show[0];

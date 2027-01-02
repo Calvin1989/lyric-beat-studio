@@ -2,9 +2,11 @@
 let cv = document.createElement('canvas'),
   g = cv.getContext('2d', { alpha: false });
 /* beat 现在是第几拍、刚过去多久；box 正在唱的这句占了哪一块，拖动框用；hits 每张照片在画面上占了哪一块，点照片用；at 停在长卷的第几站；
-   bare 不画跟着走的那一样，hush 不写正在唱的这一句（都是做封面时用）；flat 远近不错开，整幅铺开时用；
+   bare 不画跟着走的那一样，hush 不写正在唱的这一句（都是做封面时用）；flat 远近不错开，整幅铺开时用；mode 字怎么放，拼画报时用，空着就照 S.mode；
    peek 正在一份抄出来的项目上画小图；far 镜头站远了看，东西缩到几成；warm 正在提前备料，见 pool.js */
-const pen = { beat: { i: 0, p: 0, x: 0, d: 1 }, box: null, hits: [], at: null, bare: false, hush: false, flat: 0, peek: false, far: 1, warm: null };
+const pen = { beat: { i: 0, p: 0, x: 0, d: 1 }, box: null, hits: [], at: null, bare: false, hush: false, flat: 0, mode: null, peek: false, far: 1, warm: null };
+/* 字怎么放。none 是一个字都不写，画按没有字的版面摆 */
+const modeNow = () => pen.mode ?? S.mode;
 /* 记下第 i 句的一张照片画在哪儿，正中在 x y。slot 是那一句的第几样，'swap' 是顶替了字的 */
 function noteHit(i, slot, x, y, w, h) {
   if (pen.warm || pen.peek) return;
@@ -30,8 +32,18 @@ function onCanvas(c, fn, beat) {
 }
 /* 画面尺寸。想加一种画幅，在这里加一行，再到 ui/ratio.js 的 RATIOS 加一行名字 */
 const SIZES = { h: [1920, 1080], v: [1080, 1920], p: [1080, 1440], s: [1080, 1080] };
+/* 预览画多细。手机屏幕小、又慢，预览少画一半多的点；导出和拼画报时换回原大 */
+let fine = ROOM === 1;
 function sizeCanvas(v, c = cv) {
-  [c.width, c.height] = SIZES[v] || SIZES.h;
+  const k = c === cv && !fine ? 2 / 3 : 1;
+  [c.width, c.height] = (SIZES[v] || SIZES.h).map(n => n * k);
+}
+function fullSize(on) {
+  if (ROOM === 1 || fine === on) return;
+  fine = on;
+  sizeCanvas(S.ratio);
+  cache.clear();
+  paint();
 }
 /* 把画好的大图 a 缩进 c，高 h，宽按比例 */
 function shrinkTo(c, a, h) {
