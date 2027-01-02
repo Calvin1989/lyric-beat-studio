@@ -330,12 +330,12 @@ const wordAt = (W, at) =>
    英文歌没有合适的，就看译文，位置按比例估 */
 function picsIn(text, tr, W) {
   const R = [],
-    add = (k, wi, w) => R.push({ k, wi, v: (WEAK.has(w) ? 1 : 3) - k * 0.001 });
+    add = (k, wi, w, n = 1) => R.push({ k, wi, n, v: (WEAK.has(w) ? 1 : 3) - k * 0.001 });
   W.forEach((w, wi) => {
     const b = bare(w.w);
     if (b) WORDS.forEach((r, k) => r[2].test(b) && add(k, wi, b));
   });
-  for (const h of zhFind(text, PIC_BOOK)) add(h.k, wordAt(W, h.at), h.w);
+  for (const h of zhFind(text, PIC_BOOK)) add(h.k, wordAt(W, h.at), h.w, h.w.length);
   if (tr && !R.some(q => q.v > 2))
     for (const h of zhFind(tr, PIC_BOOK)) R.push({ k: h.k, wi: Math.floor((h.at / tr.length) * W.length), v: 1.6 - h.k * 0.001, tr: 1 });
   return R.sort((a, b) => b.v - a.v);

@@ -276,7 +276,7 @@ function thingsIn(text, tr, W, seed = 0) {
   /* 已经有正好是它的照片，就不再掺相近的 */
   for (const q of R.length ? [] : picsIn(text, tr, W)) {
     const A = (BY_WORD[WORDS[q.k][0]] || WORDS[q.k][0]).split(' ').filter(hasCut);
-    let n = 1;
+    let n = q.n || 1;
     while (W[q.wi + n]?.gl) n++;
     if (A.length) add(A[Math.floor(rnd(seed + q.wi) * A.length)], q.wi, q.v / 3, n, q.tr);
   }

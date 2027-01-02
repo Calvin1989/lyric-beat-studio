@@ -433,6 +433,8 @@ function needWorld() {
   return Promise.all([
     ...[...new Set([...world.sc, ...world.land].map(c => c.pl))].filter(id => PLACES[id]).map(needPlace),
     ...(world.kind === 'mural' ? [wallPart(), ...world.st.flatMap(s => (s.back?.kind === 'view' ? [s.back.pl, 'sky_' + viewSky(s.back.pl)] : []))].filter(Boolean).map(needPart) : [...new Set(world.sc.map(skyOf))].map(k => needPart('sky_' + k))),
-    ...[...things].filter(hasCut).map(needCut)
+    ...[...things].filter(hasCut).map(needCut),
+    /* 逐词出现的字用它们的纹路剪 */
+    ...(S.mode === 'word' ? [WALL_PICS.plaster, WALL_PICS.damask].map(w => needPart(w[0])) : [])
   ]);
 }

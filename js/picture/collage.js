@@ -185,7 +185,7 @@ function putPic(p, x, y, bw, bh, { foot = false, a = 9, r = 0, seed = 0, t = 0, 
 /* 字是不是写在画里、跟着画走的；不然就是固定在屏幕下面的字幕 */
 const inPic = () => !S.mode || S.mode === 'word',
   /* 这一站的字现在是哪种放法，字幕没有 */
-  formOf = s => (S.mode === 'word' ? s.form && ['side', 'big', 'top'][s.seed % 3] : S.mode ? '' : s.form);
+  formOf = s => (S.mode === 'word' ? s.form && spellForm(s) : S.mode ? '' : s.form);
 /* 这一站的版面 */
 function planOf(s) {
   const P = placeInfo(s.sc.pl),
@@ -199,10 +199,9 @@ function planOf(s) {
       air: !p || nowhere || floats(p.id),
       gy: wide ? (nowhere ? 0.93 : 0.92) : 0.83
     };
-  const f = formOf(s),
-    R = f ? { ...q, ...FORMS[f].at(q) } : S.mode ? { ...q, ...SOLO(q) } : q;
-  /* 逐词大字：只有一块地方，一次一个词 */
-  return S.mode === 'word' && s.form ? { ...R, B: [{ ...R.B[0], part: '', max: 0, how: 'one' }] } : R;
+  const f = formOf(s);
+  if (S.mode === 'word' && f) return { ...q, ...spellPlan(q, s) };
+  return f ? { ...q, ...FORMS[f].at(q) } : S.mode ? { ...q, ...SOLO(q) } : q;
 }
 /* 唱到的那几样。sky 为真只画太阳、月亮这些，它们在最后面 */
 function drawPics(s, q, X, t, sky) {
@@ -325,7 +324,7 @@ function drawBlock(s, b, x, y, t, k) {
     age = w => (old && t < w.t ? 9 : t - w.t),
     dim = w => (t < w.t ? old : 1),
     cols = K.cut[world.kind === 'mural' ? s.seed % 3 : s.sc.pal];
-  if (b.how === 'one') return drawOne(s, x, y, mw, mh, t);
+  if (b.how === 'spell') return drawSpell(s, b, x, y, mw, mh, t);
   if (b.how === 'arc') return drawArc(s, words, x, y, b.w * Math.min(W, H * 1.25), cols, age, t, size);
   if (b.how === 'plate' || b.how === 'balloons') {
     const air = b.how === 'balloons',
@@ -426,45 +425,6 @@ function drawBlock(s, b, x, y, t, k) {
     return { w: b.sheet.w * W, h: b.sheet.h * H };
   }
   return { w: b.band ? w + c.z * 2 : w, h: c.h };
-}
-/* 逐词大字：唱到哪个词，就只有那个词，又大又满；下一个来了，它就让开。整句唱完走远了，留下重点词 */
-function drawOne(s, x, y, mw, mh, t) {
-  const A = clumps(s.L),
-    K = skinNow(),
-    u = Math.min(cv.width, cv.height),
-    hot = p => p.some(w => s.mark.has(w)),
-    gone = t > s.L.end + 3 || (s.first && t < s.L.W[0].t);
-  let n = -1;
-  while (A[n + 1] && A[n + 1][0].t <= t) n++;
-  const show_ = (i, a, z) => {
-    const p = A[i],
-      m = g.getTransform(),
-      c = fit('ONE' + s.L.i + '|' + i, p, mw, mh, 1.08, u * 0.46 * S.size),
-      cw = Math.max(...c.items.map(o => Math.abs(o.x) + o.q / 2)) * 2,
-      pair = K.cut[(s.seed + i) % 3],
-      r = (rnd(s.seed + i * 7) - 0.5) * 0.14,
-      dx = (rnd(s.seed + i * 11) - 0.5) * Math.max(0, mw - cw) * 0.5,
-      dy = (rnd(s.seed + i * 13) - 0.5) * Math.max(0, mh - c.h) * 0.5,
-      /* 镜头还在路上就开口了：先把字整个留在画面里，镜头到了它正好在自己的位置 */
-      keep = (v, half, k, o, W) => {
-        const d = half + u * 0.05;
-        return !pen.flat && t < s.t + s.tail && d * 2 * k < W ? clamp(v, (0 - o) / k + d, (W - o) / k - d) : v;
-      };
-    g.save();
-    g.globalAlpha *= a;
-    g.translate(keep(x + dx, cw / 2, m.a, m.e, cv.width), keep(y + dy, c.h / 2, m.d, m.f, cv.height));
-    g.rotate(r + jig(s.seed + i, t, 0.008));
-    g.scale(z, z);
-    for (const o of c.items) putBit(bitOf(o.w.w, c.z, o.c, 'cut', pair[hot(p) ? 1 : 0]), c.z, o.x, o.y, (rnd(s.seed + o.x) - 0.5) * 0.05);
-    g.restore();
-  };
-  if (gone) show_(Math.max(0, A.findIndex(hot)), 1, 1);
-  else if (n >= 0) {
-    const a = t - A[n][0].t;
-    if (n && a < 0.12) show_(n - 1, 1 - a / 0.12, 1 + a);
-    show_(n, 1, popStep(a));
-  }
-  return { w: mw, h: mh };
 }
 /* 绕着照片写：字沿着一道笑弧排开。(x, y) 是圆心，r 半径 */
 function drawArc(s, words, x, y, r, cols, age, t, size) {

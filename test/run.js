@@ -569,7 +569,7 @@ test('人指定的地方、照片、放法都照着来；换一批以后，指�
   const was = $('world.st.map(s => [s.x, (s.pics || []).map(p => p.id)])');
   same($(`(S.mode = 'sub', build(), world.st.map(s => [s.x, (s.pics || []).map(p => p.id)]))`), was);
 });
-test('逐词大字：中文按词、英文按单词，一次只放一个；“的”“了”跟着前一个词；能存能读', $ => {
+test('逐词出现：中文按词、英文按单词；“的”“了”跟着前一个词；一句的字一个不少、按唱的先后出来，唱完都还在；能存能读', $ => {
   scene($, SONG);
   $(`var cache = new Map(); ${source('picture/letters')}`);
   const C = x => {
@@ -586,6 +586,11 @@ test('逐词大字：中文按词、英文按单词，一次只放一个；“�
   $(`draw(${JSON.stringify(SONG)}, 'travel')`);
   const was = $('world.st.map(s => [s.sc.pl, (s.pics || []).map(p => p.id)])');
   same($(`(S.mode = 'word', build(), world.st.map(s => [s.sc.pl, (s.pics || []).map(p => p.id)]))`), was);
+  /* 照片认出来的词整个在一组里；每一组都分得到地方，合起来正好是原句 */
+  $(`${source('picture/spell')}`);
+  const G = $(`world.st.filter(s => s.kind === 'line').map(s => [groupsOf(s).map(p => p.map(w => w.w).join('')), s.L.W.map(w => w.w).join(''), groupsOf(s).flat().every((w, i, A) => !i || w.t >= A[i - 1].t)])`);
+  for (const [A, whole, order] of G) same([A.join(''), order], [whole, true]);
+  same(G[2][0].slice(0, 1), ['狮子']);
 });
 test('按歌词挑风格：说的事不一样，挑的就不一样', $ => {
   scene($, SONG);

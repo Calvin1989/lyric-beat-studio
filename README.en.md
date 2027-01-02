@@ -51,9 +51,9 @@ Two songs in the same style still look different. Every style has several sets o
 
 When a key word is sung, a marker draws on the picture: a circle around the subject, a line under the words, a star in the corner. Cutouts come in different ways too. They pop, slide, swing or unfold.
 
-Colors can be changed separately: pop, retro, newspaper, late night, cream, ink and velvet. Words can be part of the picture, pop up one at a time in big letters as they are sung, sit at the bottom as subtitles, or run as two-line karaoke, over the same picture.
+Colors can be changed separately: pop, retro, newspaper, late night, cream, ink and velvet. Words can be part of the picture, drop in one by one as they are sung until the line is complete, with key words cut from the material of the thing itself (fur for a lion, petals for a rose), sit at the bottom as subtitles, or run as two-line karaoke, over the same picture.
 
-<img src="docs/word.webp" width="100%" alt="One word at a time: each word fills the frame as it is sung">
+<img src="docs/word.webp" width="100%" alt="Words drop in one by one as they are sung and stay until the line is complete">
 
 ## Put yourself in it
 
