@@ -1,9 +1,9 @@
 /* 照着 world.js 排好的画来画。一层一层叠：天地或者墙 → 远处和天上的 → 大词 → 主角 → 角上的花草 → 字。
    镜头只管在画上走，唱过的东西和字都留在原处 */
-/* 动作一秒只走 12 格，停着的东西一秒抖四次，像一张张摆出来拍的 */
-const hold12 = t => Math.floor(t * 12 + 1e-6) / 12,
-  popStep = a => (a < 0 ? 0 : [0.62, 1.1, 0.95][Math.floor(a * 12 + 1e-6)] || 1),
-  jig = (s, t, k) => (rnd(s + Math.floor(t * 4) * 7.7) - 0.5) * 2 * k,
+/* 动作都是连着的，不一格一格跳：冒出来时像弹簧，冲过一点再回来；停着的东西像被风吹着，慢慢地晃 */
+const spring = a => (a < 0 ? 0 : a > 0.75 ? 1 : 1 - Math.exp(-a * 11) * Math.cos(a * 17) * (1 - a / 0.75)),
+  popStep = a => (a < 0 ? 0 : 0.45 + 0.55 * spring(a)),
+  jig = (s, t, k) => Math.sin(t * (0.8 + 0.5 * rnd(s + 3)) + rnd(s) * 6.28) * k,
   ease = p => ((p = clamp(p)), p * p * (3 - 2 * p));
 /* 纸面的颗粒和纤维 */
 let grainOf = null;
@@ -47,7 +47,7 @@ function camAt(t) {
     stay = (o, n) => {
       const a = o.t + o.tail,
         b = Math.max(a + 0.3, n ? n.t - n.lead : dur),
-        d = o.z < 1 ? 0 : Math.min(0.036, (b - a) * 0.012);
+        d = o.z < 1 ? 0 : Math.min(0.036, (b - a) * 0.014);
       return { a, b, d, v: (2 * d) / (b - a) };
     },
     S1 = stay(s, q),
@@ -81,7 +81,7 @@ function drawDec(cx, cy, z, t) {
     H = cv.height,
     u = Math.min(W, H),
     rx = 0.5 / z + 0.25,
-    sway = Math.sin(hold12(t) * 0.9) * 0.02;
+    sway = Math.sin(t * 0.9) * 0.02;
   for (const o of world.dec) {
     if (Math.abs(o.x - cx) > rx || Math.abs(o.y - cy) > rx) continue;
     const X = W / 2 + (o.x - cx) * W + Math.cos(o.a) * o.d * u * 1.5,
@@ -89,6 +89,22 @@ function drawDec(cx, cy, z, t) {
     if (o.id[0] === '#') drawScrap(o, X, Y, Math.round((o.h * u) / 30) * 30, o.a + 1.57);
     else putPic(o, X, Y, o.h * u * 1.5, o.h * u, { r: o.a + 1.57 + sway, seed: o.seed, t });
   }
+}
+/* 四个角，从最空的排起，不压着字和主角。q 是这一站的版面，没有字的站不用给 */
+function cornersOf(o, q) {
+  const wide = wideNow(),
+    k = (o.s || 1) * (o.form === 'band' || o.form === 'stand' ? -1 : 1),
+    xs = wide ? 0.415 : 0.37,
+    top = wide ? 0.15 : 0.07,
+    low = wide ? 0.82 : 0.9,
+    box = q ? [...q.B.map(b => [b.x, b.y, b.w, b.h]), ...q.H.slice(0, o.pics.length).map((b, n) => [b.x, b.mid || (q.air && !n) ? b.y : b.y - b.h / 2, b.w, b.h])] : [],
+    over = ([x, y]) => box.reduce((a, b) => a + Math.max(0, b[2] / 2 + 0.06 - Math.abs(x - b[0])) * Math.max(0, b[3] / 2 + 0.08 - Math.abs(y - b[1])), 0);
+  return [
+    [k * xs, top],
+    [-k * xs, top],
+    [k * xs, low],
+    [-k * xs, low]
+  ].sort((a, b) => over(a) - over(b));
 }
 /* 从头跟到尾的那一样：总在画面的一角，镜头去下一站，它就先飞过去等着 */
 function drawStar(t, C) {
@@ -100,27 +116,14 @@ function drawStar(t, C) {
     A = world.st,
     s = A[C.i],
     q = A[C.i - 1],
-    wide = wideNow(),
-    /* 四个角里，挑一个不压着字和主角的 */
     spot = (o, i) => {
-      const k = (o.s || 1) * (o.form === 'band' || o.form === 'stand' ? -1 : 1),
-        xs = wide ? 0.415 : 0.37,
-        top = wide ? 0.15 : 0.07,
-        q = o.kind === 'line' && planOf(o),
-        box = q ? [...q.B.map(b => [b.x, b.y, b.w, b.h]), ...q.H.slice(0, o.pics.length).map((b, n) => [b.x, b.mid || (q.air && !n) ? b.y : b.y - b.h / 2, b.w, b.h])] : [],
-        over = ([x, y]) => box.reduce((a, b) => a + Math.max(0, b[2] / 2 + 0.06 - Math.abs(x - b[0])) * Math.max(0, b[3] / 2 + 0.08 - Math.abs(y - b[1])), 0),
-        at = [
-          [k * xs, top],
-          [-k * xs, top],
-          [k * xs, wide ? 0.82 : 0.9],
-          [-k * xs, wide ? 0.82 : 0.9]
-        ].sort((a, b) => over(a) - over(b))[0];
+      const at = cornersOf(o, o.kind === 'line' && planOf(o))[0];
       return [0.5 + at[0], at[1] + 0.04 * rnd(i * 7)];
     },
     b = spot(s, C.i),
     a = q ? spot(q, C.i - 1) : b,
     k = q ? out(clamp((t - s.t + s.lead + 0.15) / (s.lead + s.tail))) : 1,
-    T = hold12(t),
+    T = t,
     far = s.z < 1 || s.kind === 'end' ? 0.6 : 1,
     x = a[0] + (b[0] - a[0]) * k,
     y = a[1] + (b[1] - a[1]) * k - Math.sin(k * Math.PI) * 0.06;
@@ -130,20 +133,36 @@ function drawStar(t, C) {
     t
   });
 }
+/* 贴纸怎么进来。a 来了多久，返回 [横着差多少, 竖着差多少, 歪多少, 横着多大, 竖着多大]，差多少按它自己的高算。
+   pop 弹出来，slap 从近处拍上去，slide 从旁边滑进来，swing 荡几下，fold 像翻开的折纸，rise 从地上长出来 */
+const COMES = {
+  pop: a => [0, 0, 0, popStep(a), popStep(a)],
+  slap: a => {
+    const k = 1 + 0.9 * (1 - ease(a / 0.2)) + 0.05 * Math.sin(clamp((a - 0.2) / 0.25) * Math.PI) * -1;
+    return [0, 0, 0.18 * (1 - ease(a / 0.2)), k, k];
+  },
+  slide: a => [1.1 * (1 - spring(a)), 0, -0.2 * (1 - spring(a)), 1, 1],
+  swing: a => [0, -0.35 * (1 - ease(a / 0.25)), 0.5 * Math.exp(-a * 4) * Math.cos(a * 9), 1, 1],
+  fold: a => [0, 0, 0, spring(a), 1],
+  rise: a => [0, 0, 0, 1 + 0.25 * (1 - spring(a)), Math.max(0.02, spring(a))]
+};
+/* 站在地上的和飘着的，各有各的进法 */
+const comeOf = (foot, n) => (foot ? ['rise', 'slide', 'pop', 'fold'] : ['slap', 'swing', 'pop', 'slide', 'fold'])[n % (foot ? 4 : 5)];
 /* 贴一张照片。x y 像素，bw bh 最多占多大；foot 脚踩在 y 上，不然中心在 y */
-function putPic(p, x, y, bw, bh, { foot = false, a = 9, r = 0, seed = 0, t = 0, up = 0, flip = false, sung = 9 } = {}) {
+function putPic(p, x, y, bw, bh, { foot = false, a = 9, r = 0, seed = 0, t = 0, up = 0, flip = false, sung = 9, come = 'pop', side = 1 } = {}) {
   if (a < 0) return null;
   const as = aspectOf(p),
     h = Math.min(bh, bw / as),
     s = stickerOf(p, h);
   if (!s) return null;
-  const bump = sung >= 0 && sung < 0.34 ? [0.1, 0.07, 0.03, 0.01][Math.floor(sung * 12)] || 0 : 0,
-    z = popStep(a) * (1 + bump);
+  const bump = sung >= 0 && sung < 0.42 ? 0.09 * Math.sin((sung / 0.42) * Math.PI) * (1 - sung) : 0,
+    [dx, dy, tilt, zx, zy] = a > 1.2 ? [0, 0, 0, 1, 1] : COMES[come](a),
+    z = 1 + bump;
   if (foot) {
     /* 脚下的影子 */
-    const w = h * as * 0.5;
+    const w = h * as * 0.5 * Math.max(0.01, Math.min(1, zx * zy));
     g.save();
-    g.translate(x, y);
+    g.translate(x + dx * h * side, y);
     g.scale(1, 0.13);
     const G = g.createRadialGradient(0, 0, 0, 0, 0, w);
     G.addColorStop(0, 'rgba(18,12,10,.5)');
@@ -156,8 +175,9 @@ function putPic(p, x, y, bw, bh, { foot = false, a = 9, r = 0, seed = 0, t = 0, 
     g.restore();
   }
   g.save();
-  g.translate(x, y - up);
-  g.rotate(r + jig(seed, t, 0.006));
+  g.translate(x + dx * h * side, y - up + dy * h);
+  g.rotate(r + tilt * side + jig(seed, t, foot ? 0.004 : 0.012));
+  g.scale(zx, zy);
   stick(s, 0, foot ? (-h / 2) * z : 0, z, flip);
   g.restore();
   return { w: h * as, h };
@@ -202,11 +222,13 @@ function drawPics(s, q, X, t, sky) {
     putPic(p, X + (high && !S.mode && ['side', 'plate', 'note', 'card', 'letter'].includes(s.form) ? s.s * 0.4 : b.x) * W, y, b.w * W, b.h * H, {
       foot,
       a: s.first ? 9 : t - p.t,
+      come: comeOf(foot, s.seed + k),
+      side: b.x < 0 ? -1 : 1,
       sung: t - p.w,
       seed: s.seed + k * 9,
       t,
       r: (rnd(s.seed + k * 5) - 0.5) * (fly ? 0.16 : 0.05),
-      up: fly ? Math.sin(hold12(t) * 1.7 + k * 2) * u * 0.012 : pen.beat.p > 0.6 && t - s.t < s.len ? u * 0.006 : 0
+      up: fly ? Math.sin(t * 1.7 + k * 2) * u * 0.012 : t - s.t < s.len ? pen.beat.p * u * 0.008 : 0
     });
   }
 }
@@ -223,14 +245,14 @@ function drawSet(s, X, cx, t, near) {
       h = o.h * u;
     if (o.near)
       putPic(o, X + d * W * 0.12 + o.c * W * (0.47 - o.dx * (u / W)), o.y * H - (o.up ? 0 : h * 0.42), h * 1.5, h, {
-        r: o.r + Math.sin(hold12(t) * 1.1 + k) * 0.02,
+        r: o.r + Math.sin(t * 1.1 + k) * 0.02,
         seed: s.seed + k,
         t,
         flip: o.c > 0
       });
     else if (o.far) putPic(o, X - d * W * 0.14 + o.x * W, (wide ? 0.745 : 0.7) * H, h * 1.6, h, { foot: true, seed: s.seed + k, t });
     else
-      putPic(o, X - d * W * 0.1 + o.x * W + Math.sin(t * 0.35 + k) * u * 0.012, (wide ? o.y : o.y * 0.55) * H + Math.sin(hold12(t) * 1.3 + k * 2) * u * 0.008, h * 1.6, h, {
+      putPic(o, X - d * W * 0.1 + o.x * W + Math.sin(t * 0.35 + k) * u * 0.012, (wide ? o.y : o.y * 0.55) * H + Math.sin(t * 1.3 + k * 2) * u * 0.008, h * 1.6, h, {
         seed: s.seed + k,
         t
       });
@@ -291,7 +313,6 @@ function drawBlock(s, b, x, y, t, k) {
     mh = b.h * H,
     size = S.size,
     id = s.L.i + '|' + (b.part || '') + '|' + size,
-    on = w => t >= w.t,
     /* 这个字出来多久了。大画上再唱到同一句，字早就在那儿，唱到时再跳一下 */
     age = w => (s.first && t < w.t ? 9 : t - w.t),
     cols = K.cut[world.kind === 'mural' ? s.seed % 3 : s.sc.pal];
@@ -342,7 +363,7 @@ function drawBlock(s, b, x, y, t, k) {
     x = y = 0;
   }
   if (b.band) {
-    const a = s.first ? 1 : out(clamp((hold12(t) - s.t + 0.2) / 0.3));
+    const a = s.first ? 1 : out(clamp((t - s.t + 0.2) / 0.3));
     if (a <= 0) return null;
     g.save();
     g.beginPath();
@@ -378,8 +399,8 @@ function drawBlock(s, b, x, y, t, k) {
       if (how === 'ink') {
         /* 没唱到的先淡淡地写着 */
         g.save();
-        g.globalAlpha *= s.first || on(o.w) ? 1 : 0.2;
-        putBit(B, c.z, X, Y, 0, a >= 0 && a < 0.17 ? 1.08 : 1);
+        g.globalAlpha *= s.first ? 1 : 0.2 + 0.8 * clamp(a / 0.12);
+        putBit(B, c.z, X, Y, 0, a >= 0 && a < 0.3 ? 1 + 0.1 * Math.sin((a / 0.3) * Math.PI) : 1);
         g.restore();
         return;
       }
@@ -431,7 +452,7 @@ function drawBalloon(s, o, z, x, y, i, a, t) {
     col = hot ? K.band : cs[(s.seed + i * 2) % cs.length],
     w = Math.max(o.q * 0.62, z * 0.98),
     h = Math.max(w * 0.94, z * 1.02),
-    T = hold12(t),
+    T = t,
     X = x + o.x + Math.sin(T * 1.2 + i * 2) * u * 0.008,
     Y = y + o.y + (i % 2 ? z * 0.24 : -z * 0.12) + Math.sin(T * 1.6 + i) * u * 0.01,
     v = popStep(a);
@@ -538,6 +559,7 @@ function drawWords(s, q, X, t, first) {
       if (t > s.t) drawTr(s, x, ty, Math.max(r.w, W * (q.wide ? 0.42 : 0.84)), t);
       low = Math.max(low, ty + h / 2);
     }
+    if (last && !b.sheet && !b.band && !tr_ && ['cut', undefined, 'plate'].includes(b.how)) drawUnder(s, x, y + r.h / 2, r.w, t);
     x0 = Math.min(x0, x - r.w / 2);
     x1 = Math.max(x1, x + r.w / 2);
     y0 = Math.min(y0, y - r.h / 2);
@@ -580,7 +602,7 @@ function drawRest(s, X, t) {
   for (const k of Array.from({ length: n }, (_, i) => i).sort((a, c) => Math.abs(c - (n - 1) / 2) - Math.abs(a - (n - 1) / 2))) {
     const id = world.cast[(s.row * n + k) % world.cast.length],
       mid = 1 - Math.abs(k - (n - 1) / 2) / (n / 2),
-      up = Math.round(Math.abs(Math.sin((b.x + k * 0.5) * Math.PI)) * 3) / 3,
+      up = Math.abs(Math.sin((b.x + k * 0.5) * Math.PI)),
       h = H * (wide ? 0.36 + 0.14 * mid : 0.19 + 0.07 * mid),
       p = { id, n: s.row + k },
       fly = q.nowhere || floats(id);
@@ -638,7 +660,11 @@ function drawStrip(C, t) {
   each(s => s.kind === 'line' && drawPics(s, Q.get(s), X(s), t, true));
   each(s => s.form === 'big' && say(s) && drawWords(s, Q.get(s), X(s), t, true));
   each(s => {
-    if (s.kind === 'line') drawPics(s, Q.get(s), X(s), t, false);
+    if (s.kind === 'line') {
+      drawHalo(s, Q.get(s), X(s), t);
+      drawPics(s, Q.get(s), X(s), t, false);
+      if (!S.mode) drawMarks(s, Q.get(s), X(s), t);
+    }
     else if (s.kind === 'rest') drawRest(s, X(s), t);
   });
   each(s => drawSet(s, X(s), C.x, t, true));

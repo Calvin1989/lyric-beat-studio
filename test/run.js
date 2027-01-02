@@ -538,7 +538,7 @@ const lib = f => fs.readFileSync(path.join(root, 'lib', f + '.js'), 'utf8'),
     $(`var addScript = () => {}, MEDIA = {}, pen = { peek: true }, FONTS = [1, 2, 3, 4, 5], SIZES = { h: 1, v: 1, p: 1, s: 1 };
       ${lib('cutouts')}
       ${lib('places')}
-      ${['pool', 'color', 'skins', 'cutouts', 'places', 'land', 'styles', 'world', 'weather', 'walls'].map(f => source('picture/' + f)).join('\n')}
+      ${['pool', 'color', 'skins', 'cutouts', 'places', 'land', 'styles', 'world', 'weather', 'walls', 'doodle'].map(f => source('picture/' + f)).join('\n')}
       ${['look', 'outs', 'clean'].map(f => source('flow/' + f)).join('\n')}
       var draw = (L, style) => { S.lines = L.map((text, i) => ({ text, tr: '', t: 6 + i * 3, sec: Math.floor(i / 6) })); putOn(S, style); build(); };
       draw(${JSON.stringify(L)}, ${JSON.stringify(style)})`);
@@ -611,6 +611,36 @@ test('大画的底纸：接连两句不一样，有的句子不垫；再唱到�
     $('S.seed = 0');
   }
 });
+test('手绘线条：写了的图案都画得出来，都有风格用；接连两句不画一样的', $ => {
+  const L = Array.from({ length: 40 }, (_, i) => '第' + '一二三四五六七八九十'[i % 10] + '句' + '甲乙丙丁'[Math.floor(i / 10)]);
+  scene($, L);
+  const used = $(`[...new Set(STYLES.flatMap(s => s.marks.split(' ')))].filter(k => k !== '-').sort().join()`);
+  same(used, $(`['~under', '~ticks', '~ring', ...Object.keys(DOODLES)].sort().join()`));
+  for (const id of $('STYLES.map(s => s.id)')) {
+    const M = $(`draw(${JSON.stringify(L)}, '${id}'), world.st.filter(s => s.L).map(s => s.ink || '')`);
+    same([id, M.filter((m, i) => i && m === M[i - 1]).length, M.filter(m => !m).length > 4], [id, 0, true]);
+  }
+});
+test('镜头从头到尾没有顿一下：相邻两帧走的快慢差不多，停着也在慢慢挪', $ => {
+  scene($, SONG);
+  const src = source('picture/collage');
+  $('var cv = { width: 1920, height: 1080 }');
+  $(src.slice(src.indexOf('const spring'), src.indexOf('/* 纸面的颗粒')));
+  $(src.slice(src.indexOf('function camAt'), src.indexOf('/* 大画上散着的')));
+  for (const id of ['travel', 'loud']) {
+    const V = $(`(draw(${JSON.stringify(SONG)}, '${id}'), Array.from({ length: 1500 }, (_, i) => { const a = camAt(4 + i / 60), b = camAt(4 + (i + 1) / 60); return Math.hypot(b.x - a.x, b.y - a.y) * 60; }))`);
+    same([id, V.filter((v, i) => i && Math.abs(v - V[i - 1]) > 0.12).length], [id, 0]);
+  }
+});
+test('声音的时钟 10 毫秒一跳，画面照样一帧一帧匀着走，也不会越走越偏', $ => {
+  const src = source('core/player');
+  $(`var rate = 1, viaMel = false, mel = null, p0 = 0, c0 = 0, pos = 0, dur = 300, playing = true, ac = { currentTime: 0, outputLatency: 0.03 }, real = 0, performance = { now: () => real };
+    ${src.slice(src.indexOf('const heardAt'), src.indexOf('function stop()')).replace('now = ()', 'seenAt = ()')}`);
+  const T = $(`(Object.assign(clock, { ms: 0, t: heardAt(), n: 0 }), Array.from({ length: 1200 }, (_, i) => { real = i * 16.667; ac.currentTime = Math.floor(real / 10) / 100; setClock(real); clock.at = real; return seenAt(); }))`),
+    d = T.slice(60).map((t, i, A) => (i ? (t - A[i - 1]) * 1000 : 16.667));
+  same(d.filter(x => Math.abs(x - 16.667) > 0.6).length, 0);
+  same(Math.abs(T[1199] - (1199 * 0.016667 - 0.035)) < 0.006, true);
+});
 test('做好的图放在池子里：放满了先扔最久没用的，用过的留着', $ => {
   $(source('picture/pool') + `;var P = poolOf(3), M = 1e6 * ROOM; P.put('a', 1, M); P.put('b', 2, M); P.put('c', 3, M); P.get('a'); P.put('d', 4, M)`);
   same($(`['a', 'b', 'c', 'd'].map(k => P.get(k))`), [1, null, 3, 4]);
@@ -661,7 +691,7 @@ test('早先版本做的项目：歌词、时间、分段、自己的背景都�
   const P = $(`cleanProject({ ttl: '老歌', tpl: 'retro', theme: 'x', font: 7, ink: { c: '#ff0000', s: 1.1 }, cover: 'mabcdef', logo: { t: '@我' }, outs: [{ ratio: 'v', safe: '', clip: null, look: { tpl: 'roll' } }],
     lines: [{ text: '下雪的冬天', tr: '', t: 1, wt: [1, 1.5, 2, 2.5, 3], sec: 0, cho: true, style: 4, cb: 'x', bg: 'mabcdef', em: { 0: 'big' } }, { text: '雪花落在北方', t: 5, sec: 1, seen: 'fast' }] })`);
   same([P.ttl, P.style, P.paper, P.mode, P.face, P.size], ['老歌', 'winter', 'retro', '', null, 1.1]);
-  same(P.outs[0].look, { style: 'winter', paper: '', mode: 'ktv', face: null, size: 1 });
+  same(P.outs[0].look, { style: 'winter', paper: '', mode: 'ktv', face: null, pen: true, size: 1 });
   same(P.lines[0], { text: '下雪的冬天', tr: '', sec: 0, t: 1, wt: [1, 1.5, 2, 2.5, 3], cho: true, at: 'mabcdef' });
   same([P.lines[1].seen, 'theme' in P, 'logo' in P, 'cover' in P], ['fast', false, false, false]);
   same($(`(P => [P.style, P.paper, P.mode])(cleanProject({ style: 'sea', paper: 'news', mode: 'sub', lines: [{ text: '啊', t: 1 }] }))`), ['sea', 'news', 'sub']);

@@ -263,10 +263,14 @@
               <div id="skins" role="group" aria-label="颜色"></div>
               <h3>字怎么放</h3>
               <div id="modes" class="seg" role="group" aria-label="字怎么放"></div>
+              <label class="chk">
+                <input type="checkbox" id="penOn" checked>
+                手绘线条，唱到重点词时画上去
+              </label>
             </div>
           </div>
           <div class="row">
-            <span class="dim">小图里是你这首歌的歌词。之后随时能换。</span>
+            <span class="dim">小图里是你这首歌的歌词，鼠标停在上面会动。之后随时能换。</span>
             <span class="sp"></span>
             <button id="pickGo" class="main big">就用这个</button>
           </div>
@@ -702,7 +706,7 @@
             </label>
             <label class="chk">
               <input type="checkbox" id="fps60">
-              60 帧，更流畅，但要多等一倍时间
+              60 帧，镜头移动更顺。等得太久可以关掉
             </label>
           </details>
           <div data-for="sub">
@@ -985,6 +989,7 @@
     <script src="js/picture/weather.js"></script>
     <script src="js/picture/letters.js"></script>
     <script src="js/picture/walls.js"></script>
+    <script src="js/picture/doodle.js"></script>
     <script src="js/picture/collage.js"></script>
     <script src="js/picture/scroll.js"></script>
     <script src="js/picture/reel.js"></script>

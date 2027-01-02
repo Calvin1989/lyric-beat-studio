@@ -424,6 +424,11 @@ function planWorld() {
     });
   (world.kind === 'mural' ? planMural : planRoad)(acts, seed0);
   const { st } = world;
+  dealMarks(
+    st.filter(s => s.L && !s.first),
+    seed0 + 7
+  );
+  for (const s of st) if (s.first) s.ink = s.first.ink;
   /* 没人唱的时候出来跳的：自己的照片、唱到过的，不够再从这种风格带的东西里补 */
   const sung = st.flatMap(s => (s.pics || []).filter(p => p.wi >= 0).map(p => p.id));
   world.cast = [...new Set([...mine.slice(0, 5).map(p => p.id), ...sung, ...ids(K.props)])].slice(0, 15);
@@ -434,8 +439,8 @@ function planWorld() {
     s.set ??= [];
     s.len = s.L ? s.L.end - s.t : (q ? q.t : dur) - s.t;
     /* 镜头提前多久动身：等上一句的最后一个词唱出来；tail 是开口以后还要走多久才停稳 */
-    s.lead = !p ? 0 : clamp(s.t - (p.L ? lastOf(p.L.W).t + 0.16 : p.t + 0.6), 0.14, 1);
-    s.tail = clamp(s.len * 0.14, 0.18, 0.5);
+    s.lead = !p ? 0 : clamp(s.t - (p.L ? lastOf(p.L.W).t + 0.12 : p.t + 0.6), 0.3, 1.25);
+    s.tail = clamp(s.len * 0.2, 0.32, 0.8);
   });
 }
 /* 这一句的那一站 */

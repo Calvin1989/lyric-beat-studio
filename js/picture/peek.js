@@ -13,6 +13,10 @@ const sampleOf = () => {
   return A.reduce((a, s) => (v(s) > v(a) ? s : a), A[1] || A[0]);
 };
 function peek(change, c) {
+  staged(change, s => s && onCanvas(c, () => frame(goodAt(s))));
+}
+/* 在抄出来的项目上换好样子、排好，交给 fn 用，再换回来。s 是拿来画小图的那一句 */
+function staged(change, fn) {
   const keep = S;
   pen.peek = true;
   setState(twin(keep));
@@ -21,13 +25,47 @@ function peek(change, c) {
     if (S.lines.every(x => x.t == null)) S.lines.slice(0, 14).forEach((x, i) => (x.t = Math.min(4, dur / 16) * (i + 0.5)));
     change(S);
     build();
-    const s = sampleOf();
-    if (s) onCanvas(c, () => frame(goodAt(s)));
+    return fn(sampleOf());
   } finally {
     setState(keep);
     pen.peek = false;
     build();
   }
+}
+/* 换了样子的一小段，能放。先排好留着，之后一帧一帧画的时候只换上去，不用重排；返回 { from, still, draw } */
+function reelOf(change) {
+  return staged(change, s => {
+    if (!s) return null;
+    const mine = [S, show, world, GAPS, SECS],
+      swap = ([a, b, c, d, e]) => {
+        setState(a);
+        setShow(b);
+        world = c;
+        GAPS = d;
+        SECS = e;
+      };
+    return {
+      from: Math.max(0, s.t - 0.5),
+      still: goodAt(s),
+      /* 在 c 上画第 t 秒。ready 是先拿几毫秒备料，返回备齐了没有 */
+      draw(c, t, ready) {
+        const was = [S, show, world, GAPS, SECS];
+        swap(mine);
+        pen.peek = true;
+        lacks.length = 0;
+        try {
+          onCanvas(c, () => {
+            ready = !ready || !warmUp(10, camAt(t).i, 4);
+            frame(t);
+          });
+        } finally {
+          pen.peek = false;
+          swap(was);
+        }
+        return ready;
+      }
+    };
+  });
 }
 /* 一句歌词最好看的那一刻：字都出来了，镜头还没往下一句走 */
 function goodAt(s) {

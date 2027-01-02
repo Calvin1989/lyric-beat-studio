@@ -25,7 +25,7 @@ It comes with 43 real locations and 420 cut-out photos of 190 things, and works 
 
 **1. Add a song and its lyrics.** No lyrics at hand? Search for them by title, or let it listen and write a draft. Only posting the chorus? Select those seconds on the waveform.
 
-**2. Pick a style.** Listening to the song takes a minute or two. Meanwhile, look at the style it recommends. The thumbnails show your own lyrics.
+**2. Pick a style.** Listening to the song takes a minute or two. Meanwhile, look at the style it recommends. The thumbnails show your own lyrics, and move when you point at them.
 
 **3. Check and export.** Not happy? Reshuffle the whole picture, or change the photo or place of a single line. Lines it was unsure about are listed for you. Fix them, then export in 1080p.
 
@@ -48,6 +48,8 @@ Some styles travel, like the picture above. Others are one big wall with a cell 
 Two songs in the same style still look different. Every style has several sets of colors, fonts and skies, the walls come in six kinds each, and the lyrics decide which ones a song gets. The paper behind each line keeps changing too. Here is one line in one style, six ways:
 
 <img src="docs/same.webp" width="100%" alt="The street press style in six looks: gray brick, newspaper, red plaster, red brick, yellow stripes and kraft paper">
+
+When a key word is sung, a marker draws on the picture: a circle around the subject, a line under the words, a star in the corner. Cutouts come in different ways too. They pop, slide, swing or unfold.
 
 Colors can be changed separately: pop, retro, newspaper, late night, cream, ink and velvet. Words can be part of the picture, sit at the bottom as subtitles, or run as two-line karaoke, over the same picture.
 

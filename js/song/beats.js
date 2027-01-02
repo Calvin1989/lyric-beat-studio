@@ -179,5 +179,7 @@ function beatAt(t) {
   const i = Math.max(0, lo - 1),
     a = beats[lo - 1] ?? 0,
     b = beats[lo] ?? a + 0.6;
-  return { i, p: Math.exp(-(t - a) * 7), x: i + clamp((t - a) / (b - a || 1)), d: t - a };
+  /* p 鼓点有多响：一下子起来太硬，留 0.05 秒往上走 */
+  const d = t - a;
+  return { i, p: d < 0.05 ? d / 0.05 : Math.exp(-(d - 0.05) * 7), x: i + clamp((t - a) / (b - a || 1)), d };
 }

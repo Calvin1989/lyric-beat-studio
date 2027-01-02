@@ -71,7 +71,7 @@ function falls(t) {
     if (!f || t < f.t || t > L.end + 2.4) continue;
     R[f.id] = Math.max(R[f.id] || 0, clamp((t - f.t + 0.05) / 0.7) * clamp(1 - (t - L.end) / 2.4));
   }
-  const T = hold12(t);
+  const T = t;
   for (const id in R) {
     const K = SKIES[id];
     for (let i = 0; i < K.n * R[id]; i++) {

@@ -88,7 +88,7 @@ function expForm() {
       return d;
     })
   );
-  $('v-adv').textContent = [qual().n.split('，').slice(0, 2).join('，'), $('fps60').checked && '60 帧'].filter(Boolean).join('，');
+  $('v-adv').textContent = [qual().n.split('，').slice(0, 2).join('，'), $('fps60').checked ? '60 帧' : '30 帧'].filter(Boolean).join('，');
   if (kind === 'sub') {
     /* 双语的写法，没有译文就用不上 */
     const tr = S.lines.some(x => x.tr);
@@ -136,6 +136,8 @@ bus.on('range ratio', redoExp);
 bus.on('bad', () => page === 'export' && !busy && expForm());
 /* 换帧数、拖片段、撤销，都会让做好的那份和现在的设置对不上 */
 bus.on('clip history', () => (made ? redoExp() : page === 'export' && !busy && expForm()));
+/* 电脑默认 60 帧，镜头一直在走，30 帧看得出一格一格的；手机慢，默认 30 */
+$('fps60').checked = ROOM === 1;
 $('fps60').onchange = redoExp;
 /* 清晰度跟着人走，不跟着项目走 */
 const OUTQ = 'lyric-out-q';

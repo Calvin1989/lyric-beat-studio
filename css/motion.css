@@ -146,14 +146,6 @@ details[open]::details-content {
   opacity: 0;
   pointer-events: none;
 }
-/* 小样和卡片画好了再淡入，不闪黑块 */
-:is(.tile) canvas {
-  opacity: 0;
-  transition: opacity var(--mid);
-}
-:is(.tile) canvas.ok {
-  opacity: 1;
-}
 /* 开关滑过去 */
 input[type='checkbox'] {
   transition: background-color var(--fast);

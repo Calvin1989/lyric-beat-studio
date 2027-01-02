@@ -14,9 +14,15 @@ for (const T of STYLES) {
     s = mk('span', '', T.n);
   b.dataset.v = T.id;
   s.append(mk('small', '', T.use));
-  b.append(mk('canvas'), s);
+  const c = mk('canvas');
+  /* 真的小图画好以前，先放这种风格的样图 */
+  c.style.background = `url(img/${T.id}.webp) center / cover`;
+  b.append(c, s);
+  b.onpointerenter = e => e.pointerType === 'mouse' && reelSoon(b);
+  b.onpointerleave = reelStop;
   b.onclick = () => {
     if (busy) return;
+    reelStop();
     melt();
     putOn(S, T.id);
     lookDone(T.n);
@@ -56,6 +62,12 @@ for (const k in MODES) {
   };
   $('modes').append(b);
 }
+$('penOn').onchange = e => {
+  melt();
+  S.pen = e.target.checked;
+  after();
+  showOff();
+};
 /* 放到看得见的那一边 */
 const looksMove = () => $(page === 'pick' ? 'pickBox' : S.plain ? 'doneT' : 'looksAt').append($('looks')),
   looksOn = () => (page === 'pick' || sideOn('looks') || (S.plain && onEdit())) && S.lines.length > 0 && !!buf;
@@ -79,19 +91,20 @@ function looksForm() {
   $('stylesMore').textContent = allStyles ? '收起' : `全部 ${STYLES.length} 种`;
   for (const b of $('skins').children) press(b, b.dataset.v === S.paper);
   for (const b of $('modes').children) press(b, b.dataset.v === S.mode);
+  $('penOn').checked = S.pen;
 }
 bus.on('step', p => ['pick', 'edit'].includes(p) && looksMove());
 /* 小图趁空闲一张一张画：编辑器里放歌时不画，换了歌词、画幅、照片才重画 */
 let looksT = 0;
 const big3 = mk('canvas'),
-  looksKey = () => JSON.stringify([S.ratio, S.ttl, S.sub, S.trOn, S.seed, S.mode, S.mine.length, show.length > 0].concat(S.lines.slice(0, 14).map(x => [withBreaks(x), x.tr, x.at, x.icon, x.shot])));
+  looksKey = () => JSON.stringify([S.ratio, S.ttl, S.sub, S.trOn, S.pen, S.seed, S.mode, S.mine.length, show.length > 0].concat(S.lines.slice(0, 14).map(x => [withBreaks(x), x.tr, x.at, x.icon, x.shot])));
 function looksSoon(ms = 200) {
   clearTimeout(looksT);
   if (looksOn()) looksT = setTimeout(() => later(looksDraw), ms);
 }
 async function looksDraw() {
-  /* 成片页一打开就在放歌，小图不能一直空着：放歌时也画，只是慢一点 */
-  if (!looksOn() || (playing && !S.plain) || busy || document.hidden) return;
+  /* 画一张要小半秒，放着歌画，成片就会一顿一顿，所以等停下来再画 */
+  if (!looksOn() || playing || reel.on || busy || document.hidden) return;
   const k = looksKey(),
     b = styleBtns().find(q => q.offsetParent && q.dataset.k !== k);
   if (!b) return;
@@ -115,10 +128,44 @@ async function looksDraw() {
   c.width = 480;
   c.height = Math.round((480 * big3.height) / big3.width);
   c.getContext('2d').drawImage(big3, 0, 0, c.width, c.height);
-  c.classList.add('ok');
   b.dataset.k = k;
   $('styles').dataset.r = S.ratio;
-  looksSoon(playing ? 300 : 16);
+  looksSoon(16);
+}
+/* 鼠标停在哪张小图上，哪张就动起来：从图里那一句往后放几秒，不出声 */
+const reel = { c: mk('canvas'), on: null, wait: 0 },
+  reelShow = b => b.firstChild.getContext('2d').drawImage(reel.c, 0, 0, b.firstChild.width, b.firstChild.height);
+function reelSoon(b) {
+  reelStop();
+  reel.wait = setTimeout(() => {
+    if (playing || busy || calm.matches || !looksOn() || b.dataset.k !== looksKey()) return;
+    const R = reelOf(P => putOn(P, b.dataset.v));
+    if (!R) return;
+    sizeCanvas(S.ratio, reel.c);
+    const me = (reel.on = { b, R });
+    let t0 = 0;
+    const go = ms => {
+      if (reel.on !== me) return;
+      if (playing || busy) return reelStop();
+      /* 先把这几秒要用的备好，再动 */
+      if (!t0 && R.draw(reel.c, R.from, true)) t0 = ms;
+      if (t0) {
+        R.draw(reel.c, Math.min(dur, R.from + (((ms - t0) / 1000) % 8)));
+        reelShow(b);
+      }
+      requestAnimationFrame(go);
+    };
+    requestAnimationFrame(go);
+  }, 260);
+}
+function reelStop() {
+  clearTimeout(reel.wait);
+  const me = reel.on;
+  reel.on = null;
+  if (!me) return;
+  me.R.draw(reel.c, me.R.still);
+  reelShow(me.b);
+  looksSoon();
 }
 bus.on('fonts', () => {
   for (const b of styleBtns()) delete b.dataset.k;
