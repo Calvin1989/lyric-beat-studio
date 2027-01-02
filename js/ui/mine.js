@@ -25,7 +25,7 @@ async function mineForm() {
   $(any ? 'mkB' : 'mkA').append($('mk'));
   $(any ? 'demoB' : 'demoA').append($('demoBtn'));
   /* 样片只在看得到的时候放；关掉了动画的，就停在第一帧 */
-  if (!any && !calm.matches) v.play().catch(() => {});
+  if (!any && !calm.matches) shotsIn.then(() => page === 'home' && !$('hero').hidden && v.play().catch(() => {}));
   else v.pause();
   $('mineL').replaceChildren(...(mineAll ? A : A.slice(0, FIRST)).map(card));
   $('mineMore').hidden = mineAll || A.length <= FIRST;

@@ -7,7 +7,7 @@ let cv = document.createElement('canvas'),
 const pen = { beat: { i: 0, p: 0, x: 0, d: 1 }, box: null, hits: [], at: null, bare: false, hush: false, flat: 0, mode: null, peek: false, far: 1, warm: null };
 /* 字怎么放。none 是一个字都不写，画按没有字的版面摆 */
 const modeNow = () => pen.mode ?? S.mode;
-/* 记下第 i 句的一张照片画在哪儿，正中在 x y。slot 是那一句的第几样，'swap' 是顶替了字的 */
+/* 记下第 i 句的一张照片画在哪儿，正中在 x y。slot 是那一句的第几样，'swap' 是顶替了字的，'hero' 是跟着走的主角 */
 function noteHit(i, slot, x, y, w, h) {
   if (pen.warm || pen.peek) return;
   const m = g.getTransform(),

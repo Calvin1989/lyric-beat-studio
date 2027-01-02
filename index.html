@@ -67,7 +67,7 @@
           <div id="hero" class="hero" hidden>
             <div class="ht">
               <h2>放一首歌，自动做成歌词视频</h2>
-              <p>唱到什么就贴上什么，字跟着歌声一个个掉进来。</p>
+              <p>一个主角带着整首歌走，字长在车票上、磁带上，跟着歌声一个个出来。</p>
               <div id="mkA">
                 <div id="mk">
                   <button id="pickSong" class="main" data-i="add">选一首歌或视频</button>
@@ -77,7 +77,7 @@
               <p class="dim">歌词自动帮你找。歌不上传，不用注册。放视频也行，会取出里面的声音。</p>
             </div>
             <div class="hv" id="demoA">
-              <video id="heroV" src="img/hero.mp4" poster="img/hero.webp" muted loop playsinline aria-label="做好的歌词视频"></video>
+              <video id="heroV" src="img/hero.mp4" poster="img/hero.webp" preload="none" muted loop playsinline aria-label="做好的歌词视频"></video>
               <button id="demoBtn" data-i="play">看一个示例</button>
             </div>
           </div>
@@ -533,6 +533,22 @@
           <div id="styles" role="group" aria-label="风格"></div>
           <button id="stylesMore" class="quiet"></button>
           <button id="dice" class="wide" data-i="redo1" title="风格不变，换一批地方、照片和颜色">换一批画面</button>
+          <div id="leadB">
+            <h3>这首歌的主角</h3>
+            <div class="lead">
+              <span id="leadC"></span>
+              <div>
+                <b id="leadN"></b>
+                <p class="dim" id="leadT"></p>
+              </div>
+              <button id="leadGo" class="quiet">换一个</button>
+            </div>
+            <div id="leadP" hidden>
+              <div id="leadG" role="group" aria-label="主角"></div>
+              <button id="leadAuto" class="wide">还按歌词挑</button>
+              <button id="leadNo" class="wide">不要主角</button>
+            </div>
+          </div>
           <h3>颜色</h3>
           <div id="skins" role="group" aria-label="颜色"></div>
           <h3>字怎么放</h3>
@@ -569,7 +585,7 @@
             </label>
             <label class="chk" id="playL">
               <input type="checkbox" id="playOn" checked>
-              字和图互动，比如墨镜当 look 里的 oo
+              字和图互动：图当字母，字写在车票、黑板上，字自己会演
             </label>
           </details>
         </div>

@@ -745,7 +745,8 @@
 #picD {
   scroll-margin-top: 48px;
 }
-#picC {
+#picC,
+#leadC {
   display: grid;
   place-items: center;
   flex: none;
@@ -757,7 +758,26 @@
 #picP {
   margin: 10px 0 4px;
 }
-#picG {
+.lead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lead > div {
+  flex: 1;
+  min-width: 0;
+}
+.lead p {
+  margin: 2px 0 0;
+}
+#leadB {
+  scroll-margin-top: 60px;
+}
+#leadP {
+  margin-top: 8px;
+}
+#picG,
+#leadG {
   display: grid;
   gap: 2px;
   grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
@@ -766,11 +786,13 @@
   margin: 8px 0;
   scrollbar-width: thin;
 }
-#picG button {
+#picG button,
+#leadG button {
   padding: 5px;
   min-height: 0;
 }
-#picG .cut1 {
+#picG .cut1,
+#leadG .cut1 {
   margin: auto;
 }
 #picT {

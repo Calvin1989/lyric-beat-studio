@@ -207,8 +207,9 @@ const FLOATS = new Set(
 );
 const floats = id => FLOATS.has(id),
   SKYLY = new Set(['moon', 'sun', 'star', 'cloud']);
-/* 排好的画。kind 哪种排法，st 镜头停的每一站，sc 每一幕，land 地面上的每一处，dec 大画上散着的花草，spare 大画末尾空着的几格，star 时不时来串门的那一样 */
-let world = { kind: 'road', st: [], sc: [], land: [], dec: [], spare: [], cast: [], star: null, no: 0 };
+/* 排好的画。kind 哪种排法，st 镜头停的每一站，sc 每一幕，land 地面上的每一处，dec 大画上散着的花草，spare 大画末尾空着的几格；
+   hero 贯穿整首歌的主角，props 反复出现的几样道具，flora 用哪几种花草（cast.js） */
+let world = { kind: 'road', st: [], sc: [], land: [], dec: [], spare: [], cast: [], hero: null, props: [], flora: [], no: 0 };
 /* 用自己的照片、视频当背景时，周围不添东西 */
 const OWN_PLACE = { n: '自己的照片', near: '', mid: '', air: '' },
   WALL_PLACE = { n: '大画', near: '', mid: '', air: '', wall: 1 },
@@ -325,8 +326,9 @@ function planPlaces(acts, seed0) {
     L.sc = c;
   }
 }
-/* 一句里请哪几样东西来，字怎么放。last 是上一句的放法，met 是刚来过的，尽量不连着用；nth 是同一句第几次唱，次次换样子时才不是 0 */
-function planLine(x, c, seed0, take, last, mine, met, nth) {
+/* 一句里请哪几样东西来，字怎么放。last 是上一句的放法，met 是刚来过的，尽量不连着用；nth 是同一句第几次唱，次次换样子时才不是 0；
+   idle.n 数着没唱到具体东西的是第几句 */
+function planLine(x, c, seed0, take, last, mine, met, nth, idle) {
   const Ln = S.lines[x.i],
     P = placeInfo(c.pl),
     K = styleNow(),
@@ -335,15 +337,16 @@ function planLine(x, c, seed0, take, last, mine, met, nth) {
     hit = no ? [] : thingsIn(Ln.text, Ln.tr, x.W, seed).slice(0, 3),
     pics = hit.map(h => take(h.id, h.wi)),
     /* 只拍到半身的，当得了主角，当不了陪衬 */
-    fit_ = id => (!pics.length || wholeOf(id, 0) >= 0) && !met.includes(id) && !pics.some(p => p.id === id),
+    fit_ = id => (!pics.length || wholeOf(id, 0) >= 0) && !met.slice(-4).includes(id) && id !== world.hero?.id && !pics.some(p => p.id === id),
     any = (A, k) => A[Math.floor(rnd(seed + k) * A.length)],
-    /* 没唱到具体东西，不硬凑：先看心情能联想到什么，再挑眼前这个地方常有的，教室里不冒出海豚。
-       墙上什么都能贴，就从这种风格带的东西里挑。陪衬的没有合适的就不请 */
+    /* 没唱到具体东西的句子：隔几句由主角自己站中间，别的从这首歌的几样道具里挑，先挑合这一句心情的。
+       陪衬的看地方，教室里不冒出海豚；墙上什么都能贴，还是从道具里挑。没有合适的就不请 */
     here = P.wall ? [] : ids(P.mid),
     guest = k => {
-      const feel = k === 1 ? feelIn(Ln.text + ' ' + (Ln.tr || '')).filter(fit_) : [],
-        props = ids(K.props),
-        A = [feel, here.filter(fit_), here.length ? [] : props.filter(fit_), k === 1 ? props : []].find(q => q.length);
+      const hero = world.hero;
+      if (k === 1 && hero && idle.n++ % (['wear', 'hat', 'land'].includes(hero.hold) ? 5 : 3) === 0 && !met.slice(-3).includes(hero.id)) return pics.push(take(hero.id));
+      const feel = k === 1 ? feelIn(Ln.text + ' ' + (Ln.tr || '')).filter(id => world.props.includes(id)) : [],
+        A = [feel.filter(fit_), k > 1 ? here.filter(fit_) : [], k > 1 && here.length ? [] : world.props.filter(fit_), k === 1 ? world.props : []].find(q => q.length);
       if (A) pics.push(take(any(A, k)));
     };
   if (Ln.icon && !no) pics[0] = { ...(pickOf(Ln.icon) || { id: Ln.icon, n: 0 }), wi: pics[0]?.wi ?? -1 };
@@ -351,8 +354,8 @@ function planLine(x, c, seed0, take, last, mine, met, nth) {
   if (!no) {
     if (!pics.length && mine.length) pics.push(mine[mine.turn++ % mine.length]);
     if (!pics.length) guest(1);
-    if (pics.length === 1 && rnd(seed + 2) < 0.65) guest(3);
-    if (pics.length === 2 && world.kind === 'mural' && rnd(seed + 4) < 0.5) guest(5);
+    if (pics.length === 1 && rnd(seed + 2) < 0.4) guest(3);
+    if (pics.length === 2 && world.kind === 'mural' && rnd(seed + 4) < 0.35) guest(5);
   }
   /* slot 原来是第几样。人把后面几样换成别的、去掉了，照人的来 */
   pics.splice(
@@ -363,7 +366,8 @@ function planLine(x, c, seed0, take, last, mine, met, nth) {
         const v = slot && Ln.also?.[slot];
         return { ...p, ...(v && (pickOf(v) || { id: v, n: 0 })), wi: p.wi, slot };
       })
-      .filter(p => p.id !== 'none')
+      /* 主角本来就在场，不再多贴一个 */
+      .filter((p, i) => p.id !== 'none' && !(i && p.id === world.hero?.id))
   );
   const hits = hit.filter(h => !h.tr).flatMap(h => Array.from({ length: h.n }, (_, i) => h.wi + i)),
     n = unitsOf(Ln.text),
@@ -400,15 +404,27 @@ function planLine(x, c, seed0, take, last, mine, met, nth) {
 }
 function planWorld() {
   const K = styleNow();
-  world = { kind: K.plan, st: [], sc: [], land: [], dec: [], spare: [], cast: [], star: null, no: world.no + 1 };
+  world = { kind: K.plan, st: [], sc: [], land: [], dec: [], spare: [], cast: [], hero: null, props: [], flora: [], no: world.no + 1 };
   if (!show.length) return;
   /* 每句都指定了地方的（比如拿自己的视频当背景），大画也得走着看 */
   if (S.lines.some(x => x.at)) world.kind = 'road';
   const seed0 = S.seed * 17,
-    acts = secList().flatMap(s => (world.kind === 'mural' ? [s.L] : actsOf(s.L))),
+    mix = (A, k) => A.map((v, i) => [rnd(seed0 + k + i * 7), v]).sort((a, b) => a[0] - b[0]).map(q => q[1]);
+  Object.assign(
+    world,
+    planCast(
+      show.map(x => (S.lines[x.i].icon === 'none' ? [] : thingsIn(S.lines[x.i].text, S.lines[x.i].tr, x.W, hashOf(keyOf(S.lines[x.i].text))).map(h => h.id))),
+      S.seed
+    ),
+    /* 花草一首歌只用三种，走到哪儿都是这几种 */
+    { flora: mix(ids(K.flora), 3).slice(0, 3) }
+  );
+  const acts = secList().flatMap(s => (world.kind === 'mural' ? [s.L] : actsOf(s.L))),
     nth = {},
     /* 同一样东西有好几张照片，轮着用；陪衬的不用只拍到半身的 */
     take = (id, wi = -1) => {
+      /* 主角从头到尾都是同一张照片 */
+      if (id === world.hero?.id) return { id, n: world.hero.n, wi };
       const n = (nth[id] ?? -1) + 1,
         k = wi < 0 ? wholeOf(id, n) : n;
       return { id, n: (nth[id] = k < 0 ? n : k), wi };
@@ -422,6 +438,7 @@ function planWorld() {
   } else planPlaces(acts, seed0);
   const had = new Map(),
     times = {},
+    idle = { n: 0 },
     met = [];
   let last = '';
   /* 先把每一句的内容定好，同样的句子定一次；要次次换样子的，唱一次定一次 */
@@ -432,7 +449,7 @@ function planWorld() {
         no = S.vary ? (times[w] = (times[w] ?? -1) + 1) : 0,
         k = JSON.stringify([w, no, Ln.icon, Ln.also, Ln.shot, Ln.act, Ln.swap, L.sc.pl]);
       let q = had.get(k);
-      if (!q) had.set(k, (q = { k, ...planLine(x, L.sc, seed0, take, last, mine, met, no) }));
+      if (!q) had.set(k, (q = { k, ...planLine(x, L.sc, seed0, take, last, mine, met, no, idle) }));
       last = q.form;
       met.push(...q.pics.map(p => p.id));
       met.splice(0, met.length - 9);
@@ -447,7 +464,7 @@ function planWorld() {
   for (const s of st) if (s.first) s.ink = s.first.ink;
   /* 没人唱的时候出来跳的：自己的照片、唱到过的，不够再从这种风格带的东西里补 */
   const sung = st.flatMap(s => (s.pics || []).filter(p => p.wi >= 0).map(p => p.id));
-  world.cast = [...new Set([...mine.slice(0, 5).map(p => p.id), ...sung, ...ids(K.props)])].slice(0, 15);
+  world.cast = [...new Set([...mine.slice(0, 5).map(p => p.id), ...sung, ...world.props])].filter(id => id !== world.hero?.id).slice(0, 15);
   st.forEach((s, i) => {
     const p = st[i - 1],
       q = st[i + 1];
@@ -464,6 +481,7 @@ function planWorld() {
     /* 动身晚了，就边唱边走完，不急着赶 */
     if (S.mode === 'word' && p) s.tail = Math.max(s.tail, Math.min(s.len * 0.4, 1.35 - s.lead));
   });
+  dealWipes(seed0);
 }
 /* 这一句的那一站 */
 const stopOf = (x, c, m) => ({
@@ -525,7 +543,6 @@ function planRoad(acts, seed0) {
   }
   const bye = endAt(),
     far = lastOf(st).x;
-  planStar(seed0);
   st.forEach((s, i) => (s.set = dressSet(s, st[i - 1])));
   if (bye != null) st.push({ kind: 'end', t: bye, sc: lastOf(sc), seed: seed0 + 9, x: far, y: lastOf(st).y, z: 1 });
   /* 每一幕从哪里到哪里；xa xb 是它的头一站和末一站 */
@@ -598,11 +615,10 @@ function planMural(acts, seed0) {
     seed0
   );
   for (const s of st) if (s.first) s.back = s.first.back;
-  planStar(seed0);
   /* 格子四角各长一大丛，边上零星几朵，相邻的格子共用，所以镜头走过去是连着的 */
   const K = styleNow(),
-    flora = [...ids(K.flora).filter(id => id !== world.star?.id), ...K.scraps.split(' ')],
-    air = ids(K.air).filter(id => id !== world.star?.id),
+    flora = [...world.flora.filter(id => id !== world.hero?.id), ...K.scraps.split(' ')],
+    air = ids(K.air).filter(id => id !== world.hero?.id).slice(0, 2),
     seen = new Set(),
     any = (A, v) => A[Math.floor(rnd(v) * A.length)],
     put = (id, sd, o) => id && world.dec.push({ id, n: id[0] === '#' ? 0 : flyOf(id, Math.floor(rnd(sd) * 4)), seed: sd, ...o });
@@ -625,28 +641,28 @@ function planMural(acts, seed0) {
           for (let n = 0; n < 2; n++) put(any(rnd(sd + n) < 0.6 ? flora : air, sd + n * 5 + 2), sd + n * 9, { x, y, a: rnd(sd + n * 4) * 6.28, d: 0.05 + n * 0.13, h: 0.13 + 0.06 * rnd(sd + n) });
       }
 }
-/* 时不时来串门的那一样：歌名里有就用它，不然用唱得最多的，再不然用这种风格自己的 */
-function planStar(seed0) {
-  const K = styleNow(),
-    small = id => floats(id) || ids(K.star).includes(id),
-    N = {};
-  for (const s of world.st) for (const p of s.pics || []) if (p.wi >= 0) N[p.id] = (N[p.id] || 0) + 1;
-  const most = Object.keys(N)
-      .filter(id => N[id] > 2 && hasCut(id) && small(id) && !SKYLY.has(id))
-      .sort((a, b) => N[b] - N[a])[0],
-    named = thingsIn(S.ttl || '', '', toks(S.ttl || ''))[0]?.id,
-    own = ids(K.star),
-    id = (named && small(named) && named) || most || own[(hashOf(S.ttl || '') + S.seed) % own.length];
-  if (!id) return;
-  world.star = { id, n: flyOf(id, seed0 % 3) };
-  /* 唱着的时候别老跟着：画面本来就空的那几句才来，来过一回歇上三句 */
-  let rest = 1;
-  for (const s of world.st) {
-    if (s.kind !== 'line') s.star = true;
-    else if (s.first) s.star = !!s.first.star;
-    else s.star = --rest < 0 && s.pics.length < 3 && !s.pics.some(p => p.id === id) && rnd(s.seed + 77) < 0.6;
-    if (s.star && s.kind === 'line') rest = 3;
-  }
+/* 哪几站不是走过去的，是钻进去、拉开、撕开的（wipe.js）。换了地方、到了副歌才用，中间至少隔两句；
+   上一句的主角有洞、有镜面，就从那里钻进去 */
+function dealWipes(seed0) {
+  let rest = 2,
+    last = '';
+  world.st.forEach((s, i, A) => {
+    const p = A[i - 1];
+    rest--;
+    /* 上一句刚唱完就接着唱的，来不及 */
+    if (!p || s.kind === 'end' || p.kind === 'title' || rest > 0 || s.lead < 0.3) return;
+    const far = Math.hypot(s.x - p.x, s.y - p.y) > 1.3,
+      cho = s.L?.cho && !p.L?.cho,
+      hole = p.kind === 'line' && p.pics[0] && numbered(OPENS, p.pics[0]),
+      r = rnd(seed0 + i * 11),
+      txt = s.L ? S.lines[s.L.i].text : '';
+    if (!(far || cho || (p.sc !== s.sc && r < 0.75) || (world.kind === 'mural' && r < 0.3) || (hole && r < 0.6))) return;
+    const say = WIPE_WORDS.find(([re]) => re.test(txt))?.[1],
+      deck = ['tear', 'zip', 'door', 'iris'].filter(k => k !== last);
+    s.wipe = hole ? 'hole' : say && say !== last ? say : deck[Math.floor(rnd(seed0 + i * 5) * deck.length)];
+    last = s.wipe;
+    rest = 3;
+  });
 }
 /* 这一站周围的摆设：角上一丛长在跟前的，远处一两样，天上飘的。不抢主角，也不和它、和上一站 prev 的重样 */
 function dressSet(s, prev) {
@@ -655,14 +671,16 @@ function dressSet(s, prev) {
     sd = s.seed * 3 + Math.round(s.x * 10),
     r = k => rnd(sd + k),
     near = [...(s.pics || []), ...(prev?.pics || [])].map(p => p.id),
-    far = new Set([...near, world.star?.id, ...(prev?.set || []).map(p => p.id)]),
+    far = new Set([...near, world.hero?.id, ...(prev?.set || []).map(p => p.id)]),
     of = (list, k, skip = far) => {
       /* 一幕里只有一个太阳或月亮 */
-      const A = ids(list).filter(id => !skip.has(id) && wholeOf(id, 0) >= 0 && !(s.sc.body && SKYLY.has(id))),
+      const A = (Array.isArray(list) ? list : ids(list)).filter(id => !skip.has(id) && wholeOf(id, 0) >= 0 && !(s.sc.body && SKYLY.has(id))),
         id = A[Math.floor(rnd(sd + k) * A.length)];
       if (SKYLY.has(id)) s.sc.body = 1;
       return id;
     },
+    /* 这个地方长得出这首歌的那几种花草，就只用它们 */
+    plants = ids(P.near).some(id => world.flora.includes(id)) ? ids(P.near).filter(id => world.flora.includes(id)) : ids(P.near).slice(0, 2),
     put = (id, o) => id && (o.near || far.add(id)) && R.push({ id, n: (o.air ? flyOf : wholeOf)(id, Math.floor(rnd(sd + R.length * 3) * 4)), ...o });
   if ((s.pics || []).some(p => SKYLY.has(p.id))) s.sc.body = 1;
   const night = s.sc.hour === 'night',
@@ -675,8 +693,8 @@ function dressSet(s, prev) {
     [-(s.s || 1), 2]
   ]) {
     if (bare || (k === 2 && !both)) continue;
-    const id = of(P.near, 30 + k, new Set(near)),
-      id2 = of(P.near, 40 + k, new Set(near));
+    const id = of(plants, 30 + k, new Set(near)),
+      id2 = of(plants, 40 + k, new Set(near));
     if (!id) continue;
     put(id2, { near: 1, c: side, y: 1.0, h: 0.27 + 0.06 * r(k), dx: 0.085, r: side * 0.2 });
     put(id, { near: 1, c: side, y: 1.03, h: 0.36 + 0.07 * r(k + 3), dx: -0.01, r: side * -0.1 });
@@ -689,7 +707,6 @@ function dressSet(s, prev) {
   /* 天上的。字写在上半截的，就挪到边上，不藏在字后面 */
   const busy_ = ['top', 'big', 'side', 'plate', 'note', 'card', 'letter', 'balloons'].includes(s.form) || s.kind === 'title',
     sky = night ? P.air + ' moon star moth' : P.air,
-    /* 来串门的那一样多半在这一边的角上，天上别的就往另一边、往中间让 */
     star = (s.s || 1) * (s.form === 'band' || s.form === 'stand' ? -1 : 1),
     fly = (k, x) => put(of(sky, 50 + k), { air: 1, x, y: 0.1 + 0.1 * r(k + 1), h: 0.12 + 0.07 * r(k + 2) });
   if (s.form === 'side' || s.form === 'plate') fly(4, star * (0.06 + 0.12 * r(4)));

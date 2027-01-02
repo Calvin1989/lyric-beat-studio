@@ -6,7 +6,7 @@
 
 ### Add a song. Get a cut-and-paste lyric video.
 
-Sing about a lion and a lion walks in. Sing about the moon and the word is cut from the moon.
+Sunglasses play the oo in look, land on a cat's face, then lead you through a clock into the next scene.
 
 <a href="https://calvin1989.github.io/lyric-beat-studio/"><img src="docs/open.en.svg" width="230" alt="Open in browser"></a>
 
@@ -14,7 +14,7 @@ Free　·　No watermark　·　No install, no account　·　Your song is never
 
 <br>
 
-<img src="docs/demo.webp" width="100%" alt="A finished video: a lion walks into the picture as it is sung, letters drop in one by one, and the camera keeps moving">
+<img src="docs/demo.webp" width="100%" alt="A finished video: sunglasses stand in for the oo in look, then sit on a cat and a statue, and the camera dives through a clock face">
 
 **[▶ Watch 26 seconds with sound](https://calvin1989.github.io/lyric-beat-studio/docs/feel.mp4)**
 
@@ -26,7 +26,7 @@ The interface is in Chinese. English songs work.
 
 ## Vertical too, for TikTok, Reels and Shorts
 
-<img src="docs/phone.webp" width="100%" alt="Three vertical videos side by side: a strawberry and sunglasses on a striped wall, a lighthouse, a whale and a gull by the sea, and a lantern, a crane and an umbrella in a Chinese garden">
+<img src="docs/phone.webp" width="100%" alt="Three vertical videos side by side: a crown on a cat and a strawberry, a pocket watch and an unsent letter, and a lantern, a crane and an umbrella in a Chinese garden">
 
 ## Three steps
 
@@ -41,11 +41,20 @@ The interface is in Chinese. English songs work.
 
 Word-level timing for Chinese, English and mixed songs. Without lyrics it listens and writes a draft, with unsure words in orange.
 
+### One lead carries the whole song
+
+It reads the lyrics and casts the song: one lead and a handful of props. The lead never leaves. It sits on a lion's face, stands in for a letter, hangs from a string, and takes you from scene to scene: through a clock face, along a zipper, across a torn page, through a door. Another song gets another cast, so two videos don't look alike.
+
+Don't like the lead? Click it and pick another, or use your own cat.
+
 ### Words and pictures play together
 
-Sunglasses for the oo in look, a sword for the i in knife, and a gun that fires the words out.
+- **Pictures as letters:** sunglasses for the oo in look, a moon for the o in moonlight
+- **Words on things:** train tickets, cassettes, road signs, blackboards, calendars, stamps, neon. Over fifty, photos and drawn ones together
+- **Words that act:** "wait" turns into a clock, "far" shrinks into the distance, "forget" gets rubbed out. Twenty-nine of these
+- **A new trick for every chorus:** same lead, different play
 
-<img src="docs/play.webp" width="100%" alt="Sunglasses as the oo in look, a gun firing words, a moon as a letter, words written on a globe, a sword as the i in knife, a rose as the o in love">
+<img src="docs/play.webp" width="100%" alt="Nine tricks: sunglasses as letters, sunglasses on a lion, words on train tickets, words turned upside down, words on tape, a clock behind a word, words on a cassette, an eye as a character, a word walking away">
 
 ### One song, one picture
 

@@ -57,7 +57,7 @@ function tidyMedia() {
 }
 /* 整首歌用到的全部照片、视频，不管文件还在不在 */
 const mediaIds = () =>
-  new Set([...S.mine, ...S.lines.flatMap(x => [x.at, x.icon, x.swap?.id, ...Object.values(x.also || {})])].filter(ownPic));
+  new Set([...S.mine, S.hero, ...S.lines.flatMap(x => [x.at, x.icon, x.swap?.id, ...Object.values(x.also || {})])].filter(ownPic));
 /* 画的时候拿哪一份：now 是导出时解出来的那一帧 */
 const pic = m => m.now || m.v || m.b;
 /* 第 t 秒画面上有哪几段视频，各放到第几秒。从这一幕开头放起，放完了从头再来；和歌是同一个文件的，跟整首歌走 */

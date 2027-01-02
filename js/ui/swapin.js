@@ -48,6 +48,11 @@ function tapHit(e) {
     openLine(h.i);
     return true;
   }
+  if (h.slot === 'hero') {
+    pickEnd();
+    seeLead();
+    return true;
+  }
   /* 先选中这一句，画面停在原地 */
   select(h.i, false);
   picking = { i: h.i, slot: h.slot };

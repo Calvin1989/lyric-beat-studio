@@ -231,6 +231,7 @@ function plateShape(w, h, [bg, fg], u) {
 }
 /* 写字的一张：空着是信纸，四边不太齐，有淡淡的横线；card 是纸牌，letter 是信封 */
 function sheetShape(w, h, seed, u, kind) {
+  if (SIGNS[kind]) return SIGNS[kind].draw(w, h, u, seed);
   if (kind) return (kind === 'card' ? cardShape : letterShape)(w, h, seed, u);
   const P = new Path2D(),
     K = skinNow(),

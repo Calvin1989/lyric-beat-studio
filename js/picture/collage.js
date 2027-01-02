@@ -36,7 +36,8 @@ function paperGrain(x) {
 }
 /* 镜头在第 t 秒看着哪里：x y 画上的位置，z 放大多少，i 停在第几站。
    停着的时候也一直慢慢地挪，动身和停下都接着那个速度，所以从头到尾没有顿一下的地方。
-   大画上隔得远的两句不扫过去，看着晕：像翻画报一样，上一格化开，下一格露出来。这时 from 是上一格的镜头，k 化开了几成 */
+   大画上隔得远的两句不扫过去，看着晕：像翻画报一样，上一格化开，下一格露出来。这时 from 是上一格的镜头，k 化开了几成。
+   s.wipe 有值的那几站也这样，不过是钻进去、撕开、拉开的（wipe.js） */
 function camAt(t) {
   const A = world.st;
   let i = 0;
@@ -70,11 +71,15 @@ function camAt(t) {
     flat = world.kind === 'mural' && s.z === 1 && p.z === 1,
     far = Math.hypot(s.x - p.x, s.y - p.y),
     back = flat ? 1 / (1 + 0.07 * Math.sin(Math.PI * k)) : 1;
-  if (flat && far > 1.2) {
+  if (s.wipe || (flat && far > 1.2)) {
     const u = t - s.t + s.lead,
       on = (o, S_) => at(o, S_, ((t - S_.a) / (S_.b - S_.a)) * 2 - 1),
       [x, y, z] = on(s, S1),
       [fx, fy, fz] = on(p, S0);
+    if (s.wipe) {
+      const k = u / Math.max(0.5, Math.min(T, s.lead + 0.35));
+      return k < 1 ? { x, y, z, i, k, wipe: s.wipe, from: { x: fx, y: fy, z: fz, i: i - 1 } } : { x, y, z, i };
+    }
     return { x, y, z, i, k: ease(u / Math.min(T, s.lead + 0.3)), from: { x: fx, y: fy, z: fz, i: i - 1 } };
   }
   return {
@@ -116,37 +121,6 @@ function cornersOf(o, q) {
     [k * xs, low],
     [-k * xs, low]
   ].sort((a, b) => over(a) - over(b));
-}
-/* 时不时来串门的那一样：开头、没人唱的时候、片尾都在，唱着的时候隔几句才来一回（见 planStar）。
-   来的时候待在空着的角上，走的时候飞出画面。画在字的后面，飞过去也挡不住歌词 */
-function drawStar(t, C) {
-  const p = world.star;
-  if (!p || pen.bare) return;
-  const W = cv.width,
-    H = cv.height,
-    u = Math.min(W, H),
-    A = world.st,
-    s = A[C.i],
-    q = A[C.i - 1],
-    spot = (o, i) => {
-      const at = cornersOf(o, o.kind === 'line' && planOf(o))[0],
-        x = 0.5 + at[0],
-        y = at[1] + 0.04 * rnd(i * 7);
-      return o.star ? [x, y] : [x < 0.5 ? -0.2 : 1.2, y - 0.12];
-    };
-  if (!s.star && !q?.star) return;
-  const b = spot(s, C.i),
-    a = q ? spot(q, C.i - 1) : b,
-    k = q ? out(clamp((t - s.t + s.lead + 0.15) / (s.lead + s.tail))) : 1,
-    T = t,
-    far = s.z < 1 || s.kind === 'end' ? 0.6 : 1,
-    x = a[0] + (b[0] - a[0]) * k,
-    y = a[1] + (b[1] - a[1]) * k - Math.sin(k * Math.PI) * 0.06;
-  putPic(p, x * W + Math.sin(T * 1.1) * u * 0.012, y * H + Math.sin(T * 1.9) * u * 0.014, u * 0.24 * far, u * 0.19 * far, {
-    r: Math.sin(T * 1.3) * 0.09 + Math.sin(k * Math.PI) * 0.35 * Math.sign(b[0] - a[0] || 1),
-    seed: 5,
-    t
-  });
 }
 /* 贴纸怎么进来。a 来了多久，返回 [横着差多少, 竖着差多少, 歪多少, 横着多大, 竖着多大]，差多少按它自己的高算。
    pop 弹出来，slap 从近处拍上去，slide 从旁边滑进来，swing 荡几下，fold 像翻开的折纸，rise 从地上长出来 */
@@ -233,7 +207,8 @@ function drawPics(s, q, X, t, sky) {
       cutoff = flatCut(p),
       high = k > 0 && SKYLY.has(p.id),
       foot = !fly && !cutoff && !b.mid;
-    if (high !== sky || (q.gone && !k)) continue;
+    /* 主角自己会走过来，不在这儿画（hero.js） */
+    if (high !== sky || (q.gone && !k) || (!k && isHero(p) && !allHeroes())) continue;
     let y = b.y * H;
     /* 半身照要贴着画面底边，或者藏在缎带后面，看不到切断的地方；会飞的第二、第三样也飘起来 */
     if (cutoff && formOf(s) !== 'band' && q.nowhere) y = b.y * H;
@@ -294,7 +269,7 @@ const partOf = (s, part) => {
   return part === 'key' ? W.slice(a, a + n) : part === 'before' ? W.slice(0, a) : part === 'after' ? W.slice(a + n) : W;
 };
 /* 牌子排成几行，找放得下的最大字号 */
-function flowPlates(id, W, mw, mh, max, lh = 1.72) {
+function flowPlates(id, W, mw, mh, max, lh = 1.72, gap = 0) {
   const key = ['PL', id, mw | 0, mh | 0, fontKey()].join('|');
   let c = cache.get(key);
   if (c) return c;
@@ -308,8 +283,8 @@ function flowPlates(id, W, mw, mh, max, lh = 1.72) {
         const ws = p.map((w, i) => ({ w, s: i && w.sp ? z * 0.26 : 0, q: g.measureText(w.w).width })),
           q = ws.reduce((a, o) => a + o.s + o.q, 0) + z * 0.72;
         if (q > mw) return null;
-        if (!r || r.w + z * 0.16 + q > mw) R.push((r = { w: 0, L: [] }));
-        else r.w += z * 0.16;
+        if (!r || r.w + z * (0.16 + gap) + q > mw) R.push((r = { w: 0, L: [] }));
+        else r.w += z * (0.16 + gap);
         r.L.push({ ws, x: r.w, q });
         r.w += q;
       }
@@ -352,7 +327,9 @@ function drawBlock(s, b, x, y, t, k) {
   if (b.how === 'arc') return drawArc(s, words, x, y, b.w * Math.min(W, H * 1.25), cols, age, t, size);
   if (b.how === 'plate' || b.how === 'balloons') {
     const air = b.how === 'balloons',
-      c = flowPlates(id + b.how, words, mw, mh, u * (air ? 0.11 : 0.13) * size, air ? 2.1 : 1.72);
+      Z = SIGNS[b.sign],
+      lh = air ? 2.1 : Z?.lh || (Z ? 1.9 : 1.72),
+      c = flowPlates(id + b.how + (b.sign || ''), words, mw, mh, u * (air ? 0.11 : 0.13) * size, lh, Z ? 0.9 : 0);
     c.L.forEach((o, i) => {
       const a = age(o.ws[0].w);
       if (a < 0) return;
@@ -361,14 +338,14 @@ function drawBlock(s, b, x, y, t, k) {
         return;
       }
       const hot = o.ws.some(q => s.mark.has(q.w)),
-        pair = K.plate[hot ? 1 : 0],
+        pair = Z ? [b.sign + ((s.seed + i) % 6), Z.ink(K)[hot ? 1 : 0]] : K.plate[hot ? 1 : 0],
         z = popStep(a);
       g.save();
       g.globalAlpha *= dim(o.ws[0].w);
       g.translate(x + o.x, y + o.y);
       g.rotate((rnd(s.seed + i * 3) - 0.5) * 0.07 + jig(s.seed + i, t, 0.004));
       g.scale(z, z);
-      sprite('plate' + pair, o.q, c.z * 1.36, () => plateShape(o.q, c.z * 1.36, pair, u));
+      sprite('plate' + pair, o.q * (Z ? 1.6 : 1), c.z * (Z ? 4 : 1.36), () => (Z ? Z.draw(o.q, c.z * 1.36, u, (s.seed + i) % 6) : plateShape(o.q, c.z * 1.36, pair, u)));
       let X = -o.q / 2 + c.z * 0.36;
       for (const q of o.ws) {
         X += q.s;
@@ -394,7 +371,8 @@ function drawBlock(s, b, x, y, t, k) {
     g.save();
     g.translate(x, y);
     g.rotate(b.sheet.r);
-    x = y = 0;
+    x = (b.sheet.dx || 0) * W;
+    y = (b.sheet.dy || 0) * H;
   }
   if (b.band) {
     const a = s.first ? 1 : out(clamp((t - s.t + 0.2) / 0.3));
@@ -409,7 +387,7 @@ function drawBlock(s, b, x, y, t, k) {
     sprite('band', bw + bh * 1.6, bh * 1.5, () => bandShape(bw, bh, u));
     g.restore();
   }
-  const ink = b.band ? ['#fff6e4', '#ffe08a'] : how === 'ink' ? K.ink : how === 'stand' ? [K.stand, K.cut[1][1]] : cols;
+  const ink = b.band ? ['#fff6e4', '#ffe08a'] : how === 'ink' ? SIGNS[b.sheet?.kind]?.ink(K) || K.ink : how === 'stand' ? [K.stand, K.cut[1][1]] : cols;
   for (const pass of how === 'stand' ? [0, 1] : [1])
     c.items.forEach((o, i) => {
       const a = age(o.w);
@@ -634,6 +612,8 @@ function drawRest(s, X, t) {
     q = planOf(s),
     wide = q.wide,
     n = Math.min(wide ? 6 : 4, world.cast.length),
+    /* 中间留给主角 */
+    mate = world.hero && !pen.bare,
     b = pen.beat;
   for (const k of Array.from({ length: n }, (_, i) => i).sort((a, c) => Math.abs(c - (n - 1) / 2) - Math.abs(a - (n - 1) / 2))) {
     const id = world.cast[(s.row * n + k) % world.cast.length],
@@ -642,12 +622,12 @@ function drawRest(s, X, t) {
       wall = s.sc.pl === 'wall',
       /* 墙上没有地，一高一低错开贴在正中；竖屏地方高，贴成两排 */
       h = H * (wide ? (wall ? 0.44 : 0.36) + 0.14 * mid : wall ? 0.27 : 0.19 + 0.07 * mid),
-      x = (k - (n - 1) / 2) * (wide ? 0.158 : 0.235),
+      x = (k - (n - 1) / 2) * (wide ? 0.158 : 0.235) + (mate ? (k < n / 2 ? -1 : 1) * (wide ? 0.085 : 0.06) : 0),
       p = { id, n: s.row + k },
       fly = q.nowhere || floats(id),
       foot = !fly && !flatCut(p),
       y = wall
-        ? H * (wide ? 0.5 + (k % 2 ? 0.11 : -0.09) : k < n / 2 ? 0.34 : 0.65)
+        ? H * (wide ? 0.5 + (k % 2 ? 0.11 : -0.09) : k < n / 2 ? (mate ? 0.22 : 0.34) : mate ? 0.77 : 0.65)
         : flatCut(p)
           ? H * 1.01 - h * 0.4
           : fly
@@ -704,6 +684,7 @@ function drawStrip(C, t, star) {
     each(s => s.kind === 'line' && drawBack(s, Q.get(s), X(s), t));
     drawDec(C.x, C.y, C.z, t);
   }
+  drawCord(C, t);
   each(s => s.kind === 'line' && drawPics(s, Q.get(s), X(s), t, true));
   each(s => formOf(s) === 'big' && say(s) && drawWords(s, Q.get(s), X(s), t, true));
   each(s => {
@@ -717,13 +698,14 @@ function drawStrip(C, t, star) {
     else if (pen.mode === 'none' && s.kind === 'title') drawRest({ ...s, pics: [], row: 7 }, X(s), t);
   });
   each(s => drawSet(s, X(s), C.x, t, true));
-  if (star) {
+  if (allHeroes()) each(s => stillHero(s, X(s), t));
+  else if (star || pen.warm) {
     /* 它按画面算，不跟着镜头放大 */
     g.save();
     g.translate(W / 2, H / 2);
     g.scale(1 / C.z, 1 / C.z);
     g.translate(-W / 2, -H / 2);
-    drawStar(t, C);
+    drawHero(t, C);
     g.restore();
   }
   each(
@@ -785,7 +767,11 @@ function collage(t) {
     if (world.kind === 'mural') drawWall(C.x, C.y, C.z);
     through(C, () => drawStrip(C, t, star));
   };
-  if (C.from && C.k < 1) {
+  if (C.wipe) {
+    aimWipe(C);
+    drawWipe(C, c => view(c));
+    drawHero(t, C);
+  } else if (C.from && C.k < 1) {
     view(C.from);
     pen.hits = [];
     pen.box = null;

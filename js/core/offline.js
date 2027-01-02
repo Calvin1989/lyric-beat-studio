@@ -6,7 +6,9 @@ if (canKeep) {
   l.rel = 'manifest';
   l.href = 'manifest.webmanifest';
   document.head.append(l);
-  navigator.serviceWorker.register('sw.js').catch(e => console.warn(e));
+  /* 等这一页要用的都到了再存，不和它们抢网速 */
+  const keep = () => navigator.serviceWorker.register('sw.js').catch(e => console.warn(e));
+  document.readyState === 'complete' ? keep() : addEventListener('load', keep, { once: true });
 }
 /* 识别模型是不是已经在手边了 */
 async function modelKept(file) {

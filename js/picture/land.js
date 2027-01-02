@@ -408,7 +408,7 @@ function drawLand(cx, cy, t) {
 }
 /* 整首歌要用到的照片和实景，导出前等它们都到齐 */
 function needWorld() {
-  const things = new Set([...world.cast, world.star?.id, ...[...world.dec, ...world.st.flatMap(s => [...s.pics, ...s.set])].map(p => p.id)]);
+  const things = new Set([...world.cast, world.hero?.id, ...[...world.dec, ...world.st.flatMap(s => [...s.pics, ...s.set])].map(p => p.id)]);
   return Promise.all([
     ...[...new Set([...world.sc, ...world.land].map(c => c.pl))].filter(id => PLACES[id]).map(needPlace),
     ...(world.kind === 'mural' ? [wallPart(), ...world.st.flatMap(s => (s.back?.kind === 'view' ? [s.back.pl, 'sky_' + viewSky(s.back.pl)] : []))].filter(Boolean).map(needPart) : [...new Set(world.sc.map(skyOf))].map(k => needPart('sky_' + k))),

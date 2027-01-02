@@ -81,14 +81,16 @@ function spellForm(s) {
   /* 主角自己当了字母，就不再单独站着；字占满画面 */
   if (act?.own) return 'big';
   if (act?.kind === 'orbit') return 'orbit';
+  if (act?.kind === 'sign') return 'sign';
   /* 喷字的站一边，字在另一边，看得出是它喷的 */
   if (act?.kind === 'shoot') return wideNow() ? 'side' : 'top';
   const A = wideNow() ? (n > 3 ? ['side', 'ring', 'flank', 'side'] : ['side', 'top']) : n > 3 ? ['top', 'ring'] : ['top'];
   return A[s.seed % A.length];
 }
 function spellPlan(q, s) {
-  const f = spellForm(s),
-    r = SPELLS[f === 'big' ? 'top' : f](q);
+  const f = spellForm(s);
+  if (f === 'sign') return signPlan(actOf(s).sign, q);
+  const r = SPELLS[f === 'big' ? 'top' : f](q);
   if (!s.pics[0] || f === 'big') r.B = [{ x: 0, y: q.wide ? 0.44 : 0.4, w: 0.86, h: q.wide ? 0.62 : 0.4 }];
   return { ...r, gone: f === 'big', B: r.B.map((b, n) => ({ ...b, how: f === 'orbit' ? 'orbit' : 'spell', n, of: r.B.length })) };
 }
@@ -105,11 +107,12 @@ function hotIn(s, A) {
 }
 /* 把分到这一块的几组词排成行，能多大就多大。返回一组组 { x y w z 位置、宽、字号, L 字母 } */
 function spellRows(s, b, mw, mh) {
-  const key = ['SP', s.L.i, b.n, b.of, mw | 0, mh | 0, cv.width, cv.height, S.size, s.seed, fontKey()].join('|'),
+  const key = ['SP', s.L.i, b.n, b.of, mw | 0, mh | 0, cv.width, cv.height, S.size, S.play, s.seed, fontKey()].join('|'),
     had = cache.get(key);
   if (had) return had;
   const act = actOf(s),
     all_ = groupsOf(s),
+    actor = actorIn(all_),
     /* 写在图上的那个词不排进来 */
     A = act?.kind === 'face' ? all_.slice(0, -1) : all_,
     hot = hotIn(s, all_),
@@ -209,7 +212,7 @@ function spellRows(s, b, mw, mh) {
         y: (y - k(m) * 0.56 - (r.k - k(m)) * 0.1) * z,
         r: (rnd(s.seed + n * 5) - 0.5) * 0.05,
         word: m.p,
-        move: moveOf(m.p),
+        move: actor?.p === m.p ? actor.kind : undefined,
         end: Math.max(...m.L.map(l => l.t)) + 0.2,
         L: m.L.map(l => {
           n++;
@@ -331,7 +334,7 @@ function letterOf(ch, z, cjk, o, sd) {
   const K = skinNow();
   return make_(
     scraps,
-    ['LT', ch, z, o.key, sd % 5, K.n, fontKey()].join('|'),
+    ['LT', ch, z, o.key, o.bare ? 1 : 0, sd % 5, K.n, fontKey()].join('|'),
     () => {
       const f = font(z, cjk),
         pad = Math.ceil(z * 0.16);
@@ -374,6 +377,17 @@ function letterOf(ch, z, cjk, o, sd) {
       x.drawImage(b, 0, 0);
       x.shadowColor = 'transparent';
       x.drawImage(a, 0, 0);
+      if (o.bare) {
+        /* 只剩一圈边，里面是空的 */
+        x.globalCompositeOperation = 'destination-out';
+        x.font = f;
+        x.textAlign = 'center';
+        x.textBaseline = 'middle';
+        x.fillText(ch, c.width / 2, c.height / 2);
+        x.globalCompositeOperation = 'destination-over';
+        x.globalAlpha = 0.16;
+        x.drawImage(a, 0, 0);
+      }
       return { c, z };
     },
     b => areaOf(b.c)
@@ -421,8 +435,9 @@ function drawSpell(s, b, x, y, mw, mh, t) {
   g.globalAlpha *= on;
   if (gun && !b.n) for (const p of groupsOf(s)) drawFlash(gun.mx, gun.my, u, t - p[0].t, s.seed + p[0].t);
   c.R.forEach((r, j) => {
-    const o = r.hot ? hotStuff(s, r, j) : plain && { key: plainCol(), c: plain, col: plainCol() };
+    let o = r.hot ? hotStuff(s, r, j) : plain && { key: plainCol(), c: plain, col: plainCol() };
     if (!o) return;
+    if (r.move === 'hollow') o = { ...o, bare: t > r.end + 0.2 };
     const rx = keep(x + r.x, r.w / 2),
       ry = y + r.y,
       row = () => r.L.forEach((l, i) => drawLetter(r, l, i, o, c.cx, t, old, gun && [gun.mx - rx, gun.my - ry]));
@@ -455,7 +470,12 @@ function drawSpell(s, b, x, y, mw, mh, t) {
         row();
         g.restore();
       }
-    else row();
+    else {
+      const a = t - r.end;
+      if (r.move) actUnder(r, a, t, o, row);
+      row();
+      if (r.move) actOver(r, a, t, o, s.seed);
+    }
     g.restore();
   });
   if (act?.kind === 'face') drawFace(s, X, t, old);
@@ -470,12 +490,15 @@ function drawLetter(r, l, i, o, cx, t, old, gun) {
   g.save();
   g.globalAlpha *= late ? old : clamp(a / 0.07);
   if (l.pic) {
-    /* 当字母的图：从上面砸下来，压扁一下 */
+    /* 当字母的图：从上面砸下来，压扁一下。主角是自己飞过来的，到了只压扁一下 */
     const k = stickerOf(l.pic, l.h),
-      f = clamp(a / 0.2),
-      b = Math.max(0, a - 0.2),
-      q = a > 0.2 ? 0.16 * Math.exp(-b * 9) * Math.cos(b * 28) : 0;
-    if (k) {
+      came = isHero(l.pic) && !allHeroes(),
+      /* 它已经动身去下一句了 */
+      off = came && pen.at?.L?.i !== l.of,
+      f = came ? 1 : clamp(a / 0.2),
+      b = Math.max(0, came ? a : a - 0.2),
+      q = came || a > 0.2 ? 0.16 * Math.exp(-b * 9) * Math.cos(b * 28) : 0;
+    if (k && !off) {
       g.translate(l.x, l.y - (1 - f * f) * r.z * 2.2);
       g.rotate((1 - f) * 0.5 + l.r * 0.5 + jig(l.n, t, 0.02));
       g.scale(1 + q, 1 - q);
@@ -491,10 +514,17 @@ function drawLetter(r, l, i, o, cx, t, old, gun) {
     const at = r.L.findIndex(q => q.pic),
       b = at < 0 ? -1 : t - r.L[at].t - 0.18,
       far = b > 0 ? (i < at ? -1 : 1) / (1 + Math.abs(i - at) * 0.5) : 0,
-      [mx, my, mr] = r.move ? moved(r.move, t - r.end, i, r.z, t) : [0, 0, 0],
+      [mx, my, mr, kx, ky, ma] = moved(r.move, t - r.end, i, r.z, t, r.L.length),
       X = l.x + mx + far * Math.exp(-b * 7) * r.z * 0.16,
       Y = l.y + my,
       R = l.r + mr + far * 0.5 * Math.exp(-b * 5) * Math.cos(b * 16) + jig(l.n, t, 0.012);
+    /* 被擦过的字只剩淡淡一点 */
+    g.globalAlpha *= ma * (r.move === 'erase' ? 1 - 0.62 * ease(clamp(((t - r.end - 0.25) / 0.9) * (r.L.length + 1) - i - 0.5)) : 1);
+    if (kx !== 1 || ky !== 1) {
+      g.translate(X, Y);
+      g.scale(kx, ky);
+      g.translate(-X, -Y);
+    }
     if (gun) {
       const f = 1 - (1 - clamp(a / 0.24)) ** 3;
       putBit(B, r.z, gun[0] + (X - gun[0]) * f, gun[1] + (Y - gun[1]) * f - Math.sin(Math.PI * f) * r.z * 0.3, R + (1 - f) * 1.8 * (l.n % 2 ? 1 : -1), l.k * (0.15 + 0.85 * f + 0.12 * Math.sin(Math.PI * clamp((a - 0.18) / 0.2))));
@@ -575,8 +605,7 @@ function drawOrbit(s, b, x, t) {
 function drawFace(s, X, t, old) {
   const p = lastOf(groupsOf(s)),
     a = mainAt(s, planOf(s), X),
-    /* 带底座的地球仪，球在上半截 */
-    f = s.pics[0].id === 'globe' && a.w < a.h * 0.85 ? [0, -0.18, 0.7] : FACES[s.pics[0].id],
+    f = faceOf(s.pics[0]),
     c = oneRow(s, [p], 'FC'),
     z = Math.min(((a.w * f[2]) / c.w) * 100, a.h * 0.36, Math.min(cv.width, cv.height) * 0.26),
     o = hotStuff({ ...s, pics: [] }, { word: p }, 0);

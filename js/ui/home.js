@@ -7,7 +7,7 @@ for (const T of STYLES) {
   i.alt = '';
   i.width = 480;
   i.height = 270;
-  i.loading = 'lazy';
+  i.fetchPriority = 'high';
   b.append(i, mk('b', '', T.n), mk('small', '', T.use));
   b.onclick = () => {
     wantStyle = T.id;
@@ -15,6 +15,8 @@ for (const T of STYLES) {
   };
   $('shots').append(b);
 }
+/* 十四张小图先到，再去下两兆的样片，网慢时才不会一直空着一排灰块。最多等六秒 */
+const shotsIn = Promise.race([Promise.allSettled([...$('shots').querySelectorAll('img')].map(i => i.decode())), new Promise(ok => setTimeout(ok, 6000))]);
 $('pickSong').onclick = () => {
   wantStyle = '';
   $('fSong').click();

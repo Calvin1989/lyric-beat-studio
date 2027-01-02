@@ -32,6 +32,7 @@ function cleanProject(d) {
   R.ratio = Object.hasOwn(SIZES, d.ratio || '') ? d.ratio : 'h';
   R.off = num(d.off, -1, 1, 0);
   R.seed = num(d.seed, 0, 1e6, 0);
+  R.hero = d.hero === 'none' || own(d.hero) || pickOf(d.hero) ? d.hero : '';
   R.trOn = d.trOn !== false;
   R.film = own(d.film);
   R.seg = span(d.seg);

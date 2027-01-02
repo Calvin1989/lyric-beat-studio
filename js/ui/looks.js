@@ -101,7 +101,7 @@ function looksForm() {
 /* 小图趁空闲一张一张画：编辑器里放歌时不画，换了歌词、画幅、照片才重画 */
 let looksT = 0;
 const big3 = mk('canvas'),
-  looksKey = () => JSON.stringify([S.ratio, S.ttl, S.sub, S.trOn, S.pen, S.play, S.vary, S.seed, S.mode, S.mine.length, show.length > 0].concat(S.lines.slice(0, 14).map(x => [withBreaks(x), x.tr, x.at, x.icon, x.shot, x.act])));
+  looksKey = () => JSON.stringify([S.ratio, S.ttl, S.sub, S.trOn, S.pen, S.play, S.vary, S.seed, S.hero, S.mode, S.mine.length, show.length > 0].concat(S.lines.slice(0, 14).map(x => [withBreaks(x), x.tr, x.at, x.icon, x.shot, x.act])));
 /* 看得见的小图里，还有没画好的 */
 const looksLeft = () => looksOn() && styleBtns().some(b => b.offsetParent && b.dataset.k !== looksKey());
 function looksSoon(ms = 200) {

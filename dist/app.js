@@ -2224,6 +2224,7 @@ const blank = () => ({
   play: true,
   vary: true,
   seed: 0,
+  hero: '',
   mine: [],
   ratio: 'h',
   clip: null,
@@ -2668,7 +2669,8 @@ if (canKeep) {
   l.rel = 'manifest';
   l.href = 'manifest.webmanifest';
   document.head.append(l);
-  navigator.serviceWorker.register('sw.js').catch(e => console.warn(e));
+  const keep = () => navigator.serviceWorker.register('sw.js').catch(e => console.warn(e));
+  document.readyState === 'complete' ? keep() : addEventListener('load', keep, { once: true });
 }
 async function modelKept(file) {
   if (!canKeep) return true;
@@ -7791,7 +7793,7 @@ function drawLand(cx, cy, t) {
   }
 }
 function needWorld() {
-  const things = new Set([...world.cast, world.star?.id, ...[...world.dec, ...world.st.flatMap(s => [...s.pics, ...s.set])].map(p => p.id)]);
+  const things = new Set([...world.cast, world.hero?.id, ...[...world.dec, ...world.st.flatMap(s => [...s.pics, ...s.set])].map(p => p.id)]);
   return Promise.all([
     ...[...new Set([...world.sc, ...world.land].map(c => c.pl))].filter(id => PLACES[id]).map(needPlace),
     ...(world.kind === 'mural' ? [wallPart(), ...world.st.flatMap(s => (s.back?.kind === 'view' ? [s.back.pl, 'sky_' + viewSky(s.back.pl)] : []))].filter(Boolean).map(needPart) : [...new Set(world.sc.map(skyOf))].map(k => needPart('sky_' + k))),
@@ -7814,7 +7816,8 @@ const STYLES = [
     props: 'car suitcase train horse bus motorcycle bike compass globe camera tent hat elephant giraffe zebra lion cow sheep bottle sneaker pig koala guitar mountain',
     flora: 'sunflower cactus dandelion poppy cosmos',
     air: 'eagle swallow hotairballoon plane crow',
-    star: 'hotairballoon swallow plane',
+    cord: 'rope',
+    star: 'suitcase hat bird hotairballoon bike',
     marks: '- ~ticks arrow star ~under sun - ~ring',
     form: { stand: 1.5, band: 1.2 },
     like: '远方 路 路上 公路 旅途 旅行 流浪 自由 出发 离开 走 火车 列车 车站 开车 远行 山 翻越 草原 风 大风 天涯 世界 方向 奔跑 沙漠 road roads highway ride drive train travel away run free freedom mountain mountains world miles journey country wild wind'
@@ -7831,7 +7834,8 @@ const STYLES = [
     props: 'sailboat ship lighthouse whale dolphin turtle umbrella sunglasses pineapple icecream bottle flamingo parrot guitar lemon orange koi fish beer hat shell radio dog palm',
     flora: 'hibiscus shell starfish',
     air: 'gull balloon parrot',
-    star: 'gull balloon parrot',
+    cord: 'flags',
+    star: 'sunglasses hat gull umbrella parrot',
     marks: '- wave sun spiral ~under ~ticks - star',
     form: { side: 1.3, arc: 1.3 },
     like: '海 大海 海边 海风 海浪 沙滩 浪花 船 帆 岛 小岛 夏天 盛夏 阳光 晴天 鲸 鲸鱼 贝壳 灯塔 潮水 漂流 sea ocean beach wave waves sand summer sun sunshine island sail boat swim tide blue'
@@ -7848,7 +7852,8 @@ const STYLES = [
     props: 'taxi bus streetlight phonebooth telephone bulb headphones wineglass sneaker tv radio cat owl robot motorcycle umbrella beer coffee pigeon heels clock',
     flora: 'peony orchid lily',
     air: 'moth moon pigeon',
-    star: 'moth moon bulb',
+    cord: 'lights',
+    star: 'headphones moth umbrella cat bulb',
     marks: '- bolt star note ~under ~ring - spark',
     form: { plate: 1.4, side: 1.2 },
     like: '城市 夜 夜晚 深夜 今夜 今晚 街 街头 街角 霓虹 路灯 灯火 孤单 寂寞 一个人 失眠 凌晨 出租车 地铁 人海 人群 酒 醉 电话 手机 天台 city night nights tonight street streets lights neon alone lonely drunk phone call taxi midnight downtown'
@@ -7865,7 +7870,8 @@ const STYLES = [
     props: 'peacock rabbit teacup teapot cake statue swan deer plate fan squirrel cat armchair strawberry cherry hummingbird ladybug bee snail pigeon lollipop cage orange perfume',
     flora: 'rose peony dahlia camellia hydrangea tulip daisy gerbera',
     air: 'butterfly bee hummingbird',
-    star: 'butterfly hummingbird',
+    cord: 'vine',
+    star: 'butterfly hummingbird rose rabbit bee',
     marks: '- heart flower spark ~under ~ring - star',
     form: { band: 1.4, card: 1.3, arc: 1.2 },
     like: '喜欢 甜 甜蜜 心动 花 花开 花园 春天 可爱 宝贝 亲爱 亲爱的 微笑 笑 温柔 蝴蝶 告白 恋爱 约会 牵手 粉色 糖 浪漫 下午 love sweet baby honey darling flower flowers spring smile sugar cute kiss lover lovely garden'
@@ -7882,7 +7888,8 @@ const STYLES = [
     props: 'fox owl deer mushroom squirrel bear frog snail castle key door wolf teddy rabbit lantern crown candle book apple pumpkin turtle hat duck',
     flora: 'mushroom hydrangea iris clover ginkgo',
     air: 'ladybug dragonfly moth bird',
-    star: 'lantern ladybug bird',
+    cord: 'vine',
+    star: 'lantern bird fox key owl',
     marks: '- star flower spiral ~ticks moon - ~under',
     form: { plate: 1.3, top: 1.2 },
     like: '森林 树 树林 童话 城堡 精灵 魔法 秘密 迷路 小鹿 狐狸 兔子 故事 王子 公主 小孩 孩子 治愈 蘑菇 小熊 萤火虫 forest woods tree trees fairy fairytale magic secret story castle prince princess wolf fox child children'
@@ -7899,7 +7906,8 @@ const STYLES = [
     props: 'snowman penguin christmastree fox wolf swan candle bell house lantern hat bear deer train teacup streetlight door owl',
     flora: 'cherryblossom narcissus magnolia',
     air: 'feather crow',
-    star: 'lantern feather',
+    cord: 'lights',
+    star: 'lantern hat penguin feather',
     marks: '- snow star spark ~under - snow ~ring',
     form: { top: 1.3, side: 1.2 },
     like: '雪 下雪 雪花 大雪 冬天 冬季 寒冷 冷 冰 冰冷 圣诞 白色 北方 围巾 寒风 snow snowy winter cold ice frozen christmas white freeze'
@@ -7916,7 +7924,8 @@ const STYLES = [
     props: 'crane koi lotus fan vase lantern umbrella teapot sword swan peacock bell horse sailboat pocketwatch turtle candle',
     flora: 'lotus peony cherryblossom orchid magnolia narcissus',
     air: 'swallow dragonfly crane lantern',
-    star: 'lantern crane swallow',
+    cord: 'thread',
+    star: 'lantern umbrella butterfly swallow',
     marks: '- ~ring wave ~under flower - spiral',
     form: { note: 1.5, band: 1.3, side: 1.2 },
     like: '江南 江湖 长安 烟雨 红尘 明月 青丝 剑 琴 墨 灯笼 古城 楼台 归来 故人 红颜 胭脂 梧桐 芳华 前世 今生 轮回 一曲 山河 天下 佳人 西楼 青衫 白衣 流年 桃花 梨花 落花 莲 断桥 千年 苍生 君 卿'
@@ -7934,7 +7943,8 @@ const STYLES = [
     props: 'whale jellyfish rocket hotairballoon globe bathtub sofa swan clock horse carousel angel eye hourglass umbrella boombox piano mirror robot dolphin star',
     flora: 'lily iris orchid cosmos',
     air: 'moon star cloud balloon jellyfish',
-    star: 'moon hotairballoon jellyfish star',
+    cord: 'thread',
+    star: 'star hotairballoon feather moon jellyfish',
     marks: '- star spiral moon spark - ~ring ~ticks',
     form: { arc: 1.5, top: 1.2 },
     like: '梦 做梦 梦里 梦境 梦见 星星 星空 银河 宇宙 月亮 月光 月球 飞 飞翔 云 天空 翅膀 流星 永恒 幻想 漂浮 灵魂 光年 太空 dream dreams dreaming star stars moon moonlight sky fly flying space universe heaven float galaxy cloud clouds angel'
@@ -7961,7 +7971,8 @@ const STYLES = [
     props: 'sunglasses lips heels cherry lemon strawberry banana lollipop burger pizza record boombox cat robot parrot flamingo dice football sneaker statue headphones eye peacock tv pineapple car skull hand ring teddy motorcycle',
     flora: 'hibiscus lily gerbera sunflower orange',
     air: 'butterfly balloon star',
-    star: 'sunglasses lips butterfly cherry',
+    cord: 'ribbon',
+    star: 'sunglasses cherry butterfly strawberry crown',
     marks: '- heart spark ~ticks ~under ~ring smile - star',
     form: { big: 1.7, arc: 1.5, plate: 1.1 },
     like: '酷 美 漂亮 闪耀 派对 跳舞 节奏 音乐 摇摆 性感 自信 女王 高跟鞋 口红 时髦 嗨 look hot sexy party dance dancing beat dj club queen boss fashion body girl girls boys fun crazy money pretty wanna gonna'
@@ -7988,7 +7999,8 @@ const STYLES = [
     props: 'envelope camera pocketwatch clock typewriter radio gramophone book key frame card telephone hourglass candle piano violin train tv lock bulb bike house coin perfume mirror teacup scissors suitcase sailboat phonebooth vase',
     flora: 'rose dahlia ginkgo peony dandelion',
     air: 'butterfly feather moth swallow',
-    star: 'pocketwatch envelope key feather',
+    cord: 'clips',
+    star: 'pocketwatch key camera feather',
     marks: '- ~under arrow ~ring star - spiral heart',
     form: { note: 1.5, plate: 1.3, card: 1.2, letter: 1.8 },
     like: '回忆 记得 从前 往事 曾经 过去 那年 当年 旧 老 照片 信 时光 岁月 青春 忘记 怀念 想念 思念 故乡 小时候 昨天 后来 当初 remember memory memories yesterday old letter photograph photo back time years ago once used nostalgia forget'
@@ -8015,7 +8027,8 @@ const STYLES = [
     props: 'rose skull eye hand cage hourglass candle mirror ring statue swan crow wineglass perfume scissors angel sword lock lips key frame card moon bottle violin column mask heels snail clock',
     flora: 'rose poppy lily orchid magnolia iris',
     air: 'moth butterfly crow feather',
-    star: 'moth rose ring feather',
+    cord: 'chain',
+    star: 'ring rose lock moth umbrella',
     marks: '- heart ~ring ~under spiral - bolt spark',
     form: { side: 1.3, band: 1.3, plate: 1.2, card: 1.2 },
     like: '心 爱 爱情 爱过 痛 疼 眼泪 泪 哭 伤 伤心 心碎 分手 离别 再见 错过 后悔 遗憾 孤独 沉默 谎言 背叛 伤口 放手 命运 黑暗 灵魂 heart hearts hurt pain tears cry crying broken goodbye sorry leave left lost lie lies soul death die bleed scar blue fate'
@@ -8032,7 +8045,8 @@ const STYLES = [
     props: 'carousel ferriswheel balloon tiger lion crown trophy tophat mask drum sax mic guitar piano elephant flamingo cake dice card robot fire bell parrot zebra gramophone icecream',
     flora: 'dahlia gerbera peony',
     air: 'balloon star parrot hotairballoon',
-    star: 'balloon hotairballoon parrot',
+    cord: 'flags',
+    star: 'tophat crown balloon bell',
     marks: '- star note ~ticks spark ~under - crown',
     form: { balloons: 1.8, big: 1.3, band: 1.2 },
     like: '舞台 唱 唱歌 歌 掌声 演出 灯光 表演 狂欢 庆祝 生日 快乐 开心 节日 烟火 烟花 冠军 国王 主角 热闹 小丑 show stage sing singing song music celebrate birthday happy holiday king champion fireworks circus clap everybody tonight'
@@ -8049,7 +8063,8 @@ const STYLES = [
     props: 'teddy bike dog cat duck football icecream tv armchair sofa house book apple pumpkin burger pizza coffee window bathtub rooster pig dress scissors clock umbrella banana bulb mic',
     flora: 'daisy tulip gerbera sunflower clover',
     air: 'swallow balloon bird',
-    star: 'bird balloon',
+    cord: 'clips',
+    star: 'teddy bird cat dog balloon',
     marks: '- smile heart ~under star sun - ~ticks',
     form: { plate: 1.3, side: 1.2, balloons: 1.2 },
     like: '家 回家 妈妈 爸爸 外婆 奶奶 爷爷 童年 校园 学校 教室 同学 毕业 操场 放学 课本 早餐 晚饭 厨房 生活 日子 平凡 陪 陪伴 朋友 窗 窗外 咖啡 猫 狗 单车 home house mama mother mom father dad school friend friends kitchen morning coffee everyday life simple'
@@ -8076,7 +8091,8 @@ const STYLES = [
     props: 'boxingglove skull fire tiger coin dice crown car wolf crow sneaker boombox mic motorcycle mask hand eye robot sword statue football beer trophy lion rocket cow horse headphones bell',
     flora: 'poppy dahlia',
     air: 'crow eagle star',
-    star: 'crow crown skull coin',
+    cord: 'chain',
+    star: 'crown sunglasses crow skull',
     marks: '- bolt cross ~ticks crown ~under - arrow star',
     form: { big: 1.8, plate: 1.4, letter: 1.1 },
     like: '钱 战 战斗 打 冲 疯 疯狂 火 燃烧 炸 愤怒 王 兄弟 街头 说唱 狠 拼 命 血 敌人 规则 反抗 怒吼 不服 money fight fire burn kill gun rock rage power hustle bad real street king run boss war blood enemy devil hell fuck shit'
@@ -8238,6 +8254,236 @@ function feelIn(l) {
   const A = feels(l).flatMap(([, G]) => G.flatMap(i => FEEL[i][1]));
   return [...new Set(A.length ? A : [...l].flatMap(c => FEEL_ZH[c] || []))].filter(hasCut);
 }
+;
+/* js/picture/cast.js */
+const HOLDS = {
+    wear: 'sunglasses',
+    hat: 'tophat hat crown headphones',
+    hang: 'pocketwatch key lantern bell bulb cage lock ring',
+    land: 'butterfly moth bird rose star feather crow hummingbird swallow strawberry cherry ladybug dragonfly parrot gull pigeon bee owl',
+    drift: 'balloon hotairballoon moon cloud jellyfish rocket plane'
+  },
+  stayOf = id => Object.keys(HOLDS).find(k => ids(HOLDS[k]).includes(id)) || 'stand';
+const LEADS = [
+  ['时间 时光 岁月 永远 从前 过去 曾经 后来 回忆 记得 等 等待 倒回去 昨天 那年 那天 time yesterday memory memories remember wait waiting forever years ago', 'pocketwatch hourglass camera key feather'],
+  ['爱 爱情 爱你 爱过 喜欢 心动 恋爱 相恋 love loving lover baby kiss darling', 'rose ring butterfly key strawberry'],
+  ['分手 离开 再见 放手 失去 眼泪 哭 心碎 难过 错过 沉默 goodbye tears cry broken lost leave hurt pain', 'umbrella lock moth ring telephone feather'],
+  ['孤单 孤独 寂寞 一个人 夜 深夜 黑夜 失眠 影子 灯光 灯 night lonely alone dark midnight shadow light lights', 'bulb lantern moth cat headphones'],
+  ['走 路 远方 旅行 流浪 出发 脚步 方向 回家 road way walk home far away journey', 'suitcase hat bike compass bird'],
+  ['飞 自由 翅膀 天空 风 高 fly free sky wings wind high', 'bird hotairballoon feather butterfly balloon'],
+  ['梦 梦想 星星 星空 宇宙 月亮 dream dreams star stars moon heaven', 'star moon hotairballoon rocket jellyfish'],
+  ['说 话 电话 听 声音 名字 告诉 call phone say said tell talk words listen', 'telephone headphones bird'],
+  ['跳舞 派对 音乐 节奏 今晚 摇摆 dance dancing party music beat floor tonight', 'sunglasses tophat headphones cherry'],
+  ['看 眼睛 模样 样子 美 漂亮 酷 look looking eyes see pretty beautiful cool', 'sunglasses butterfly camera crown'],
+  ['钱 王 第一 赢 疯狂 规则 兄弟 战斗 money king queen crown win boss crazy fight', 'crown sunglasses skull crow boxingglove'],
+  ['妈妈 爸爸 外婆 小时候 童年 家 陪 朋友 mama mother father home friend friends young', 'teddy bird dog umbrella balloon'],
+  ['雨 下雨 大雨 rain raining', 'umbrella duck'],
+  ['雪 冬天 冷 snow winter cold', 'lantern hat penguin'],
+  ['秘密 心里 心事 真相 secret secrets inside mind truth', 'key lock mask moth']
+].map(([w, p]) => [w.split(' '), p.split(' ')]);
+const leadsIn = groupsIn(LEADS.map(l => l[0]));
+const canLead = id => hasCut(id) && (stayOf(id) !== 'stand' || LEADS.some(l => l[1].includes(id)) || STYLES.some(s => ids(s.star).includes(id)));
+const LEAD_N = { hat: [0], tophat: [0, 2], headphones: [0, 1, 2], lantern: [0], rose: [0, 2], feather: [0, 2], butterfly: [0, 3], moth: [0, 1], bird: [1, 3], crow: [0], swallow: [0], camera: [0], skull: [1], umbrella: [0], cat: [1], key: [0], globe: [0] },
+  leadN = (id, sd) => {
+    if (!hasCut(id)) return 0;
+    const A = LEAD_N[id] || CUTOUTS[id].map((_, i) => i).filter(i => poseOf({ id, n: i }) !== 1);
+    return A[sd % A.length] ?? 0;
+  };
+function planCast(hits, seed) {
+  const V = {},
+    K = styleNow(),
+    add = (M, id, v) => hasCut(id) && (M[id] = (M[id] || 0) + v),
+    luck = id => 0.45 + 0.9 * rnd(seed * 3 + hashOf(id)),
+    T = S.lines.map(x => x.text + ' ' + (x.tr || ''));
+  let hero = null;
+  if (S.hero !== 'none') {
+    const own = pickOf(S.hero) || (MEDIA[S.hero] && { id: S.hero, n: 0 });
+    if (own) hero = { id: own.id, n: own.n, hold: stayOf(own.id) };
+    else {
+      for (const q of thingsIn(S.ttl || '', '', toks(S.ttl || ''))) if (canLead(q.id)) add(V, q.id, 9);
+      for (const A of hits) for (const id of A) if (canLead(id)) add(V, id, 1.3);
+      for (const l of T) for (const i of new Set(leadsIn(l).flatMap(([, G]) => G))) for (const id of LEADS[i][1]) add(V, id, 0.5);
+      for (const id of ids(K.star)) add(V, id, 1);
+      const id = Object.keys(V).sort((a, b) => V[b] * luck(b) - V[a] * luck(a))[0];
+      if (id) hero = { id, n: leadN(id, seed), hold: stayOf(id) };
+    }
+  }
+  const P = {};
+  for (const A of hits) for (const id of A) add(P, id, 0.9);
+  for (const l of T) {
+    const A = feelIn(l);
+    for (const id of A) add(P, id, 1.2 / Math.max(3, A.length));
+  }
+  ids(K.props).forEach(id => add(P, id, 0.55));
+  const props = Object.keys(P)
+    .filter(id => id !== hero?.id && wholeOf(id, 0) >= 0)
+    .sort((a, b) => P[b] * luck(b) - P[a] * luck(a))
+    .slice(0, 7);
+  return { hero, props };
+}
+const HEADS = {
+  cat0: [0.5, 0.52, 0.66, 0.5, 0.15],
+  cat1: [0.28, 0.25, 0.4, 0.3, 0.07],
+  cat2: [0.18, 0.66, 0.32, 0.2, 0.6],
+  cat3: [0.12, 0.32, 0.22, 0.13, 0.08],
+  dog0: [0.88, 0.14, 0.2, 0.86, 0.03],
+  dog1: [0.2, 0.4, 0.28, 0.24, 0.27],
+  dog2: [0.22, 0.33, 0.34, 0.32, 0.02],
+  dog3: [0.47, 0.72, 0.46, 0.47, 0.55],
+  lion0: [0.84, 0.32, 0.34, 0.78, 0.04],
+  lion1: [0.33, 0.36, 0.22, 0.37, 0.05],
+  lion2: [0.42, 0.27, 0.48, 0.42, 0.07],
+  lion3: [0.44, 0.34, 0.5, 0.46, 0.08],
+  tiger0: [0.42, 0.17, 0.72, 0.46, 0.02],
+  tiger1: [0.13, 0.3, 0.24, 0.16, 0.05],
+  wolf0: [0.1, 0.26, 0.2, 0.11, 0.1],
+  wolf1: [0.72, 0.17, 0.46, 0.72, 0.07],
+  fox0: [0.9, 0.28, 0.2, 0.9, 0.12],
+  fox1: [0.88, 0.28, 0.22, 0.88, 0.12],
+  fox2: [0.36, 0.22, 0.6, 0.38, 0.1],
+  bear0: [0.84, 0.18, 0.24, 0.74, 0.05],
+  bear1: [0.2, 0.21, 0.32, 0.24, 0.07],
+  bear2: [0.9, 0.22, 0.2, 0.9, 0.08],
+  koala0: [0.2, 0.22, 0.3, 0.28, 0.07],
+  owl0: [0.12, 0.17, 0.26, 0.16, 0.02],
+  rabbit0: [0.16, 0.32, 0.22, 0.24, 0.24],
+  rabbit1: [0.16, 0.36, 0.24, 0.22, 0.28],
+  horse0: [0.14, 0.18, 0.26, 0.18, 0.04],
+  horse1: [0.9, 0.16, 0.16, 0.9, 0.02],
+  deer0: [0.9, 0.42, 0.18, 0.92, 0.3],
+  elephant2: [0.25, 0.25, 0.3, 0.3, 0.06],
+  elephant3: [0.42, 0.28, 0.44, 0.42, 0.05],
+  giraffe1: [0.44, 0.3, 0.36, 0.52, 0.13],
+  zebra0: [0.1, 0.2, 0.18, 0.13, 0.03],
+  penguin0: [0.42, 0.13, 0.5, 0.48, 0.02],
+  duck0: [0.72, 0.18, 0.2, 0.7, 0.01],
+  duck1: [0.17, 0.13, 0.22, 0.2, 0.01],
+  statue0: [0.5, 0.28, 0.6, 0.52, 0.02],
+  statue1: [0.72, 0.4, 0.5, 0.6, 0.02],
+  statue2: [0.48, 0.14, 0.42, 0.49, 0.01],
+  mask0: [0.5, 0.38, 0.66, 0.5, 0.14],
+  teddy0: [0.25, 0.15, 0.3, 0.25, 0.05],
+  robot0: [0.5, 0.22, 0.42, 0.5, 0.14],
+  robot1: [0.38, 0.22, 0.72, 0.55, 0.06],
+  angel1: [0.5, 0.2, 0.17, 0.5, 0.06],
+  snowman0: [0.5, 0.08, 0.5, 0.5, 0.01],
+  snowman1: [0.6, 0.16, 0.28, 0.6, 0.02],
+  pumpkin1: [0.49, 0.56, 0.7, 0.5, 0.13],
+  bird1: [0.17, 0.11, 0.2, 0.26, 0.01],
+  bird3: [0.82, 0.06, 0.18, 0.8, 0.01],
+  house0: [0.42, 0.42, 0.62, 0.66, 0.12],
+  house1: [0.5, 0.36, 0.6, 0.44, 0.05],
+  sofa1: [0.5, 0.42, 0.6, 0.5, 0.02]
+};
+const crowns = new Map();
+function skullOf(p) {
+  const k = p.id + (hasCut(p.id) ? p.n % CUTOUTS[p.id].length : ''),
+    had = HEADS[k] || crowns.get(k);
+  if (had) return had;
+  const face_ = [0.5, 0.4, 0.66, 0.5, 0.02],
+    img = hasCut(p.id) ? CUT[p.id]?.[p.n % CUTOUTS[p.id].length] : MEDIA[p.id] && pic(MEDIA[p.id]);
+  if (!img) return face_;
+  const N = 40,
+    [, q] = sheetOf(N, N);
+  q.drawImage(img, 0, 0, N, N);
+  const d = q.getImageData(0, 0, N, N).data;
+  for (let y = 0; y < N; y++) {
+    const A = Array.from({ length: N }, (_, x) => x).filter(x => d[(y * N + x) * 4 + 3] > 200);
+    if (A.length < N * 0.1) continue;
+    face_[3] = (A[Math.floor(A.length / 2)] + 0.5) / N;
+    face_[4] = y / N;
+    break;
+  }
+  crowns.set(k, face_);
+  return face_;
+}
+const FACES = {
+  moon: [0, 0, 0.72],
+  sun: [0, 0, 0.72],
+  globe: [0, 0, 0.72],
+  globe1: [0, -0.2, 0.7],
+  globe2: [0, 0.18, 0.72],
+  globe3: [-0.04, -0.3, 0.5],
+  book: [0, 0, 0.74],
+  drum: [0, 0.06, 0.74],
+  cloud: [0, 0.14, 0.72],
+  pumpkin: [0, 0.08, 0.74],
+  hotairballoon: [0, -0.2, 0.7],
+  suitcase: [0, 0.08, 0.78],
+  umbrella: [0, 0, 0.62],
+  cake: [0, 0.3, 0.62],
+  tv0: [-0.17, 0.0, 0.3],
+  tv1: [-0.16, -0.12, 0.38],
+  tv2: [0, -0.14, 0.42],
+  record: [0, 0, 0.62],
+  plate: [0, 0, 0.58],
+  mirror0: [-0.25, 0, 0.42],
+  mirror1: [-0.06, -0.22, 0.72],
+  frame: [0.01, 0.02, 0.44],
+  envelope: [0, 0.05, 0.78],
+  card: [0, 0.02, 0.74],
+  window0: [0, 0, 0.7],
+  door2: [0.02, 0.04, 0.72],
+  bottle0: [0, 0.29, 0.66],
+  bottle2: [0, 0.08, 0.72],
+  sofa1: [0, 0, 0.7],
+  sofa2: [0, 0.05, 0.72],
+  ship0: [0, 0.22, 0.66],
+  sailboat2: [-0.05, 0, 0.44],
+  teacup: [-0.12, 0.05, 0.56],
+  compass1: [0, 0, 0.56],
+  lock0: [0, 0.2, 0.78],
+  lock1: [-0.02, 0.22, 0.74],
+  bell: [0, 0.14, 0.6],
+  star: [0, 0.06, 0.44],
+  clock0: [0, 0.03, 0.5],
+  pocketwatch: [0, 0.15, 0.68],
+  tophat: [0, 0, 0.5],
+  strawberry: [-0.1, 0.1, 0.5],
+  boxingglove: [0, 0.1, 0.72],
+  house: [0, 0.02, 0.6],
+  taxi1: [-0.08, 0.1, 0.46],
+  phonebooth1: [0, 0.1, 0.66],
+  icecream: [0, -0.16, 0.66],
+  heels: null
+};
+const numbered = (M, p) => (hasCut(p.id) ? (M[p.id + (p.n % CUTOUTS[p.id].length)] ?? M[p.id] ?? null) : null),
+  faceOf = p => numbered(FACES, p);
+const OPENS = {
+  pocketwatch: [0, 0.155, 0.43, 0.31, 'round'],
+  clock0: [0, 0.03, 0.33, 0.21, 'round'],
+  clock1: [0, 0.08, 0.24, 0.15, 'round'],
+  mirror0: [-0.25, 0, 0.2, 0.38, 'round'],
+  mirror1: [-0.05, -0.22, 0.42, 0.26, 'round'],
+  frame: [0.01, 0.02, 0.27, 0.27, 'round'],
+  window0: [0, 0, 0.36, 0.36, 'rect'],
+  window1: [0, -0.14, 0.38, 0.28, 'rect'],
+  door0: [0.02, 0.13, 0.4, 0.3, 'round'],
+  door1: [0.02, 0.12, 0.36, 0.22, 'round'],
+  door2: [0, 0.02, 0.38, 0.44, 'arch'],
+  tv0: [-0.17, 0.0, 0.17, 0.2, 'rect'],
+  tv1: [-0.16, -0.12, 0.21, 0.26, 'rect'],
+  tv2: [0, -0.14, 0.22, 0.17, 'rect'],
+  camera0: [0.28, 0.2, 0.16, 0.13, 'round'],
+  camera1: [0.1, 0.17, 0.07, 0.1, 'round'],
+  moon: [0, 0, 0.46, 0.46, 'round'],
+  sun: [0, 0, 0.46, 0.46, 'round'],
+  globe0: [0, 0, 0.46, 0.46, 'round'],
+  record: [0, 0, 0.46, 0.46, 'round'],
+  plate: [0, 0, 0.31, 0.31, 'round'],
+  tent: [0, 0.06, 0.13, 0.27, 'arch'],
+  eye0: [0.03, 0.08, 0.16, 0.26, 'round'],
+  eye1: [0.1, 0.14, 0.23, 0.34, 'round'],
+  ring0: [0, 0.12, 0.38, 0.36, 'round'],
+  compass0: [0.04, 0.13, 0.36, 0.25, 'round'],
+  compass1: [0, 0, 0.36, 0.36, 'round'],
+  cage0: [0, -0.1, 0.4, 0.26, 'rect'],
+  radio0: [0, -0.15, 0.3, 0.26, 'arch'],
+  house0: [0.0, 0.0, 0.1, 0.12, 'rect'],
+  coffee: [0, -0.3, 0.3, 0.16, 'round'],
+  star0: [0, 0.02, 0.4, 0.4, 'star'],
+  sunglasses: [-0.25, 0, 0.19, 0.38, 'round']
+};
 ;
 /* js/picture/world.js */
 const FORMS = {
@@ -8437,7 +8683,7 @@ const FLOATS = new Set(
 );
 const floats = id => FLOATS.has(id),
   SKYLY = new Set(['moon', 'sun', 'star', 'cloud']);
-let world = { kind: 'road', st: [], sc: [], land: [], dec: [], spare: [], cast: [], star: null, no: 0 };
+let world = { kind: 'road', st: [], sc: [], land: [], dec: [], spare: [], cast: [], hero: null, props: [], flora: [], no: 0 };
 const OWN_PLACE = { n: '自己的照片', near: '', mid: '', air: '' },
   WALL_PLACE = { n: '大画', near: '', mid: '', air: '', wall: 1 },
   placeInfo = pl => PLACES[pl] || (MEDIA[pl] ? OWN_PLACE : WALL_PLACE);
@@ -8542,7 +8788,7 @@ function planPlaces(acts, seed0) {
     L.sc = c;
   }
 }
-function planLine(x, c, seed0, take, last, mine, met, nth) {
+function planLine(x, c, seed0, take, last, mine, met, nth, idle) {
   const Ln = S.lines[x.i],
     P = placeInfo(c.pl),
     K = styleNow(),
@@ -8550,13 +8796,14 @@ function planLine(x, c, seed0, take, last, mine, met, nth) {
     no = Ln.icon === 'none',
     hit = no ? [] : thingsIn(Ln.text, Ln.tr, x.W, seed).slice(0, 3),
     pics = hit.map(h => take(h.id, h.wi)),
-    fit_ = id => (!pics.length || wholeOf(id, 0) >= 0) && !met.includes(id) && !pics.some(p => p.id === id),
+    fit_ = id => (!pics.length || wholeOf(id, 0) >= 0) && !met.slice(-4).includes(id) && id !== world.hero?.id && !pics.some(p => p.id === id),
     any = (A, k) => A[Math.floor(rnd(seed + k) * A.length)],
     here = P.wall ? [] : ids(P.mid),
     guest = k => {
-      const feel = k === 1 ? feelIn(Ln.text + ' ' + (Ln.tr || '')).filter(fit_) : [],
-        props = ids(K.props),
-        A = [feel, here.filter(fit_), here.length ? [] : props.filter(fit_), k === 1 ? props : []].find(q => q.length);
+      const hero = world.hero;
+      if (k === 1 && hero && idle.n++ % (['wear', 'hat', 'land'].includes(hero.hold) ? 5 : 3) === 0 && !met.slice(-3).includes(hero.id)) return pics.push(take(hero.id));
+      const feel = k === 1 ? feelIn(Ln.text + ' ' + (Ln.tr || '')).filter(id => world.props.includes(id)) : [],
+        A = [feel.filter(fit_), k > 1 ? here.filter(fit_) : [], k > 1 && here.length ? [] : world.props.filter(fit_), k === 1 ? world.props : []].find(q => q.length);
       if (A) pics.push(take(any(A, k)));
     };
   if (Ln.icon && !no) pics[0] = { ...(pickOf(Ln.icon) || { id: Ln.icon, n: 0 }), wi: pics[0]?.wi ?? -1 };
@@ -8564,8 +8811,8 @@ function planLine(x, c, seed0, take, last, mine, met, nth) {
   if (!no) {
     if (!pics.length && mine.length) pics.push(mine[mine.turn++ % mine.length]);
     if (!pics.length) guest(1);
-    if (pics.length === 1 && rnd(seed + 2) < 0.65) guest(3);
-    if (pics.length === 2 && world.kind === 'mural' && rnd(seed + 4) < 0.5) guest(5);
+    if (pics.length === 1 && rnd(seed + 2) < 0.4) guest(3);
+    if (pics.length === 2 && world.kind === 'mural' && rnd(seed + 4) < 0.35) guest(5);
   }
   pics.splice(
     0,
@@ -8575,7 +8822,7 @@ function planLine(x, c, seed0, take, last, mine, met, nth) {
         const v = slot && Ln.also?.[slot];
         return { ...p, ...(v && (pickOf(v) || { id: v, n: 0 })), wi: p.wi, slot };
       })
-      .filter(p => p.id !== 'none')
+      .filter((p, i) => p.id !== 'none' && !(i && p.id === world.hero?.id))
   );
   const hits = hit.filter(h => !h.tr).flatMap(h => Array.from({ length: h.n }, (_, i) => h.wi + i)),
     n = unitsOf(Ln.text),
@@ -8612,13 +8859,23 @@ function planLine(x, c, seed0, take, last, mine, met, nth) {
 }
 function planWorld() {
   const K = styleNow();
-  world = { kind: K.plan, st: [], sc: [], land: [], dec: [], spare: [], cast: [], star: null, no: world.no + 1 };
+  world = { kind: K.plan, st: [], sc: [], land: [], dec: [], spare: [], cast: [], hero: null, props: [], flora: [], no: world.no + 1 };
   if (!show.length) return;
   if (S.lines.some(x => x.at)) world.kind = 'road';
   const seed0 = S.seed * 17,
-    acts = secList().flatMap(s => (world.kind === 'mural' ? [s.L] : actsOf(s.L))),
+    mix = (A, k) => A.map((v, i) => [rnd(seed0 + k + i * 7), v]).sort((a, b) => a[0] - b[0]).map(q => q[1]);
+  Object.assign(
+    world,
+    planCast(
+      show.map(x => (S.lines[x.i].icon === 'none' ? [] : thingsIn(S.lines[x.i].text, S.lines[x.i].tr, x.W, hashOf(keyOf(S.lines[x.i].text))).map(h => h.id))),
+      S.seed
+    ),
+    { flora: mix(ids(K.flora), 3).slice(0, 3) }
+  );
+  const acts = secList().flatMap(s => (world.kind === 'mural' ? [s.L] : actsOf(s.L))),
     nth = {},
     take = (id, wi = -1) => {
+      if (id === world.hero?.id) return { id, n: world.hero.n, wi };
       const n = (nth[id] ?? -1) + 1,
         k = wi < 0 ? wholeOf(id, n) : n;
       return { id, n: (nth[id] = k < 0 ? n : k), wi };
@@ -8632,6 +8889,7 @@ function planWorld() {
   } else planPlaces(acts, seed0);
   const had = new Map(),
     times = {},
+    idle = { n: 0 },
     met = [];
   let last = '';
   for (const L of acts)
@@ -8641,7 +8899,7 @@ function planWorld() {
         no = S.vary ? (times[w] = (times[w] ?? -1) + 1) : 0,
         k = JSON.stringify([w, no, Ln.icon, Ln.also, Ln.shot, Ln.act, Ln.swap, L.sc.pl]);
       let q = had.get(k);
-      if (!q) had.set(k, (q = { k, ...planLine(x, L.sc, seed0, take, last, mine, met, no) }));
+      if (!q) had.set(k, (q = { k, ...planLine(x, L.sc, seed0, take, last, mine, met, no, idle) }));
       last = q.form;
       met.push(...q.pics.map(p => p.id));
       met.splice(0, met.length - 9);
@@ -8655,7 +8913,7 @@ function planWorld() {
   );
   for (const s of st) if (s.first) s.ink = s.first.ink;
   const sung = st.flatMap(s => (s.pics || []).filter(p => p.wi >= 0).map(p => p.id));
-  world.cast = [...new Set([...mine.slice(0, 5).map(p => p.id), ...sung, ...ids(K.props)])].slice(0, 15);
+  world.cast = [...new Set([...mine.slice(0, 5).map(p => p.id), ...sung, ...world.props])].filter(id => id !== world.hero?.id).slice(0, 15);
   st.forEach((s, i) => {
     const p = st[i - 1],
       q = st[i + 1];
@@ -8668,6 +8926,7 @@ function planWorld() {
     s.tail = s.z < 1 ? clamp(s.len * 0.4, 0.8, 2) : clamp(s.len * 0.2, 0.32, 0.8);
     if (S.mode === 'word' && p) s.tail = Math.max(s.tail, Math.min(s.len * 0.4, 1.35 - s.lead));
   });
+  dealWipes(seed0);
 }
 const stopOf = (x, c, m) => ({
   ...x.plan,
@@ -8721,7 +8980,6 @@ function planRoad(acts, seed0) {
   }
   const bye = endAt(),
     far = lastOf(st).x;
-  planStar(seed0);
   st.forEach((s, i) => (s.set = dressSet(s, st[i - 1])));
   if (bye != null) st.push({ kind: 'end', t: bye, sc: lastOf(sc), seed: seed0 + 9, x: far, y: lastOf(st).y, z: 1 });
   sc.forEach((c, i) => {
@@ -8785,10 +9043,9 @@ function planMural(acts, seed0) {
     seed0
   );
   for (const s of st) if (s.first) s.back = s.first.back;
-  planStar(seed0);
   const K = styleNow(),
-    flora = [...ids(K.flora).filter(id => id !== world.star?.id), ...K.scraps.split(' ')],
-    air = ids(K.air).filter(id => id !== world.star?.id),
+    flora = [...world.flora.filter(id => id !== world.hero?.id), ...K.scraps.split(' ')],
+    air = ids(K.air).filter(id => id !== world.hero?.id).slice(0, 2),
     seen = new Set(),
     any = (A, v) => A[Math.floor(rnd(v) * A.length)],
     put = (id, sd, o) => id && world.dec.push({ id, n: id[0] === '#' ? 0 : flyOf(id, Math.floor(rnd(sd) * 4)), seed: sd, ...o });
@@ -8811,26 +9068,25 @@ function planMural(acts, seed0) {
           for (let n = 0; n < 2; n++) put(any(rnd(sd + n) < 0.6 ? flora : air, sd + n * 5 + 2), sd + n * 9, { x, y, a: rnd(sd + n * 4) * 6.28, d: 0.05 + n * 0.13, h: 0.13 + 0.06 * rnd(sd + n) });
       }
 }
-function planStar(seed0) {
-  const K = styleNow(),
-    small = id => floats(id) || ids(K.star).includes(id),
-    N = {};
-  for (const s of world.st) for (const p of s.pics || []) if (p.wi >= 0) N[p.id] = (N[p.id] || 0) + 1;
-  const most = Object.keys(N)
-      .filter(id => N[id] > 2 && hasCut(id) && small(id) && !SKYLY.has(id))
-      .sort((a, b) => N[b] - N[a])[0],
-    named = thingsIn(S.ttl || '', '', toks(S.ttl || ''))[0]?.id,
-    own = ids(K.star),
-    id = (named && small(named) && named) || most || own[(hashOf(S.ttl || '') + S.seed) % own.length];
-  if (!id) return;
-  world.star = { id, n: flyOf(id, seed0 % 3) };
-  let rest = 1;
-  for (const s of world.st) {
-    if (s.kind !== 'line') s.star = true;
-    else if (s.first) s.star = !!s.first.star;
-    else s.star = --rest < 0 && s.pics.length < 3 && !s.pics.some(p => p.id === id) && rnd(s.seed + 77) < 0.6;
-    if (s.star && s.kind === 'line') rest = 3;
-  }
+function dealWipes(seed0) {
+  let rest = 2,
+    last = '';
+  world.st.forEach((s, i, A) => {
+    const p = A[i - 1];
+    rest--;
+    if (!p || s.kind === 'end' || p.kind === 'title' || rest > 0 || s.lead < 0.3) return;
+    const far = Math.hypot(s.x - p.x, s.y - p.y) > 1.3,
+      cho = s.L?.cho && !p.L?.cho,
+      hole = p.kind === 'line' && p.pics[0] && numbered(OPENS, p.pics[0]),
+      r = rnd(seed0 + i * 11),
+      txt = s.L ? S.lines[s.L.i].text : '';
+    if (!(far || cho || (p.sc !== s.sc && r < 0.75) || (world.kind === 'mural' && r < 0.3) || (hole && r < 0.6))) return;
+    const say = WIPE_WORDS.find(([re]) => re.test(txt))?.[1],
+      deck = ['tear', 'zip', 'door', 'iris'].filter(k => k !== last);
+    s.wipe = hole ? 'hole' : say && say !== last ? say : deck[Math.floor(rnd(seed0 + i * 5) * deck.length)];
+    last = s.wipe;
+    rest = 3;
+  });
 }
 function dressSet(s, prev) {
   const P = placeInfo(s.sc.pl),
@@ -8838,13 +9094,14 @@ function dressSet(s, prev) {
     sd = s.seed * 3 + Math.round(s.x * 10),
     r = k => rnd(sd + k),
     near = [...(s.pics || []), ...(prev?.pics || [])].map(p => p.id),
-    far = new Set([...near, world.star?.id, ...(prev?.set || []).map(p => p.id)]),
+    far = new Set([...near, world.hero?.id, ...(prev?.set || []).map(p => p.id)]),
     of = (list, k, skip = far) => {
-      const A = ids(list).filter(id => !skip.has(id) && wholeOf(id, 0) >= 0 && !(s.sc.body && SKYLY.has(id))),
+      const A = (Array.isArray(list) ? list : ids(list)).filter(id => !skip.has(id) && wholeOf(id, 0) >= 0 && !(s.sc.body && SKYLY.has(id))),
         id = A[Math.floor(rnd(sd + k) * A.length)];
       if (SKYLY.has(id)) s.sc.body = 1;
       return id;
     },
+    plants = ids(P.near).some(id => world.flora.includes(id)) ? ids(P.near).filter(id => world.flora.includes(id)) : ids(P.near).slice(0, 2),
     put = (id, o) => id && (o.near || far.add(id)) && R.push({ id, n: (o.air ? flyOf : wholeOf)(id, Math.floor(rnd(sd + R.length * 3) * 4)), ...o });
   if ((s.pics || []).some(p => SKYLY.has(p.id))) s.sc.body = 1;
   const night = s.sc.hour === 'night',
@@ -8856,8 +9113,8 @@ function dressSet(s, prev) {
     [-(s.s || 1), 2]
   ]) {
     if (bare || (k === 2 && !both)) continue;
-    const id = of(P.near, 30 + k, new Set(near)),
-      id2 = of(P.near, 40 + k, new Set(near));
+    const id = of(plants, 30 + k, new Set(near)),
+      id2 = of(plants, 40 + k, new Set(near));
     if (!id) continue;
     put(id2, { near: 1, c: side, y: 1.0, h: 0.27 + 0.06 * r(k), dx: 0.085, r: side * 0.2 });
     put(id, { near: 1, c: side, y: 1.03, h: 0.36 + 0.07 * r(k + 3), dx: -0.01, r: side * -0.1 });
@@ -9198,6 +9455,7 @@ function plateShape(w, h, [bg, fg], u) {
   grainIn(P);
 }
 function sheetShape(w, h, seed, u, kind) {
+  if (SIGNS[kind]) return SIGNS[kind].draw(w, h, u, seed);
   if (kind) return (kind === 'card' ? cardShape : letterShape)(w, h, seed, u);
   const P = new Path2D(),
     K = skinNow(),
@@ -9361,13 +9619,874 @@ function letterShape(w, h, seed, u) {
   grainIn(P);
 }
 ;
+/* js/picture/signs.js */
+const isDuo = () => !!skinNow().duo,
+  dye = (c, k = 'band') => (isDuo() ? skinNow()[k] : c),
+  boxPath = (w, h, r = 0) => {
+    const P = new Path2D();
+    P.roundRect(-w / 2, -h / 2, w, h, r);
+    return P;
+  },
+  cardOn = (P, fill, u, rim = skinNow().rim) => {
+    castOn(u);
+    g.strokeStyle = rim;
+    g.lineJoin = 'round';
+    g.lineWidth = u * 0.014;
+    g.stroke(P);
+    castOff();
+    g.fillStyle = fill;
+    g.fill(P);
+    return P;
+  },
+  woodIn = (P, c, w, h) => {
+    g.fillStyle = c;
+    g.fill(P);
+    g.save();
+    g.clip(P);
+    for (let i = 0; i < 26; i++) {
+      g.strokeStyle = i % 2 ? 'rgba(40,20,6,.22)' : 'rgba(255,230,180,.14)';
+      g.lineWidth = 1 + rnd(i) * 3;
+      const y = -h / 2 + rnd(i + 40) * h;
+      g.beginPath();
+      g.moveTo(-w / 2, y);
+      g.bezierCurveTo(-w / 6, y + (rnd(i + 7) - 0.5) * h * 0.12, w / 6, y + (rnd(i + 9) - 0.5) * h * 0.12, w / 2, y + (rnd(i + 5) - 0.5) * h * 0.06);
+      g.stroke();
+    }
+    g.restore();
+  },
+  stripPath = (w, h, sd, j) => {
+    const P = new Path2D(),
+      n = 7;
+    for (let i = 0; i <= n; i++) P.lineTo(-w / 2 + ((i % 2) + 0.4 * rnd(sd + i)) * j, -h / 2 + (i / n) * h);
+    for (let i = n; i >= 0; i--) P.lineTo(w / 2 - ((i % 2) + 0.4 * rnd(sd + i + 9)) * j, -h / 2 + (i / n) * h);
+    P.closePath();
+    return P;
+  },
+  dots_ = (A, r, c) => {
+    g.fillStyle = c;
+    for (const [x, y] of A) disc(x, y, r);
+  };
+const WHITE = '#fff8ea',
+  SIGNS = {
+    road: {
+      n: '路牌',
+      per: 1,
+      re: /[路街]|方向|远方|城市|回家|地址|附近|\b(road|street|way|ways|highway|town|city|home|avenue)\b/i,
+      ink: () => [WHITE, '#ffe08a'],
+      draw(w, h, u, sd) {
+        const d = sd % 2 ? -1 : 1,
+          P = new Path2D(),
+          W = w * 0.5 + h * 0.1,
+          H = h * 0.5;
+        cardOn(boxPath(h * 0.16, h * 2.1), '#8b8f92', u);
+        for (const [x, y] of [[-W, -H], [W, -H], [W + h * 0.42, 0], [W, H], [-W, H]]) P.lineTo(x * d, y);
+        P.closePath();
+        cardOn(P, dye(['#1f6b4f', '#2a5a9c'][sd % 3 ? 0 : 1]), u);
+        g.strokeStyle = WHITE;
+        g.lineWidth = h * 0.045;
+        g.save();
+        g.scale(0.94, 0.84);
+        g.stroke(P);
+        g.restore();
+        grainIn(P);
+      }
+    },
+    ticket: {
+      n: '车票',
+      per: 1,
+      re: /票|车站|月台|列车|火车|出发|离开|再见|告别|旅行|机场|\b(ticket|train|leave|leaving|goodbye|depart|trip|travel|journey|plane)\b/i,
+      ink: K => K.ink,
+      draw(w, h, u, sd) {
+        const P = new Path2D(),
+          W = w / 2 + h * 0.3,
+          H = h * 0.56,
+          r = h * 0.15;
+        P.moveTo(-W, -H);
+        P.lineTo(W, -H);
+        P.lineTo(W, -r);
+        P.arc(W, 0, r, -Math.PI / 2, Math.PI / 2, true);
+        P.lineTo(W, H);
+        P.lineTo(-W, H);
+        P.lineTo(-W, r);
+        P.arc(-W, 0, r, Math.PI / 2, -Math.PI / 2, true);
+        P.closePath();
+        cardOn(P, sd % 2 ? skinNow().paper : dye('#f3c9a0', 'paper'), u);
+        g.strokeStyle = skinNow().ink[1];
+        g.lineWidth = h * 0.03;
+        g.strokeRect(-W + h * 0.24, -H + h * 0.11, W * 2 - h * 0.48, H * 2 - h * 0.22);
+        g.setLineDash([h * 0.06, h * 0.06]);
+        g.beginPath();
+        g.moveTo(-W + h * 0.3, -H);
+        g.lineTo(-W + h * 0.3, H);
+        g.stroke();
+        g.setLineDash([]);
+        grainIn(P);
+      }
+    },
+    bubble: {
+      n: '对话气泡',
+      per: 1,
+      re: /[说问讲喊答骂]|告诉|聊天|开口|一句话|\b(say|said|says|tell|told|talk|talking|ask|asked|speak|call|calling|words?|answer)\b/i,
+      ink: K => K.ink,
+      draw(w, h, u, sd) {
+        const d = sd % 2 ? -1 : 1,
+          P = new Path2D(),
+          W = w / 2 + h * 0.12,
+          H = h * 0.56;
+        P.moveTo(d * W * 0.3, H * 0.9);
+        P.lineTo(d * (W * 0.3 + h * 0.55), H * 0.9);
+        P.lineTo(d * (W * 0.3 + h * 0.5), H + h * 0.34);
+        P.closePath();
+        P.ellipse(0, 0, W * 1.06, H * 1.06, 0, 0, 7);
+        castOn(u);
+        g.fillStyle = g.strokeStyle = skinNow().ink[0];
+        g.lineWidth = h * 0.09;
+        g.lineJoin = 'round';
+        g.stroke(P);
+        castOff();
+        g.fillStyle = isDuo() ? skinNow().paper : ['#fffdf6', skinNow().paper, '#ffe9a6'][sd % 3];
+        g.fill(P);
+        grainIn(P);
+      }
+    },
+    tag: {
+      n: '吊牌',
+      per: 1,
+      re: /[买卖价]|礼物|名字|标签|属于|珍贵|\b(name|price|gift|buy|sell|worth|belong|mine)\b/i,
+      ink: K => K.ink,
+      draw(w, h, u) {
+        const P = new Path2D(),
+          W = w / 2 + h * 0.1,
+          H = h * 0.54,
+          x = -W - h * 0.42;
+        for (const [a, b] of [[x, -H * 0.42], [-W, -H], [W, -H], [W, H], [-W, H], [x, H * 0.42]]) P.lineTo(a, b);
+        P.closePath();
+        cardOn(P, dye('#d9b384', 'paper'), u);
+        grainIn(P);
+        dots_([[x + h * 0.22, 0]], h * 0.12, skinNow().rim);
+        dots_([[x + h * 0.22, 0]], h * 0.065, '#3a2a20');
+        g.strokeStyle = skinNow().band;
+        g.lineWidth = h * 0.045;
+        g.beginPath();
+        g.moveTo(x + h * 0.22, 0);
+        g.quadraticCurveTo(x - h * 0.3, -h * 0.1, x - h * 0.35, -h * 0.75);
+        g.stroke();
+      }
+    },
+    licence: {
+      n: '车牌',
+      per: 1,
+      re: /开车|赛车|汽车|车窗|车轮|[驾行飞]驶|速度|兜风|加油|引擎|\b(car|cars|drive|driving|ride|riding|speed|fast|faster|wheel|engine)\b/i,
+      ink: () => [WHITE, '#ffe08a'],
+      draw(w, h, u) {
+        const P = cardOn(boxPath(w + h * 0.3, h * 1.08, h * 0.14), dye('#1f4f9c'), u);
+        g.strokeStyle = WHITE;
+        g.lineWidth = h * 0.05;
+        g.stroke(boxPath(w + h * 0.14, h * 0.92, h * 0.1));
+        dots_([[-w * 0.3, -h * 0.41], [w * 0.3, -h * 0.41], [-w * 0.3, h * 0.41], [w * 0.3, h * 0.41]], h * 0.035, '#dfe6ee');
+        grainIn(P);
+      }
+    },
+    strip: {
+      n: '胶带',
+      per: 1,
+      re: /沉默|闭嘴|别说|不说|不语|封[住口]|无言|粘|修补|\b(silence|silent|quiet|shut|fix|hush|speechless)\b/i,
+      ink: () => ['#2b211b', dye('#a5302c')],
+      draw(w, h, u, sd) {
+        const P = stripPath(w + h * 0.9, h * 1.04, sd, h * 0.1);
+        castOn(u * 0.7);
+        g.fillStyle = isDuo() ? skinNow().cut[1][1] : ['#dfae4e', '#e7d7ae', '#c9b28a'][sd % 3];
+        g.fill(P);
+        castOff();
+        g.save();
+        g.clip(P);
+        for (let i = 0; i < 12; i++) {
+          g.fillStyle = i % 2 ? 'rgba(255,255,255,.13)' : 'rgba(70,40,10,.07)';
+          g.fillRect(-w + rnd(sd + i) * w * 2, -h, h * (0.05 + 0.2 * rnd(i)), h * 2);
+        }
+        g.restore();
+        grainIn(P);
+      }
+    },
+    neon: {
+      n: '霓虹灯牌',
+      per: 1,
+      re: /[夜灯]|霓虹|今晚|闪|酒吧|俱乐部|\b(night|tonight|neon|club|bar|lights?|open|party|midnight)\b/i,
+      ink: () => ['#fff6d8', '#ffd9f0'],
+      draw(w, h, u, sd) {
+        const P = cardOn(boxPath(w + h * 0.24, h * 1.16, h * 0.2), '#1b1626', u),
+          c = isDuo() ? skinNow().cut[1][1] : ['#ff5fa2', '#4fe3e0', '#ffc94a'][sd % 3];
+        grainIn(P);
+        g.strokeStyle = c;
+        g.shadowColor = c;
+        g.shadowBlur = h * 0.35;
+        g.lineWidth = h * 0.06;
+        for (let i = 0; i < 2; i++) g.stroke(boxPath(w + h * 0.04, h * 0.94, h * 0.16));
+        g.shadowBlur = 0;
+        g.shadowColor = 'transparent';
+        g.strokeStyle = '#ffffffb0';
+        g.lineWidth = h * 0.016;
+        g.stroke(boxPath(w + h * 0.04, h * 0.94, h * 0.16));
+      }
+    },
+    memo: {
+      n: '便利贴',
+      per: 1,
+      re: /[记忘]|提醒|待办|别忘|明天|计划|想要|需要|\b(remember|forget|need|want|tomorrow|plan|note|remind)\b/i,
+      lh: 1.95,
+      ink: K => K.ink,
+      draw(w, h, u, sd) {
+        const H = h * 1.34,
+          P = boxPath(w + h * 0.16, H);
+        castOn(u * 1.2);
+        g.fillStyle = isDuo() ? skinNow().cut[1][1] : ['#ffe17a', '#f9b8c4', '#b9e0c8', '#bcd7f0'][sd % 4];
+        g.fill(P);
+        castOff();
+        g.save();
+        g.clip(P);
+        g.fillStyle = 'rgba(0,0,0,.07)';
+        g.fillRect(-w, -H / 2, w * 2, H * 0.17);
+        g.restore();
+        grainIn(P);
+      }
+    },
+    postage: {
+      n: '邮票',
+      per: 1,
+      re: /[寄邮]|信纸|写信|来信|想念|思念|\b(letter|letters|mail|send|sent|miss|missing|postcard)\b/i,
+      lh: 2,
+      ink: K => [K.paper, '#ffe08a'],
+      draw(w, h, u, sd) {
+        const W = w + h * 0.34,
+          H = h * 1.36,
+          P = new Path2D(),
+          r = h * 0.07,
+          nx = Math.max(3, Math.round(W / (r * 3.2))),
+          ny = Math.max(3, Math.round(H / (r * 3.2)));
+        P.rect(-W / 2, -H / 2, W, H);
+        for (let i = 0; i <= nx; i++) for (const y of [-H / 2, H / 2]) (P.moveTo(-W / 2 + (i / nx) * W + r, y), P.arc(-W / 2 + (i / nx) * W, y, r, 0, 7));
+        for (let i = 0; i <= ny; i++) for (const x of [-W / 2, W / 2]) (P.moveTo(x + r, -H / 2 + (i / ny) * H), P.arc(x, -H / 2 + (i / ny) * H, r, 0, 7));
+        castOn(u);
+        g.fillStyle = skinNow().rim;
+        g.fill(P);
+        castOff();
+        g.fillStyle = [skinNow().band, skinNow().cut[0][1], skinNow().ink[0]].filter(c => !isLight(c))[sd % 2];
+        g.fillRect(-W / 2 + h * 0.14, -H / 2 + h * 0.14, W - h * 0.28, H - h * 0.28);
+        grainIn(P);
+      }
+    },
+    board: {
+      n: '黑板',
+      re: /[学课教]|老师|毕业|考试|答案|公式|规则|同学|\b(school|teach|learn|learned|lesson|rules?|class|answer)\b/i,
+      size: [[0.56, 0.62], [0.9, 0.36]],
+      box: [0.82, 0.66, 0, -0.01],
+      ink: () => ['#f4f1e4', '#ffe38a'],
+      draw(w, h, u, sd) {
+        const e = Math.min(w, h) * 0.055,
+          P = cardOn(boxPath(w, h, e * 0.3), '#8a5a2e', u);
+        woodIn(P, '#8f5f33', w, h);
+        g.fillStyle = dye('#24483c', 'band');
+        g.fillRect(-w / 2 + e, -h / 2 + e, w - e * 2, h - e * 2);
+        g.save();
+        g.beginPath();
+        g.rect(-w / 2 + e, -h / 2 + e, w - e * 2, h - e * 2);
+        g.clip();
+        g.globalAlpha *= 0.1;
+        g.strokeStyle = '#fff';
+        for (let i = 0; i < 9; i++) {
+          g.lineWidth = h * (0.05 + 0.09 * rnd(sd + i));
+          g.beginPath();
+          g.moveTo((rnd(sd + i * 3) - 0.5) * w, (rnd(sd + i * 5) - 0.5) * h);
+          g.quadraticCurveTo((rnd(sd + i) - 0.5) * w, (rnd(sd + i * 7) - 0.5) * h, (rnd(sd + i * 9) - 0.5) * w, (rnd(sd + i * 2) - 0.5) * h);
+          g.stroke();
+        }
+        g.restore();
+        g.fillStyle = '#f5f0e2';
+        g.fillRect(w * 0.16, h / 2 - e * 1.35, w * 0.09, e * 0.42);
+        g.fillStyle = '#ffc9c9';
+        g.fillRect(w * 0.27, h / 2 - e * 1.35, w * 0.06, e * 0.42);
+        g.fillStyle = '#3b2b20';
+        g.fillRect(w * 0.36, h / 2 - e * 1.7, w * 0.08, e * 0.8);
+      }
+    },
+    calendar: {
+      n: '日历',
+      re: /[今明昨那每一天]天|日子|年|后来|周末|生日|夏天|冬天|春天|秋天|\b(day|days|today|yesterday|tomorrow|year|years|week|month|summer|winter|spring|monday|sunday|friday|saturday|birthday)\b/i,
+      size: [[0.42, 0.74], [0.74, 0.38]],
+      box: [0.82, 0.56, 0, 0.1],
+      ink: K => K.ink,
+      draw(w, h, u, sd) {
+        for (let i = 3; i > 0; i--) {
+          g.fillStyle = darker(skinNow().paper, 0.8 + 0.05 * i);
+          g.fillRect(-w / 2 + i * u * 0.004, -h / 2 + i * u * 0.007, w, h);
+        }
+        const P = cardOn(boxPath(w, h, u * 0.006), skinNow().paper, u);
+        g.fillStyle = skinNow().band;
+        g.fillRect(-w / 2, -h / 2, w, h * 0.2);
+        g.fillStyle = WHITE;
+        for (let i = 0; i < 7; i++) g.fillRect(-w * 0.38 + i * w * 0.118, -h * 0.4, w * 0.06, h * 0.026);
+        for (let i = 0; i < 2; i++) {
+          const x = (i ? 1 : -1) * w * 0.28;
+          dots_([[x, -h * 0.46]], h * 0.02, '#2b211b');
+          g.strokeStyle = '#d8d8d4';
+          g.lineWidth = h * 0.02;
+          g.beginPath();
+          g.moveTo(x, -h * 0.46);
+          g.lineTo(x, -h * 0.56);
+          g.stroke();
+        }
+        g.strokeStyle = skinNow().ink[0] + '33';
+        g.lineWidth = Math.max(1, u * 0.0015);
+        for (let i = 0; i < 4; i++) g.strokeRect(-w * 0.44, h * 0.42 - i * h * 0.001, w * 0.88, 0.01);
+        const c = Math.min(w, h) * 0.13;
+        g.fillStyle = darker(skinNow().paper, 0.78);
+        g.beginPath();
+        g.moveTo(w / 2 - c, h / 2);
+        g.lineTo(w / 2, h / 2 - c);
+        g.lineTo(w / 2 - c, h / 2 - c);
+        g.fill();
+        grainIn(P);
+      }
+    },
+    polaroid: {
+      n: '拍立得',
+      re: /照片|相片|样子|模样|笑容|微笑|看见|镜头|回忆|画面|背影|\b(photo|picture|pictures|smile|face|memory|memories|see|seen|look|looked)\b/i,
+      size: [[0.44, 0.8], [0.72, 0.42]],
+      box: [0.76, 0.56, 0, -0.07],
+      ink: () => ['#fff6e2', '#ffe08a'],
+      draw(w, h, u, sd) {
+        const P = cardOn(boxPath(w, h, u * 0.006), '#fbf8ef', u * 1.2),
+          m = w * 0.065,
+          H = h * 0.76,
+          y = -h / 2 + m;
+        const G = g.createLinearGradient(0, y, 0, y + H),
+          [a, b, c] = isDuo() ? [skinNow().band, skinNow().cut[0][1], skinNow().band] : [['#2e4a66', '#c0705a', '#3a2f3c'], ['#27324f', '#8a5a86', '#1e2236'], ['#375a4c', '#c79a55', '#2c3a30']][sd % 3];
+        G.addColorStop(0, a);
+        G.addColorStop(0.62, b);
+        G.addColorStop(0.64, c);
+        G.addColorStop(1, darker(c, 0.7));
+        g.fillStyle = G;
+        g.fillRect(-w / 2 + m, y, w - m * 2, H);
+        g.fillStyle = 'rgba(255,240,200,.55)';
+        disc(w * (sd % 2 ? 0.2 : -0.2), y + H * 0.48, w * 0.07);
+        g.fillStyle = darker(c, 0.85);
+        g.beginPath();
+        g.moveTo(-w / 2 + m, y + H * 0.64);
+        for (let i = 0; i <= 8; i++) g.lineTo(-w / 2 + m + ((w - m * 2) * i) / 8, y + H * (0.64 - 0.11 * rnd(sd + i * 3)));
+        g.lineTo(w / 2 - m, y + H * 0.66);
+        g.fill();
+        g.strokeStyle = skinNow().ink[0] + '66';
+        g.lineWidth = u * 0.003;
+        g.beginPath();
+        for (let i = 0; i <= 30; i++) g.lineTo(-w * 0.26 + i * w * 0.014, h * 0.4 + Math.sin(i * 1.3 + sd) * h * 0.012);
+        g.stroke();
+        grainIn(P);
+      }
+    },
+    cassette: {
+      n: '磁带',
+      re: /[歌唱听曲]|旋律|音乐|录音|播放|\b(song|songs|sing|singing|music|melody|play|playing|radio|listen|tape|record)\b/i,
+      size: [[0.56, 0.62], [0.9, 0.34]],
+      box: [0.78, 0.36, 0, -0.17],
+      ink: K => K.ink,
+      draw(w, h, u, sd) {
+        const P = cardOn(boxPath(w, h, h * 0.05), isDuo() ? skinNow().band : ['#2b2b30', '#e8dcc0', '#3c5a78'][sd % 3], u);
+        g.fillStyle = skinNow().paper;
+        g.fill(boxPath2(-w * 0.43, -h * 0.41, w * 0.86, h * 0.66, h * 0.03));
+        g.fillStyle = skinNow().band;
+        g.fillRect(-w * 0.43, h * 0.02, w * 0.86, h * 0.045);
+        g.fillStyle = skinNow().cut[0][1];
+        g.fillRect(-w * 0.43, h * 0.085, w * 0.86, h * 0.025);
+        g.fillStyle = '#1c1a1c';
+        g.fill(boxPath2(-w * 0.25, h * 0.07, w * 0.5, h * 0.2, h * 0.09));
+        for (const x of [-w * 0.155, w * 0.155]) {
+          dots_([[x, h * 0.17]], h * 0.075, '#f0ece0');
+          g.fillStyle = '#1c1a1c';
+          for (let i = 0; i < 6; i++) disc(x + Math.cos(i * 1.047) * h * 0.05, h * 0.17 + Math.sin(i * 1.047) * h * 0.05, h * 0.014);
+          disc(x, h * 0.17, h * 0.022);
+        }
+        g.fillStyle = 'rgba(0,0,0,.28)';
+        g.beginPath();
+        g.moveTo(-w * 0.3, h / 2);
+        g.lineTo(-w * 0.25, h * 0.34);
+        g.lineTo(w * 0.25, h * 0.34);
+        g.lineTo(w * 0.3, h / 2);
+        g.fill();
+        grainIn(P);
+      }
+    },
+    lightbox: {
+      n: '影院灯箱',
+      re: /电影|上映|主角|舞台|表演|观众|落幕|结局|配角|明星|\b(movie|movies|show|star|stage|screen|scene|act|famous|ending|hollywood)\b/i,
+      size: [[0.6, 0.58], [0.92, 0.34]],
+      box: [0.8, 0.66, 0, 0],
+      ink: () => ['#1d1a1e', '#b3201f'],
+      draw(w, h, u) {
+        const P = cardOn(boxPath(w, h, u * 0.012), skinNow().band, u),
+          e = Math.min(w, h) * 0.085;
+        grainIn(P);
+        const G = g.createRadialGradient(0, 0, 0, 0, 0, w * 0.6);
+        G.addColorStop(0, '#fffbe9');
+        G.addColorStop(1, '#f3e1ae');
+        g.fillStyle = G;
+        g.fillRect(-w / 2 + e, -h / 2 + e, w - e * 2, h - e * 2);
+        g.fillStyle = 'rgba(40,30,20,.3)';
+        for (const y of [-1, 1]) g.fillRect(-w / 2 + e, (y * (h - e * 2)) / 6, w - e * 2, Math.max(2, h * 0.008));
+        const nx = Math.round(w / (e * 1.25)),
+          ny = Math.round(h / (e * 1.25)),
+          A = [];
+        for (let i = 0; i <= nx; i++) for (const y of [-1, 1]) A.push([-w / 2 + e / 2 + ((w - e) * i) / nx, (y * (h - e)) / 2]);
+        for (let i = 1; i < ny; i++) for (const x of [-1, 1]) A.push([(x * (w - e)) / 2, -h / 2 + e / 2 + ((h - e) * i) / ny]);
+        g.shadowColor = '#ffdf8a';
+        g.shadowBlur = e * 0.7;
+        dots_(A, e * 0.23, '#fff3c4');
+        g.shadowBlur = 0;
+        g.shadowColor = 'transparent';
+      }
+    },
+    news: {
+      n: '报纸头条',
+      re: /世界|新闻|他们说|全城|谣言|传说|消息|真相|所有人|\b(world|news|they say|everybody|everyone|people|truth|rumou?rs?|headline)\b/i,
+      size: [[0.5, 0.8], [0.84, 0.42]],
+      box: [0.86, 0.36, 0, -0.12],
+      ink: K => ['#211d1b', dye('#b3201f', 'band')],
+      draw(w, h, u, sd) {
+        const P = tornOf(w / 2, h / 2, sd, u * 0.006);
+        cardOn(P, '#efe7d3', u);
+        g.save();
+        g.clip(P);
+        g.fillStyle = '#211d1b';
+        g.fillRect(-w * 0.44, -h * 0.43, w * 0.88, h * 0.008);
+        for (let i = 0; i < 9; i++) g.fillRect(-w * 0.3 + i * w * 0.068, -h * 0.405, w * 0.048, h * 0.05);
+        g.fillRect(-w * 0.44, -h * 0.335, w * 0.88, h * 0.012);
+        g.globalAlpha *= 0.5;
+        for (let c = 0; c < 3; c++) for (let i = 0; i < 12; i++) g.fillRect(-w * 0.44 + c * w * 0.3, h * (0.11 + i * 0.032), w * (0.26 - (i % 5 === 4 ? 0.1 : 0)), h * 0.012);
+        g.restore();
+        grainIn(P);
+      }
+    },
+    slate: {
+      n: '场记板',
+      re: /故事|开始|重来|再来|从头|剧本|剧情|角色|停止|\b(story|stories|start|starting|begin|again|action|cut|scene|over)\b/i,
+      size: [[0.54, 0.72], [0.9, 0.38]],
+      box: [0.84, 0.5, 0, 0.1],
+      ink: () => ['#f7f2e4', '#ffd25c'],
+      draw(w, h, u) {
+        const P = cardOn(boxPath2(-w / 2, -h * 0.27, w, h * 0.77, u * 0.01), '#26242a', u);
+        g.strokeStyle = '#f7f2e4aa';
+        g.lineWidth = u * 0.003;
+        g.strokeRect(-w * 0.45, h * 0.37, w * 0.9, h * 0.09);
+        for (const x of [-0.15, 0.15]) g.strokeRect(w * x, h * 0.37, 0.01, h * 0.09);
+        grainIn(P);
+        for (const [y, r] of [[-h * 0.315, 0], [-h * 0.43, -0.09]]) {
+          g.save();
+          g.translate(-w / 2, y);
+          g.rotate(r);
+          const Q = boxPath2(0, -h * 0.045, w, h * 0.09);
+          cardOn(Q, '#26242a', u * 0.6);
+          g.clip(Q);
+          g.fillStyle = '#f7f2e4';
+          for (let i = 0; i < 8; i++) {
+            g.beginPath();
+            const x = (i * w) / 7;
+            g.moveTo(x, h * 0.05);
+            g.lineTo(x + w * 0.07, h * 0.05);
+            g.lineTo(x + w * 0.07 + h * 0.07, -h * 0.05);
+            g.lineTo(x + h * 0.07, -h * 0.05);
+            g.fill();
+          }
+          g.restore();
+        }
+      }
+    },
+    poster: {
+      n: '海报',
+      re: /[酷王]|自由|疯狂|年轻|青春|反抗|最好|第一|\b(king|queen|free|freedom|wild|crazy|young|rebel|best|hero|boss|wanted)\b/i,
+      size: [[0.46, 0.82], [0.8, 0.44]],
+      box: [0.84, 0.56, 0, 0.02],
+      ink: K => (isLight(K.band) ? K.ink : ['#fff6e4', '#ffe08a']),
+      draw(w, h, u, sd) {
+        const K = skinNow(),
+          P = tornOf(w / 2, h / 2, sd, u * 0.008);
+        cardOn(P, K.band, u);
+        g.save();
+        g.clip(P);
+        g.fillStyle = '#ffffff1c';
+        for (let i = 0; i < 18; i++) {
+          g.beginPath();
+          g.moveTo(0, h * 0.1);
+          g.arc(0, h * 0.1, w + h, (i / 9) * Math.PI, ((i + 0.5) / 9) * Math.PI);
+          g.fill();
+        }
+        g.strokeStyle = '#fff6e4';
+        g.lineWidth = u * 0.005;
+        g.strokeRect(-w * 0.45, -h * 0.46, w * 0.9, h * 0.92);
+        g.restore();
+        g.fillStyle = '#ffe08a';
+        for (const x of [-0.3, 0, 0.3]) {
+          g.save();
+          g.translate(w * x, -h * 0.37);
+          g.fill(spikes(h * 0.042, 0.45, 5, 0));
+          g.restore();
+        }
+        g.fillStyle = '#fff6e4';
+        g.fillRect(-w * 0.3, h * 0.37, w * 0.6, h * 0.014);
+        g.fillRect(-w * 0.2, h * 0.4, w * 0.4, h * 0.01);
+        grainIn(P);
+      }
+    },
+    billboard: {
+      n: '广告牌',
+      re: /大声|全世界|看着我|宣布|骄傲|相信|向前|高处|\b(loud|watch|proud|believe|big|bigger|higher|future)\b/i,
+      size: [[0.64, 0.5], [0.94, 0.28]],
+      box: [0.86, 0.68, 0, 0],
+      ink: K => K.ink,
+      draw(w, h, u) {
+        g.strokeStyle = '#5b6064';
+        g.lineWidth = u * 0.016;
+        for (const x of [-0.3, 0.3]) {
+          g.beginPath();
+          g.moveTo(w * x, h * 0.4);
+          g.lineTo(w * x, h * 0.95);
+          g.stroke();
+        }
+        const P = cardOn(boxPath(w, h), skinNow().paper, u);
+        g.strokeStyle = skinNow().band;
+        g.lineWidth = h * 0.05;
+        g.strokeRect(-w / 2 + h * 0.045, -h / 2 + h * 0.045, w - h * 0.09, h - h * 0.09);
+        grainIn(P);
+        for (const x of [-0.32, 0, 0.32]) {
+          const G = g.createRadialGradient(w * x, -h / 2, 0, w * x, -h / 2, h * 0.5);
+          G.addColorStop(0, 'rgba(255,240,180,.75)');
+          G.addColorStop(1, 'rgba(255,240,180,0)');
+          g.fillStyle = G;
+          g.beginPath();
+          g.arc(w * x, -h / 2, h * 0.5, 0, Math.PI);
+          g.fill();
+          g.fillStyle = '#3a3d40';
+          g.fillRect(w * x - h * 0.05, -h * 0.56, h * 0.1, h * 0.06);
+        }
+      }
+    },
+    homework: {
+      n: '作业本',
+      re: /写|日记|秘密|心事|诗|句子|草稿|\b(write|writing|wrote|written|secret|secrets|diary|line|lines|page|book)\b/i,
+      size: [[0.48, 0.76], [0.84, 0.4]],
+      box: [0.74, 0.7, 0.05, 0],
+      ink: K => K.ink,
+      draw(w, h, u, sd) {
+        const P = tornOf(w / 2, h / 2, sd, u * 0.005);
+        cardOn(P, dye('#fbf9ee', 'paper'), u);
+        g.save();
+        g.clip(P);
+        g.fillStyle = dye('#7fa6cf') + '77';
+        for (let y = -h * 0.38; y < h / 2; y += h * 0.068) g.fillRect(-w / 2, y, w, Math.max(1, u * 0.0018));
+        g.fillStyle = dye('#d0554f') + 'aa';
+        g.fillRect(-w * 0.37, -h / 2, Math.max(1.5, u * 0.0026), h);
+        g.restore();
+        dots_([-0.34, 0, 0.34].map(y => [-w * 0.43, h * y]), h * 0.018, 'rgba(40,26,16,.55)');
+        grainIn(P);
+      }
+    },
+    bandaid: {
+      n: '创可贴',
+      re: /[痛疼伤疤碎]|医|治愈|病|流血|\b(hurt|hurts|pain|heal|healing|bleed|bleeding|broken|scar|scars|wound|sick|ache)\b/i,
+      size: [[0.76, 0.34], [0.94, 0.19]],
+      box: [0.56, 0.8, 0, 0],
+      ink: () => ['#4a2f22', dye('#b3302c')],
+      draw(w, h, u, sd) {
+        const P = cardOn(boxPath(w, h, h * 0.5), isDuo() ? skinNow().cut[1][1] : '#e3b48c', u);
+        for (const s of [-1, 1]) for (let i = 0; i < 4; i++) for (let j = -2; j <= 2; j++) dots_([[s * (w * 0.335 + i * h * 0.13), j * h * 0.14]], h * 0.02, 'rgba(90,50,25,.35)');
+        g.fillStyle = '#f7ead2';
+        g.fill(boxPath(w * 0.6, h * 0.9, h * 0.07));
+        g.strokeStyle = 'rgba(90,50,25,.25)';
+        g.lineWidth = Math.max(1, h * 0.008);
+        g.stroke(boxPath(w * 0.6, h * 0.9, h * 0.07));
+        grainIn(P);
+      }
+    },
+    receipt: {
+      n: '小票',
+      re: /钱|花光|花掉|代价|浪费|还债|欠|付出|\b(money|pay|paid|cost|price|buy|bought|owe|cheap|rich|cash|spend)\b/i,
+      size: [[0.36, 0.84], [0.66, 0.44]],
+      box: [0.86, 0.52, 0, -0.06],
+      ink: K => K.ink,
+      draw(w, h, u, sd) {
+        const P = new Path2D(),
+          n = 16,
+          j = w / n;
+        for (let i = 0; i <= n; i++) P.lineTo(-w / 2 + i * j, -h / 2 + (i % 2 ? j * 0.5 : 0));
+        for (let i = n; i >= 0; i--) P.lineTo(-w / 2 + i * j, h / 2 - (i % 2 ? j * 0.5 : 0));
+        P.closePath();
+        cardOn(P, '#fbf9f1', u);
+        g.fillStyle = '#2b2622';
+        g.fillRect(-w * 0.22, -h * 0.43, w * 0.44, h * 0.03);
+        g.globalAlpha *= 0.6;
+        for (let i = 0; i < 24; i++) g.fillRect(-w * 0.4 + i * w * 0.034, -h * 0.355, w * 0.02, h * 0.004);
+        for (let i = 0; i < 34; i++) g.fillRect(-w * 0.34 + i * w * 0.02, h * 0.32, w * (0.004 + 0.011 * rnd(sd + i)), h * 0.1);
+        for (let i = 0; i < 24; i++) g.fillRect(-w * 0.4 + i * w * 0.034, h * 0.26, w * 0.02, h * 0.004);
+        g.globalAlpha /= 0.6;
+        grainIn(P);
+      }
+    },
+    chat: {
+      n: '手机消息',
+      re: /消息|短信|手机|回复|已读|在吗|晚安|未接|\b(text|message|messages|phone|reply|online|goodnight|dial)\b/i,
+      size: [[0.36, 0.88], [0.62, 0.48]],
+      box: [0.78, 0.46, 0, -0.02],
+      ink: K => K.ink,
+      draw(w, h, u) {
+        const K = skinNow(),
+          P = cardOn(boxPath(w, h, w * 0.11), '#1e1f26', u),
+          m = w * 0.045;
+        g.fillStyle = isDuo() ? K.paper : '#dfe7ec';
+        g.fill(boxPath(w - m * 2, h - m * 2, w * 0.08));
+        g.fillStyle = '#1e1f26';
+        g.fill(boxPath2(-w * 0.14, -h / 2 + m * 0.6, w * 0.28, h * 0.032, h * 0.016));
+        g.fillStyle = '#ffffff';
+        g.fill(boxPath2(-w * 0.42, -h * 0.3, w * 0.84, h * 0.56, w * 0.07));
+        g.fillStyle = K.band;
+        g.fill(boxPath2(w * 0.02, h * 0.31, w * 0.38, h * 0.065, h * 0.03));
+        g.fillStyle = '#9fb0ba';
+        g.fillRect(-w * 0.14, -h * 0.385, w * 0.28, h * 0.018);
+        grainIn(P);
+      }
+    },
+    postmark: {
+      n: '邮戳',
+      re: /地点|到达|等你|远处|告诉你|\b(from|arrive|arrived|somewhere|wait|waiting|far)\b/i,
+      size: [[0.5, 0.86], [0.84, 0.47]],
+      box: [0.62, 0.42, 0, 0],
+      ink: K => [K.ink[1], K.ink[1]],
+      draw(w, h, u) {
+        const r = Math.min(w, h) * 0.47,
+          K = skinNow(),
+          P = cardOn(round(r * 1.06, 3), K.paper, u);
+        g.strokeStyle = K.ink[1];
+        for (const [k, q] of [[0.94, 0.03], [0.74, 0.012]]) {
+          g.lineWidth = r * q;
+          g.beginPath();
+          g.arc(0, 0, r * k, 0, 7);
+          g.stroke();
+        }
+        g.fillStyle = K.ink[1];
+        for (let i = 0; i < 24; i++) {
+          g.save();
+          g.rotate((i / 24) * Math.PI * 2);
+          g.fillRect(-r * 0.012, -r * 0.9, r * (i % 3 ? 0.022 : 0.05), r * 0.11);
+          g.restore();
+        }
+        grainIn(P);
+      }
+    }
+  };
+function boxPath2(x, y, w, h, r = 0) {
+  const P = new Path2D();
+  P.roundRect(x, y, w, h, r);
+  return P;
+}
+const MODERN = ['licence', 'neon', 'cassette', 'lightbox', 'slate', 'bandaid', 'receipt', 'chat', 'billboard', 'polaroid', 'strip'];
+const PLAIN = ['memo', 'tag', 'strip', 'bubble', 'polaroid', 'homework', 'poster', 'billboard'];
+function signFor(s, avoid = []) {
+  const x = S.lines[s.L.i],
+    t = x.text + ' ' + (x.tr || ''),
+    n = unitsOf(x.text),
+    ok = k => !avoid.includes(k) && !(S.style === 'east' && MODERN.includes(k)) && (SIGNS[k].per ? n >= 4 && n <= 30 : n >= 4 && n <= 44) && (k !== 'bandaid' || n <= 18),
+    A = Object.keys(SIGNS).filter(k => SIGNS[k].re.test(t) && ok(k)),
+    B = A.length ? A : PLAIN.filter(ok),
+    k = B[Math.floor(rnd(s.seed + 41) * B.length)];
+  return k ? { k, hit: A.length > 0 } : null;
+}
+function signPlan(k, p) {
+  const Z = SIGNS[k],
+    note_ = FORMS.note.at(p);
+  if (Z.per) {
+    const q = FORMS[p.wide ? 'side' : 'top'].at(p);
+    return { ...q, B: [{ ...q.B[0], x: p.wide ? -p.s * 0.235 : 0, w: p.wide ? 0.42 : 0.78, how: 'plate', sign: k }] };
+  }
+  const [w, h] = Z.size[p.wide ? 0 : 1],
+    [bw, bh, dx, dy] = Z.box,
+    b = note_.B[0],
+    x = p.wide ? -p.s * (0.475 - w / 2) : 0;
+  return { ...note_, B: [{ x, y: p.wide ? 0.49 : 0.05 + h / 2 + 0.03, w: w * bw, h: h * bh, how: 'ink', sheet: { w, h, r: b.sheet.r, kind: k, dx: w * dx, dy: h * dy } }] };
+}
+
+const along = (P, gap, fn) => {
+  let left = gap * 0.5,
+    n = 0;
+  for (let i = 1; i < P.length; i++) {
+    const [a, b] = [P[i - 1], P[i]],
+      d = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    let x = left;
+    for (; x < d; x += gap) fn(a[0] + ((b[0] - a[0]) * x) / d, a[1] + ((b[1] - a[1]) * x) / d, Math.atan2(b[1] - a[1], b[0] - a[0]), n++);
+    left = x - d;
+  }
+};
+const lineOn_ = (P, c, w, dash = []) => {
+  g.strokeStyle = c;
+  g.lineWidth = w;
+  g.setLineDash(dash);
+  g.beginPath();
+  P.forEach(p => g.lineTo(p[0], p[1]));
+  g.stroke();
+  g.setLineDash([]);
+};
+const CORDS = {
+  rope(P, u) {
+    lineOn_(P, '#3a2612', u * 0.011);
+    lineOn_(P, dye('#c79a5e', 'paper'), u * 0.0075);
+    lineOn_(P, '#7d5a30', u * 0.0075, [u * 0.004, u * 0.011]);
+  },
+  thread(P, u) {
+    lineOn_(P, skinNow().rim, u * 0.0075);
+    lineOn_(P, dye('#b8232a'), u * 0.0042);
+  },
+  ribbon(P, u) {
+    const c = skinNow().band;
+    lineOn_(P, skinNow().rim, u * 0.022);
+    lineOn_(P, c, u * 0.016);
+    lineOn_(P, '#ffffff55', u * 0.002);
+  },
+  chain(P, u) {
+    lineOn_(P, 'rgba(20,12,8,.45)', u * 0.014);
+    along(P, u * 0.019, (x, y, a, n) => {
+      g.save();
+      g.translate(x, y);
+      g.rotate(a);
+      g.strokeStyle = dye('#c9a257', 'paper');
+      g.lineWidth = u * 0.0036;
+      g.beginPath();
+      if (n % 2) g.ellipse(0, 0, u * 0.0125, u * 0.0065, 0, 0, 7);
+      else (g.moveTo(-u * 0.011, 0), g.lineTo(u * 0.011, 0));
+      g.stroke();
+      g.restore();
+    });
+  },
+  vine(P, u, t) {
+    lineOn_(P, '#26361f', u * 0.008);
+    lineOn_(P, dye('#56733d', 'band'), u * 0.005);
+    along(P, u * 0.036, (x, y, a, n) => {
+      const s = u * (0.016 + 0.01 * rnd(n * 3)),
+        d = n % 2 ? 1 : -1;
+      g.save();
+      g.translate(x, y);
+      g.rotate(a + d * (0.9 + 0.3 * rnd(n)) + Math.sin(t * 1.2 + n) * 0.06);
+      g.fillStyle = skinNow().rim;
+      g.beginPath();
+      g.ellipse(s * 0.9, 0, s * 1.05, s * 0.5, 0, 0, 7);
+      g.fill();
+      g.fillStyle = dye(['#5f8244', '#7a9a55', '#48683a'][n % 3], n % 2 ? 'band' : 'paper');
+      g.beginPath();
+      g.ellipse(s * 0.9, 0, s * 0.88, s * 0.36, 0, 0, 7);
+      g.fill();
+      g.restore();
+    });
+  },
+  lights(P, u, t) {
+    lineOn_(P, '#241c1a', u * 0.0045);
+    along(P, u * 0.075, (x, y, a, n) => {
+      const c = isDuo() ? skinNow().cut[1][1] : ['#ffd86b', '#ff8d6b', '#8fd3ff', '#ffb0d0'][n % 4],
+        on = 0.55 + 0.45 * Math.sin(t * 2.2 + n * 2.1);
+      g.globalAlpha *= on;
+      g.save();
+      g.translate(x, y + u * 0.016);
+      sprite('glow' + c, u * 0.07, u * 0.07, () => {
+        const G = g.createRadialGradient(0, 0, 0, 0, 0, u * 0.035);
+        G.addColorStop(0, c + 'aa');
+        G.addColorStop(1, c + '00');
+        g.fillStyle = G;
+        disc(0, 0, u * 0.035);
+      });
+      g.restore();
+      g.globalAlpha /= on;
+      g.fillStyle = '#241c1a';
+      g.fillRect(x - u * 0.003, y, u * 0.006, u * 0.008);
+      g.fillStyle = c;
+      g.beginPath();
+      g.ellipse(x, y + u * 0.016, u * 0.007, u * 0.0095, 0, 0, 7);
+      g.fill();
+    });
+  },
+  flags(P, u, t) {
+    lineOn_(P, '#3a2a20', u * 0.004);
+    const K = skinNow(),
+      C = [K.band, K.cut[0][1], K.cut[1][1], K.paper];
+    along(P, u * 0.062, (x, y, a, n) => {
+      g.save();
+      g.translate(x, y);
+      g.rotate(a + Math.sin(t * 1.6 + n * 0.7) * 0.08);
+      const s = u * 0.024,
+        tri = k => {
+          g.beginPath();
+          g.moveTo(-s * k, 0);
+          g.lineTo(s * k, 0);
+          g.lineTo(0, s * 1.7 * k);
+          g.fill();
+        };
+      g.fillStyle = K.rim;
+      tri(1.16);
+      g.fillStyle = C[n % C.length];
+      tri(0.92);
+      g.restore();
+    });
+  },
+  clips(P, u, t) {
+    lineOn_(P, '#4a3626', u * 0.004);
+    const K = skinNow();
+    along(P, u * 0.16, (x, y, a, n) => {
+      g.save();
+      g.translate(x, y);
+      g.rotate(Math.sin(t * 1.3 + n) * 0.07);
+      const w = u * 0.05,
+        h = u * 0.06;
+      g.fillStyle = K.rim;
+      g.fillRect(-w / 2, 0, w, h);
+      g.fillStyle = [K.band, K.cut[0][1], K.ink[0]][n % 3];
+      g.globalAlpha *= 0.75;
+      g.fillRect(-w * 0.4, h * 0.09, w * 0.8, h * 0.62);
+      g.globalAlpha /= 0.75;
+      g.fillStyle = '#c99a5b';
+      g.fillRect(-u * 0.004, -u * 0.008, u * 0.008, u * 0.02);
+      g.restore();
+    });
+  }
+};
+const CORD_Y = () => (wideNow() ? 0.045 : 0.03),
+  CORD_SAG = () => (wideNow() ? 0.085 : 0.05),
+  cordAt = d => CORD_Y() + CORD_SAG() * Math.sin(Math.PI * Math.min(1, Math.abs(d)));
+function drawCord(C, t) {
+  const W = cv.width,
+    H = cv.height,
+    u = Math.min(W, H),
+    draw = CORDS[styleNow().cord];
+  if (!draw || pen.bare || pen.mode === 'none') return;
+  const A = world.st.filter(s => s.kind !== 'end' && !s.first);
+  for (let i = 1; i < A.length; i++) {
+    const [p, s] = [A[i - 1], A[i]],
+      dx = s.x - p.x,
+      dy = s.y - p.y;
+    if (Math.hypot(dx, dy) > 1.45 || Math.min(Math.abs(p.x - C.x), Math.abs(s.x - C.x)) > 1.2 / C.z || Math.min(Math.abs(p.y - C.y), Math.abs(s.y - C.y)) > 1.2 / C.z) continue;
+    const k = pen.flat || i < C.i ? 1 : 0.56 + 0.44 * clamp((t - s.t + s.lead) / (s.lead + s.tail + 0.01));
+    if (!pen.flat && t < p.t - (p.lead || 0) && p.kind !== 'title') continue;
+    const n = 26,
+      P = Array.from({ length: Math.max(2, Math.ceil(n * k) + 1) }, (_, j) => {
+        const f = Math.min(j / n, k);
+        const out_ = Math.abs(dy) > 0.5 && world.kind === 'mural' ? 0.47 * Math.sin(Math.PI * f) * (Math.round(p.y / STEP) % 2 ? -1 : 1) : 0;
+        return [W / 2 + (p.x + dx * f + out_ - C.x) * W, (p.y + dy * f - C.y + CORD_Y() + CORD_SAG() * Math.sin(Math.PI * f)) * H];
+      });
+    g.save();
+    g.lineCap = g.lineJoin = 'round';
+    draw(P, u, t);
+    g.restore();
+  }
+}
+;
 /* js/picture/play.js */
-const ACTS = { swap: '图当字母', shoot: '图把字喷出来', orbit: '绕着图写一圈', face: '写在图上', none: '不互动' };
+const ACTS = { swap: '图当字母', shoot: '图把字喷出来', orbit: '绕着图写一圈', face: '写在图上', sign: '写在路牌、车票这些东西上', none: '不互动' };
 const MOUTHS = {
   pistol: [0.5, -0.3, 1],
   mic: [0, -0.34],
   radio: [0, -0.05],
-  boombox: [0, 0.08],
   gramophone: [0.1, -0.28],
   sax: [0.36, 0.05, 1],
   tv: [-0.12, 0.05],
@@ -9380,19 +10499,27 @@ const MOUTHS = {
   drum: [0, -0.4],
   bell: [0, 0.3],
   fire: [0, -0.3],
+  typewriter: [0, -0.36],
+  teapot: [-0.42, -0.1],
+  suitcase: [0, -0.3],
+  perfume: [0, -0.46],
+  headphones: [0, 0.2],
+  boombox: [0, 0.08],
+  trophy: [0, -0.36],
   boxingglove: [0, 0]
 };
-const FACES = {
-  moon: [0, 0, 0.72],
-  sun: [0, 0, 0.72],
-  globe: [0, 0, 0.72],
-  book: [0, 0, 0.74],
-  drum: [0, 0.06, 0.74],
-  cloud: [0, 0.14, 0.72],
-  pumpkin: [0, 0.08, 0.74],
-  hotairballoon: [0, -0.2, 0.7]
-};
 const ROUND = new Set('moon sun globe record clock plate lemon rose sunflower daisy gerbera dahlia peony compass starfish football pizza star butterfly jellyfish eye pumpkin hotairballoon cosmos camellia'.split(' '));
+const LIKE = {
+  o: ROUND,
+  i: new Set('candle sword feather bottle streetlight lighthouse rocket lollipop guitar column giraffe umbrella bulb'.split(' ')),
+  l: new Set('candle sword feather streetlight lighthouse column'.split(' ')),
+  x: new Set(['scissors']),
+  y: new Set(['wineglass']),
+  a: new Set(['tent', 'christmastree']),
+  s: new Set(['swan']),
+  u: new Set(['teacup']),
+  t: new Set(['palm'])
+};
 const SWAP_EN = [
   [/^(look\w*|cool\w*)$/, 'oo', 'sunglasses', 6],
   [/^moon\w*$/, 'oo', 'moon', 5],
@@ -9425,10 +10552,34 @@ const SWAP_ZH = {
   云: ['cloud', 4],
   葵: ['sunflower', 4],
   火: ['fire', 3],
-  钟: ['clock', 3.5]
+  钟: ['clock', 3.5],
+  鱼: ['fish', 4],
+  鸟: ['bird', 4],
+  马: ['horse', 3.5],
+  猫: ['cat', 4],
+  狗: ['dog', 4],
+  鹿: ['deer', 4],
+  书: ['book', 3.5],
+  门: ['door', 3.5],
+  窗: ['window', 4],
+  船: ['sailboat', 4],
+  山: ['mountain', 4],
+  刀: ['sword', 3.5],
+  茶: ['teacup', 3.5],
+  鼓: ['drum', 3.5],
+  铃: ['bell', 3.5],
+  锁: ['lock', 4],
+  镜: ['mirror', 3.5],
+  糖: ['lollipop', 3.5],
+  羽: ['feather', 4],
+  烛: ['candle', 4],
+  帽: ['hat', 3.5],
+  鞋: ['sneaker', 3.5],
+  琴: ['guitar', 3],
+  树: ['palm', 3]
 };
 const SOLO_ZH = '月星花',
-  NOT_ZH = /^(火车|火箭|火锅|月台|月份|月光族|星期|日子|日记|日期|日常|日本|花费|花钱|云南|眼前|眼看|心思|酒店|钟情|爱好|球场)/;
+  NOT_ZH = /^(灯笼|灯塔|火车|火箭|火锅|车站|马上|马路|门口|书包|狗屁|鱼贯|山河|江山|琴键|月台|月份|月光族|星期|日子|日记|日期|日常|日本|花费|花钱|云南|眼前|眼看|心思|酒店|钟情|爱好|球场)/;
 function swapSet(s) {
   const q = S.lines[s.L.i]?.swap,
     w = q && s.L.W[q.w],
@@ -9444,7 +10595,7 @@ function swapAt(s) {
     add = (i, at, n, id, v) => {
       if (!hasCut(id)) return;
       const own = main?.id === id;
-      R.push({ w: i, at, n, p: id === 'globe' ? { id, n: 0 } : own ? main : { id, n: s.seed % 7 }, own, v: v + (own ? 1.5 : 0) });
+      R.push({ w: i, at, n, p: isHero({ id }) ? world.hero : id === 'globe' ? { id, n: 0 } : own ? main : { id, n: s.seed % 7 }, own, v: v + (own ? 1.5 : 0) + (isHero({ id }) ? 1 : 0) });
     };
   W.forEach((w, i) => {
     if (!isC(w.w)) {
@@ -9456,6 +10607,13 @@ function swapAt(s) {
           add(i, low.indexOf(ch), ch.length, A[s.seed % A.length], v);
           break;
         }
+      if (b.length > 2 && b.length < 9)
+        for (const id of [world.hero?.id, ...world.props])
+          for (const ch in LIKE)
+            if (LIKE[ch].has(id) && low.includes(ch) && !low.includes(ch + ch)) {
+              add(i, low.indexOf(ch), 1, id, id === world.hero?.id ? 3.4 : 2.6);
+              break;
+            }
       return;
     }
     const q = SWAP_ZH[w.w[0]];
@@ -9466,20 +10624,24 @@ function swapAt(s) {
   });
   return R.sort((a, b) => b.v - a.v)[0] || null;
 }
-function actsFor(s, q = swapAt(s)) {
+function actsFor(s, q = swapAt(s), g_ = signFor(s)) {
   const p = s.pics[0],
     n = unitsOf(s.L.W.map(w => w.w).join('')),
     parts = clumps(s.L).length;
   return {
     swap: q ? 0.3 * q.v : 0,
-    shoot: p && MOUTHS[p.id] && parts > 1 ? (p.id === 'pistol' ? 4 : 1.2) : 0,
+    shoot: p && MOUTHS[p.id] && parts > 1 ? (p.id === 'pistol' ? 4 : 1) : 0,
     orbit: p && ROUND.has(p.id) && n >= 8 && n <= 30 ? 0.75 : 0,
-    face: p && FACES[p.id] && parts > 2 ? 0.8 : 0,
-    none: 0.7
+    face: p && faceOf(p) && parts > 2 ? 1 : 0,
+    sign: g_ ? (g_.hit ? 1.25 : 0.42) * (S.play && actorIn(clumps(s.L)) ? 0.55 : 1) : 0,
+    none: 0.4
   };
 }
 function dealActs() {
-  const M = new Map();
+  const M = new Map(),
+    done = {},
+    signs = [],
+    used = {};
   let last = '';
   for (const s of world.st) {
     if (s.kind !== 'line') continue;
@@ -9487,29 +10649,35 @@ function dealActs() {
       M.set(s, M.get(s.first) || null);
       continue;
     }
-    const own = S.lines[s.L.i]?.act,
+    const x = S.lines[s.L.i],
+      own = x?.act,
+      had = (done[keyOf(x.text)] ??= []),
       q = swapAt(s),
-      can = actsFor(s, q);
+      g_ = signFor(s, [...signs.slice(-5), ...had.map(v => v.split(':')[1])]),
+      can = actsFor(s, q, g_);
     let kind = '',
       top = 0;
     if (own && can[own]) kind = own;
-    else if (q && !own && S.lines[s.L.i]?.swap && swapSet(s)) kind = 'swap';
+    else if (q && !own && x?.swap && swapSet(s)) kind = 'swap';
     else if (S.play)
       for (const k in can) {
-        const v = can[k] * (k === last && k !== 'none' ? 0.3 : 1) * (0.5 + rnd(s.seed + k.charCodeAt(0) * 3 + k.length));
+        const v = can[k] * (k === 'swap' && q && !isHero(q.p) ? 0.45 ** (used[q.p.id] || 0) : 1) * (k === last && k !== 'none' ? 0.3 : 1) * (S.vary && had.some(h => h.split(':')[0] === k) ? (k === 'sign' ? 0.6 : 0.2) : 1) * (0.5 + rnd(s.seed + k.charCodeAt(0) * 3 + k.length));
         if (v > top) {
           top = v;
           kind = k;
         }
       }
     last = kind;
-    M.set(s, kind && kind !== 'none' ? { kind, ...(kind === 'swap' ? q : {}) } : null);
+    had.push(kind + ':' + (kind === 'sign' ? g_.k : ''));
+    if (kind === 'sign') signs.push(g_.k);
+    if (kind === 'swap') used[q.p.id] = (used[q.p.id] || 0) + 1;
+    M.set(s, kind && kind !== 'none' ? { kind, ...(kind === 'swap' ? q : {}), ...(kind === 'sign' ? { sign: g_.k } : {}) } : null);
   }
   return M;
 }
 function actOf(s) {
   if (modeNow() !== 'word' || s.kind !== 'line') return null;
-  const k = skinNow().n + S.play;
+  const k = skinNow().n + S.play + S.vary;
   if (world.actsKey !== k) Object.assign(world, { actsKey: k, acts: dealActs() });
   return world.acts.get(s) || null;
 }
@@ -9557,34 +10725,279 @@ function drawFlash(x, y, u, a, sd) {
   g.restore();
 }
 const MOVES = [
-  ['cut', /[碎裂断切剪砍]/, /^(cut\w*|break\w*|broken|broke|crack\w*|split|tear|torn|knife|heartbreak\w*)$/],
-  ['fall', /[掉落坠跌摔沉]/, /^(fall\w*|fell|drop\w*|down|sink\w*)$/],
-  ['fly', /[飞飘漂升浮]/, /^(fly\w*|flew|float\w*|high|higher|up|rise)$/],
-  ['jump', /[跳舞蹦]/, /^(danc\w*|jump\w*|bounc\w*|party|groove)$/],
-  ['shake', /[抖颤震冷怕疯]/, /^(shak\w*|cold|scared|crazy|tremble|shiver\w*)$/],
+  ['flip', /颠倒|倒[回着转流]|反[过着转]|翻[转过来]/, /^(upside|reverse\w*|backwards?|flip\w*)$/],
+  ['hide', /[藏躲]|秘密|偷偷|背后|掩/, /^(hid\w*|secrets?|behind)$/],
+  ['erase', /[忘抹擦]|消失|不见|散去/, /^(forget\w*|forgot\w*|eras\w*|disappear\w*|gone|fad\w*|vanish\w*)$/],
+  ['echo', /重复|反复|一遍|一次次|又一|总是|永远|再次|再一|回[响声荡]|循环/, /^(again|repeat\w*|always|forever|echo\w*)$/],
+  ['hollow', /空[荡虚洞白着]|虚|透明|没有|假装|幻/, /^(empty|hollow|nothing|nobody|fake|ghosts?|pretend\w*)$/],
+  ['hug', /[抱拥牵]|依偎|一起|靠近|紧/, /^(hug\w*|hold\w*|together|closer?|tight)$/],
+  ['part', /分[开手离别]|离别|两边|各自/, /^(apart|separat\w*|divided)$/],
+  ['far', /远|离开|天边|天涯/, /^(far|away|distan\w*|leav\w*|goodbye)$/],
+  ['near', /长大|变大|越来越|走近|接近|来临/, /^(coming|grow\w*|grew|bigger|near\w*)$/],
+  ['wait', /(?<!平)等(?!于)|钟|时间|分秒|小时|倒数/, /^(wait\w*|time|clocks?|hours?|minutes?|seconds?)$/],
+  ['loud', /[喊吼]|大声|尖叫/, /^(scream\w*|shout\w*|loud\w*|yell\w*)$/],
+  ['cut', /[碎裂切剪砍]|(?<![不判])断(?!桥)/, /^(cut\w*|break\w*|broken|broke|crack\w*|split|tear|torn|knife|heartbreak\w*)$/],
+  ['fall', /[坠跌摔]|(?<![忘花丢吃除])掉|(?<![角部村])落|沉(?!默)/, /^(fall\w*|fell|drop\w*|down|sink\w*)$/],
+  ['fly', /[飞飘升浮]|漂(?!亮)/, /^(fly\w*|flew|float\w*|high|higher|up|rise)$/],
+  ['climb', /[爬攀]|一步|台阶/, /^(climb\w*|steps?|stairs?)$/],
+  ['jump', /(?<!心)跳|[舞蹦]/, /^(danc\w*|jump\w*|bounc\w*|party|groove)$/],
+  ['drip', /[哭泪融流汗]|大雨|下雨/, /^(cry\w*|cried|tears?|rain\w*|melt\w*|drip\w*|bleed\w*)$/],
+  ['burn', /[燃烧烫]|火(?![车箭锅])|(?<!亲)热(?![闹爱情])/, /^(burn\w*|fire|hot|flames?|heat)$/],
+  ['freeze', /[冷冰冻寒]/, /^(cold|ice|freez\w*|frozen)$/],
+  ['shake', /[抖颤震怕疯慌]/, /^(shak\w*|scared|crazy|trembl\w*|shiver\w*|afraid)$/],
   ['spin', /[转旋]/, /^(turn\w*|spin\w*|round|around|roll\w*)$/],
-  ['run', /[跑冲追奔]/, /^(run\w*|chas\w*|fast|faster|rush\w*|hurry)$/]
+  ['run', /[跑冲追奔]/, /^(run\w*|chas\w*|fast|faster|rush\w*|hurry)$/],
+  ['sway', /[醉晃摇晕]/, /^(drunk|sway\w*|swing\w*|rock\w*|dizzy|drift\w*)$/],
+  ['press', /[压累]|沉重|负担|疲惫/, /^(heavy|pressure|tired|weight)$/],
+  ['shrink', /渺小|微弱|轻声|悄悄|小小/, /^(small|little|tiny|whisper\w*|quiet\w*)$/],
+  ['dark', /[黑暗]|影子/, /^(dark\w*|black|shadows?|midnight)$/],
+  ['glow', /(?<![时目风])光|(?<!漂)亮|[闪耀灯]/, /^(lights?|shin\w*|bright\w*|glow\w*|spark\w*|neon)$/],
+  ['wave', /[海浪风]|水面|河/, /^(sea|ocean|waves?|wind|river|breeze)$/],
+  ['beat', /心跳|心动|[爱心]|喜欢/, /^(hearts?|heartbeat|love|loved|loving|beat\w*)$/]
 ];
-const moveOf = p => {
-  const t = p.map(w => w.w).join(' ');
-  return S.play ? MOVES.find(([, c, e]) => c.test(t) || p.some(w => e.test(w.w.toLowerCase().replace(/[^a-z]/g, ''))))?.[0] : undefined;
-};
-function moved(kind, a, i, z, t) {
-  if (a < 0) return [0, 0, 0];
-  const on = ease(clamp(a / 0.4));
-  if (kind === 'fall') {
-    const k = clamp((a - 0.12 - i * 0.06) / 0.5),
-      b = k < 0.55 ? (k / 0.55) ** 2 : 1 - 0.28 * Math.sin(((k - 0.55) / 0.45) * Math.PI);
-    return [0, z * 0.3 * b, 0.3 * b * (i % 2 ? 1 : -1) * (0.5 + rnd(i * 7))];
+const moveRank = p => {
+    const t = p.map(w => w.w).join(' ').replace(/(?<=[^\x00-\x7f]) (?=[^\x00-\x7f])/g, '');
+    return MOVES.findIndex(([, c, e]) => c.test(t) || p.some(w => e.test(w.w.toLowerCase().replace(/[^a-z]/g, ''))));
+  },
+  moveOf = p => (S.play ? MOVES[moveRank(p)]?.[0] : undefined);
+function actorIn(G) {
+  const A = S.play ? G.map(p => [moveRank(p), p]).filter(q => q[0] >= 0).sort((a, b) => a[0] - b[0]) : [];
+  return A[0] && { p: A[0][1], kind: MOVES[A[0][0]][0] };
+}
+function moved(kind, a, i, z, t, n = 1) {
+  const no = [0, 0, 0, 1, 1, 1];
+  if (a < 0) return no;
+  const on = ease(clamp(a / 0.4)),
+    off = i - (n - 1) / 2,
+    beat = pen.beat.p || 0;
+  switch (kind) {
+    case 'fall': {
+      const k = clamp((a - 0.12 - i * 0.06) / 0.5),
+        b = k < 0.55 ? (k / 0.55) ** 2 : 1 - 0.28 * Math.sin(((k - 0.55) / 0.45) * Math.PI);
+      return [0, z * 0.3 * b, 0.3 * b * (i % 2 ? 1 : -1) * (0.5 + rnd(i * 7)), 1, 1, 1];
+    }
+    case 'fly':
+      return [0, -z * on * (0.14 + 0.07 * Math.sin(t * 2.4 - i * 0.8)), on * 0.06 * Math.sin(t * 1.9 - i), 1, 1, 1];
+    case 'jump':
+      return [0, -z * on * 0.2 * Math.abs(Math.sin((pen.beat.x + i * 0.18) * Math.PI)), 0, 1, 1, 1];
+    case 'shake': {
+      const k = z * 0.022 * (0.35 + Math.exp(-a * 1.1));
+      return [k * Math.sin(t * 37 + i * 5), k * Math.sin(t * 43 + i * 9), 0.03 * Math.sin(t * 31 + i * 3), 1, 1, 1];
+    }
+    case 'spin':
+      return [0, 0, 6.283 * ease(clamp((a - 0.1 - i * 0.07) / 0.6)), 1, 1, 1];
+    case 'flip':
+      return [0, 0, Math.PI * ease(clamp((a - 0.25 - (n - 1 - i) * 0.12) / 0.45)), 1, 1, 1];
+    case 'far': {
+      const k = 1 - on * 0.55 * ((i + 1) / n);
+      return [-z * on * 0.16 * i, -z * on * 0.16 * (i + 1) * (1 - 0.3 * (i / n)), 0, k, k, 1];
+    }
+    case 'near': {
+      const k = 1 + on * 0.45 * ((i + 0.5) / n) - 0.12 * on;
+      return [z * on * 0.1 * off, 0, 0, k, k, 1];
+    }
+    case 'hug':
+      return [-z * 0.13 * off * on * (1 + 0.25 * Math.sin(Math.min(a, 0.9) * 14) * Math.exp(-a * 4)), 0, -0.13 * Math.sign(off) * on, 1, 1, 1];
+    case 'part':
+      return [z * 0.2 * off * on, 0, 0.05 * off * on, 1, 1, 1];
+    case 'wait':
+      return [0, 0, 0.11 * on * (Math.floor(t * 2) % 2 ? 1 : -1) * (1 - Math.exp(-((t * 2) % 1) * 12)), 1, 1, 1];
+    case 'loud': {
+      const k = 1 + 0.28 * on * Math.exp(-((a * 1.6) % 1) * 3);
+      return [z * 0.07 * off * (k - 1) * 4, (rnd(Math.floor(t * 20) + i) - 0.5) * z * 0.05, 0, k, k, 1];
+    }
+    case 'climb':
+      return [0, z * 0.16 * (n - 1) * 0.5 - z * 0.16 * i * on, 0, 1, 1, 1];
+    case 'drip':
+      return [0, z * 0.05 * on * Math.sin(i * 1.9), 0, 1, 1 + 0.16 * on * rnd(i * 5 + 1), 1];
+    case 'burn':
+      return [Math.sin(t * 9 + i * 2) * z * 0.014 * on, -Math.abs(Math.sin(t * 7 + i)) * z * 0.03 * on, 0, 1, 1 + 0.07 * on * Math.sin(t * 11 + i * 3), 1];
+    case 'freeze':
+      return [(a < 0.7 ? Math.sin(t * 50 + i * 4) : 0) * z * 0.012, 0, 0, 1, 1, 1];
+    case 'sway':
+      return [z * 0.09 * on * Math.sin(t * 1.9), 0, 0.17 * on * Math.sin(t * 1.9 - i * 0.4), 1, 1, 1];
+    case 'press': {
+      const k = ease(clamp((a - 0.1) / 0.22));
+      return [z * 0.07 * off * k, z * 0.14 * k, 0, 1 + 0.16 * k, 1 - 0.32 * k, 1];
+    }
+    case 'shrink': {
+      const k = 1 - 0.42 * ease(clamp(a / 0.8));
+      return [-z * off * (1 - k) * 0.95, 0, 0, k, k, 1];
+    }
+    case 'dark':
+      return [0, 0, 0, 1, 1, 1 - 0.5 * on * (0.5 + 0.5 * Math.sin(t * 2.1 - i * 0.5))];
+    case 'glow':
+      return [0, 0, 0, 1 + 0.05 * beat, 1 + 0.05 * beat, a < 0.5 && Math.floor(a * 22 + i) % 3 === 0 ? 0.35 : 1];
+    case 'wave':
+      return [0, z * 0.13 * on * Math.sin(t * 2.6 - i * 0.75), 0.1 * on * Math.cos(t * 2.6 - i * 0.75), 1, 1, 1];
+    case 'beat': {
+      const k = 1 + 0.13 * on * beat;
+      return [z * off * (k - 1) * 0.9, 0, 0, k, k, 1];
+    }
+    case 'hide':
+      return [0, z * 0.42 * on * (0.5 + 0.5 * Math.cos(Math.min(a, 2.6) * 2.4 + i * 0.25)) * (a < 2.6 ? 1 : 0), 0, 1, 1, 1];
   }
-  if (kind === 'fly') return [0, -z * on * (0.14 + 0.07 * Math.sin(t * 2.4 - i * 0.8)), on * 0.06 * Math.sin(t * 1.9 - i)];
-  if (kind === 'jump') return [0, -z * on * 0.2 * Math.abs(Math.sin((pen.beat.x + i * 0.18) * Math.PI)), 0];
-  if (kind === 'shake') {
-    const k = z * 0.022 * (0.35 + Math.exp(-a * 1.1));
-    return [k * Math.sin(t * 37 + i * 5), k * Math.sin(t * 43 + i * 9), 0.03 * Math.sin(t * 31 + i * 3)];
+  return no;
+}
+function actUnder(r, a, t, o, row) {
+  if (a < 0) return;
+  const z = r.z,
+    on = ease(clamp(a / 0.35)),
+    K = skinNow();
+  if (r.move === 'wait') {
+    const x = r.L[0].x,
+      R = z * 0.68 * popStep(a);
+    castOn(z * 2);
+    g.fillStyle = K.rim;
+    disc(x, 0, R);
+    castOff();
+    g.fillStyle = K.paper;
+    disc(x, 0, R * 0.92);
+    g.strokeStyle = g.fillStyle = K.ink[0];
+    for (let i = 0; i < 12; i++) {
+      g.save();
+      g.translate(x, 0);
+      g.rotate((i * Math.PI) / 6);
+      g.fillRect(-R * 0.018, -R * 0.86, R * 0.036, R * (i % 3 ? 0.07 : 0.14));
+      g.restore();
+    }
+    const q = (Math.floor(t * 2) + ease(clamp(((t * 2) % 1) * 5))) * (Math.PI / 6);
+    for (const [v, l, w, c] of [[q / 12, 0.55, 0.05, K.ink[0]], [q, 0.8, 0.028, K.ink[1]]]) {
+      g.save();
+      g.translate(x, 0);
+      g.rotate(v);
+      g.fillStyle = c;
+      g.fillRect((-R * w) / 2, -R * l, R * w, R * (l + 0.12));
+      g.restore();
+    }
   }
-  if (kind === 'spin') return [0, 0, 6.283 * ease(clamp((a - 0.1 - i * 0.07) / 0.6))];
-  return [0, 0, 0];
+  if (r.move === 'glow' || r.move === 'burn') {
+    const hot = r.move === 'burn',
+      k = on * (hot ? 0.8 + 0.2 * Math.sin(t * 13) : 0.75 + 0.25 * (pen.beat.p || 0)),
+      c = isDuo() ? K.cut[1][1] : hot ? '#ff7a2e' : '#ffe7a0';
+    g.save();
+    g.scale(1, Math.min(1, (z * 1.9) / Math.max(1, r.w)));
+    const R = r.w * 0.62 + z * 0.6,
+      G = g.createRadialGradient(0, 0, 0, 0, 0, R);
+    G.addColorStop(0, c + 'cc');
+    G.addColorStop(0.5, c + '55');
+    G.addColorStop(1, c + '00');
+    g.globalAlpha *= k;
+    g.fillStyle = G;
+    disc(0, 0, R);
+    g.restore();
+  }
+  if (r.move === 'echo')
+    for (let i = 3; i > 0; i--) {
+      const k = ease(clamp((a - i * 0.12) / 0.3));
+      if (!k) continue;
+      g.save();
+      g.globalAlpha *= 0.52 - i * 0.12;
+      g.translate(i * z * 0.11 * k, -i * z * 0.17 * k);
+      row();
+      g.restore();
+    }
+  if (r.move === 'dark') {
+    g.save();
+    g.globalAlpha *= 0.3 * on;
+    g.transform(1, 0, -0.6, -0.5, 0, z * 0.62);
+    row();
+    g.restore();
+  }
+}
+function actOver(r, a, t, o, sd) {
+  if (a < 0) return;
+  const z = r.z,
+    w = r.w / 2,
+    K = skinNow(),
+    u = Math.min(cv.width, cv.height);
+  if (r.move === 'erase') {
+    const k = clamp((a - 0.25) / 0.9);
+    if (k > 0 && k < 1) {
+      g.save();
+      g.translate(-w - z * 0.3 + (r.w + z * 0.6) * k, Math.sin(k * 34) * z * 0.28);
+      g.rotate(-0.35);
+      sprite('eraser', z * 0.9, z * 0.5, () => {
+        cardOn(boxPath(z * 0.84, z * 0.42, z * 0.06), isDuo() ? K.band : '#e98a93', u);
+        g.fillStyle = isDuo() ? K.ink[0] : '#4b76a8';
+        g.fillRect(-z * 0.05, -z * 0.21, z * 0.47, z * 0.42);
+      });
+      g.restore();
+    }
+  }
+  if (r.move === 'hide') {
+    g.save();
+    g.translate(0, z * 0.6);
+    const q = popStep(a);
+    g.scale(q, q);
+    sprite('hide' + K.band, r.w + z * 0.9, z * 0.62, () => cardOn(tornOf((r.w + z * 0.7) / 2, z * 0.25, 5, z * 0.09), K.band, u));
+    g.restore();
+  }
+  if (r.move === 'drip') {
+    g.fillStyle = o.col;
+    g.strokeStyle = isLight(o.col) ? '#33271f' : K.rim;
+    g.lineWidth = z * 0.035;
+    r.L.forEach((l, i) => {
+      for (const j of [0, 1]) {
+        const v = ((a * 0.75 + rnd(sd + i * 7 + j * 3)) % 1) ** 1.6,
+          x = l.x + (rnd(sd + i * 5 + j) - 0.5) * z * 0.5,
+          y = z * 0.46 + v * z * 1.05,
+          s = z * 0.075 * (1 - v * 0.4);
+        if (a < rnd(sd + i + j) * 0.8) continue;
+        g.save();
+        g.globalAlpha *= 1 - v * v;
+        g.beginPath();
+        g.moveTo(x, y - s * 1.9);
+        g.bezierCurveTo(x + s * 1.2, y - s * 0.2, x + s, y + s, x, y + s);
+        g.bezierCurveTo(x - s, y + s, x - s * 1.2, y - s * 0.2, x, y - s * 1.9);
+        g.stroke();
+        g.fill();
+        g.restore();
+      }
+    });
+  }
+  if (r.move === 'freeze') {
+    const k = ease(clamp(a / 0.6));
+    g.fillStyle = isDuo() ? K.paper : '#dff3fb';
+    g.strokeStyle = isDuo() ? K.ink[0] : '#7fb4cc';
+    g.lineWidth = z * 0.018;
+    for (let i = 0, x = -w; x < w; x += z * 0.15, i++) {
+      const h = z * (0.1 + 0.26 * rnd(sd + i * 3)) * k;
+      g.beginPath();
+      g.moveTo(x, z * 0.42);
+      g.lineTo(x + z * 0.13, z * 0.42);
+      g.lineTo(x + z * 0.065, z * 0.42 + h);
+      g.closePath();
+      g.fill();
+      g.stroke();
+    }
+  }
+  if (r.move === 'burn')
+    for (let i = 0; i < 12; i++) {
+      const v = (a * 0.8 + rnd(sd + i)) % 1;
+      g.save();
+      g.globalAlpha *= (1 - v) * clamp(a * 2);
+      g.fillStyle = isDuo() ? K.cut[1][1] : i % 2 ? '#ffd25c' : '#ff8a3a';
+      disc((rnd(sd + i * 3) - 0.5) * r.w + Math.sin(t * 3 + i) * z * 0.07, z * 0.3 - v * z * 1.5, z * 0.035 * (1 - v * 0.6));
+      g.restore();
+    }
+  if (r.move === 'loud') {
+    const v = (a * 1.6) % 1;
+    g.save();
+    g.globalAlpha *= 1 - v;
+    g.strokeStyle = K.rim;
+    g.lineCap = 'round';
+    g.lineWidth = z * 0.05;
+    for (const d of [-1, 1])
+      for (const q of [-0.5, 0, 0.5]) {
+        const x = d * (w + z * (0.2 + 0.25 * v));
+        g.beginPath();
+        g.moveTo(x, q * z * 0.7);
+        g.lineTo(x + d * z * 0.26, q * z * 1.15);
+        g.stroke();
+      }
+    g.restore();
+  }
 }
 ;
 /* js/picture/spell.js */
@@ -9661,13 +11074,15 @@ function spellForm(s) {
   if (!s.pics[0]) return 'top';
   if (act?.own) return 'big';
   if (act?.kind === 'orbit') return 'orbit';
+  if (act?.kind === 'sign') return 'sign';
   if (act?.kind === 'shoot') return wideNow() ? 'side' : 'top';
   const A = wideNow() ? (n > 3 ? ['side', 'ring', 'flank', 'side'] : ['side', 'top']) : n > 3 ? ['top', 'ring'] : ['top'];
   return A[s.seed % A.length];
 }
 function spellPlan(q, s) {
-  const f = spellForm(s),
-    r = SPELLS[f === 'big' ? 'top' : f](q);
+  const f = spellForm(s);
+  if (f === 'sign') return signPlan(actOf(s).sign, q);
+  const r = SPELLS[f === 'big' ? 'top' : f](q);
   if (!s.pics[0] || f === 'big') r.B = [{ x: 0, y: q.wide ? 0.44 : 0.4, w: 0.86, h: q.wide ? 0.62 : 0.4 }];
   return { ...r, gone: f === 'big', B: r.B.map((b, n) => ({ ...b, how: f === 'orbit' ? 'orbit' : 'spell', n, of: r.B.length })) };
 }
@@ -9682,11 +11097,12 @@ function hotIn(s, A) {
   return new Set(R.slice(0, A.length > 2 ? 2 : 1));
 }
 function spellRows(s, b, mw, mh) {
-  const key = ['SP', s.L.i, b.n, b.of, mw | 0, mh | 0, cv.width, cv.height, S.size, s.seed, fontKey()].join('|'),
+  const key = ['SP', s.L.i, b.n, b.of, mw | 0, mh | 0, cv.width, cv.height, S.size, S.play, s.seed, fontKey()].join('|'),
     had = cache.get(key);
   if (had) return had;
   const act = actOf(s),
     all_ = groupsOf(s),
+    actor = actorIn(all_),
     A = act?.kind === 'face' ? all_.slice(0, -1) : all_,
     hot = hotIn(s, all_),
     cx = s.L.W.some(w => isC(w.w)),
@@ -9776,7 +11192,7 @@ function spellRows(s, b, mw, mh) {
         y: (y - k(m) * 0.56 - (r.k - k(m)) * 0.1) * z,
         r: (rnd(s.seed + n * 5) - 0.5) * 0.05,
         word: m.p,
-        move: moveOf(m.p),
+        move: actor?.p === m.p ? actor.kind : undefined,
         end: Math.max(...m.L.map(l => l.t)) + 0.2,
         L: m.L.map(l => {
           n++;
@@ -9889,7 +11305,7 @@ function letterOf(ch, z, cjk, o, sd) {
   const K = skinNow();
   return make_(
     scraps,
-    ['LT', ch, z, o.key, sd % 5, K.n, fontKey()].join('|'),
+    ['LT', ch, z, o.key, o.bare ? 1 : 0, sd % 5, K.n, fontKey()].join('|'),
     () => {
       const f = font(z, cjk),
         pad = Math.ceil(z * 0.16);
@@ -9931,6 +11347,16 @@ function letterOf(ch, z, cjk, o, sd) {
       x.drawImage(b, 0, 0);
       x.shadowColor = 'transparent';
       x.drawImage(a, 0, 0);
+      if (o.bare) {
+        x.globalCompositeOperation = 'destination-out';
+        x.font = f;
+        x.textAlign = 'center';
+        x.textBaseline = 'middle';
+        x.fillText(ch, c.width / 2, c.height / 2);
+        x.globalCompositeOperation = 'destination-over';
+        x.globalAlpha = 0.16;
+        x.drawImage(a, 0, 0);
+      }
       return { c, z };
     },
     b => areaOf(b.c)
@@ -9972,8 +11398,9 @@ function drawSpell(s, b, x, y, mw, mh, t) {
   g.globalAlpha *= on;
   if (gun && !b.n) for (const p of groupsOf(s)) drawFlash(gun.mx, gun.my, u, t - p[0].t, s.seed + p[0].t);
   c.R.forEach((r, j) => {
-    const o = r.hot ? hotStuff(s, r, j) : plain && { key: plainCol(), c: plain, col: plainCol() };
+    let o = r.hot ? hotStuff(s, r, j) : plain && { key: plainCol(), c: plain, col: plainCol() };
     if (!o) return;
+    if (r.move === 'hollow') o = { ...o, bare: t > r.end + 0.2 };
     const rx = keep(x + r.x, r.w / 2),
       ry = y + r.y,
       row = () => r.L.forEach((l, i) => drawLetter(r, l, i, o, c.cx, t, old, gun && [gun.mx - rx, gun.my - ry]));
@@ -10004,7 +11431,12 @@ function drawSpell(s, b, x, y, mw, mh, t) {
         row();
         g.restore();
       }
-    else row();
+    else {
+      const a = t - r.end;
+      if (r.move) actUnder(r, a, t, o, row);
+      row();
+      if (r.move) actOver(r, a, t, o, s.seed);
+    }
     g.restore();
   });
   if (act?.kind === 'face') drawFace(s, X, t, old);
@@ -10019,10 +11451,12 @@ function drawLetter(r, l, i, o, cx, t, old, gun) {
   g.globalAlpha *= late ? old : clamp(a / 0.07);
   if (l.pic) {
     const k = stickerOf(l.pic, l.h),
-      f = clamp(a / 0.2),
-      b = Math.max(0, a - 0.2),
-      q = a > 0.2 ? 0.16 * Math.exp(-b * 9) * Math.cos(b * 28) : 0;
-    if (k) {
+      came = isHero(l.pic) && !allHeroes(),
+      off = came && pen.at?.L?.i !== l.of,
+      f = came ? 1 : clamp(a / 0.2),
+      b = Math.max(0, came ? a : a - 0.2),
+      q = came || a > 0.2 ? 0.16 * Math.exp(-b * 9) * Math.cos(b * 28) : 0;
+    if (k && !off) {
       g.translate(l.x, l.y - (1 - f * f) * r.z * 2.2);
       g.rotate((1 - f) * 0.5 + l.r * 0.5 + jig(l.n, t, 0.02));
       g.scale(1 + q, 1 - q);
@@ -10037,10 +11471,16 @@ function drawLetter(r, l, i, o, cx, t, old, gun) {
     const at = r.L.findIndex(q => q.pic),
       b = at < 0 ? -1 : t - r.L[at].t - 0.18,
       far = b > 0 ? (i < at ? -1 : 1) / (1 + Math.abs(i - at) * 0.5) : 0,
-      [mx, my, mr] = r.move ? moved(r.move, t - r.end, i, r.z, t) : [0, 0, 0],
+      [mx, my, mr, kx, ky, ma] = moved(r.move, t - r.end, i, r.z, t, r.L.length),
       X = l.x + mx + far * Math.exp(-b * 7) * r.z * 0.16,
       Y = l.y + my,
       R = l.r + mr + far * 0.5 * Math.exp(-b * 5) * Math.cos(b * 16) + jig(l.n, t, 0.012);
+    g.globalAlpha *= ma * (r.move === 'erase' ? 1 - 0.62 * ease(clamp(((t - r.end - 0.25) / 0.9) * (r.L.length + 1) - i - 0.5)) : 1);
+    if (kx !== 1 || ky !== 1) {
+      g.translate(X, Y);
+      g.scale(kx, ky);
+      g.translate(-X, -Y);
+    }
     if (gun) {
       const f = 1 - (1 - clamp(a / 0.24)) ** 3;
       putBit(B, r.z, gun[0] + (X - gun[0]) * f, gun[1] + (Y - gun[1]) * f - Math.sin(Math.PI * f) * r.z * 0.3, R + (1 - f) * 1.8 * (l.n % 2 ? 1 : -1), l.k * (0.15 + 0.85 * f + 0.12 * Math.sin(Math.PI * clamp((a - 0.18) / 0.2))));
@@ -10116,7 +11556,7 @@ function drawOrbit(s, b, x, t) {
 function drawFace(s, X, t, old) {
   const p = lastOf(groupsOf(s)),
     a = mainAt(s, planOf(s), X),
-    f = s.pics[0].id === 'globe' && a.w < a.h * 0.85 ? [0, -0.18, 0.7] : FACES[s.pics[0].id],
+    f = faceOf(s.pics[0]),
     c = oneRow(s, [p], 'FC'),
     z = Math.min(((a.w * f[2]) / c.w) * 100, a.h * 0.36, Math.min(cv.width, cv.height) * 0.26),
     o = hotStuff({ ...s, pics: [] }, { word: p }, 0);
@@ -10729,6 +12169,383 @@ function drawMarks(s, q, X, t) {
   });
 }
 ;
+/* js/picture/hero.js */
+const allHeroes = () => !!pen.flat || pen.at?.kind === 'end',
+  isHero = p => !!world.hero && p?.id === world.hero.id;
+const nookOf = (s, q, part) => {
+  const A = cornersOf(s, q?.B && q);
+  return (part === 'top' ? A.find(c => c[1] < 0.5) : part === 'low' ? A.find(c => c[1] > 0.5) : null) || A[0];
+};
+function letterSpot(s, q) {
+  const W = cv.width,
+    H = cv.height,
+    o = posOf(s.L),
+    mid = q.B[0];
+  for (const [k, b] of q.B.entries()) {
+    if (b.how !== 'spell') continue;
+    const cut = s.L.tr && k === q.B.length - 1 ? 0.05 : 0;
+    for (const r of spellRows(s, b, b.w * o.s * W, (b.h - cut) * o.s * H).R) {
+      const l = r.L.find(l => l.pic);
+      if (l) return { x: W / 2 + o.x * W + (mid.x + (b.x - mid.x) * o.s) * W + r.x + l.x, y: o.y * H + (mid.y + (b.y - cut / 2 - mid.y) * o.s) * H + r.y + l.y, h: l.h, r: 0, at: l.t, letter: 1 };
+    }
+  }
+  return null;
+}
+function idleSpot(s, q) {
+  const W = cv.width,
+    H = cv.height,
+    u = Math.min(W, H),
+    p = world.hero,
+    as = aspectOf(p),
+    wide = wideNow();
+  if (p.hold === 'hang') {
+    const c = nookOf(s, q, 'top'),
+      up = as > 2,
+      h = up ? (u * 0.3) / as : Math.min(u * 0.25, (u * 0.22) / as),
+      x = W * (0.5 + c[0] * 1.03);
+    return { x, y: cordAt((x - W / 2) / W) * H + u * 0.07 + (up ? h * as : h) / 2, h, r: up ? -Math.PI / 2 : 0, hang: 1 };
+  }
+  if (p.hold === 'stand') {
+    const c = nookOf(s, q, 'low'),
+      h = Math.min(u * (wide ? 0.3 : 0.28), (u * 0.3) / as);
+    return { x: W * (0.5 + c[0] * 1.0), y: H * (q?.nowhere ? 0.9 : wide ? 0.95 : 0.87) - h / 2, h, r: 0, foot: !q?.nowhere && !floats(p.id) };
+  }
+  const c = nookOf(s, q, 'top'),
+    h = Math.min(u * 0.22, (u * 0.26) / as);
+  return { x: W * (0.5 + c[0]), y: H * (c[1] + (wide ? 0.05 : 0.03)), h, r: 0 };
+}
+function heroSpot(s) {
+  const p = world.hero,
+    W = cv.width,
+    H = cv.height,
+    u = Math.min(W, H),
+    as = aspectOf(p),
+    wide = wideNow();
+  if (s.kind === 'title') return S.ttl ? { x: W / 2, y: H * (wide ? 0.83 : 0.64), h: Math.min(u * (wide ? 0.27 : 0.5), (u * 0.5) / as), r: 0, hang: 0 } : { x: W / 2, y: H * 0.5, h: Math.min(u * 0.6, (u * 0.7) / as), r: 0 };
+  if (s.kind === 'end') return { x: W * 0.86, y: H * 0.8, h: Math.min(u * 0.18, (u * 0.2) / as), r: 0 };
+  if (s.kind === 'rest') {
+    const wall = s.sc.pl === 'wall',
+      h = Math.min(H * (wide ? 0.5 : 0.3), (W * (wide ? 0.36 : 0.62)) / as);
+    return { x: W / 2, y: wall || floats(p.id) ? H * (wide ? 0.5 : 0.48) : H * (wide ? 0.95 : 0.84) - h / 2, h, r: 0, dance: 1, foot: !wall && !floats(p.id) };
+  }
+  const q = planOf(s),
+    a = actOf(s),
+    main = s.pics[0];
+  if (a?.kind === 'swap' && isHero(a.p)) {
+    const l = q.B && letterSpot(s, q);
+    if (l) return l;
+  }
+  if (!main || !q.H || q.gone) return idleSpot(s, q);
+  const m = mainAt(s, q, W / 2);
+  if (isHero(main)) return { x: m.x, y: m.y, h: m.h, r: 0, main: 1, foot: !q.nowhere && !floats(p.id), at: main.w < 1e9 ? main.w : undefined };
+  const known = numbered(HEADS, main),
+    [ex, ey, gw, hx, hy] = skullOf(main),
+    X = v => m.x + (v - 0.5) * m.w,
+    Y = v => m.y + (v - 0.5) * m.h,
+    room = u * (wide ? 0.08 : 0.2),
+    low = Math.max(0, ...(q.B || []).filter(b => b.y < 0.5 && Math.abs(0.5 + b.x - X(hx) / W) < b.w / 2).map(b => b.y + b.h / 2)) * H;
+  if (p.hold === 'wear') {
+    const w = clamp(gw * m.w * 1.08, u * 0.08, u * 0.66);
+    return { x: X(ex), y: Y(ey), h: w / as, r: 0, on: main };
+  }
+  if (p.hold === 'hat' && (known || p.id !== 'headphones')) {
+    const phones = p.id === 'headphones',
+      w = clamp((known ? gw * (phones ? 1.9 : 1.55) : 0.5) * m.w, u * 0.1, u * 0.42);
+    for (const k of [1, 0.8, 0.62]) {
+      const h = (w * k) / as,
+        y = phones ? Y(hy) + h * 0.32 : Y(hy) - h * 0.32;
+      if (phones || y - h / 2 > low - room) return { x: X(hx), y, h, r: known ? 0 : 0.05, on: main };
+    }
+  }
+  if (p.hold === 'land') {
+    const h = Math.min(u * 0.2, (u * 0.22) / as),
+      y = Y(hy) - h * 0.33;
+    if (y - h / 2 > low - room) return { x: X(hx), y, h, r: 0, on: main };
+  }
+  return idleSpot(s, q);
+}
+const heroOn = (o, s, C) => ({ ...o, x: cv.width / 2 + ((s.x - C.x) * cv.width + o.x - cv.width / 2) * C.z, y: cv.height / 2 + ((s.y - C.y) * cv.height + o.y - cv.height / 2) * C.z, h: o.h * C.z });
+const flyTo = (a, b, k) => {
+  const e = ease(k),
+    arc = Math.sin(Math.PI * e);
+  return {
+    ...(k < 0.5 ? a : b),
+    x: a.x + (b.x - a.x) * e,
+    y: a.y + (b.y - a.y) * e - arc * Math.min(cv.height * 0.12, Math.hypot(b.x - a.x, b.y - a.y) * 0.25),
+    h: Math.exp(Math.log(a.h) + (Math.log(b.h) - Math.log(a.h)) * e),
+    r: a.r + (b.r - a.r) * e + arc * 0.34 * Math.sign(b.x - a.x || 1),
+    air: arc
+  };
+};
+function heroAt(t, C) {
+  const A = world.st,
+    s = A[C.i],
+    p = A[C.i - 1],
+    b = heroOn(heroSpot(s), s, C),
+    late = b.at != null && b.at - 0.4 > s.t - s.lead,
+    wait = late ? heroOn(idleSpot(s, s.kind === 'line' ? planOf(s) : null), s, C) : b,
+    t0 = s.t - s.lead,
+    t1 = Math.max(t0 + 0.45, Math.min(s.t + s.tail * 0.7, t0 + 1));
+  if (b.at != null && t >= b.at - 0.38) {
+    const k = clamp((t - b.at + 0.38) / 0.42);
+    return { ...flyTo(late ? wait : p ? heroOn(heroSpot(p), p, C.from || C) : b, b, k), here: k >= 1 && b };
+  }
+  if (!p || t >= t1) return { ...wait, here: wait };
+  const a = heroOn(heroSpot(p), p, C.from || C),
+    k = (t - t0) / (t1 - t0);
+  if (C.from && C.lead) {
+    const o = { ...a, ...C.lead, h: Math.min(cv.height * 0.3, Math.max(a.h, cv.height * 0.16)), r: 0, hang: 0, foot: false };
+    return k < 0.35 ? flyTo(a, o, k / 0.35) : flyTo(o, wait, (k - 0.35) / 0.65);
+  }
+  return flyTo(a, wait, k);
+}
+function drawString(x0, y0, x1, y1) {
+  const u = Math.min(cv.width, cv.height);
+  g.save();
+  g.lineCap = 'round';
+  for (const [c, w] of [
+    [skinNow().rim, 0.0075],
+    [isDuo() ? skinNow().ink[0] : '#8a6536', 0.004]
+  ]) {
+    g.strokeStyle = c;
+    g.lineWidth = u * w;
+    g.beginPath();
+    g.moveTo(x0, y0);
+    g.lineTo(x1, y1);
+    g.stroke();
+  }
+  g.restore();
+}
+function putHero(o, t, hit) {
+  const p = world.hero,
+    u = Math.min(cv.width, cv.height),
+    sway = o.hang && !o.air ? Math.sin(t * 2.1) * 0.13 : 0,
+    long = o.r ? o.h * aspectOf(p) : o.h,
+    top = o.hang ? o.y - long / 2 - u * 0.07 : 0,
+    hop = o.dance ? Math.abs(Math.sin(pen.beat.x * Math.PI)) * u * 0.05 : o.foot && !o.air ? pen.beat.p * u * 0.008 : !o.on && !o.hang ? Math.sin(t * 1.7) * u * 0.008 : 0,
+    x = o.x + Math.sin(sway) * (o.y - top),
+    y = o.hang && !o.air ? top + Math.cos(sway) * (o.y - top) : o.y - hop;
+  if (o.hang && !o.air) drawString(o.x, top, x - Math.sin(sway) * long * 0.45, y - Math.cos(sway) * long * 0.46);
+  if (o.foot && !o.air) {
+    const w = o.h * aspectOf(p) * 0.5;
+    g.save();
+    g.translate(o.x, o.y + o.h / 2);
+    g.scale(1, 0.13);
+    const G = g.createRadialGradient(0, 0, 0, 0, 0, w);
+    G.addColorStop(0, 'rgba(18,12,10,.45)');
+    G.addColorStop(1, 'rgba(18,12,10,0)');
+    g.fillStyle = G;
+    disc(0, 0, w);
+    g.restore();
+  }
+  const z = putPic(p, x, y, 1e9, o.h, { r: o.r - sway + (o.dance ? Math.sin(pen.beat.x * Math.PI) * 0.1 : 0), seed: 5, t, sung: o.main && o.at != null ? t - o.at : 9 });
+  if (z && hit != null) noteHit(hit, o.main ? 0 : 'hero', x, y, z.w, z.h);
+}
+function drawHero(t, C) {
+  if (!world.hero || pen.bare) return;
+  const s = world.st[C.i];
+  if (!s || (s.kind === 'end' && world.kind === 'road')) return;
+  const o = heroAt(t, C);
+  if (o.letter && o.here) return;
+  putHero(o, t, s.L?.i);
+}
+function stillHero(s, X, t) {
+  if (!world.hero || pen.bare || !['line', 'rest', 'title'].includes(s.kind) || (pen.mode === 'none' && s.kind === 'title')) return;
+  const o = heroSpot(s);
+  if (!o.letter && !o.main && (o.on || s.kind !== 'line')) putHero({ ...o, x: o.x + X - cv.width / 2, dance: 0 }, t);
+}
+;
+/* js/picture/wipe.js */
+const WIPE_WORDS = [
+  [/[门窗]|走进|进来|打开|敞开|\b(door|doors|open|window|come in)\b/i, 'door'],
+  [/[撕碎断信]|离开|分开|\b(tear|torn|break|broken|leave|apart|letter)\b/i, 'tear'],
+  [/[衣藏]|口袋|秘密|嘴|\b(zip|pocket|secret|secrets|coat|hide)\b/i, 'zip'],
+  [/里面|深处|心里|梦里|钻|\b(inside|into|dream|dreams|deep)\b/i, 'iris']
+];
+const mixOf = (a, b, k) => a + (b - a) * k;
+function holeOf(p) {
+  const W = cv.width,
+    H = cv.height,
+    O = p.kind === 'line' && p.pics[0] && numbered(OPENS, p.pics[0]),
+    q = O && planOf(p);
+  if (!O || !q.H || q.gone) return null;
+  const m = mainAt(p, q, W / 2);
+  return { x: p.x + (m.x + O[0] * m.w - W / 2) / W, y: p.y + (m.y + O[1] * m.h - H / 2) / H, w: O[2] * m.w, h: O[3] * m.h, kind: O[4] };
+}
+const holePath = (kind, x, y, w, h) => {
+  const P = new Path2D();
+  if (kind === 'rect') P.roundRect(x - w, y - h, w * 2, h * 2, Math.min(w, h) * 0.06);
+  else if (kind === 'arch') {
+    P.moveTo(x - w, y + h);
+    P.lineTo(x - w, y - h + w);
+    P.ellipse(x, y - h + w, w, w, 0, Math.PI, 0);
+    P.lineTo(x + w, y + h);
+    P.closePath();
+  } else if (kind === 'star') P.addPath(spikes(Math.max(w, h), 0.5, 5, 0), new DOMMatrix([Math.cos(-0.314), Math.sin(-0.314), -Math.sin(-0.314), Math.cos(-0.314), x, y]));
+  else P.ellipse(x, y, w, h, 0, 0, 7);
+  return P;
+};
+function aimWipe(C) {
+  const W = cv.width,
+    H = cv.height,
+    p = world.st[C.i - 1],
+    k = C.k,
+    e = ease(k);
+  if (C.wipe === 'hole') {
+    const o = holeOf(p);
+    if (o) {
+      const f = C.from,
+        q = ease(k / 0.8);
+      C.from = { ...f, x: mixOf(f.x, o.x, q), y: mixOf(f.y, o.y, q), z: f.z * Math.exp(q * 1.15) };
+      const z = C.from.z,
+        big = 1 + 9 * ease((k - 0.2) / 0.8) ** 2;
+      C.hole = { kind: o.kind, x: W / 2 + (o.x - C.from.x) * W * z, y: H / 2 + (o.y - C.from.y) * H * z, w: o.w * z * big, h: o.h * z * big, see: clamp(k * 5) };
+      return;
+    }
+    C.wipe = 'iris';
+  }
+  if (C.wipe === 'iris') {
+    const r = Math.hypot(W, H) * 0.56 * ease((k - 0.25) / 0.75) ** 1.6,
+      O = world.hero && numbered(OPENS, world.hero);
+    C.hole = { kind: O?.[4] === 'rect' ? 'rect' : O?.[4] === 'star' ? 'star' : 'round', x: W / 2, y: H / 2, w: r, h: r, see: 1 };
+    C.lead = { x: W / 2, y: H / 2 };
+  }
+  if (C.wipe === 'tear') {
+    C.side = world.st[C.i].seed % 2 ? 1 : -1;
+    C.edge = W / 2 + C.side * W * (0.62 - 1.24 * e);
+    C.lead = { x: C.edge, y: H * 0.42 };
+  }
+  if (C.wipe === 'zip') {
+    C.edge = W * mixOf(-0.08, 1.12, ease(k / 0.85));
+    C.lead = { x: C.edge, y: H / 2 };
+  }
+  if (C.wipe === 'door') C.lead = { x: W / 2, y: H * 0.5 };
+}
+function drawWipe(C, view) {
+  const W = cv.width,
+    H = cv.height,
+    u = Math.min(W, H),
+    K = skinNow(),
+    sheet = (n, c) => onSheet(n, () => view(c));
+  if (C.wipe === 'door') {
+    const from = sheet('from', C.from);
+    pen.hits = [];
+    pen.box = null;
+    const next = sheet('next', C),
+      a = ease(C.k) * 1.5,
+      w = Math.max(0, Math.cos(a)) * (W / 2);
+    g.drawImage(next, 0, 0);
+    g.fillStyle = `rgba(10,6,4,${0.45 * (1 - ease(C.k))})`;
+    g.fillRect(0, 0, W, H);
+    for (const d of [0, 1]) {
+      const x = d ? W - w : 0;
+      g.drawImage(from, d ? W / 2 : 0, 0, W / 2, H, x, 0, w, H);
+      const G = g.createLinearGradient(x, 0, x + w, 0);
+      G.addColorStop(d ? 0 : 1, `rgba(10,6,4,${0.55 * Math.sin(a)})`);
+      G.addColorStop(d ? 1 : 0, 'rgba(10,6,4,0)');
+      g.fillStyle = G;
+      g.fillRect(x, 0, w, H);
+      g.fillStyle = K.rim;
+      g.fillRect(d ? x - u * 0.006 : x + w - u * 0.006, 0, u * 0.012, H);
+      if (w > u * 0.12) {
+        g.fillStyle = isDuo() ? K.ink[0] : '#b98a3c';
+        g.beginPath();
+        g.ellipse(d ? x + w * 0.07 : x + w * 0.93, H * 0.53, u * 0.018 * Math.cos(a), u * 0.018, 0, 0, 7);
+        g.fill();
+      }
+    }
+    return;
+  }
+  view(C.from);
+  pen.hits = [];
+  pen.box = null;
+  const next = sheet('next', C);
+  if (C.hole) {
+    const { kind, x, y, w, h, see } = C.hole;
+    if (w < 1) return;
+    const P = holePath(kind, x, y, w, h);
+    g.save();
+    g.clip(P);
+    g.globalAlpha = see;
+    g.drawImage(next, 0, 0);
+    g.restore();
+    g.save();
+    g.lineJoin = 'round';
+    castOn(u);
+    g.strokeStyle = K.rim;
+    g.lineWidth = u * 0.016 * (C.wipe === 'hole' ? clamp(C.k * 3) : 1);
+    if (g.lineWidth && C.k > 0.02) g.stroke(P);
+    castOff();
+    g.restore();
+    return;
+  }
+  if (C.wipe === 'tear') {
+    const d = C.side,
+      N = 64,
+      jag = (i, k) => C.edge + Math.sin(i * 0.33) * u * 0.018 + (rnd(i * 3 + k) - 0.5) * u * 0.022 + (i / N - 0.5) * u * 0.14 * d,
+      path = (k, off) => {
+        const P = new Path2D();
+        for (let i = 0; i <= N; i++) P.lineTo(jag(i, k) + off * d, (i / N) * H);
+        P.lineTo(d > 0 ? W * 2 : -W, H);
+        P.lineTo(d > 0 ? W * 2 : -W, 0);
+        P.closePath();
+        return P;
+      };
+    g.save();
+    castOn(u * 2);
+    g.fillStyle = K.rim;
+    g.fill(path(7, -u * 0.022));
+    castOff();
+    g.clip(path(0, 0));
+    g.drawImage(next, 0, 0);
+    g.restore();
+    return;
+  }
+  const X = C.edge,
+    more = ease((C.k - 0.62) / 0.38) * H * 0.62,
+    half = x => (x >= X ? 0 : Math.min(H * 0.8, ((X - x) / W) * H * 0.42 + more)),
+    N = 60,
+    P = new Path2D();
+  for (let i = 0; i <= N; i++) P.lineTo((i / N) * W, H / 2 - half((i / N) * W));
+  for (let i = N; i >= 0; i--) P.lineTo((i / N) * W, H / 2 + half((i / N) * W));
+  P.closePath();
+  g.save();
+  g.clip(P);
+  g.drawImage(next, 0, 0);
+  g.restore();
+  g.save();
+  castOn(u);
+  g.strokeStyle = K.rim;
+  g.lineWidth = u * 0.02;
+  for (const d of [-1, 1]) {
+    g.beginPath();
+    for (let i = 0; i <= N; i++) g.lineTo((i / N) * W, H / 2 + d * (half((i / N) * W) + u * 0.006));
+    g.stroke();
+  }
+  castOff();
+  const c = isDuo() ? K.ink[0] : '#a87f3a',
+    gap = u * 0.021;
+  for (let x = gap / 2, n = 0; x < W; x += gap, n++)
+    for (const d of [-1, 1]) {
+      const y = H / 2 + d * (half(x) + u * 0.004);
+      g.fillStyle = n % 2 === (d > 0 ? 1 : 0) || x < X ? c : '#d9b873';
+      g.fillRect(x - gap * 0.3, y - u * 0.008, gap * 0.6, u * 0.016);
+    }
+  g.translate(X, H / 2);
+  castOn(u);
+  g.fillStyle = c;
+  g.beginPath();
+  g.moveTo(-u * 0.035, -u * 0.03);
+  g.lineTo(u * 0.03, -u * 0.016);
+  g.lineTo(u * 0.03, u * 0.016);
+  g.lineTo(-u * 0.035, u * 0.03);
+  g.fill();
+  g.fillStyle = '#d9b873';
+  g.fill(boxPath2(u * 0.012, -u * 0.011, u * 0.085, u * 0.022, u * 0.011));
+  castOff();
+  g.restore();
+}
+;
 /* js/picture/collage.js */
 const spring = a => (a < 0 ? 0 : a > 0.75 ? 1 : 1 - Math.exp(-a * 11) * Math.cos(a * 17) * (1 - a / 0.75)),
   popStep = a => (a < 0 ? 0 : 0.45 + 0.55 * spring(a)),
@@ -10793,11 +12610,15 @@ function camAt(t) {
     flat = world.kind === 'mural' && s.z === 1 && p.z === 1,
     far = Math.hypot(s.x - p.x, s.y - p.y),
     back = flat ? 1 / (1 + 0.07 * Math.sin(Math.PI * k)) : 1;
-  if (flat && far > 1.2) {
+  if (s.wipe || (flat && far > 1.2)) {
     const u = t - s.t + s.lead,
       on = (o, S_) => at(o, S_, ((t - S_.a) / (S_.b - S_.a)) * 2 - 1),
       [x, y, z] = on(s, S1),
       [fx, fy, fz] = on(p, S0);
+    if (s.wipe) {
+      const k = u / Math.max(0.5, Math.min(T, s.lead + 0.35));
+      return k < 1 ? { x, y, z, i, k, wipe: s.wipe, from: { x: fx, y: fy, z: fz, i: i - 1 } } : { x, y, z, i };
+    }
     return { x, y, z, i, k: ease(u / Math.min(T, s.lead + 0.3)), from: { x: fx, y: fy, z: fz, i: i - 1 } };
   }
   return {
@@ -10836,35 +12657,6 @@ function cornersOf(o, q) {
     [k * xs, low],
     [-k * xs, low]
   ].sort((a, b) => over(a) - over(b));
-}
-function drawStar(t, C) {
-  const p = world.star;
-  if (!p || pen.bare) return;
-  const W = cv.width,
-    H = cv.height,
-    u = Math.min(W, H),
-    A = world.st,
-    s = A[C.i],
-    q = A[C.i - 1],
-    spot = (o, i) => {
-      const at = cornersOf(o, o.kind === 'line' && planOf(o))[0],
-        x = 0.5 + at[0],
-        y = at[1] + 0.04 * rnd(i * 7);
-      return o.star ? [x, y] : [x < 0.5 ? -0.2 : 1.2, y - 0.12];
-    };
-  if (!s.star && !q?.star) return;
-  const b = spot(s, C.i),
-    a = q ? spot(q, C.i - 1) : b,
-    k = q ? out(clamp((t - s.t + s.lead + 0.15) / (s.lead + s.tail))) : 1,
-    T = t,
-    far = s.z < 1 || s.kind === 'end' ? 0.6 : 1,
-    x = a[0] + (b[0] - a[0]) * k,
-    y = a[1] + (b[1] - a[1]) * k - Math.sin(k * Math.PI) * 0.06;
-  putPic(p, x * W + Math.sin(T * 1.1) * u * 0.012, y * H + Math.sin(T * 1.9) * u * 0.014, u * 0.24 * far, u * 0.19 * far, {
-    r: Math.sin(T * 1.3) * 0.09 + Math.sin(k * Math.PI) * 0.35 * Math.sign(b[0] - a[0] || 1),
-    seed: 5,
-    t
-  });
 }
 const COMES = {
   pop: a => [0, 0, 0, popStep(a), popStep(a)],
@@ -10941,7 +12733,7 @@ function drawPics(s, q, X, t, sky) {
       cutoff = flatCut(p),
       high = k > 0 && SKYLY.has(p.id),
       foot = !fly && !cutoff && !b.mid;
-    if (high !== sky || (q.gone && !k)) continue;
+    if (high !== sky || (q.gone && !k) || (!k && isHero(p) && !allHeroes())) continue;
     let y = b.y * H;
     if (cutoff && formOf(s) !== 'band' && q.nowhere) y = b.y * H;
     else if (cutoff) y = H * (formOf(s) === 'band' ? q.B[0].y + 0.01 : 1.012) - Math.min(b.h * H, (b.w * W) / aspectOf(p)) / 2;
@@ -10995,7 +12787,7 @@ const partOf = (s, part) => {
     [a, n] = s.key;
   return part === 'key' ? W.slice(a, a + n) : part === 'before' ? W.slice(0, a) : part === 'after' ? W.slice(a + n) : W;
 };
-function flowPlates(id, W, mw, mh, max, lh = 1.72) {
+function flowPlates(id, W, mw, mh, max, lh = 1.72, gap = 0) {
   const key = ['PL', id, mw | 0, mh | 0, fontKey()].join('|');
   let c = cache.get(key);
   if (c) return c;
@@ -11009,8 +12801,8 @@ function flowPlates(id, W, mw, mh, max, lh = 1.72) {
         const ws = p.map((w, i) => ({ w, s: i && w.sp ? z * 0.26 : 0, q: g.measureText(w.w).width })),
           q = ws.reduce((a, o) => a + o.s + o.q, 0) + z * 0.72;
         if (q > mw) return null;
-        if (!r || r.w + z * 0.16 + q > mw) R.push((r = { w: 0, L: [] }));
-        else r.w += z * 0.16;
+        if (!r || r.w + z * (0.16 + gap) + q > mw) R.push((r = { w: 0, L: [] }));
+        else r.w += z * (0.16 + gap);
         r.L.push({ ws, x: r.w, q });
         r.w += q;
       }
@@ -11051,7 +12843,9 @@ function drawBlock(s, b, x, y, t, k) {
   if (b.how === 'arc') return drawArc(s, words, x, y, b.w * Math.min(W, H * 1.25), cols, age, t, size);
   if (b.how === 'plate' || b.how === 'balloons') {
     const air = b.how === 'balloons',
-      c = flowPlates(id + b.how, words, mw, mh, u * (air ? 0.11 : 0.13) * size, air ? 2.1 : 1.72);
+      Z = SIGNS[b.sign],
+      lh = air ? 2.1 : Z?.lh || (Z ? 1.9 : 1.72),
+      c = flowPlates(id + b.how + (b.sign || ''), words, mw, mh, u * (air ? 0.11 : 0.13) * size, lh, Z ? 0.9 : 0);
     c.L.forEach((o, i) => {
       const a = age(o.ws[0].w);
       if (a < 0) return;
@@ -11060,14 +12854,14 @@ function drawBlock(s, b, x, y, t, k) {
         return;
       }
       const hot = o.ws.some(q => s.mark.has(q.w)),
-        pair = K.plate[hot ? 1 : 0],
+        pair = Z ? [b.sign + ((s.seed + i) % 6), Z.ink(K)[hot ? 1 : 0]] : K.plate[hot ? 1 : 0],
         z = popStep(a);
       g.save();
       g.globalAlpha *= dim(o.ws[0].w);
       g.translate(x + o.x, y + o.y);
       g.rotate((rnd(s.seed + i * 3) - 0.5) * 0.07 + jig(s.seed + i, t, 0.004));
       g.scale(z, z);
-      sprite('plate' + pair, o.q, c.z * 1.36, () => plateShape(o.q, c.z * 1.36, pair, u));
+      sprite('plate' + pair, o.q * (Z ? 1.6 : 1), c.z * (Z ? 4 : 1.36), () => (Z ? Z.draw(o.q, c.z * 1.36, u, (s.seed + i) % 6) : plateShape(o.q, c.z * 1.36, pair, u)));
       let X = -o.q / 2 + c.z * 0.36;
       for (const q of o.ws) {
         X += q.s;
@@ -11093,7 +12887,8 @@ function drawBlock(s, b, x, y, t, k) {
     g.save();
     g.translate(x, y);
     g.rotate(b.sheet.r);
-    x = y = 0;
+    x = (b.sheet.dx || 0) * W;
+    y = (b.sheet.dy || 0) * H;
   }
   if (b.band) {
     const a = s.first ? 1 : out(clamp((t - s.t + 0.2) / 0.3));
@@ -11108,7 +12903,7 @@ function drawBlock(s, b, x, y, t, k) {
     sprite('band', bw + bh * 1.6, bh * 1.5, () => bandShape(bw, bh, u));
     g.restore();
   }
-  const ink = b.band ? ['#fff6e4', '#ffe08a'] : how === 'ink' ? K.ink : how === 'stand' ? [K.stand, K.cut[1][1]] : cols;
+  const ink = b.band ? ['#fff6e4', '#ffe08a'] : how === 'ink' ? SIGNS[b.sheet?.kind]?.ink(K) || K.ink : how === 'stand' ? [K.stand, K.cut[1][1]] : cols;
   for (const pass of how === 'stand' ? [0, 1] : [1])
     c.items.forEach((o, i) => {
       const a = age(o.w);
@@ -11326,6 +13121,7 @@ function drawRest(s, X, t) {
     q = planOf(s),
     wide = q.wide,
     n = Math.min(wide ? 6 : 4, world.cast.length),
+    mate = world.hero && !pen.bare,
     b = pen.beat;
   for (const k of Array.from({ length: n }, (_, i) => i).sort((a, c) => Math.abs(c - (n - 1) / 2) - Math.abs(a - (n - 1) / 2))) {
     const id = world.cast[(s.row * n + k) % world.cast.length],
@@ -11333,12 +13129,12 @@ function drawRest(s, X, t) {
       up = Math.abs(Math.sin((b.x + k * 0.5) * Math.PI)),
       wall = s.sc.pl === 'wall',
       h = H * (wide ? (wall ? 0.44 : 0.36) + 0.14 * mid : wall ? 0.27 : 0.19 + 0.07 * mid),
-      x = (k - (n - 1) / 2) * (wide ? 0.158 : 0.235),
+      x = (k - (n - 1) / 2) * (wide ? 0.158 : 0.235) + (mate ? (k < n / 2 ? -1 : 1) * (wide ? 0.085 : 0.06) : 0),
       p = { id, n: s.row + k },
       fly = q.nowhere || floats(id),
       foot = !fly && !flatCut(p),
       y = wall
-        ? H * (wide ? 0.5 + (k % 2 ? 0.11 : -0.09) : k < n / 2 ? 0.34 : 0.65)
+        ? H * (wide ? 0.5 + (k % 2 ? 0.11 : -0.09) : k < n / 2 ? (mate ? 0.22 : 0.34) : mate ? 0.77 : 0.65)
         : flatCut(p)
           ? H * 1.01 - h * 0.4
           : fly
@@ -11392,6 +13188,7 @@ function drawStrip(C, t, star) {
     each(s => s.kind === 'line' && drawBack(s, Q.get(s), X(s), t));
     drawDec(C.x, C.y, C.z, t);
   }
+  drawCord(C, t);
   each(s => s.kind === 'line' && drawPics(s, Q.get(s), X(s), t, true));
   each(s => formOf(s) === 'big' && say(s) && drawWords(s, Q.get(s), X(s), t, true));
   each(s => {
@@ -11404,12 +13201,13 @@ function drawStrip(C, t, star) {
     else if (pen.mode === 'none' && s.kind === 'title') drawRest({ ...s, pics: [], row: 7 }, X(s), t);
   });
   each(s => drawSet(s, X(s), C.x, t, true));
-  if (star) {
+  if (allHeroes()) each(s => stillHero(s, X(s), t));
+  else if (star || pen.warm) {
     g.save();
     g.translate(W / 2, H / 2);
     g.scale(1 / C.z, 1 / C.z);
     g.translate(-W / 2, -H / 2);
-    drawStar(t, C);
+    drawHero(t, C);
     g.restore();
   }
   each(
@@ -11467,7 +13265,11 @@ function collage(t) {
     if (world.kind === 'mural') drawWall(C.x, C.y, C.z);
     through(C, () => drawStrip(C, t, star));
   };
-  if (C.from && C.k < 1) {
+  if (C.wipe) {
+    aimWipe(C);
+    drawWipe(C, c => view(c));
+    drawHero(t, C);
+  } else if (C.from && C.k < 1) {
     view(C.from);
     pen.hits = [];
     pen.box = null;
@@ -12041,7 +13843,7 @@ function tidyMedia() {
   if (!S.demo) pruneKept(used);
 }
 const mediaIds = () =>
-  new Set([...S.mine, ...S.lines.flatMap(x => [x.at, x.icon, x.swap?.id, ...Object.values(x.also || {})])].filter(ownPic));
+  new Set([...S.mine, S.hero, ...S.lines.flatMap(x => [x.at, x.icon, x.swap?.id, ...Object.values(x.also || {})])].filter(ownPic));
 const pic = m => m.now || m.v || m.b;
 function filmsAt(t) {
   const R = new Map();
@@ -13432,6 +15234,7 @@ function cleanProject(d) {
   R.ratio = Object.hasOwn(SIZES, d.ratio || '') ? d.ratio : 'h';
   R.off = num(d.off, -1, 1, 0);
   R.seed = num(d.seed, 0, 1e6, 0);
+  R.hero = d.hero === 'none' || own(d.hero) || pickOf(d.hero) ? d.hero : '';
   R.trOn = d.trOn !== false;
   R.film = own(d.film);
   R.seg = span(d.seg);
@@ -14696,7 +16499,7 @@ for (const T of STYLES) {
   i.alt = '';
   i.width = 480;
   i.height = 270;
-  i.loading = 'lazy';
+  i.fetchPriority = 'high';
   b.append(i, mk('b', '', T.n), mk('small', '', T.use));
   b.onclick = () => {
     wantStyle = T.id;
@@ -14704,6 +16507,7 @@ for (const T of STYLES) {
   };
   $('shots').append(b);
 }
+const shotsIn = Promise.race([Promise.allSettled([...$('shots').querySelectorAll('img')].map(i => i.decode())), new Promise(ok => setTimeout(ok, 6000))]);
 $('pickSong').onclick = () => {
   wantStyle = '';
   $('fSong').click();
@@ -14746,7 +16550,7 @@ async function mineForm() {
   setIcon($('homeT'), 'back', any ? '我的项目' : '首页', false);
   $(any ? 'mkB' : 'mkA').append($('mk'));
   $(any ? 'demoB' : 'demoA').append($('demoBtn'));
-  if (!any && !calm.matches) v.play().catch(() => {});
+  if (!any && !calm.matches) shotsIn.then(() => page === 'home' && !$('hero').hidden && v.play().catch(() => {}));
   else v.pause();
   $('mineL').replaceChildren(...(mineAll ? A : A.slice(0, FIRST)).map(card));
   $('mineMore').hidden = mineAll || A.length <= FIRST;
@@ -17900,6 +19704,55 @@ function atForm() {
 }
 bus.on('step edited select picks', atForm);
 ;
+/* js/ui/lead.js */
+function setLead(v) {
+  if (busy || S.hero === v) return;
+  melt(180);
+  S.hero = v;
+  after();
+  tidyMedia();
+  showOff();
+}
+function leadGrid(on) {
+  $('leadP').hidden = !on;
+  press($('leadGo'), on);
+  if (!on) return;
+  const ids_ = [...S.mine.filter(id => MEDIA[id]), ...THINGS.map(r => r[0]).filter(canLead).map(id => `c:${id}:${leadN(id, S.seed)}`)];
+  $('leadG').replaceChildren(
+    ...ids_.map(id => {
+      const b = mk('button', 'quiet'),
+        n = pickOf(id) ? THING[pickOf(id).id].n : '自己的照片';
+      b.title = n;
+      b.setAttribute('aria-label', n);
+      b.append(cutCell(id, 36));
+      press(b, !!world.hero && (pickOf(id)?.id || id) === world.hero.id);
+      b.onclick = () => setLead(id);
+      return b;
+    })
+  );
+}
+$('leadGo').onclick = () => leadGrid($('leadP').hidden);
+$('leadAuto').onclick = () => setLead('');
+$('leadNo').onclick = () => setLead('none');
+function leadForm() {
+  if (!looksOn()) return;
+  const h = world.hero,
+    m = h && markOf(h);
+  $('leadC').replaceChildren(...(m ? [cutCell(m.id, 48)] : []));
+  $('leadN').textContent = m ? m.n : '没有主角';
+  $('leadT').textContent = m ? (S.hero ? '从头到尾都在画面上。' : '按歌词挑的，从头到尾都在画面上。') : '每一句各贴各的。';
+  $('leadAuto').hidden = !S.hero;
+  $('leadNo').hidden = !h;
+  if (!$('leadP').hidden) leadGrid(true);
+}
+function seeLead() {
+  openSide('looks');
+  leadForm();
+  leadGrid(true);
+  $('leadB').scrollIntoView({ block: 'start' });
+}
+bus.on('step side edited refresh', leadForm);
+;
 /* js/ui/swapin.js */
 let picking = null; /* 正在换哪一张 { i 第几句, slot 第几样，'swap' 是顶替了字的 } */
 function hitAt(e) {
@@ -17942,6 +19795,11 @@ function tapHit(e) {
   if (h.text) {
     pickEnd();
     openLine(h.i);
+    return true;
+  }
+  if (h.slot === 'hero') {
+    pickEnd();
+    seeLead();
     return true;
   }
   select(h.i, false);
@@ -18191,7 +20049,7 @@ function looksForm() {
 }
 let looksT = 0;
 const big3 = mk('canvas'),
-  looksKey = () => JSON.stringify([S.ratio, S.ttl, S.sub, S.trOn, S.pen, S.play, S.vary, S.seed, S.mode, S.mine.length, show.length > 0].concat(S.lines.slice(0, 14).map(x => [withBreaks(x), x.tr, x.at, x.icon, x.shot, x.act])));
+  looksKey = () => JSON.stringify([S.ratio, S.ttl, S.sub, S.trOn, S.pen, S.play, S.vary, S.seed, S.hero, S.mode, S.mine.length, show.length > 0].concat(S.lines.slice(0, 14).map(x => [withBreaks(x), x.tr, x.at, x.icon, x.shot, x.act])));
 const looksLeft = () => looksOn() && styleBtns().some(b => b.offsetParent && b.dataset.k !== looksKey());
 function looksSoon(ms = 200) {
   clearTimeout(looksT);

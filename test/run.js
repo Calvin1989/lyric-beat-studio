@@ -563,7 +563,7 @@ const lib = f => fs.readFileSync(path.join(root, 'lib', f + '.js'), 'utf8'),
     $(`var addScript = () => {}, MEDIA = {}, pen = { peek: true }, FONTS = [1, 2, 3, 4, 5], SIZES = { h: 1, v: 1, p: 1, s: 1 }, modeNow = () => S.mode;
       ${lib('cutouts')}
       ${lib('places')}
-      ${['pool', 'color', 'skins', 'cutouts', 'places', 'land', 'styles', 'feel', 'world', 'weather', 'walls', 'doodle', 'play'].map(f => source('picture/' + f)).join('\n')}
+      ${['pool', 'color', 'skins', 'cutouts', 'places', 'land', 'styles', 'feel', 'cast', 'world', 'weather', 'walls', 'doodle', 'signs', 'play', 'hero', 'wipe'].map(f => source('picture/' + f)).join('\n')}
       ${['look', 'outs', 'clean'].map(f => source('flow/' + f)).join('\n')}
       var draw = (L, style) => { S.lines = L.map((text, i) => ({ text, tr: '', t: 6 + i * 3, sec: Math.floor(i / 6) })); putOn(S, style); build(); };
       draw(${JSON.stringify(L)}, ${JSON.stringify(style)})`);
@@ -765,8 +765,71 @@ test('每种风格都拼得出来，用的地方、照片、颜色、放法都�
   /* 手枪只在唱到的时候才出来，不拿它凑画面 */
   same($(`(u => Object.keys(CUTOUTS).filter(id => !u.has(id)))(${used})`), ['pistol']);
   same($(`Object.keys(PLACES).filter(id => !STYLES.some(s => s.places.split(' ').includes(id)))`), []);
-  /* 从头跟到尾的那一样得会飞，不能是一只狗在天上跑 */
-  same($(`STYLES.filter(s => s.plan === 'road').flatMap(s => s.star.split(' ')).filter(id => !floats(id) && !/parrot|bird|crane/.test(id))`), []);
+  /* 主角的候选都当得了主角，牵过去的线都画得出来 */
+  same($(`[...STYLES.flatMap(s => s.star.split(' ')), ...LEADS.flatMap(l => l[1])].filter(id => !canLead(id))`), []);
+  same($(`STYLES.filter(s => !CORDS[s.cord]).map(s => s.id)`), []);
+});
+/* 几首写得很虚的歌，一大半句子里没有能贴照片的东西 */
+const VAGUE = {
+  回忆: '我还是会想起你的样子\n那天你说过的每句话\n如果时间能够倒回去\n我会不会换一种回答\n可是我们都没有回头\n别再问我为什么沉默\n有些话说了也来不及\n时间从来不等人',
+  夜: '一个人走过这条长街\n灯光把影子拉得好远\n想念是一种慢性的病\n没有药也不会好起来\n我假装自己过得不错\n孤单的夜那么长\n失眠的人都一样\n你已经不再属于我',
+  路: '我要去很远的远方\n不管前面有多少路\n走过一座又一座城市\n把昨天留在身后\n我不会停下脚步\n就算没有人同行\n出发就不再回头\n一路走一路唱',
+  钱: '从零开始没人看好我\n现在站在最高的地方\n钱不是我要的答案\n他们说我太疯狂\n规则都是用来打破\n我是自己的王\n别拦着我往前走\n谁赢了谁说了算'
+};
+test('一首歌一个主角、几样道具：从头到尾同一张照片；没唱到东西的句子只用它们；不同的歌班底不一样；能指定、能不要', $ => {
+  scene($, SONG);
+  const R = Object.entries(VAGUE).map(([, t]) => $(`(S.seed = 1 + hashOf(${JSON.stringify(t)}) % 9973, draw(${JSON.stringify(t.split('\n'))}, rankStyles(${JSON.stringify(t)})[0]), { hero: world.hero.id, n: world.hero.n, props: world.props, P: world.st.filter(s => s.kind === 'line').map(s => [s.real, s.pics[0] && [s.pics[0].id, s.pics[0].n]]) })`));
+  same(new Set(R.map(r => r.hero)).size, 4);
+  for (const r of R) {
+    same([r.props.length, r.props.includes(r.hero)], [7, false]);
+    same(r.P.filter(([real, p]) => !real && p && p[0] !== r.hero && !r.props.includes(p[0])), []);
+    same(r.P.filter(([, p]) => p?.[0] === r.hero && p[1] !== r.n), []);
+  }
+  /* 两首歌的道具，重样的不到一半 */
+  for (const a of R) for (const b of R) if (a !== b) same([a.props, b.props, a.props.filter(id => b.props.includes(id)).length < 4][2], true);
+  same($(`(S.hero = 'c:tophat:0', build(), [world.hero.id, world.hero.hold])`), ['tophat', 'hat']);
+  same($(`(S.hero = 'none', build(), world.hero)`), null);
+  /* 存进项目里的，不认识的不要 */
+  same($(`['c:cat:1', 'none', 'c:nothing', 7].map(hero => cleanProject({ lines: [{ text: '你好' }], hero }).hero)`), ['c:cat:1', 'none', '', '']);
+});
+test('字写在哪样东西上：唱到路写在路牌上，唱到车站写在车票上；每样都有词能唤出来，写什么都行的那几样不挑歌词', $ => {
+  scene($, SONG);
+  const at = (l, k) => $(`(draw([${JSON.stringify(l)}], 'travel'), SIGNS['${k}'].re.test(S.lines[0].text))`);
+  const W = { road: '走过这条街', ticket: '火车票还在', bubble: '你说过的话', tag: '你的名字', licence: '开车去兜风', strip: '我们都沉默', neon: '今晚的霓虹', memo: '别忘了我', postage: '想念你的信', board: '老师教过我', calendar: '昨天的昨天', polaroid: '你的样子', cassette: '那首老歌', lightbox: '电影落幕', news: '全世界都知道', slate: '重来一次的故事', poster: '自由的人', billboard: '大声告诉你', homework: '写在日记里', bandaid: '伤口还在疼', receipt: '花光所有的钱', chat: '手机没有消息', postmark: '在这里等你' };
+  same($('Object.keys(SIGNS)'), Object.keys(W));
+  for (const k in W) same([k, at(W[k], k)], [k, true]);
+  same(at('天空很蓝', 'calendar'), false);
+  same(at('花开了', 'receipt'), false);
+  /* 照片上能写的，加上画出来的，三十样以上 */
+  same($(`new Set(Object.keys(FACES).filter(k => FACES[k]).map(k => k.replace(/\\d$/, ''))).size + Object.keys(SIGNS).length >= 30`), true);
+  same($(`Object.keys(FACES).filter(k => !hasCut(k.replace(/\\d$/, '')))`), []);
+  same($(`[...Object.keys(OPENS), ...Object.keys(HEADS)].filter(k => !hasCut(k.replace(/\\d$/, '')))`), []);
+});
+test('抽象的词让字自己演：每种都认得出来，一句只演一个，别的词不乱动', $ => {
+  scene($, SONG);
+  const src = source('picture/collage');
+  $(src.slice(src.indexOf('const spring'), src.indexOf('/* 纸面的颗粒')));
+  const W = { flip: '倒回去', hide: '藏起来', erase: '忘记', echo: '重复', hollow: '空荡荡', hug: '拥抱', part: '分开', far: '遥远', near: '长大', wait: '等待', loud: '呐喊', cut: '破碎', fall: '坠落', fly: '飞', climb: '爬', jump: '跳舞', drip: '眼泪', burn: '燃烧', freeze: '冰冷', shake: '颤抖', spin: '旋转', run: '奔跑', sway: '摇晃', press: '压', shrink: '渺小', dark: '黑暗', glow: '发光', wave: '海浪', beat: '心跳' };
+  same($('MOVES.map(m => m[0])').sort(), Object.keys(W).sort());
+  for (const k in W) same([k, $(`moveOf([{ w: '${W[k]}' }])`)], [k, k]);
+  for (const k of ['桌子', '今天', '我们', '然后', '沉默', '火车', '时光', '漂亮', '角落', '不断']) same([k, $(`moveOf([{ w: '${k}' }]) ?? ''`)], [k, '']);
+  same($(`MOVES.every(([k]) => { pen.beat = { p: 1, x: 2, i: 2 }; return [0, 0.1, 0.5, 2, 9].every(a => moved(k, a, 1, 100, a, 4).length === 6 && moved(k, a, 1, 100, a, 4).every(Number.isFinite)); })`), true);
+});
+test('副歌再唱到，玩法换一种，主角不换', $ => {
+  scene($, SONG);
+  $(`var cache = new Map(); ${source('picture/letters')}; ${source('picture/spell')}`);
+  const L = ['我爱你到忘了自己', '别说话让我抱紧你', '就算明天会是离别'];
+  for (const id of ['garden', 'heart', 'city']) {
+    const A = $(`(S.vary = true, draw(${JSON.stringify([...L, '后来我们都长大了', ...L, '有人问起你的名字', ...L])}, '${id}'), world.st.filter(s => s.kind === 'line').map(s => (a => (a ? a.kind + (a.sign || '') : '') + '|' + s.pics[0]?.id)(actOf(s))))`);
+    for (const i of [0, 1, 2]) same([id, i, new Set([A[i], A[i + 4], A[i + 8]]).size > 1], [id, i, true]);
+  }
+});
+test('换场景的走法：钻、撕、拉、推，不连着来，上一句刚唱完的不抢', $ => {
+  scene($, SONG);
+  for (const id of ['travel', 'memory', 'city', 'heart']) {
+    const A = $(`draw(${JSON.stringify(Object.values(VAGUE).join('\n').split('\n'))}, '${id}'), world.st.map(s => [s.wipe || '', s.lead])`);
+    same([id, A.filter(a => a[0]).length > 2, A.every((a, i) => !a[0] || (i > 1 && a[1] >= 0.3 && !A[i - 1][0] && !A[i - 2][0])), A.every(a => ['', 'hole', 'iris', 'tear', 'zip', 'door'].includes(a[0]))], [id, true, true, true]);
+  }
 });
 test('大画的底纸：接连两句不一样，有的句子不垫；再唱到同一句还是那块；换一批，颜色和墙跟着换', $ => {
   const L = Array.from({ length: 40 }, (_, i) => '第' + '一二三四五六七八九十'[i % 10] + '句' + '甲乙丙丁'[Math.floor(i / 10)]);
@@ -802,7 +865,7 @@ test('镜头从头到尾没有顿一下：相邻两帧走的快慢差不多，�
   $(src.slice(src.indexOf('const spring'), src.indexOf('/* 纸面的颗粒')));
   $(src.slice(src.indexOf('function camAt'), src.indexOf('/* 大画上散着的')));
   for (const [id, mode] of [['travel', 'word'], ['loud', 'word'], ['travel', ''], ['loud', '']]) {
-    const V = $(`(S.mode = '${mode}', draw(${JSON.stringify(SONG)}, '${id}'), Array.from({ length: 1500 }, (_, i) => { const a = camAt(4 + i / 60), b = camAt(4 + (i + 1) / 60); return Math.hypot(b.x - a.x, b.y - a.y) * 60; }))`);
+    const V = $(`(S.mode = '${mode}', draw(${JSON.stringify(SONG)}, '${id}'), world.st.forEach(s => delete s.wipe), Array.from({ length: 1500 }, (_, i) => { const a = camAt(4 + i / 60), b = camAt(4 + (i + 1) / 60); return Math.hypot(b.x - a.x, b.y - a.y) * 60; }))`);
     same([id + mode, V.filter((v, i) => i && Math.abs(v - V[i - 1]) > 0.12).length], [id + mode, 0]);
   }
 });
