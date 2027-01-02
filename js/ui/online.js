@@ -70,7 +70,7 @@ bus.on('song', () => {
 /* 刚放进一首没有歌词的歌，就按歌名自动找。长短、歌名都对得上的直接填好，人看一眼再点“就用这份”；
    拿不准的列出来让人挑。不想这样的，点“以后不自动找” */
 const NO_AUTO = 'lyric-no-find';
-let auto = null; /* { st 走到哪一步：find 正在找，hit 填好了，none 没找到，L 对得上的几份, k 现在是第几份, was 原来的歌名歌手, named 歌名是文件里写好的 } */
+let auto = null; /* { st 走到哪一步：find 正在找，hit 填好了，none 没找到，fail 没连上，L 对得上的几份, k 现在是第几份, was 原来的歌名歌手, named 歌名是文件里写好的 } */
 function autoForm() {
   const A = auto,
     x = A?.L?.[A.k];
@@ -79,15 +79,13 @@ function autoForm() {
   if (!A) return;
   const n = `《${x ? bareName(x) : A.was[0]}》`;
   $('autoF').dataset.st = A.st;
-  $('autoT').textContent = { find: `正在找${n}的歌词……`, hit: `找到了${n}的歌词，是这首吗？`, none: `没找到${n}的歌词` }[A.st];
+  $('autoT').textContent = { find: `正在找${n}的歌词……`, hit: `找到了${n}的歌词，是这首吗？`, none: `没找到${n}的歌词`, fail: '没连上歌词库，没能自动找歌词' }[A.st];
   $('autoS').textContent = x
     ? [x.by, x.len && fmt(x.len), x.fits ? '每句的时间都有' : '没有时间，会听一遍来对'].filter(Boolean).join('，')
-    : A.st === 'none'
-      ? '改一下歌名再找，或者自己贴，也可以让它听一遍写出来。'
-      : '';
+    : { none: '改一下歌名再找，或者自己贴，也可以让它听一遍写出来。', fail: '可能是网络不通。可以再试，也可以把歌词贴进来，不影响做视频。' }[A.st] || '';
   $('autoNext').hidden = !x || A.L.length < 2;
   $('autoNo').hidden = A.st === 'find';
-  $('autoNo').textContent = x ? '不是这首' : '改歌名再找';
+  $('autoNo').textContent = x ? '不是这首' : A.st === 'fail' ? '再试一次' : '改歌名再找';
 }
 function autoFill(k) {
   const x = auto.L[k];
@@ -113,13 +111,14 @@ async function autoFind(named) {
   }
   if (me !== netNo || !auto) return;
   /* 等的时候人已经自己贴了，或者点了听写，就不插手 */
-  if (!L || $('lyr').value.trim() || writing || page !== 'song') {
+  if ($('lyr').value.trim() || writing || page !== 'song') {
     auto = null;
     songForm();
     return;
   }
-  const A = L.filter(x => sameSong(x, ttl, sub));
-  if (A.length) {
+  const A = (L || []).filter(x => sameSong(x, ttl, sub));
+  if (!L) auto.st = 'fail';
+  else if (A.length) {
     Object.assign(auto, { st: 'hit', L: A });
     autoFill(0);
   } else if (L.length) {
@@ -133,6 +132,10 @@ async function autoFind(named) {
 }
 $('autoNext').onclick = () => autoFill((auto.k + 1) % auto.L.length);
 $('autoNo').onclick = () => {
+  if (auto.st === 'fail') {
+    autoFind(auto.named);
+    return;
+  }
   const hit = auto.st === 'hit';
   if (hit) {
     [S.ttl, S.sub] = auto.was;

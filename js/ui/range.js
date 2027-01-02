@@ -6,6 +6,11 @@ const exact = t => fmt(t + 0.0001) + '.' + pad(Math.floor(((t + 0.0001) % 1) * 1
 const range = () => (useClip && S.clip ? [S.clip.a, S.clip.b] : [0, dur]);
 let optKey = '';
 function rangeForm() {
+  /* 放歌时已经只取了一段的，这里不再问一遍，只说做的是哪段、去哪儿改 */
+  const cut = !!S.seg && !S.clip && S.outs.length < 2;
+  $('rgS').hidden = cut;
+  $('rgSeg').hidden = !cut;
+  if (cut) $('rgSeg').firstElementChild.textContent = `做的是这首歌里的 ${Math.round(dur)} 秒。`;
   press($('rgAll'), !useClip);
   press($('rgClip'), useClip);
   $('rgAll').textContent = `${S.seg ? '整段' : '整首歌'} ${fmt(dur)}`;
@@ -32,6 +37,7 @@ function setRange(c) {
   if (c) seek(Math.min(c.b, c.a + 1.5));
   bus.emit('range');
 }
+$('rgSeg').lastElementChild.onclick = () => go('song');
 $('rgAll').onclick = () => setRange(null);
 $('rgClip').onclick = () => {
   if (useClip) return;

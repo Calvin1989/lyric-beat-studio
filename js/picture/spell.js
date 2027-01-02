@@ -479,7 +479,7 @@ function drawLetter(r, l, i, o, cx, t, old, gun) {
       g.translate(l.x, l.y - (1 - f * f) * r.z * 2.2);
       g.rotate((1 - f) * 0.5 + l.r * 0.5 + jig(l.n, t, 0.02));
       g.scale(1 + q, 1 - q);
-      stick(k, 0, 0);
+      stick(k, 0);
       noteHit(l.of, 'swap', 0, 0, l.h * aspectOf(l.pic), l.h);
     }
     g.restore();

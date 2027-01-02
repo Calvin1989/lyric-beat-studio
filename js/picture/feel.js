@@ -17,6 +17,7 @@ const FEEL = [
   ['记得 忘记 忘了 回忆 往事 过往 曾经 从前 当初 留住 remember forget memory memories past before', 'camera frame book key'],
   ['手 牵手 放手 握 握紧 hold holding hand hands touch reach', 'hand ring'],
   ['陪 陪伴 陪你 相伴 一起 同在 我们 身旁 身边 相拥 怀抱 拥抱 抱 friend friends together baby hug', 'teddy swan hand dog'],
+  ['妈妈 爸爸 母亲 父亲 爸妈 外婆 奶奶 爷爷 外公 家人 mother mom mama father dad papa grandma', 'frame teacup armchair house'],
   ['命运 运气 选择 赌 缘分 天意 fate luck choose chance game games', 'card dice coin'],
   ['累 疲惫 慢 懒 tired slow lazy', 'snail sofa bathtub'],
   ['睡 睡着 晚安 醒来 失眠 sleep sleeping awake wake', 'sofa bulb teddy'],

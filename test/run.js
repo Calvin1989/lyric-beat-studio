@@ -28,13 +28,13 @@ const source = f => fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8');
 function fresh() {
   const c = vm.createContext({ console, Intl, TextDecoder, structuredClone, setTimeout, clearTimeout });
   vm.runInContext(
-    `var window = globalThis, dur = 60, buf = {}, peaks = [], pos = 0, onsets = [], commit = () => {}, now = () => pos;
+    `var window = globalThis, dur = 60, buf = {}, peaks = [], pos = 0, commit = () => {}, now = () => pos;
      ${FILES.map(source).join('\n')}
      /* 和 flow/song.js 放歌词时一样：先读，再和原来的对照 */
-     function put(t) { S.text = t; S.lines = parse(t); settle(false); }
+     function put(t) { S.text = t; S.lines = parse(t); settle(); }
      function again(t, how = S.zhAs) {
        const L = parse(t, how), own = S.text, M = mergeLines(S.lines, L, true, parse(own, how));
-       S.lines = M.lines; S.text = t; settle(false); return M;
+       S.lines = M.lines; S.text = t; settle(); return M;
      }
      const times = () => S.lines.map(x => x.t == null ? null : +x.t.toFixed(2));`,
     c
@@ -539,7 +539,7 @@ test('草稿断句：在停得久的地方断，不拆开一个词，前奏里�
 });
 test('校对听写：改过的字不再标成没把握，别的还标着；拆开、合并跟着走', $ => {
   $(
-    `S.lines = [{ text: '青台如金', tr: '', t: 1, wt: [1, 1.4, 1.8, 2.2], sec: 0, low: { 1: '苔', 3: '今' } }]; S.draft = true; settle(false); setSel(0)`
+    `S.lines = [{ text: '青台如金', tr: '', t: 1, wt: [1, 1.4, 1.8, 2.2], sec: 0, low: { 1: '苔', 3: '今' } }]; S.draft = true; settle(); setSel(0)`
   );
   $(`setText('青苔如金'); thaw()`);
   same($('S.lines[0].low'), { 3: '今' });
@@ -590,10 +590,21 @@ test('长卷：唱到的东西在画里；同样的歌词再唱一遍，还是�
   same([at[0][0], at[1][1], at[2][1], at[3][1], at[4][0]], ['beach', 'lighthouse', 'lion', 'train', 'snow']);
   same(at.slice(6), at.slice(0, 2));
   same($('world.st.every((s, i, A) => !i || s.kind === "end" || (s.x > A[i - 1].x && s.x - A[i - 1].x < 1.3))'), true);
-  same($('world.st.map(s => s.kind).filter(k => k !== "line")'), ['title', 'end']);
+  same($('world.st.map(s => s.kind).filter(k => k !== "line")'), ['title', 'rest', 'rest', 'end']);
   same($('world.sc.every((c, i, A) => !i || c.x0 > A[i - 1].xb - 1e-9 && c.x0 < c.xa)'), true);
 });
-test('大画：一句一格，再唱到同一句就回到老地方；没人唱时站远了看得到全部', $ => {
+test('陪衬的东西要合眼前的地方：教室里不冒出海豚；去看海就到海边', $ => {
+  const L = ['教室的窗户', '我想去看海', '妈妈的厨房', '山的那一边', '灯塔照亮海面', '沙漠里的一棵树', '操场上的夕阳'];
+  scene($, L, 'sea');
+  for (const id of ['sea', 'travel', 'city', 'home']) {
+    $(`draw(${JSON.stringify(L)}, '${id}')`);
+    const R = $(`world.st.filter(s => s.kind === 'line').map(s => [s.sc.pl, s.pics.map(p => [p.id, p.wi, ids(PLACES[s.sc.pl].mid).includes(p.id)])])`);
+    /* 头一样可以是心情联想到的；后面请来作陪的，一定是这个地方常有的 */
+    same(R.flatMap(([, P]) => P.slice(1).filter(p => p[1] < 0 && !p[2])), []);
+    same([['sea', 'beach', 'palms', 'bridge'].includes(R[1][0]), R[1][1][0][1] >= 0, R[2][0], R[6][1].some(p => p[0] === 'sailboat')], [true, true, 'room', false]);
+  }
+});
+test('大画：一句一格，再唱到同一句就回到老地方；没人唱时往隔壁走，不退成整张；片尾只露最后几格', $ => {
   scene($, SONG, 'heart');
   $('S.vary = false; build()');
   same($('[world.kind, world.st.filter(s => s.first).length]'), ['mural', 2]);
@@ -601,13 +612,28 @@ test('大画：一句一格，再唱到同一句就回到老地方；没人唱�
   same($('world.st.every((s, i, A) => !!s.left === (!!s.first && A[i - 1].kind !== "line"))'), true);
   const P = $('world.st.filter(s => s.kind === "line").map(s => s.x + "," + s.y)');
   same([P[6], P[7], new Set(P).size], [P[0], P[1], 6]);
-  same($('(e => world.st.every(s => Math.abs(s.x - e.x) * e.z <= 0.5 && Math.abs(s.y - e.y) * e.z <= 0.5))(world.st.at(-1))'), true);
+  /* 退得再远，一格也不小于画面的三成 */
+  same($('world.st.every(s => s.kind === "end" ? s.z > 0.3 : s.z === 1)'), true);
+  /* 间奏长，多停几站，一站一格，都不重叠；尾奏长，最后几秒才是片尾 */
+  $(`dur = 90; S.lines.forEach((x, i) => (x.t = i < 4 ? 4 + i * 4 : 40 + i * 4)); S.lines.forEach(x => (x.e = x.t + 3)); S.vary = true; build()`);
+  for (const [style, kind] of [['heart', 'mural'], ['travel', 'road']]) {
+    $(`S.style = '${style}'; build()`);
+    const R = $('world.st.map(s => [s.kind, s.t, s.x + "," + s.y, s.z])'),
+      mid = R.filter(s => s[0] === 'rest' && s[1] < 56);
+    same([$('world.kind'), mid.length > 2, mid.every(s => s[3] === 1)], [kind, true, true]);
+    const A = R.filter(s => s[0] !== 'end');
+    same(new Set(A.map(s => s[2])).size, A.length);
+    if (R.at(-1)[0] === 'end') same(R.at(-1)[1] >= 90 - 12, true);
+  }
+  $(`dur = 60; draw(${JSON.stringify(SONG)}, 'heart')`);
   /* 拿自己的照片、视频当背景时，走着看 */
   same($('(S.lines.forEach(x => (x.at = "city")), build(), world.kind)'), 'road');
 });
 test('同一句再唱到换个画面：大画上下一句总在隔壁，排得满满的；长卷里照片或放法不重样；关掉就还是原来那样', $ => {
   const L = ['夜里的街灯还亮着', '请你给我一朵玫瑰', '星星落进海里面', '我们跳舞到天亮', '火车开过旧车站', '请你给我一朵玫瑰', '星星落进海里面', '我们跳舞到天亮', '把名字写在雪地'];
   scene($, L, 'heart');
+  /* 唱完就差不多结束，没有尾奏 */
+  $('dur = 38; build()');
   const st = `world.st.filter(s => ['title', 'line'].includes(s.kind))`;
   same($(`[${st}.length, world.st.filter(s => s.first).length, ${st}.every((s, i, A) => !i || Math.abs(Math.hypot(s.x - A[i - 1].x, s.y - A[i - 1].y) - STEP) < 1e-9)]`), [10, 0, true]);
   /* 十格排成四列三行，空的两格也有东西 */
@@ -678,7 +704,7 @@ test('歌词贴整首、只做一段：听得出唱的是第几句到第几句�
     c = vm.createContext({ console, TextDecoder, TextEncoder, setTimeout, clearTimeout, self: {}, ort: { env: { wasm: {} } } }),
     got = [];
   c.self.postMessage = d => got.push(d);
-  vm.runInContext(source('song/aligner-worker') + ';eval(ALIGNER_SRC)', c);
+  vm.runInContext(source('song/scribe') + source('song/aligner-worker') + ';eval(ALIGNER_SRC)', c);
   const ask = data => (c.self.onmessage({ data }), got.pop()),
     /* 这一段里唱的是第 3 到第 5 句 */
     hits = ['five', 'six', 'seven', 'three', 'four'].map((w, i) => [20 + i * 18, { [ws.indexOf(w)]: 0.9 }]),
@@ -960,11 +986,25 @@ test('没有闲着的东西：起了名字的函数、按钮、图片都有人�
   );
 });
 test('样式表里写的名字，页面或代码里都用得到', () => {
-  const all = HTML + CODE.map(([, t]) => t).join('\n'),
+  /* 只算真当成样式名、编号用的地方，不然“pick”“now”这种常用词碰巧出现过，就看不出它早没人用了 */
+  const js = CODE.map(([, t]) => t).join('\n'),
+    words = (t, re) => [...t.matchAll(re)].flatMap(m => m[1].match(/[a-zA-Z][\w-]*/g) || []),
+    used = new Set([
+      ...words(HTML, / (?:class|id)="([^"]+)"/g),
+      ...words(js, /\bmk\(\s*'\w+',\s*([^\n]*)/g),
+      ...words(js, /\bclassList\.\w+\(([^\n]*)/g),
+      ...words(js, /\.(?:className|id) = ([^\n]*)/g),
+      /* 画面上面那条提示，是哪一件就叫哪个名字 */
+      ...words(source('ui/tip'), /\bk: '(\w+)'/g)
+    ]),
     css = ['base', 'layout', 'pages', 'style', 'motion'].map(f => fs.readFileSync(path.join(root, 'css', f + '.css'), 'utf8').replace(/\/\*[^]*?\*\/|\{[^{}]*\}|url\([^)]*\)/g, ' ')).join('\n'),
     names = new Set([...css.matchAll(/[#.]([a-zA-Z][\w-]*)/g)].map(m => m[1]));
   /* 画幅的小方框是拼出来的名字：r 加上 h、v、p、s */
-  same([...names].filter(n => !new RegExp(`(?<![\\w-])${n}(?![\\w-])`).test(all) && !/^r[hvps]$/.test(n)), []);
+  same([...names].filter(n => !used.has(n) && !/^r[hvps]$/.test(n)), []);
+});
+test('换页面只去真有的页面：去了没有的，屏幕就是一片白', () => {
+  const pages = ['home', 'song', 'proof', 'edit', 'export'];
+  same(CODE.flatMap(([f, t]) => [...t.matchAll(/\bgo\('(\w+)'/g)].filter(m => !pages.includes(m[1])).map(m => `${f}：${m[1]}`)), []);
 });
 console.log(bad ? `\n${n} 条里有 ${bad} 条没过` : `\n${n} 条全部通过`);
 process.exit(bad ? 1 : 0);

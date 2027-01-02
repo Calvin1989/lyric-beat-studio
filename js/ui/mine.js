@@ -19,6 +19,8 @@ async function mineForm() {
     v = $('heroV');
   $('mine').hidden = !any;
   $('hero').hidden = any;
+  /* 别的页左上角回到这里：头一回来的人还没有项目，不说“我的项目” */
+  setIcon($('homeT'), 'back', any ? '我的项目' : '首页', false);
   /* 这几个按钮只有一份，放到看得见的那边 */
   $(any ? 'mkB' : 'mkA').append($('mk'));
   $(any ? 'demoB' : 'demoA').append($('demoBtn'));

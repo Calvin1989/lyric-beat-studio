@@ -297,26 +297,9 @@ const syl = w =>
             .match(/[aeiouy]+/g) || []
         ).length
       );
-function near(a, t, r) {
-  if (!a.length) return t;
-  let lo = 0,
-    hi = a.length;
-  while (lo < hi) {
-    const m = (lo + hi) >> 1;
-    a[m] < t ? (lo = m + 1) : (hi = m);
-  }
-  let b = t,
-    d = r;
-  for (const i of [lo - 1, lo])
-    if (a[i] != null && Math.abs(a[i] - t) <= d) {
-      d = Math.abs(a[i] - t);
-      b = a[i];
-    }
-  return b;
-}
 /* 约定：对齐完成后，每一句都存着自己每个词的准确时间，互不推算。
-   build() 只照着画，不改任何时间；settle() 把推算和吸附的结果写死，只在对齐、导入、打点之后调用一次 */
-function build(snap = false, from = 0, to = 1e9) {
+   build() 只照着画，不改任何时间；settle() 把推算的结果写死，只在对齐、导入、打点之后调用一次 */
+function build() {
   const T = S.lines
     .map((x, i) => ({ x, i }))
     .filter(o => o.x.t != null)
@@ -324,8 +307,7 @@ function build(snap = false, from = 0, to = 1e9) {
   setShow(
     T.map((o, n) => {
       const x = o.x,
-        sn = (t, r) => (snap && !x.fix && o.i >= from && o.i <= to ? near(onsets, t, r) : t),
-        t = Math.max(0, sn(x.t + S.off, 0.1)),
+        t = Math.max(0, x.t + S.off),
         nx = T[n + 1] ? T[n + 1].x.t + S.off : dur;
       const W = toks(x.text),
         sum = W.reduce((a, w) => a + syl(w.w), 0),
@@ -336,9 +318,8 @@ function build(snap = false, from = 0, to = 1e9) {
       W.forEach((w, k) => {
         let q = t + (len * c) / Math.max(1, sum);
         c += syl(w.w);
-        const h = x.wt && x.wt[k] != null;
-        if (h) q = x.wt[k] + S.off;
-        w.t = k ? Math.max(p + 0.07, sn(q, h ? 0.06 : 0.09)) : t;
+        if (x.wt && x.wt[k] != null) q = x.wt[k] + S.off;
+        w.t = k ? Math.max(p + 0.07, q) : t;
         if (k && x.br && x.br[k]) w.br = 1;
         p = w.t;
       });
@@ -349,8 +330,8 @@ function build(snap = false, from = 0, to = 1e9) {
   );
   bus.emit('built');
 }
-function settle(snap, from = 0, to = 1e9) {
-  build(snap, from, to);
+function settle(from = 0, to = 1e9) {
+  build();
   /* 前一句的尾词不能压到后一句的开头：压到了就把尾词稍微往前收 */
   for (let n = 0; n < show.length - 1; n++) {
     const s = show[n],

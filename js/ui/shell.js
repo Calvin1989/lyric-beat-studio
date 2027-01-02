@@ -133,7 +133,25 @@ function openNew() {
   lineOn = false;
   if (show.length) cue(goodAt(show[0]));
   go('edit');
+  playSoon();
 }
+/* 刚做好就自己放给人看。先等头几张照片到齐、左边的风格小图换成这首歌的（放歌时不画小图），最多等 4 秒；
+   这时人已经动手点了别的，就不抢 */
+let soonNo = 0;
+async function playSoon() {
+  const me = ++soonNo,
+    off_ = () => soonNo++;
+  if (!show.length || S.demo) return;
+  addEventListener('pointerdown', off_, { once: true });
+  addEventListener('keydown', off_, { once: true });
+  const z = performance.now() + 4000,
+    nap = ms => new Promise(r => setTimeout(r, ms));
+  await Promise.race([needWorld(), nap(4000)]);
+  while (me === soonNo && looksLeft() && performance.now() < z) await nap(100);
+  if (me === soonNo && onEdit() && !playing && !working) start(playFrom());
+}
+/* 从哪儿放起：前奏长的，不让人干等，唱之前几秒开始 */
+const playFrom = () => (show[0].t > 9 ? show[0].t - 4 : 0);
 /* 折起来的几组，记住人的选择 */
 for (const id of ['picD', 'atD', 'fineD', 'secD', 'moreD']) {
   const k = 'lyric-fold-' + id;

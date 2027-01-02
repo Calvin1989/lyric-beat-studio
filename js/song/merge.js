@@ -8,18 +8,17 @@ const alike = (x, y) => {
   return a.filter(w => b.has(w)).length >= Math.min(a.length, b.size) * 0.5;
 };
 /* 放进来的歌词写了新的时间：整句挪过去。写了每个词的就用它的，没写就让原来的词跟着一起挪 */
-function takeTime(o, y, same) {
+function takeTime(o, y) {
   const d = o.t == null ? 0 : y.t - o.t,
     n = toks(y.text).length;
   if (y.wt && y.wt.length === n) o.wt = y.wt.slice();
-  else if (same && o.t != null && o.wt && o.wt.length === n) o.wt = o.wt.map(t => (t == null ? null : t + d));
+  else if (o.t != null && o.wt && o.wt.length === n) o.wt = o.wt.map(t => (t == null ? null : t + d));
   else o.wt = null;
   o.t = y.t;
-  o.e = y.e ?? (o.e != null && same ? o.e + d : null);
+  o.e = y.e ?? (o.e != null ? o.e + d : null);
   o.end = null;
   o.weak = o.fix = false;
   if (y.wt && y.wt.length === n) o.heard = true;
-  else if (!same) delete o.heard;
   delete o.seen;
   delete o.pin;
 }
@@ -81,7 +80,7 @@ function mergeLines(A, B, keepBreaks, was = []) {
       T1 = toks(y.text);
     if (P[j] >= 0 && T0.length === T1.length) {
       if (newTime(y, j, x)) {
-        takeTime(o, y, true);
+        takeTime(o, y);
         moved++;
       }
       return o;
@@ -96,7 +95,7 @@ function mergeLines(A, B, keepBreaks, was = []) {
     } else o.wt = null;
     o.fix = false;
     if (!redo.has(j)) {
-      takeTime(o, y, true);
+      takeTime(o, y);
       moved++;
     }
     return o;

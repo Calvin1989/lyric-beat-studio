@@ -31,7 +31,7 @@ function tuneApply() {
   const n = tuneInto(S.lines, tuned.L);
   S.est = S.tune = false;
   compareSung(tuned.W);
-  settle(false);
+  settle();
   bus.emit('edited');
   return n;
 }

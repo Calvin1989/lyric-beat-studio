@@ -10,7 +10,7 @@ const KINDS = {
   cover: { go: '保存封面', note: '拖画面下面的进度条挑一帧，标题在这里改。' },
   sub: { go: '保存成文件', note: '只要歌词和时间。放进剪映、Premiere 用 SRT；传到音乐平台用 LRC。' }
 };
-/* 上次导出量出来的：一秒成片有多大、要等多久。有了才估，不瞎猜 */
+/* 一秒成片有多大、要等多久，按上次导出量出来的估。没导过的，大小按定好的清晰度算，要等多久说不准，就不说 */
 const RATE_ = 'lyric-out-rate',
   is60 = () => $('fps60').checked,
   qual = () => QUALITY[$('outQ').value || ''],
@@ -34,7 +34,7 @@ const RATE_ = 'lyric-out-rate',
   guess_ = () => {
     const q = rateOf(),
       [a, b] = range();
-    return q ? `，大约 ${mb(q[0] * (b - a))} MB，要等 ${waitText(q[1] * (b - a))}` : '';
+    return `，大约 ${mb((q ? q[0] : bitsOf(is60() ? 60 : 30, qual()) / 8) * (b - a))} MB` + (q ? `，要等 ${waitText(q[1] * (b - a))}` : '');
   };
 const isPic = k => ['whole', 'some', 'cover'].includes(k);
 function setKind(k) {
@@ -55,7 +55,9 @@ function expForm() {
   const note = kind === 'whole' ? `全部 ${show.length} 句的画面都在这一张图上${S.vary ? '' : '，唱过好几遍的只画一次'}。拼一次要等一会儿。` : K.note;
   $('eNote').textContent = note;
   $('eNote').hidden = !note;
-  $('eSum').textContent = SIZES[S.ratio].map(n => Math.round(n * qual().k)).join(' × ') + guess_();
+  const small = $('outQ').value === 'small';
+  $('eSum').firstElementChild.textContent = SIZES[S.ratio].map(n => Math.round(n * qual().k)).join(' × ') + guess_() + '。';
+  $('eLess').textContent = small ? '换回 1080p' : '发微信嫌大？换成 720p';
   $('expGo').textContent = made && made.k === kind ? '再导出一次' : kind === 'some' ? someGo() : K.go;
   $('allGo').hidden = kind !== 'video' || S.outs.length < 2;
   $('allGo').textContent = `${S.outs.length} 个版本一次导出`;
@@ -145,6 +147,10 @@ $('fps60').onchange = redoExp;
 const OUTQ = 'lyric-out-q';
 fillSelect('outQ', QUALITY);
 $('outQ').value = Object.hasOwn(QUALITY, mem(OUTQ) || '') ? mem(OUTQ) || '' : '';
+$('eLess').onclick = () => {
+  $('outQ').value = $('outQ').value === 'small' ? '' : 'small';
+  $('outQ').dispatchEvent(new Event('change'));
+};
 $('outQ').onchange = e => {
   mem(OUTQ, e.target.value || null);
   redoExp();

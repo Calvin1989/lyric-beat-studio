@@ -41,7 +41,7 @@ async function unpackTo({ state, song, media = {}, heard: h, voc: v, past: old, 
     await keepFile('song', song);
     if (!S.file) S.file = song.name;
     if (!(await useBuffer(b))) return null;
-    if (!S.baked && S.lines.some(x => x.t != null)) settle(false);
+    if (!S.baked && S.lines.some(x => x.t != null)) settle();
   }
   if (h) await keepFile('heard', h);
   if (v) await keepFile('voc', v);

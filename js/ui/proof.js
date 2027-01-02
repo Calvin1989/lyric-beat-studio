@@ -276,7 +276,7 @@ $('pfOk').onclick = () => {
   const n = S.lines.length;
   pfHush();
   draftDone();
-  if (n) go('pick');
+  if (n) openNew();
 };
 bus.on('step', p => {
   if (p === 'proof') {

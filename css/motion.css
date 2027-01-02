@@ -30,7 +30,7 @@ textarea,
 select {
   transition: border-color var(--fast);
 }
-:is(input[type='text'], input[type='number'], textarea, select):focus {
+:is(input[type='text'], textarea, select):focus {
   border-color: var(--act);
 }
 /* 选项条：底色滑过去 */

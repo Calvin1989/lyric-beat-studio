@@ -297,16 +297,7 @@ const ALIGNER_SRC =
       }
       return r;
     }
-    /* 中文词表把每个字拆成 3 个字节，再各用一个符号表示 */
-    const BYTE = [
-      [256, 32],
-      [32, 95],
-      [288, 18],
-      [308, 11],
-      [321, 8],
-      [330, 53],
-      [384, 39]
-    ].flatMap(([a, n]) => Array.from({ length: n }, (_, i) => String.fromCharCode(a + i)));
+    const BYTE = byteSigns(); /* 在 scribe.js */
     function setZh(d) {
       const ids = new Map(d.tokens.map((t, i) => [t, i])),
         one = c => ids.get('▁' + [...new TextEncoder().encode(c)].map(b => BYTE[b]).join('')),

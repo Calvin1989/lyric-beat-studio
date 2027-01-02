@@ -63,24 +63,14 @@ for (const k in MODES) {
   };
   $('modes').append(b);
 }
-$('penOn').onchange = e => {
-  melt();
-  S.pen = e.target.checked;
-  after();
-  showOff();
-};
-$('varyOn').onchange = e => {
-  melt();
-  S.vary = e.target.checked;
-  after();
-  showOff();
-};
-$('playOn').onchange = e => {
-  melt();
-  S.play = e.target.checked;
-  after();
-  showOff();
-};
+/* 整首歌的开关：手绘线条、同一句换画面、字和图互动、译文 */
+for (const [id, k] of Object.entries({ penOn: 'pen', varyOn: 'vary', playOn: 'play', trOn: 'trOn' }))
+  $(id).onchange = e => {
+    melt();
+    S[k] = e.target.checked;
+    after();
+    showOff();
+  };
 const looksOn = () => sideOn('looks') && S.lines.length > 0 && !!buf;
 /* 按歌词从最合的排起；先露几种，别的点一下再出来。正在用的总是看得到 */
 let rankFor = '';
@@ -95,6 +85,7 @@ function looksForm() {
       $('styles').append(b);
     });
   }
+  $('styles').dataset.r = S.ratio;
   styleBtns().forEach((b, i) => {
     press(b, b.dataset.v === styleNow().id);
     b.hidden = !allStyles && i >= 6 && b.dataset.v !== styleNow().id;
@@ -111,6 +102,8 @@ function looksForm() {
 let looksT = 0;
 const big3 = mk('canvas'),
   looksKey = () => JSON.stringify([S.ratio, S.ttl, S.sub, S.trOn, S.pen, S.play, S.vary, S.seed, S.mode, S.mine.length, show.length > 0].concat(S.lines.slice(0, 14).map(x => [withBreaks(x), x.tr, x.at, x.icon, x.shot, x.act])));
+/* 看得见的小图里，还有没画好的 */
+const looksLeft = () => looksOn() && styleBtns().some(b => b.offsetParent && b.dataset.k !== looksKey());
 function looksSoon(ms = 200) {
   clearTimeout(looksT);
   if (looksOn()) looksT = setTimeout(() => later(looksDraw), ms);
@@ -144,7 +137,6 @@ async function looksDraw() {
   c.height = Math.round((480 * big3.height) / big3.width);
   c.getContext('2d').drawImage(big3, 0, 0, c.width, c.height);
   b.dataset.k = k;
-  $('styles').dataset.r = S.ratio;
   looksSoon(16);
 }
 /* 鼠标停在哪张小图上，哪张就动起来：从图里那一句往后放几秒，不出声 */

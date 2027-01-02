@@ -193,7 +193,7 @@ function putPic(p, x, y, bw, bh, { foot = false, a = 9, r = 0, seed = 0, t = 0, 
   g.translate(x + (dx * side + kick[0]) * h, y - up + dy * h);
   g.rotate(r + kick[1] + tilt * side + jig(seed, t, foot ? 0.004 : 0.012));
   g.scale(zx, zy);
-  stick(s, 0, foot ? (-h / 2) * z : 0, z, flip);
+  stick(s, foot ? (-h / 2) * z : 0, z, flip);
   g.restore();
   return { w: h * as, h };
 }
@@ -639,11 +639,22 @@ function drawRest(s, X, t) {
     const id = world.cast[(s.row * n + k) % world.cast.length],
       mid = 1 - Math.abs(k - (n - 1) / 2) / (n / 2),
       up = Math.abs(Math.sin((b.x + k * 0.5) * Math.PI)),
-      h = H * (wide ? 0.36 + 0.14 * mid : 0.19 + 0.07 * mid),
+      wall = s.sc.pl === 'wall',
+      /* 墙上没有地，一高一低错开贴在正中；竖屏地方高，贴成两排 */
+      h = H * (wide ? (wall ? 0.44 : 0.36) + 0.14 * mid : wall ? 0.27 : 0.19 + 0.07 * mid),
+      x = (k - (n - 1) / 2) * (wide ? 0.158 : 0.235),
       p = { id, n: s.row + k },
-      fly = q.nowhere || floats(id);
-    putPic(p, X + (k - (n - 1) / 2) * W * (wide ? 0.158 : 0.235), flatCut(p) ? H * 1.01 - h * 0.4 : fly ? q.gy * H - h * 0.75 : q.gy * H + (k % 2) * u * 0.03, W * (wide ? 0.25 : 0.42), h, {
-      foot: !fly && !flatCut(p),
+      fly = q.nowhere || floats(id),
+      foot = !fly && !flatCut(p),
+      y = wall
+        ? H * (wide ? 0.5 + (k % 2 ? 0.11 : -0.09) : k < n / 2 ? 0.34 : 0.65)
+        : flatCut(p)
+          ? H * 1.01 - h * 0.4
+          : fly
+            ? q.gy * H - h * 0.75
+            : q.gy * H + (k % 2) * u * 0.03;
+    putPic(p, X + (wall && !wide ? (k % 2 ? 0.22 : -0.22) : x) * W, y, W * (wide ? 0.25 : wall ? 0.46 : 0.42), h, {
+      foot,
       a: t - s.t - k * 0.09,
       up: up * u * 0.035,
       r: (rnd(s.seed + k) - 0.5) * 0.12,
@@ -654,13 +665,13 @@ function drawRest(s, X, t) {
 }
 /* 现在看得见的几站。大画上同一句会来好几次，只画最近来的那一次 */
 function stopsNear(C, t) {
-  const A = world.st.filter(s => s.kind !== 'end' && s.kind !== 'look');
+  const A = world.st.filter(s => s.kind !== 'end');
   if (world.kind === 'road') return A.filter(s => Math.abs(s.x - C.x) < 1.25 && Math.abs(s.y - C.y) < 1.1);
   const r = 0.5 / C.z + 0.55,
     M = new Map();
   for (const s of [...A, ...world.spare]) {
     if (Math.abs(s.x - C.x) > r || Math.abs(s.y - C.y) > r) continue;
-    const k = s.k || s.kind + (s.row ?? '');
+    const k = s.k || s.kind + s.x + '|' + s.y;
     if (!M.has(k) || t >= s.t - s.lead) M.set(k, s);
   }
   return [...M.values()];

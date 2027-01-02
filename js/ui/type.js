@@ -14,12 +14,6 @@ $('size').oninput = e => {
   paint();
 };
 $('size').onchange = () => after();
-$('trOn').onchange = e => {
-  melt();
-  S.trOn = e.target.checked;
-  after();
-  showOff();
-};
 $('dice').onclick = () => {
   melt();
   S.seed = (S.seed + 1) % 1e6;

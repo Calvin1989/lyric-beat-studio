@@ -198,8 +198,6 @@ function pinWord(i, k) {
     commit(true);
   }
 }
-/* 没听清的句子 */
-const weakLines = () => show.filter(s => S.lines[s.i].weak).map(s => s.i);
 /* 一句里相邻两个字隔了六秒以上，就是有几个字对到别处去了。留下挨在一起最多的那一串，其余的按平常快慢接在它前后。
    直接改 w，不早于 lo；返回挪了几个字 */
 function gather(w, lo = 0) {

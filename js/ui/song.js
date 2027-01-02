@@ -33,6 +33,8 @@ function songForm() {
   $('scrA').firstElementChild.textContent = S.draft ? '重新听写' : '没有歌词也行，唱的是';
   $('scrGo').hidden = !t;
   $('scrJ').hidden = !writing;
+  $('scrN').textContent = scrLang() === 'zh' ? '写出来的是草稿，会有错字，下一步边听边改。' : '英文听写很不准，常常整句都错。找得到歌词的话，贴进来要好得多。';
+  $('scrN').classList.toggle('warn', scrLang() !== 'zh');
   $('scrGo').disabled = opening || working;
   for (const b of $('scrL').children) press(b, b.dataset.v === scrLang());
   $('go').disabled = opening || writing || !has || typeof P === 'string' || (!t && (old || working));

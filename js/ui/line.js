@@ -209,14 +209,14 @@ $('here').onclick = () => {
   if (s) shiftLine(t - (selW >= 0 ? s.W[selW].t : s.t));
   else {
     Object.assign(cur(), { t: t - S.off, wt: null, fix: true });
-    settle(false);
+    settle();
     after();
   }
 };
 $('hearA').onclick = hearHead;
 $('hear').onclick = () => hearLine();
 $('hearZ').onclick = () => hearLine(true);
-$('tapOne').onclick = () => tapOne();
+$('tapOne').onclick = tapOne;
 $('redo1').onclick = () => {
   stop();
   cur().fix = false;

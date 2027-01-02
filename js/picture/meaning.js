@@ -122,7 +122,7 @@ const WORDS = [
     'wave',
     '',
     /^(oceans?|seas?|waves?|beach\w*|shore|tide|swim\w*|rivers?|drown\w*)$/,
-    '海 大海 海浪 沙滩 海边 海洋 海水 浪 浪花 河 江 潮水 浪潮 深海 海岸 河流 海底 海滩 潮汐 海上 江水 湖 湖水'
+    '海 大海 看海 望海 听海 海浪 沙滩 海边 海洋 海水 浪 浪花 河 江 潮水 浪潮 深海 海岸 河流 海底 海滩 潮汐 海上 江水 湖 湖水'
   ],
   ['message', '', /^(text|texts|texted|messages?|voicemail)$/, '微信 短信 消息 信息 聊天 已读 未读 对话框 对话 语音 留言'],
   ['phone', '', /^(phones?|call|calls|called|calling|dial\w*|telephone)$/, '电话 手机 来电 号码 通话 屏幕 拨打 拨通'],
@@ -187,7 +187,7 @@ const WORDS = [
   ],
   ['tea', '', /^(boba|bubble)$/, '奶茶 珍珠奶茶 汽水 可乐 果汁 吸管 冰块'],
   ['cup', '', /^(coffee|tea|cafe)$/, '咖啡 茶 咖啡店 热茶 咖啡馆 拿铁 一杯茶 清茶 茶水 热咖啡'],
-  ['bowl', '', /^(noodles?|soup|dinner|rice)$/, '面条 泡面 火锅 热汤 晚餐 吃饭 早餐 碗 饭 米饭 夜宵 拉面 一碗'],
+  ['bowl', '', /^(noodles?|soup|dinner|rice)$/, '面条 泡面 火锅 热汤 晚餐 吃饭 早餐 碗 饭 米饭 夜宵 拉面 一碗 厨房 做饭 下厨'],
   ['icecream', '', /^(ice-?cream|popsicle)$/, '冰淇淋 雪糕 冰棍 甜筒 冰激凌'],
   ['lollipop', '', /^(lollipops?|cand(y|ies))$/, '棒棒糖 糖果 糖 甜蜜 糖衣'],
   ['candy', '', /^(sugar|sweets?|honey)$/, '甜 很甜 蜂蜜 甜甜 甜甜的 香甜 蜜糖'],

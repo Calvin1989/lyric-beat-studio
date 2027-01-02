@@ -5,6 +5,8 @@ const QUALITY = {
   fine: { n: '1080p，更清晰，文件大', k: 1, v: 2.5 },
   small: { n: '720p，文件小，方便发微信', k: 2 / 3, v: 0.5 }
 };
+/* 画面一秒给多少数据 */
+const bitsOf = (FPS, q) => (FPS > 30 ? 12e6 : 8e6) * q.v;
 let quit = false;
 const setQuit = v => (quit = v);
 const fileName = (x, d = S) => ((d.name || d.ttl || '歌词视频').replace(/[^\p{L}\p{N} ._-]/gu, '').trim() || '歌词视频') + x;
@@ -13,7 +15,7 @@ async function vcfg(w, h, FPS, q = QUALITY['']) {
   let v = null,
     a = null;
   for (const c of ['avc1.64002a', 'avc1.640028', 'avc1.4d002a', 'avc1.42e02a']) {
-    const o = { codec: c, width: w, height: h, bitrate: (FPS > 30 ? 12e6 : 8e6) * q.v, framerate: FPS };
+    const o = { codec: c, width: w, height: h, bitrate: bitsOf(FPS, q), framerate: FPS };
     try {
       if ((await VideoEncoder.isConfigSupported(o)).supported) {
         v = o;

@@ -118,7 +118,7 @@ addEventListener('keydown', e => {
     Escape: () => (finding ? openFind(false) : page === 'export' ? go('edit') : many() ? select(sel, false) : setLine(false)),
     Comma: () => frameStep(-1),
     Period: () => frameStep(1),
-    ...(full ? { KeyT: () => tapOne(), KeyN: () => nextBad(), KeyV: soloVoice } : {}),
+    ...(full ? { KeyT: tapOne, KeyN: () => nextBad(), KeyV: soloVoice } : {}),
     ...(two
       ? {
           F2: () => editNow(),

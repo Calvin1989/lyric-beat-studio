@@ -55,7 +55,7 @@ function rankLyrics(A, len) {
 }
 async function findLyrics(q, len) {
   const c = new AbortController(),
-    z = setTimeout(() => c.abort(), 15000);
+    z = setTimeout(() => c.abort(), 10000);
   try {
     const r = await fetch(LRCLIB + encodeURIComponent(q), { signal: c.signal });
     if (!r.ok) throw Error(r.status);

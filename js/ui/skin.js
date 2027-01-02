@@ -6,8 +6,6 @@ function readSkin() {
   const c = getComputedStyle(document.documentElement);
   for (const k of [
     'panel',
-    'field',
-    'stage',
     'line',
     'ink',
     'dim',
@@ -29,7 +27,6 @@ function readSkin() {
     'seca',
     'secb',
     'cho',
-    'chot',
     'clip',
     'ok'
   ])

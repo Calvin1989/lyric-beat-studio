@@ -31,7 +31,7 @@ const THINGS = [
   ['parrot', '鹦鹉', '', /^parrots?$/, '鹦鹉'],
   ['eagle', '鹰', 'a', /^(eagles?|hawks?)$/, '鹰 雄鹰 老鹰 苍鹰'],
   ['gull', '海鸥', 'a', /^(seagulls?|gulls?)$/, '海鸥'],
-  ['bird', '小鸟', '', /^(birds?|birdie)$/, '鸟 飞鸟 小鸟 候鸟 鸟儿 知更鸟 青鸟'],
+  ['bird', '小鸟', '', /^(birds?|birdie)$/, '鸟 飞鸟 小鸟 候鸟 鸟儿 知更鸟 青鸟 麻雀 大雁'],
   ['feather', '羽毛', 'a', /^feathers?$/, '羽毛 羽翼'],
   ['crow', '乌鸦', '', /^(crows?|ravens?)$/, '乌鸦'],
   ['pigeon', '鸽子', '', /^(pigeons?|doves?)$/, '鸽子 白鸽'],
@@ -214,7 +214,7 @@ const BY_WORD = {
   sleep: 'moon owl',
   wind: 'dandelion',
   wave: 'sailboat shell whale gull',
-  sunset: 'sun sailboat palm',
+  sunset: 'sun',
   rainbow: 'umbrella balloon',
   feather: 'feather swan',
   lips: 'lips rose',
@@ -244,6 +244,8 @@ const BY_WORD = {
   ticket: 'suitcase train',
   glass: 'wineglass bottle beer',
   cup: 'coffee teacup',
+  bowl: 'plate teapot',
+  kite: 'hotairballoon balloon',
   tea: 'teacup teapot',
   gem: 'ring',
   strong: 'boxingglove lion',
@@ -405,11 +407,11 @@ function aspectOf(p) {
 /* 照片下边是不是被切断的（只拍到半身），是的话要贴着画面或纸的边放 */
 const poseOf = p => (hasCut(p.id) && CUTOUTS[p.id][p.n % CUTOUTS[p.id].length][2]) || 0,
   flatCut = p => poseOf(p) === 1;
-/* 贴上去：x y 是图的中心，flip 左右翻过来 */
-function stick(k, x, y, s = 1, flip = false) {
+/* 贴上去：图的中心在 (0, y)，flip 左右翻过来 */
+function stick(k, y, s = 1, flip = false) {
   if (s <= 0) return;
   g.save();
-  g.translate(x, y);
+  g.translate(0, y);
   s *= k.k;
   g.scale(flip ? -s : s, s);
   g.drawImage(k.c, -k.c.width / 2, -k.c.height / 2);

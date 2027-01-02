@@ -36,7 +36,6 @@ header {
   font-weight: 700;
   color: var(--ink);
 }
-
 .hb {
   display: flex;
   align-items: center;
@@ -451,12 +450,6 @@ aside {
 .tools #voxBtn {
   padding: 4px 12px 4px 8px;
 }
-.cut {
-  width: 1px;
-  height: 18px;
-  background: var(--line);
-  margin: 0 6px;
-}
 #zoom {
   width: 104px;
   margin: 0 4px;
@@ -596,7 +589,7 @@ aside {
   }
   /* 只留图标，名字在提示里 */
   #followBtn,
-.pb #fineBtn {
+  .pb #fineBtn {
     font-size: 0;
     gap: 0;
   }
@@ -820,10 +813,9 @@ aside {
 #dFiles select { width: 100%; min-width: 0; }
 @media(max-width: 500px) {
   #dFiles,
-#dMiss { padding: 16px; }
+  #dMiss { padding: 16px; }
 }
 
-#missX { width: 100%; font-size: 17px; resize: vertical; }
-#missX { line-height: 1.7; }
+#missX { width: 100%; font-size: 17px; line-height: 1.7; resize: vertical; }
 #dMiss .row { justify-content: flex-end; flex-wrap: wrap; }
 #subCopy + p { margin-top: 8px; }

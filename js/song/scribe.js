@@ -1,7 +1,19 @@
 /* 听写：没有歌词时，用对时间的那两个模型，把听到的字写出来当草稿。
    模型给出的是每 0.04 秒最像哪个字，这里从里面找出最通顺的一串，再按停顿分成一句一句。
    写出来的一定有错字，所以每个字都带着把握 p 和几个备选 alt，给人改的时候用 */
-/* scribe 在后台线程里跑，和 bits、fft 一样整个转成文本放进去，所以不能用外面的东西。
+/* 中文词表把每个字拆成 3 个字节，每个字节写成一个符号。返回 256 个符号，第几个就代表哪个字节。听写和对时间都用 */
+function byteSigns() {
+  return [
+    [256, 32],
+    [32, 95],
+    [288, 18],
+    [308, 11],
+    [321, 8],
+    [330, 53],
+    [384, 39]
+  ].flatMap(([a, n]) => Array.from({ length: n }, (_, i) => String.fromCharCode(a + i)));
+}
+/* scribe 在后台线程里跑，和 bits、fft、byteSigns 一样整个转成文本放进去，所以不能用别的东西。
    m：lp 每格每个词元的分数（-8 倍对数概率），T 几格，V 每格几个，blk 停顿是第几个，
       zh { tokens, same }，en { tokens, at 英文词表从第几个开始 }。
    返回一串词：w 字，t 第几秒，p 把握，alt 备选，en 是不是英文 */
@@ -19,17 +31,8 @@ function scribe(m) {
         if (c.length === 1 && c >= '\u3400' && c <= '\u9fff') rank.set(c, a < 0xd8 ? 1 : 0.15);
       }
   }
-  /* 中文词表把每个字拆成 3 个字节，常用的 900 多个字是整个的，别的字要两三个词元拼起来 */
-  const U = [
-      [256, 32],
-      [32, 95],
-      [288, 18],
-      [308, 11],
-      [321, 8],
-      [330, 53],
-      [384, 39]
-    ].flatMap(([a, n]) => Array.from({ length: n }, (_, i) => a + i)),
-    byte = new Map(U.map((c, i) => [String.fromCharCode(c), i])),
+  /* 常用的 900 多个字是一个词元，别的字要两三个词元拼起来 */
+  const byte = new Map(byteSigns().map((c, i) => [c, i])),
     parts = m.zh
       ? m.zh.tokens.map(t => {
           const b = [...t.replace('▁', '')].map(c => byte.get(c));

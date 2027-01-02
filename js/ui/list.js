@@ -154,7 +154,7 @@ bus.on('aligned', ({ only, some, n, bad: bad_, kept, found, mute }) => {
       ? '这首歌的人声不太清楚，很多句没听清，可以跟着点一遍。'
       : (found ? `听出来了，这一段唱的是第 ${found[0] + 1} 到第 ${found[1] + 1} 句，` : '') + `对好了 ${n} 句` + (kept ? `，你确认过的 ${kept} 句没有动。` : '。')
   );
-  if (!bad_ && onEdit()) start(0);
+  if (onEdit()) start(playFrom());
 });
 /* 点一下选中；按住 Shift 或 Ctrl 点，一次选好几句。手机上再点一下进去改。双击就在这一行里改字 */
 $('list').onmousedown = e => {

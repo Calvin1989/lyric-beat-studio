@@ -1,9 +1,8 @@
 /* 把对好的歌词存成字幕文件。srt 剪映、必剪、B 站、YouTube 都认；lrc 给音乐平台和播放器用 */
-const clockOf = (t, n) => {
-  const u = 10 ** n,
-    v = Math.max(0, Math.round(t * u)),
+const clockOf = t => {
+  const v = Math.max(0, Math.round(t * 1000)),
     p = (x, k = 2) => String(x).padStart(k, '0');
-  return { h: p(Math.floor(v / u / 3600)), m: p(Math.floor(v / u / 60) % 60), s: p(Math.floor(v / u) % 60), f: p(v % u, n) };
+  return { h: p(Math.floor(v / 36e5)), m: p(Math.floor(v / 6e4) % 60), s: p(Math.floor(v / 1000) % 60), f: p(v % 1000, 3) };
 };
 /* 每句：开始、结束、词、译文、第几段、谁唱，set 是结尾有没有定过。给了 clip 就只要这一段，时间从 0 算起，和导出的片段对得上，绝不超出这一段。
    在片段边上只露出一眨眼的句子不要 */
@@ -38,7 +37,7 @@ const SUBS = {
     n: 'SRT 字幕，剪映、B 站、YouTube 都能导入',
     ext: '.srt',
     make: L => {
-      const c = t => (({ h, m, s, f }) => `${h}:${m}:${s},${f}`)(clockOf(t, 3));
+      const c = t => (({ h, m, s, f }) => `${h}:${m}:${s},${f}`)(clockOf(t));
       return L.map((x, i) => `${i + 1}\n${c(x.t)} --> ${c(x.end)}\n${withBreaks(x)}${x.tr ? '\n' + x.tr : ''}\n`).join('\n');
     }
   },
@@ -73,7 +72,7 @@ const SUBS = {
 };
 /* TTML：一段一个 div，一句一个 p，一个词一个 span。*/
 function ttmlOf(L) {
-  const c = t => (({ h, m, s, f }) => `${+h * 60 + +m}:${s}.${f}`)(clockOf(t, 3)),
+  const c = t => (({ h, m, s, f }) => `${+h * 60 + +m}:${s}.${f}`)(clockOf(t)),
     safe = s => s.replace(/[&<>"]/g, q => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[q]),
     lang = s => (/[\u3040-\u30ff]/.test(s) ? 'ja' : /[\uac00-\ud7af]/.test(s) ? 'ko' : cjn(s) ? 'zh-CN' : 'en'),
     span = (a, z, s) => `<span begin="${c(a)}" end="${c(z)}">${safe(s)}</span>`,

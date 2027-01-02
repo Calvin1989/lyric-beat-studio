@@ -1,5 +1,5 @@
 /* 跟着点。两种用法：
-   one 一句一句来：慢放 → 你按空格 → 自动贴准人声 → 立刻放给你听 → 对了就下一句
+   one 只对选中的一句：慢放 → 你按空格 → 自动贴准人声 → 立刻放给你听 → 对了就收工
    all 从头点到尾：给自动识别不了的歌用 */
 let tapSpeed = +mem('lyric-tap-rate') || 0.75,
   lag = +(mem('lyric-tap-lag') ?? 0.06); /* lag：你平时比歌声慢多少秒，会自己学 */
@@ -54,20 +54,18 @@ function tapHits() {
   return L.flatMap(x => (tap.words ? x.wt || [] : [x.t])).flatMap(q => (q == null ? [] : [q + S.off]));
 }
 const trusted = x => !S.lines[x.i].weak;
-function tapOne(queue) {
+function tapOne() {
   if (tap || working || busy || S.demo) return;
   flush();
-  const Q = queue ? queue.slice() : sel >= 0 ? [sel] : [];
-  if (!Q.length || !show.some(s => s.i === Q[0])) return;
+  if (!show.some(s => s.i === sel)) return;
   setLoop(false);
   hush();
-  setTap({ mode: 'one', Q, total: Q.length, done: 0, rate0: +$('rate').value });
+  setTap({ mode: 'one', rate0: +$('rate').value });
   tapUI(true);
-  openTap(Q[0]);
+  openTap(sel);
   tapWave();
 }
 function openTap(i) {
-  if (sel !== i) select(i, false);
   const n = show.findIndex(s => s.i === i),
     s = show[n],
     before = show.slice(0, n).reverse().find(trusted),
@@ -129,9 +127,8 @@ function tapView() {
   }
   const n = show.findIndex(s => s.i === T.i),
     p = show[n - 1],
-    q = show[n + 1],
-    left = T.Q.length - 1;
-  $('tapT').textContent = T.total > 1 ? `第 ${T.done + 1} 句，共 ${T.total} 句` : '';
+    q = show[n + 1];
+  $('tapT').textContent = '';
   $('tapPrev').textContent = T.phase === 'tap' && p ? S.lines[p.i].text : '';
   $('tapNext').textContent = T.phase === 'tap' && q ? S.lines[q.i].text : '';
   const live = T.phase === 'check' ? show[n].W : null,
@@ -160,7 +157,7 @@ function tapView() {
   } else {
     btn('tapUndo', '不对，重来');
     btn('tapAgain', '再听一次');
-    btn('tapOk', left ? '对了，下一句' : '对了');
+    btn('tapOk', '对了');
   }
 }
 function tapTick() {
@@ -275,24 +272,15 @@ function checkTap() {
   start(Math.max(0, s.t - 0.6), Math.min(dur, lastOf(s.W).t + 0.9), s.t + 0.001);
   $('tapOk').focus();
 }
-function nextTap() {
-  const T = tap;
-  const L = S.lines[T.i];
+/* 听过是对的：记成确认过，收工 */
+function okTap() {
+  const L = S.lines[tap.i];
   if (!L.fix || L.weak) {
     mark(L);
     after(true);
   }
-  T.done++;
-  T.Q.shift();
-  while (T.Q.length && !(S.lines[T.Q[0]] && S.lines[T.Q[0]].weak)) {
-    T.Q.shift();
-    T.done++;
-  }
-  if (T.Q.length) openTap(T.Q[0]);
-  else {
-    closeTap();
-    say(weakLines().length ? '这一句好了。' : '没听清的句子都处理完了。');
-  }
+  closeTap();
+  say('这一句好了。');
 }
 function closeTap() {
   const T = tap;
@@ -366,7 +354,7 @@ function endAll() {
   T.i = null;
   closeTap();
   if (n) {
-    settle(false, a, z);
+    settle(a, z);
     if (new Set(S.lines.map(l => l.sec)).size < 2) splitSections(S.lines);
   }
   refresh();
@@ -441,7 +429,7 @@ $('tapOk').onclick = () => {
   const T = tap;
   if (T.mode === 'all') endAll();
   else if (T.phase === 'tap') finishTap();
-  else nextTap();
+  else okTap();
 };
 $('tapEnd').onclick = quitTap;
 for (const b of $('tapRate').children)
@@ -475,6 +463,6 @@ function tapKey(e) {
     if (!e.repeat) holdTap();
   } else if (c === 'Enter' && T.mode === 'one' && T.phase === 'check') {
     e.preventDefault();
-    nextTap();
+    okTap();
   } else if (c === 'Escape') quitTap();
 }

@@ -82,7 +82,7 @@ const dropCrew = () => {
   crew = [];
 };
 const newWorker = () =>
-  new Worker(URL.createObjectURL(new Blob([[ENGINE.runtime, bits, fft, scribe, ALIGNER_SRC].join('\n')], { type: 'text/javascript' })));
+  new Worker(URL.createObjectURL(new Blob([[ENGINE.runtime, bits, fft, byteSigns, scribe, ALIGNER_SRC].join('\n')], { type: 'text/javascript' })));
 /* 模型也给每个帮手一份 */
 async function armCrew(m, zh) {
   if (!crew) {
@@ -595,8 +595,8 @@ async function autoAlign(only, some, join, own) {
     if (!only && !some) S.est = false;
     if (!only && !some && new Set(L.map(l => l.sec)).size < 2) splitSections(L);
     setWorking(false);
-    if (only) settle(false, only[0], only[1]);
-    else settle(false);
+    if (only) settle(only[0], only[1]);
+    else settle();
     refresh();
     commit(!!join);
     bus.emit('aligned', { only, some, found, mute, n: L.length, bad: L.filter(l => l.weak).length, kept: L.filter(l => l.fix).length });
@@ -607,7 +607,7 @@ async function autoAlign(only, some, join, own) {
   }
 }
 /* 你给出大概位置，它去听每个词具体在哪。
-   hint：每个词的大概时间；sg：允许偏离多少秒；pins：你单独定过的词，不动；keep：头尾是人放好的，只挪中间的词 */
+   hint：每个词的大概时间；sg：允许偏离多少秒；keep：头尾是人放好的，只挪中间的词 */
 async function relisten(i, { hint, sg, a, b, end = null, quiet = true, near: near_ = false, shifts = [0], keep = false } = {}) {
   const L = S.lines[i],
     s = show.find(q => q.i === i);
@@ -701,7 +701,7 @@ async function followWeak(i) {
   spans.forEach((q, k) => {
     if (r[k]) {
       writeBack(L, q.i, q.j, r[k], q.a, q.b);
-      settle(false, q.i, q.j);
+      settle(q.i, q.j);
       n += q.j - q.i + 1;
     }
   });

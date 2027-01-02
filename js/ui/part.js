@@ -1,5 +1,5 @@
 /* “歌曲和歌词”那一页的“只做一段”：在整首歌的波形上选一段，之后听歌、对时间、导出都只算这一段。
-   歌词自带时间的，选好声音就知道是哪几句；没有时间的，听的时候自己认，也可以由人指定。
+   歌词自带时间的不用听，这里就不问了，只要其中一段的导出时再选。没有时间的，听的时候自己认是哪几句，也可以由人指定。
    新放进来的长歌先选好最响的半分钟，多半是副歌：听得快，也正好够发一条。歌词自带时间的不用听，就还是整首 */
 let part = null /* { a, b } 选的是哪一段，空着就是整首 */,
   partOwn = true /* 做多长是人定的。新放进来的歌，人还没动过的时候是假，由这里看着歌词来定 */,
@@ -88,13 +88,14 @@ function partOpts() {
     $(id).options[0].disabled = own;
   }
 }
-/* 人还没动过时，看歌词定做多长 */
-let partSeen = '';
+/* 看歌词带不带时间；人还没动过时，也由它定做多长 */
+let partSeen = null;
 function partAuto() {
   const t = $('lyr').value;
-  if (partOwn || partSeen === t) return;
+  if (partSeen === t) return;
   partSeen = t;
   partTime = !!t.trim() && parse(t, zhAs).some(x => x.t != null);
+  if (partOwn) return;
   if (partTime || S.film || songLen() <= 75) part = null;
   else if (!part) quickPart(30);
 }
@@ -103,10 +104,13 @@ function partForm() {
   $('partF').hidden = !has;
   if (!has) part = null;
   else partAuto();
+  /* 自带时间的直接做整首，要哪一段导出时再选，不在两处问同一件事 */
+  const later_ = !part && !S.seg && partTime;
+  if (later_) $('partF').hidden = true;
   $('partB').hidden = !part;
   for (const b of $('partS').children) press(b, !!part === !!b.dataset.v);
   $('partN').hidden = !has || !!part;
-  $('partN').textContent = (!partOwn && partTime ? '歌词自带时间，不用等它听歌，直接做整首。' : '') + '只发一小段时选“只做一段”，等得短，要核对的也少。';
+  $('partN').textContent = later_ ? '歌词自带时间，直接做整首，不用等它听歌。只要副歌的话，导出时再选。' : '只发一小段时选“只做一段”，等得短，要核对的也少。';
   if (!part) return;
   partRead();
   const same = partSame(),

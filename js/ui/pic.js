@@ -125,7 +125,7 @@ function glyphForm(s) {
         const n = !isC(ch) && C[k + 1] === ch ? 2 : 1,
           b = mk('button', 'quiet', ch.repeat(n)),
           on = now_ && now_.w === i && now_.at === k;
-        if (on) b.append(cutCell(hasCut(now_.p.id) ? `c:${now_.p.id}:${now_.p.n % CUTOUTS[now_.p.id].length}` : now_.p.id, 22));
+        if (on) b.append(cutCell(markOf(now_.p).id, 22));
         press(b, glyph ? glyph.w === i && glyph.at === k : !!on);
         b.onclick = () => {
           glyph = { w: i, at: k, n, ch: ch.repeat(n) };
@@ -140,12 +140,13 @@ function glyphForm(s) {
     })
   );
 }
-/* 这一句贴的是什么 { id, n 叫什么 }。real 只要唱到的，请来做伴的不算 */
+/* 一张照片 { id, n 叫什么 }，给小图和名字用 */
+const markOf = p =>
+  p && (hasCut(p.id) ? { id: `c:${p.id}:${p.n % CUTOUTS[p.id].length}`, n: THING[p.id].n } : { id: p.id, n: '自己的照片' });
+/* 这一句贴的是什么。real 只要唱到的，请来做伴的不算 */
 function picMark(s, real = true) {
-  const c = spotOf(s),
-    p = c && (c.real || !real) && c.pics[0];
-  if (!p) return null;
-  return hasCut(p.id) ? { id: `c:${p.id}:${p.n % CUTOUTS[p.id].length}`, n: THING[p.id].n } : { id: p.id, n: '自己的照片' };
+  const c = spotOf(s);
+  return markOf(c && (c.real || !real) && c.pics[0]);
 }
 /* 去换第 i 句的照片 */
 function openPic(i) {
@@ -172,12 +173,11 @@ function picForm() {
   if (!c) return;
   const main = picMark(live_(), false),
     p = picNow(),
-    cut = p && hasCut(p.id),
-    m = p && (cut ? { id: `c:${p.id}:${p.n % CUTOUTS[p.id].length}`, n: THING[p.id].n } : { id: p.id, n: '自己的照片' });
+    m = markOf(p);
   $('v-pic').textContent = many() || !main ? '' : main.n;
   $('picC').replaceChildren(...(m ? [cutCell(m.id, 48)] : []));
   $('picW').textContent = m ? (c.real || glyph || picking ? m.n : `${m.n}。没唱到具体的东西，配一样合这种风格的`) : glyph ? '还没有换' : picK ? '去掉了' : '这一句没有照片';
-  $('picMore').hidden = !cut || CUTOUTS[p.id].length < 2;
+  $('picMore').hidden = !p || !hasCut(p.id) || CUTOUTS[p.id].length < 2;
   $('picGo').hidden = !!picking;
   $('picT').hidden = !glyph;
   $('picT').textContent = glyph ? `挑一张图，当“${glyph.ch}”` : '';

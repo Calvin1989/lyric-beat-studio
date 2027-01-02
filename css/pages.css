@@ -292,12 +292,6 @@ body.dropping::after {
   align-items: center;
   gap: 14px;
 }
-.sc canvas {
-  flex: none;
-  width: 72px;
-  height: 72px;
-  border-radius: 8px;
-}
 .sc div {
   flex: 1;
 }
@@ -509,6 +503,10 @@ button.link {
 }
 #scrF .seg {
   background: var(--softer);
+  flex: none;
+}
+#scrF .seg button {
+  flex: auto;
 }
 #scrGo {
   background: var(--panel);

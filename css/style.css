@@ -40,12 +40,6 @@
 #chkBtn:hover {
   box-shadow: inset 0 0 0 1px currentColor;
 }
-#job progress {
-  grid-column: 1/-1;
-}
-#job:not([hidden]) + .row {
-  display: none;
-}
 #list {
   outline: 0;
   list-style: none;
@@ -115,11 +109,7 @@
   color: var(--dim);
   font-size: 12px;
 }
-/* 重点词下面的线；会出小图案的，后面跟着它的样子 */
-#list u {
-  text-decoration: underline 2px var(--clip);
-  text-underline-offset: 3px;
-}
+/* 贴了照片的句子，后面跟着那张照片 */
 #list .pm {
   display: inline-flex;
   vertical-align: middle;
@@ -160,13 +150,6 @@
   color: var(--ok);
   font-size: 12px;
   line-height: 1;
-}
-#list em {
-  display: inline-block;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  margin-right: 6px;
 }
 /* 正在放的：左边一道细线。选中的：底色。两件事分得开 */
 #list li.on::after {
@@ -679,13 +662,6 @@
 #expChk span {
   flex: 1;
 }
-/* 放照片：每一段一张小卡片 */
-#secs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-bottom: 18px;
-}
 /* 风格的小图：跟着画幅变高矮 */
 #styles {
   display: grid;
@@ -714,6 +690,19 @@
   content: '推荐给这首歌';
   font-size: 12px;
   color: var(--warn);
+}
+/* 小图没画好时先放样图，也按画幅的样子裁，一排才齐 */
+[data-r='h'] canvas {
+  aspect-ratio: 16/9;
+}
+[data-r='v'] canvas {
+  aspect-ratio: 9/16;
+}
+[data-r='p'] canvas {
+  aspect-ratio: 3/4;
+}
+[data-r='s'] canvas {
+  aspect-ratio: 1;
 }
 #styles:is([data-r='v'], [data-r='p']) {
   grid-template-columns: repeat(3, 1fr);
@@ -752,16 +741,6 @@
   background: var(--acs);
   color: var(--act);
 }
-/* 自动挑：左边开关，右边换一批 */
-.auto {
-  margin-bottom: 14px;
-}
-.auto [aria-pressed='true'] {
-  background: var(--acs);
-  color: var(--act);
-  font-weight: 500;
-}
-/* 歌词怎么放：四种，各画一个小样 */
 /* 点歌词列表上的图案会滚到这里，上面的标签不能挡住标题 */
 #picD {
   scroll-margin-top: 48px;
@@ -907,24 +886,7 @@
 .opt [aria-pressed='true'] {
   background: var(--acs);
   box-shadow: inset 0 0 0 2px var(--act);
-}
-.opt [aria-pressed='true'] {
   color: var(--act);
-}
-/* 一行里左边说明、右边挑颜色 */
-.pick {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 40px;
-}
-.pick span {
-  flex: none;
-  margin-right: auto;
-}
-.pick input[type='range'] {
-  flex: 1;
-  max-width: 130px;
 }
 /* 播放条上的画幅按钮和它的小菜单 */
 #ratBtn i {
@@ -949,9 +911,6 @@
   justify-content: flex-end;
   text-align: center;
   min-height: 104px;
-}
-#mRat .f {
-  margin: 12px 4px 4px;
 }
 #mPrj {
   width: 290px;
@@ -1063,9 +1022,6 @@
 #pSt:empty {
   display: none;
 }
-.pane > details:first-child {
-  border-top: 0;
-}
 #stage:hover .cbar,
 #tbox:focus ~ #tbar,
 .cbar:focus-within {
@@ -1112,12 +1068,13 @@
   gap: 8px;
 }
 .four button {
+  font-size: 12px;
   min-height: 92px;
   justify-content: flex-end;
   padding: 10px 2px 8px;
 }
 .four small {
-  display: none;
+  font-size: 11px;
 }
 #eForm h3 {
   margin: 0 0 8px;
@@ -1134,10 +1091,6 @@
 #p-track .sc {
   margin-bottom: 14px;
 }
-#p-track .two {
-  margin: 10px 0 18px;
-}
-
 /* 选中了好几句 */
 .stp.many {
   grid-template-columns: 1fr 32px 76px 32px;

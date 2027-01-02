@@ -6,14 +6,14 @@ const paved = [
   { key: '', A: [] }
 ];
 /* 分几行、每行从哪句到哪句、一行分几格拍。在两句中间换行，不把一句话切成两半；换地方的当口优先。
-   all 为假是片尾用的：要铺满一屏，一行最多放 R 屏那么长，放不下就从后往前留。
+   all 为假是片尾用的：要铺满一屏，最多四行，再多字就小得认不出；一行最多放 R 屏那么长，放不下就从后往前留。
    返回 { R 几行, rows: [{ a 从哪儿起, len 多长, per 分几格 }], tiles: [{ x 正中, step 多宽, r 第几行, c 第几格 }] } */
 function scrollPlan(all) {
   const L = world.st.filter(s => s.kind !== 'end'),
     /* 每一句占的地方：到和邻居的正中为止 */
     cut = L.map((s, i) => (i ? (L[i - 1].x + s.x) / 2 : s.x - 0.5)).concat(lastOf(L).x + 0.5),
     full = lastOf(cut) - cut[0],
-    R = Math.max(1, all ? Math.round(Math.sqrt(full * 1.2)) : Math.floor(Math.sqrt(full) + 0.12)),
+    R = Math.max(1, all ? Math.round(Math.sqrt(full * 1.2)) : Math.min(4, Math.floor(Math.sqrt(full) + 0.12))),
     rows = [];
   if (all) {
     const at = [0];
@@ -205,15 +205,15 @@ async function wholePic(P, going = () => true, words = true) {
     onCanvas(P, () => spread(P.width, P.height, gap, true));
     paved[1] = { key: '', A: [] };
   } else {
-    /* 片尾那样站远了，正好看到全部。一格至少一千来个像素宽，凑近了字也清楚。
+    /* 站远了，正好看到全部。一格至少一千来个像素宽，凑近了字也清楚。
        视频里一行往右、一行往左，镜头不用跑远；做成图给人读，就每行都从左往右 */
-    const A = world.st.filter(s => s.kind === 'line' || s.kind === 'title'),
+    const A = world.st.filter(s => s.kind !== 'end'),
       [X, Y] = ['x', 'y'].map(k => [Math.min(...A.map(s => s[k])) - 0.5, Math.max(...A.map(s => s[k])) + 0.5]),
       z = 0.97 / Math.max(X[1] - X[0], Y[1] - Y[0]),
       n = clamp(Math.ceil((X[1] - X[0]) * 0.55), 1, Math.min(4, Math.floor(Math.sqrt(PIC_MAX / (W * H))))),
       rowsRight = fn => {
         /* 每次现取：画小图会把整幅重排一遍，上一块用的已经不是这一份了 */
-        const cells = [...world.st.filter(s => !s.all && s.kind !== 'end'), ...world.spare],
+        const cells = [...world.st.filter(s => s.kind !== 'end'), ...world.spare],
           was = cells.map(s => s.x);
         for (const s of cells) if (Math.round(s.y / STEP) % 2) s.x = X[0] + X[1] - s.x;
         /* 每句的字都要在，不照着唱到哪儿淡掉 */

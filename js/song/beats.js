@@ -37,9 +37,8 @@ function fft(re, im) {
     }
   }
 }
-/* 拍点、重音、波形，都是秒 */
+/* 拍点、波形，都是秒 */
 let beats = [],
-  onsets = [],
   peaks = [];
 let EV = null;
 function track(bl) {
@@ -137,9 +136,6 @@ async function analyse(b, live) {
   sd = Math.sqrt(sd / n) || 1;
   for (let i = 0; i < n; i++) e[i] /= sd;
   const lag0 = N / 2 / R;
-  onsets = [];
-  for (let i = 2; i < n - 2; i++)
-    if (e[i] > 0.8 && e[i] >= e[i - 1] && e[i] > e[i + 1] && e[i] >= e[i - 2] && e[i] > e[i + 2]) onsets.push(i / fr + lag0);
   EV = { e, fr, n, lo, lag0, D: b.duration };
   let best = 0,
     bl = Math.round(fr * 0.6);
@@ -156,7 +152,6 @@ async function analyse(b, live) {
       bl = L;
     }
   }
-  EV.bl = bl;
   track(bl);
   peaks = peaksOf(x, R, b.duration, 3);
 }

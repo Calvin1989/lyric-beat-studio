@@ -91,7 +91,7 @@ function joinLine() {
   S.lines.splice(sel + 1, 1);
   if (!x.wt || x.wt.length !== toks(x.text).length) {
     x.wt = null;
-    settle(false);
+    settle();
   }
   build();
   bus.emit('settled');

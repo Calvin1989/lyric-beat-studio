@@ -3,7 +3,7 @@
 for (const [id, at] of [
   ['ttl', () => 0],
   ['sub', () => 0],
-  ['endt', () => (lastOf(GAPS)?.kind === 'out' ? Math.min(dur - 1.1, lastOf(GAPS).a + 5) : now())]
+  ['endt', () => (endAt() == null ? now() : Math.min(dur - 1.1, endAt() + 4.5))]
 ]) {
   $(id).onfocus = () => !playing && seek(Math.max(0, at()));
   $(id).oninput = e => {

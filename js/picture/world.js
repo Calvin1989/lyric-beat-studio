@@ -252,14 +252,14 @@ function pickPlace(T, used, seed) {
   }
   return best;
 }
-/* 唱到了什么天色。没说就接着上一处的。月亮、星星、梦常常只是比方，只提到一回不算天黑，月亮挂在白天也好看 */
+/* 唱到了什么天色。没说就是空的。月亮、星星、梦常常只是比方，只提到一回不算天黑，月亮挂在白天也好看 */
 const hourWords = groupsIn(Object.values(HOURS).map(h => (h.en + ' ' + h.w).split(' '))),
   likening = /^(月|星|流星|银河|梦|做梦|moon|star|dream|dark)/,
-  hourOf = (T, was) => {
+  hourOf = T => {
     const V = {};
     for (const x of T) for (const [w, A] of hourWords(x.text)) for (const i of A) V[i] = (V[i] || 0) + (likening.test(w) ? 0.5 : 1);
     const i = Object.keys(V).sort((a, b) => V[b] - V[a])[0];
-    return V[i] >= 1 ? Object.keys(HOURS)[i] : was;
+    return V[i] >= 1 ? Object.keys(HOURS)[i] : '';
   };
 /* 一段歌词分成几幕。一幕两三句，最多四句；唱到了别的地方，或者人另外指定了地方，就换一幕 */
 function actsOf(A) {
@@ -314,10 +314,10 @@ function planPlaces(acts, seed0) {
       seed = hashOf(key) + seed0,
       own = T.map(x => x.at).find(id => PLACES[id] || MEDIA[id]);
     let q = own ? { pl: own } : places.get(key);
-    if (!q) places.set(key, (q = { pl: pickPlace(T, used, seed), hour: hourOf(T, '') }));
+    if (!q) places.set(key, (q = { pl: pickPlace(T, used, seed), hour: hourOf(T) }));
     used.push(q.pl);
     /* 没再提天色，就慢慢转回原来的：天黑了先天亮，再到白天 */
-    hour = q.hour || (own && hourOf(T, '')) || (hour === 'night' && own_ !== 'night' ? 'dawn' : own_);
+    hour = q.hour || (own && hourOf(T)) || (hour === 'night' && own_ !== 'night' ? 'dawn' : own_);
     /* 晚上拍的城、月球，天也得是黑的 */
     const at = PLACES[q.pl]?.lit || PLACES[q.pl]?.dark ? 'night' : hour;
     let c = lastOf(world.sc);
@@ -337,12 +337,14 @@ function planLine(x, c, seed0, take, last, mine, met, nth) {
     /* 只拍到半身的，当得了主角，当不了陪衬 */
     fit_ = id => (!pics.length || wholeOf(id, 0) >= 0) && !met.includes(id) && !pics.some(p => p.id === id),
     any = (A, k) => A[Math.floor(rnd(seed + k) * A.length)],
-    /* 没唱到具体东西，不硬凑：先看心情能联想到什么，再从这种风格带的东西里挑 */
+    /* 没唱到具体东西，不硬凑：先看心情能联想到什么，再挑眼前这个地方常有的，教室里不冒出海豚。
+       墙上什么都能贴，就从这种风格带的东西里挑。陪衬的没有合适的就不请 */
+    here = P.wall ? [] : ids(P.mid),
     guest = k => {
-      const A = k === 1 ? feelIn(Ln.text + ' ' + (Ln.tr || '')).filter(fit_) : [],
-        B = ids(K.props).filter(fit_),
-        id = A.length ? any(A, k) : any(B.length ? B : ids(K.props), k);
-      if (id) pics.push(take(id));
+      const feel = k === 1 ? feelIn(Ln.text + ' ' + (Ln.tr || '')).filter(fit_) : [],
+        props = ids(K.props),
+        A = [feel, here.filter(fit_), here.length ? [] : props.filter(fit_), k === 1 ? props : []].find(q => q.length);
+      if (A) pics.push(take(any(A, k)));
     };
   if (Ln.icon && !no) pics[0] = { ...(pickOf(Ln.icon) || { id: Ln.icon, n: 0 }), wi: pics[0]?.wi ?? -1 };
   const real = pics.length > 0 || (!no && mine.length > 0);
@@ -456,9 +458,9 @@ function planWorld() {
     s.left = !!s.first && p?.kind !== 'line';
     /* 镜头提前多久动身：等上一句的最后一个词唱出来；tail 是开口以后还要走多久才停稳 */
     const [stop, a, b] = S.mode === 'word' ? [0.4, 0.2, 0.75] : [0.12, 0.3, 1.25]; /* 逐词出现的，唱完整句多留一会儿再走 */
-    /* 站远了看全部、再回来，差着好几倍，走慢一点才不晕 */
-    s.lead = !p ? 0 : clamp(s.t - (p.L ? lastOf(p.L.W).t + stop : p.t + 0.6), a, p.all ? 1.7 : b);
-    s.tail = s.all ? clamp(s.len * 0.4, 0.8, 2) : clamp(s.len * 0.2, 0.32, 0.8);
+    s.lead = !p ? 0 : clamp(s.t - (p.L ? lastOf(p.L.W).t + stop : p.t + 0.6), a, b);
+    /* 片尾要退远，走慢一点才不晕 */
+    s.tail = s.z < 1 ? clamp(s.len * 0.4, 0.8, 2) : clamp(s.len * 0.2, 0.32, 0.8);
     /* 动身晚了，就边唱边走完，不急着赶 */
     if (S.mode === 'word' && p) s.tail = Math.max(s.tail, Math.min(s.len * 0.4, 1.35 - s.lead));
   });
@@ -479,6 +481,23 @@ const stopOf = (x, c, m) => ({
   }),
   fall: fallIn(S.lines[x.i].text, S.lines[x.i].tr, x.W)
 });
+/* 片尾退远了看画，最多看几秒 */
+const BYE = 7;
+/* 没人唱的这一阵停几站，一站七秒左右，尾奏慢一点，十秒：唱到过的东西出来跳，镜头不退远。尾奏很长时也先这样，最后几秒才是片尾 */
+function restsOf(G) {
+  const from = G.kind === 'intro' ? Math.min(5, G.b * 0.55) : G.a + 0.35,
+    to = G.kind === 'out' ? G.b - BYE : G.b;
+  if ((G.kind === 'intro' && G.b <= 9) || (G.kind === 'out' && to - from < 4)) return [];
+  const k = Math.max(1, Math.round((to - from) / (G.kind === 'out' ? 10 : 7)));
+  return Array.from({ length: k }, (_, i) => ({ kind: 'rest', t: from + ((to - from) * i) / k, seed: G.n * 31 + i * 7, row: G.n + i }));
+}
+/* 唱完第 x 句以后的那一阵 */
+const restAfter = x => GAPS.filter(q => q.kind !== 'intro' && Math.abs(q.a - x.end) < 0.2).flatMap(restsOf);
+/* 片尾从几秒开始。没有尾奏就没有 */
+function endAt() {
+  const G = lastOf(GAPS);
+  return G?.kind !== 'out' ? null : restsOf(G).length ? G.b - BYE : G.a + 0.3;
+}
 /* 长卷：一站一站往右排 */
 function planRoad(acts, seed0) {
   const { st, sc } = world,
@@ -491,29 +510,24 @@ function planRoad(acts, seed0) {
       s.z = 1;
       st.push(s);
     },
-    rest = (G, c) => {
-      const from = G.kind === 'intro' ? Math.min(5, G.b * 0.55) : G.a + 0.35,
-        k = Math.max(1, Math.round((G.b - from) / 7));
-      for (let i = 0; i < k; i++) go({ kind: 'rest', t: from + ((G.b - from) * i) / k, sc: c, seed: G.n * 31 + i * 7, row: G.n + i });
-    };
+    rest = (R, c) => R.forEach(s => go({ ...s, sc: c }));
   for (const L of acts) {
     const c = L.sc,
       G0 = GAPS[0];
     if (!st.length && L[0].t > 1.2) {
       go({ kind: 'title', t: -1, sc: c, seed: seed0 + 3 });
-      if (G0 && G0.kind === 'intro' && G0.b > 9) rest(G0, c);
+      if (G0?.kind === 'intro') rest(restsOf(G0), c);
     }
     L.forEach((x, m) => {
       go(stopOf(x, c, m));
-      const G = GAPS.find(q => q.kind === 'mid' && Math.abs(q.a - x.end) < 0.2);
-      if (G) rest(G, c);
+      rest(restAfter(x), c);
     });
   }
-  const G = lastOf(GAPS),
+  const bye = endAt(),
     far = lastOf(st).x;
   planStar(seed0);
   st.forEach((s, i) => (s.set = dressSet(s, st[i - 1])));
-  if (G && G.kind === 'out') st.push({ kind: 'end', t: G.a + 0.3, sc: lastOf(sc), seed: seed0 + 9, x: far, y: lastOf(st).y, z: 1 });
+  if (bye != null) st.push({ kind: 'end', t: bye, sc: lastOf(sc), seed: seed0 + 9, x: far, y: lastOf(st).y, z: 1 });
   /* 每一幕从哪里到哪里；xa xb 是它的头一站和末一站 */
   sc.forEach((c, i) => {
     const A = st.filter(s => s.sc === c),
@@ -548,33 +562,36 @@ function planMural(acts, seed0) {
   const { st, sc } = world,
     c = sc[0],
     cells = new Map(),
-    n = new Set(acts.flat().map(x => x.plan.k)).size + 1,
+    G0 = GAPS[0],
+    intro = G0?.kind === 'intro' ? restsOf(G0) : [],
+    n = new Set(acts.flat().map(x => x.plan.k)).size + 1 + intro.length + acts.flat().flatMap(restAfter).length,
     cols = Math.ceil(Math.sqrt(n)),
     rows_ = Math.ceil(n / cols),
-    /* 站远了看全部 */
-    F = { x: ((cols - 1) / 2) * STEP, y: ((rows_ - 1) / 2) * STEP, z: Math.min(0.9, 0.97 / (Math.max(cols, rows_) * STEP)) },
     /* 最后一行没排满的几格，摆上唱到过的东西 */
     spare = Array.from({ length: cols * rows_ - n }, (_, i) => cellAt(n + i, cols));
-  st.push({ kind: 'title', t: -1, sc: c, seed: seed0 + 3, x: 0, y: 0, z: 1, s: 1 });
-  const G0 = GAPS[0];
-  if (G0 && G0.kind === 'intro' && G0.b > 7) st.push({ kind: 'look', t: G0.b * 0.5, sc: c, all: 1 });
+  /* 没人唱的时候也往隔壁走，不退远：退远了字小得看不清，还露出没唱到的空格 */
+  let used = 0;
+  const next = () => cellAt(used++, cols),
+    go = (s, [x, y]) => st.push(Object.assign(s, { x: x * STEP, y: y * STEP, z: 1 })),
+    rest = R => R.forEach(s => go({ ...s, sc: c }, next()));
+  go({ kind: 'title', t: -1, sc: c, seed: seed0 + 3, s: 1 }, next());
+  rest(intro);
   for (const L of acts)
     L.forEach(x => {
       const s = stopOf(x, c, cells.size),
         q = cells.get(x.plan.k);
       if (q) Object.assign(s, { first: q.s, s: q.s.s, set: q.s.set });
-      else cells.set(x.plan.k, { s, at: cellAt(cells.size + 1, cols) });
-      const [a, b] = cells.get(x.plan.k).at;
-      Object.assign(s, { x: a * STEP, y: b * STEP, z: 1 });
+      else cells.set(x.plan.k, { s, at: next() });
       if (!q) s.set = [];
-      st.push(s);
-      const G = GAPS.find(q => q.kind === 'mid' && Math.abs(q.a - x.end) < 0.2);
-      if (G) st.push({ kind: 'look', t: G.a + 0.35, sc: c, all: 1 });
+      go(s, cells.get(x.plan.k).at);
+      rest(restAfter(x));
     });
-  const G = lastOf(GAPS);
-  if (G && G.kind === 'out') st.push({ kind: 'end', t: G.a + 0.3, sc: c, seed: seed0 + 9 });
+  /* 片尾退到看得见最后那几句：三行三列，字还认得出来 */
+  const bye = endAt(),
+    last = st.findLast(s => s.kind === 'line'),
+    near_ = (v, n) => clamp(v, Math.min(1, (n - 1) / 2) * STEP, Math.max(n - 2, (n - 1) / 2) * STEP);
+  if (bye != null) st.push({ kind: 'end', t: bye, sc: c, seed: seed0 + 9, x: near_(last.x, cols), y: near_(last.y, rows_), z: Math.max(0.97 / (3 * STEP), Math.min(0.9, 0.97 / (Math.max(cols, rows_) * STEP))) });
   world.spare = spare.map(([x, y], i) => ({ kind: 'rest', x: x * STEP, y: y * STEP, sc: c, pics: [], set: [], seed: seed0 + 60 + i * 7, row: i, t: -9 }));
-  for (const s of st) if (s.all || s.kind === 'end') Object.assign(s, F);
   /* 唱过的那一格再唱到，垫的还是原来那块 */
   dealBacks(
     [...cells.values()].map(q => q.s),
@@ -589,7 +606,7 @@ function planMural(acts, seed0) {
     seen = new Set(),
     any = (A, v) => A[Math.floor(rnd(v) * A.length)],
     put = (id, sd, o) => id && world.dec.push({ id, n: id[0] === '#' ? 0 : flyOf(id, Math.floor(rnd(sd) * 4)), seed: sd, ...o });
-  for (const [a, b] of [[0, 0], ...[...cells.values()].map(q => q.at), ...spare])
+  for (const [a, b] of Array.from({ length: cols * rows_ }, (_, i) => cellAt(i, cols)))
     for (let i = -1; i < 2; i++)
       for (let j = -1; j < 2; j++) {
         const k = a + i / 2 + '|' + (b + j / 2),

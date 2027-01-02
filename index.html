@@ -27,7 +27,7 @@
             <button id="home" class="quiet">
               <img src="icon.svg" width="26" height="26" alt="">
               <span class="hn">歌词剪贴簿</span>
-              <span class="hb" data-i="back">我的项目</span>
+              <span class="hb" data-i="back" id="homeT">首页</span>
             </button>
           </h1>
           <button id="prjBtn" class="quiet" data-i="down" data-end popovertarget="mPrj" title="改名、以前的版本、复制、保存"><span id="prjN">项目</span></button>
@@ -206,7 +206,7 @@
                   <span></span>
                   <button>取消</button>
                 </div>
-                <p class="dim">写出来的是草稿，会有错字，下一步边听边改。歌只在你自己的设备上听，不会上传。</p>
+                <p class="dim"><span id="scrN"></span>歌只在你自己的设备上听，不会上传。</p>
               </div>
               <textarea id="lyr" aria-label="歌词" placeholder="把歌词粘贴到这里，一句一行。&#10;纯文字、LRC、SRT 都可以，网易云的 YRC、Apple Music 的 TTML 也行，带中文翻译的可以一起贴。"></textarea>
               <label class="f" id="multiRows" hidden>同一时间的多行字幕
@@ -658,13 +658,18 @@
           </div>
           <p class="dim" id="eNote"></p>
           <div data-for="video">
-            <h3>画面尺寸</h3>
-            <div class="opt four ratios" role="group" aria-label="画面尺寸"></div>
-            <p class="dim" id="eSum"></p>
+            <h3>发到哪儿</h3>
+            <div class="opt four ratios" role="group" aria-label="发到哪儿"></div>
+            <p class="dim" id="eSum"><span></span> <button id="eLess" class="link"></button></p>
           </div>
           <div data-for="video sub">
             <h3>做哪一段</h3>
-            <div class="seg" role="group" aria-label="导出多长">
+            <div class="row" id="rgSeg" hidden>
+              <span></span>
+              <span class="sp"></span>
+              <button>换一段或者做整首</button>
+            </div>
+            <div class="seg" id="rgS" role="group" aria-label="导出多长">
               <button id="rgAll">整首歌</button>
               <button id="rgClip">导出片段</button>
             </div>

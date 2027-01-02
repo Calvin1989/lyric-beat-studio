@@ -178,8 +178,9 @@ function drawWall(cx, cy, z) {
     }
 }
 /* 每一格后面垫的那块，以 (0,0) 为中心，r 是半径，c 颜色，e 第二种颜色，s 随手的数。返回要剪成什么形状 */
-const round = (r, s, n = 60) => {
-    const P = new Path2D();
+const round = (r, s) => {
+    const P = new Path2D(),
+      n = 60;
     for (let i = 0; i <= n; i++) P.lineTo(Math.cos((i / n) * 6.2832) * r * (1 + 0.01 * (rnd(s + (i % n)) - 0.5)), Math.sin((i / n) * 6.2832) * r * (1 + 0.01 * (rnd(s + (i % n)) - 0.5)));
     P.closePath();
     return P;

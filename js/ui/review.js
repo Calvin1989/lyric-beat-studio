@@ -54,7 +54,7 @@ function nextBad(hear = true) {
   return false;
 }
 /* 看过了，没问题。以后不再提这一条 */
-function passLine(next = true) {
+function passLine() {
   const x = cur(),
     K = badOf(sel);
   if (!x) return;
@@ -68,6 +68,6 @@ function passLine(next = true) {
   ]);
   if (seen.size) x.seen = [...seen].join();
   after();
-  if (next) nextBad();
+  nextBad();
 }
 bus.on('edited state times', review);

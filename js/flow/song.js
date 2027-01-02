@@ -70,7 +70,7 @@ async function loadSong({ f, tg, b }) {
   }
   setShow([]);
   if (!(await useBuffer(b))) return null;
-  if (again && !S.baked) settle(false);
+  if (again && !S.baked) settle();
   refresh();
   commit();
   tidyMedia();
@@ -116,7 +116,7 @@ function addAround(all, inn, d) {
     });
   });
   S.est = S.tune = S.lines.some(x => !x.heard);
-  settle(false);
+  settle();
   markChorus();
   if (cho.some(Boolean)) mine.forEach((x, k) => (x.cho = cho[k]));
   return true;
@@ -210,7 +210,7 @@ function loadLyrics(text, film, zhAs = S.zhAs, style = '', o = {}) {
     const n = M.redo.size,
       hear = n && canHear();
     if (n && !hear) guessTimes(S.lines, M.redo);
-    if ((n && !hear) || M.moved) settle(false);
+    if ((n && !hear) || M.moved) settle();
     else {
       build();
       bus.emit('settled');
@@ -244,7 +244,7 @@ function loadLyrics(text, film, zhAs = S.zhAs, style = '', o = {}) {
   firstLook(style);
   if (timed) {
     if (tooLong(L)) splitSections(L);
-    settle(false);
+    settle();
   }
   refresh();
   commit();
@@ -295,7 +295,7 @@ async function writeDown(langs, cut, style) {
     S.est = S.baked = false;
     splitSections(S.lines);
     firstLook(style);
-    settle(false);
+    settle();
     refresh();
     commit();
     bus.emit('words');
@@ -372,7 +372,7 @@ async function openDemo() {
   forgetSteps();
   if (!(await useBuffer(d.buffer))) return false;
   firstLook();
-  settle(false);
+  settle();
   refresh();
   commit();
   bus.emit('saved', '示例不会保存');
@@ -423,7 +423,7 @@ async function restore() {
     if (!f || f.name !== S.file || buf) return false;
     const b = await AC().decodeAudioData(await f.arrayBuffer());
     if (buf || S.file !== f.name || !(await useBuffer(b))) return false;
-    if (!S.baked && S.lines.some(x => x.t != null)) settle(false);
+    if (!S.baked && S.lines.some(x => x.t != null)) settle();
     keepLook();
     refresh();
     commit();
