@@ -1,13 +1,13 @@
 /* 内置示例：原创的文字和音乐 */
 const DEMO = [
-  ['The cat has taken my guitar', '猫拿走了我的吉他', 0],
-  ['The dog is driving in my car', '狗开着我的车出门了', 0],
-  ['A yellow bird is on the telephone', '黄色的小鸟在打电话', 1],
-  ['The lion rides the train alone', '狮子一个人坐火车', 1],
-  ['The moon fell in my coffee cup', '月亮掉进了我的咖啡杯', 2],
-  ['An elephant is waking up', '大象刚刚睡醒', 2],
-  ['So cut it out and paste it down', '剪下来，再贴上去', 3],
-  ['And send a flower to your town', '寄一朵花到你的城市', 3]
+  ['猫拿走了我的吉他', 0],
+  ['火车开过向日葵田', 0],
+  ['月亮掉进咖啡杯里', 1],
+  ['海边的灯塔亮了', 1],
+  ['鲸鱼游过了星河', 2],
+  ['蝴蝶停在玫瑰花上', 2],
+  ['把这一天剪下来', 3],
+  ['寄到你住的城市', 3]
 ];
 async function makeDemo() {
   const B = 60 / 104,
@@ -65,10 +65,10 @@ async function makeDemo() {
   }
   return {
     buffer: await o.startRendering(),
-    lines: DEMO.map(([text, tr, sc], i) => {
-      const n = toks(text).length,
-        s = 4 + i * 8;
-      return { text, tr, sec: sc, t: s * B, wt: Array.from({ length: n }, (_, k) => (s + k) * B), end: (s + 7.6) * B };
+    lines: DEMO.map(([text, sc], i) => {
+      const s = 4 + i * 8;
+      /* 半拍一个字，唱完停几拍 */
+      return { text, tr: '', sec: sc, t: s * B, wt: toks(text).map((_, k) => (s + k / 2) * B), end: (s + 7.6) * B };
     })
   };
 }

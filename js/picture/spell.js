@@ -342,9 +342,19 @@ function hotStuff(s, r, j) {
     v = (p && stuffOf(p, col, 'damask')) || stuffOf(null, col, 'damask');
   return v && { key: p && v.c?.width ? p.id + p.n : col, c: v.c || v, col: v.col };
 }
+/* 下一句一开口，上一句整个淡掉，不叠在一起；没人唱、片尾站远了看的时候再都回来 */
+function stillHere(s, t) {
+  const q = world.st[world.st.indexOf(s) + 1],
+    at = pen.at;
+  /* 整幅画铺开、站得很远看的时候，字都在 */
+  if (pen.flat || pen.far < 1 || q?.kind !== 'line') return 1;
+  return Math.max(1 - clamp((t - q.t + 0.22) / 0.22), at && at.kind !== 'line' && at.t > s.t ? clamp((t - at.t + at.lead) / 0.5) : 0);
+}
 function drawSpell(s, b, x, y, mw, mh, t) {
-  const c = spellRows(s, b, mw, mh);
+  const c = spellRows(s, b, mw, mh),
+    on = pen.warm ? 1 : stillHere(s, t);
   if (!c.R.length) return null;
+  if (on <= 0) return { w: c.w, h: c.h };
   const u = Math.min(cv.width, cv.height),
     m = g.getTransform(),
     plain = stuffOf(null, plainCol(), 'plaster'),
@@ -360,6 +370,7 @@ function drawSpell(s, b, x, y, mw, mh, t) {
     const o = r.hot ? hotStuff(s, r, j) : plain && { key: plainCol(), c: plain, col: plainCol() };
     if (!o) return;
     g.save();
+    g.globalAlpha *= on;
     g.translate(keep(x + r.x, r.w / 2), y + r.y);
     g.rotate(r.r + jig(s.seed + j, t, 0.006));
     if (r.hot && sung) {

@@ -439,9 +439,11 @@ function planWorld() {
     s.set ??= [];
     s.len = s.L ? s.L.end - s.t : (q ? q.t : dur) - s.t;
     /* 镜头提前多久动身：等上一句的最后一个词唱出来；tail 是开口以后还要走多久才停稳 */
-    const [stop, a, b] = S.mode === 'word' ? [0.5, 0.18, 0.6] : [0.12, 0.3, 1.25]; /* 逐词出现的，唱完整句多留一会儿再走 */
+    const [stop, a, b] = S.mode === 'word' ? [0.4, 0.2, 0.75] : [0.12, 0.3, 1.25]; /* 逐词出现的，唱完整句多留一会儿再走 */
     s.lead = !p ? 0 : clamp(s.t - (p.L ? lastOf(p.L.W).t + stop : p.t + 0.6), a, b);
     s.tail = clamp(s.len * 0.2, 0.32, 0.8);
+    /* 动身晚了，就边唱边走完，不急着赶 */
+    if (S.mode === 'word' && p) s.tail = Math.max(s.tail, Math.min(s.len * 0.4, 1.35 - s.lead));
   });
 }
 /* 这一句的那一站 */

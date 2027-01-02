@@ -5,7 +5,7 @@
      at 在哪儿唱（places.js 里的编号，或者自己的照片、视频），icon 贴哪张照片，shot 字怎么放，pos 在画面上挪过的位置；
      fix 人确认过，weak 没听清，heard 听准了的，hear 没对上时听到的字，wrote 是补上的、还没核对过，low 听写时没把握的字 { 第几个词: 备选的字 }
    draft 歌词是听写出来的、还没校对完；miss 听到在唱、歌词里却没有的地方，见 song/compare.js：{ a, b 从几秒到几秒, n 听到几个字, p 多大把握, L 该补的句子, no 人说过不是歌词 }
-   样子：style 哪种风格（styles.js），paper 哪种颜色（skins.js），空着就用这种风格自己的；mode 字怎么放，空着是拼在画里，word 唱一个词添一个词，拼成一句，sub 底部字幕，ktv 双行；
+   样子：style 哪种风格（styles.js），paper 哪种颜色（skins.js），空着就用这种风格自己的；mode 字怎么放，新项目用 word；空着是拼在画里，word 唱一个词添一个词，拼成一句，sub 底部字幕，ktv 双行；
    face 第几款字体，空着按风格配，size 字有多大，trOn 要不要译文，pen 要不要手绘线条，seed 一首歌一个数，定下同一种风格里用哪几样，换一批就加一，mine 抠好的自己的照片
    成片：ratio 画幅，clip 只导出哪一段，film 歌是从哪段视频里来的；
    outs 同一首歌存了哪几个成片版本，各记各的画幅、片段和样子，out 现在是第几个，见 flow/outs.js；
@@ -25,7 +25,7 @@ const blank = () => ({
   lines: [],
   draft: false,
   miss: [],
-  mode: '',
+  mode: 'word',
   style: '',
   paper: '',
   face: null,

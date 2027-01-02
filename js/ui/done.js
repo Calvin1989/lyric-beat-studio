@@ -66,6 +66,11 @@ function doneForm() {
   );
 }
 bus.on('step state bad edited refresh range', doneForm);
+bus.on('state', () => {
+  $('doneH').textContent = S.demo ? '这是示例' : '做好了，看一遍';
+  $('doneX').textContent = S.demo ? '用我的歌做一个' : '导出视频';
+  $('demoP').hidden = !S.demo;
+});
 bus.on('job', (s, v) => {
   $('doneJ').hidden = !s;
   $('doneJ').children[0].value = v;
@@ -73,7 +78,7 @@ bus.on('job', (s, v) => {
 });
 $('doneJ').lastElementChild.onclick = () => $('jobX').click();
 bus.on('state step', () => {
-  $('toDone').hidden = !onEdit() || S.plain || S.demo || !ready() || !!tap;
+  $('toDone').hidden = !onEdit() || S.plain || !ready() || !!tap;
   $('toDone').disabled = busy || working;
 });
 $('toDone').onclick = () => {
@@ -81,5 +86,6 @@ $('toDone').onclick = () => {
   setPlain(true);
   $('done').scrollTop = 0;
 };
-$('doneX').onclick = () => go('export');
+/* 看示例时，最要紧的是换成自己的歌 */
+$('doneX').onclick = () => (S.demo ? $('pickSong').click() : go('export'));
 $('doneE').onclick = () => openSide('list');

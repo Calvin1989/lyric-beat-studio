@@ -3,4 +3,5 @@ engine/*.js -text -diff linguist-vendored
 lib/*.js -text -diff linguist-vendored
 css/zh-*.css -text -diff linguist-vendored
 css/fonts.css -text -diff linguist-vendored
+dist/* linguist-generated
 licenses/** -text linguist-documentation

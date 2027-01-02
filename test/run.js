@@ -650,9 +650,9 @@ test('镜头从头到尾没有顿一下：相邻两帧走的快慢差不多，�
   $('var cv = { width: 1920, height: 1080 }');
   $(src.slice(src.indexOf('const spring'), src.indexOf('/* 纸面的颗粒')));
   $(src.slice(src.indexOf('function camAt'), src.indexOf('/* 大画上散着的')));
-  for (const id of ['travel', 'loud']) {
-    const V = $(`(draw(${JSON.stringify(SONG)}, '${id}'), Array.from({ length: 1500 }, (_, i) => { const a = camAt(4 + i / 60), b = camAt(4 + (i + 1) / 60); return Math.hypot(b.x - a.x, b.y - a.y) * 60; }))`);
-    same([id, V.filter((v, i) => i && Math.abs(v - V[i - 1]) > 0.12).length], [id, 0]);
+  for (const [id, mode] of [['travel', 'word'], ['loud', 'word'], ['travel', ''], ['loud', '']]) {
+    const V = $(`(S.mode = '${mode}', draw(${JSON.stringify(SONG)}, '${id}'), Array.from({ length: 1500 }, (_, i) => { const a = camAt(4 + i / 60), b = camAt(4 + (i + 1) / 60); return Math.hypot(b.x - a.x, b.y - a.y) * 60; }))`);
+    same([id + mode, V.filter((v, i) => i && Math.abs(v - V[i - 1]) > 0.12).length], [id + mode, 0]);
   }
 });
 test('声音的时钟 10 毫秒一跳，画面照样一帧一帧匀着走，也不会越走越偏', $ => {
@@ -704,7 +704,7 @@ test('实景素材：清单、文件、地方表、来源、小图对得上；�
 test('几个版本各有各的画幅、片段和样子，歌词共用一份', $ => {
   scene($, SONG);
   $(`put('${LRC}'); putOn(S, 'memory'); S.outs = [outNow(), outNow()]; turnOut(1); putOn(S, 'city'); S.mode = 'ktv'; S.ratio = 'v'; S.clip = { a: 8, b: 18 }`);
-  same($(`(turnOut(0), [S.style, S.mode, S.ratio, S.clip])`), ['memory', '', 'h', null]);
+  same($(`(turnOut(0), [S.style, S.mode, S.ratio, S.clip])`), ['memory', 'word', 'h', null]);
   $(`S.lines.splice(1, 1); S.size = 1.2`);
   same($(`(turnOut(1), [S.style, S.mode, S.ratio, S.clip, S.size, S.lines.length])`), ['city', 'ktv', 'v', { a: 8, b: 18 }, 1, 3]);
   same($(`(turnOut(0), S.size)`), 1.2);
@@ -802,18 +802,20 @@ test('发出去的消息都有人听，听的消息都有人发', () => {
     heard = pick(/\bbus\.on\('([^']+)'/g);
   same([[...sent].filter(x => !heard.has(x)), [...heard].filter(x => !sent.has(x))], [[], []]);
 });
-test('所有页面脚本可共存于一个全局作用域', () => {
-  const files = [...HTML.matchAll(/<script src="(js\/[^"]+)"/g)].map(m => m[1]);
-  if (!files.length) throw Error('没有找到脚本');
-  new vm.Script(files.map(f => fs.readFileSync(path.join(root,f),'utf8')).join('\n;\n'));
+test('页面用的合成文件是最新的，每个脚本都合进去了', () => {
+  const { jsFiles, pack } = require('../pack.js'),
+    P = pack();
+  new vm.Script(P['dist/app.js']);
+  same(walk(path.join(root, 'js')).map(f => path.relative(root, f).split(path.sep).join('/')).filter(f => !jsFiles.includes(f)), []);
+  const old = Object.keys(P).filter(f => !HTML.includes(`"${f}"`) || !fs.existsSync(path.join(root, f)) || fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '\n') !== P[f]);
+  if (old.length) throw Error(old.join('、') + ' 过期了，运行 node pack.js');
 });
-test('没有闲着的东西：每个文件都用上了，起了名字的函数、按钮、图片都有人用', () => {
+test('没有闲着的东西：起了名字的函数、按钮、图片都有人用', () => {
   const all = CODE.map(([, t]) => t).join('\n'),
     css = fs
       .readdirSync(path.join(root, 'css'))
       .map(f => fs.readFileSync(path.join(root, 'css', f), 'utf8'))
       .join('\n'),
-    files = walk(path.join(root, 'js')).map(f => path.relative(root, f).split(path.sep).join('/')),
     names = [...all.matchAll(/^(?:async )?(?:function|const|let) (\w+)/gm)].map(m => m[1]),
     ids = [...HTML.matchAll(/ id="([^"]+)"/g)].map(m => m[1]),
     count = (t, w) => t.split(new RegExp(`(?<![\\w$-])${w}(?![\\w-])`)).length - 1,
@@ -821,13 +823,12 @@ test('没有闲着的东西：每个文件都用上了，起了名字的函数�
     styles = [...fs.readFileSync(path.join(root, 'js/picture/styles.js'), 'utf8').matchAll(/\bid: '(\w+)'/g)].map(m => m[1] + '.webp');
   same(
     [
-      files.filter(f => !HTML.includes(`src="${f}"`)),
       names.filter(w => count(all, w) < 2),
       ids.filter(i => !i.startsWith('v-') && !count(all, i) && !css.includes('#' + i) && count(HTML, i) < 2),
       pics.filter(f => !HTML.includes('img/' + f) && !styles.includes(f)),
       styles.filter(f => !pics.includes(f))
     ],
-    [[], [], [], [], []]
+    [[], [], [], []]
   );
 });
 test('样式表里写的名字，页面或代码里都用得到', () => {

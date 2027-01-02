@@ -2,7 +2,7 @@
    engine 和 lib 很大又不常变：存一份，以后都用存的。换了模型就把 BIG 的编号加一。
    页面本身：每次先问有没有新的，问不到（断网）才用存的，所以更新以后刷新就是新版 */
 const BIG = 'lyric-big-1',
-  PAGE = 'lyric-page',
+  PAGE = 'lyric-page-2',
   /* 照片素材会越加越多，跟着页面一起更新；用到哪张存哪张 */
   isBig = p => /^(engine|lib(?!\/(?:cutouts|places)))\//.test(p);
 self.addEventListener('install', e => {
@@ -12,7 +12,7 @@ self.addEventListener('install', e => {
         c = await caches.open(PAGE),
         t = await r.clone().text();
       await c.put('./', r);
-      const L = [...t.matchAll(/(?:src|href)="((?:js|css|lib)\/[^"]+)"/g)].map(m => m[1]);
+      const L = [...t.matchAll(/(?:src|href)="((?:dist|css|lib)\/[^"]+)"/g)].map(m => m[1]);
       await Promise.all(
         [...L, 'manifest.webmanifest', 'icon.svg'].map(async u => {
           const q = await fetch(u, { cache: 'no-cache' });

@@ -4,7 +4,7 @@
 
 # Lyric Scrapbook
 
-Turn a song into one long picture. Add a song and its lyrics, and get a photo-collage lyric video.
+Add a song and get a photo-collage lyric video. Things you sing about appear in the picture, and words drop in one by one with the voice.
 
 [![Try it online](https://img.shields.io/badge/Try_it-online-555?labelColor=2347e0)](https://calvin1989.github.io/lyric-beat-studio/)
 [![Stars](https://img.shields.io/github/stars/Calvin1989/lyric-beat-studio?label=Stars&color=555&labelColor=555)](https://github.com/Calvin1989/lyric-beat-studio/stargazers)
@@ -13,9 +13,11 @@ Turn a song into one long picture. Add a song and its lyrics, and get a photo-co
 
 </div>
 
-<img src="docs/road.webp" width="100%" alt="One song as one long picture: savanna at night, fields, a beach, a city, tulips, snow and a reef, with one sky changing along the way">
+<img src="docs/demo.webp" width="100%" alt="A finished video: a lion walks in when it is sung, words drop in one by one and the camera keeps moving">
 
-That is a whole song. It is one connected picture: a single sky turns from night to morning, hills overlap, the ground never breaks, and the camera rises above the clouds or dives to the reef when the lyrics do. There are no cuts. At the end the camera pulls back to show everything it passed.
+Below is a whole song. It is one connected picture: a single sky turns from night to morning, hills overlap, the ground never breaks, and the camera rises above the clouds or dives to the reef when the lyrics do. There are no cuts. At the end the camera pulls back to show everything it passed.
+
+<img src="docs/road.webp" width="100%" alt="One song as one long picture: savanna at night, fields, a beach, a city, tulips, snow and a reef, with one sky changing along the way">
 
 Before it starts, it reads the lyrics and decides where this song should go, what to bring, which colors to use and how to write the words. A love song and a rap track do not come out looking the same.
 
@@ -51,7 +53,7 @@ Two songs in the same style still look different. Every style has several sets o
 
 When a key word is sung, a marker draws on the picture: a circle around the subject, a line under the words, a star in the corner. Cutouts come in different ways too. They pop, slide, swing or unfold.
 
-Colors can be changed separately: pop, retro, newspaper, late night, cream, ink and velvet. Words can be part of the picture, drop in one by one as they are sung until the line is complete, with key words cut from the material of the thing itself (fur for a lion, petals for a rose), sit at the bottom as subtitles, or run as two-line karaoke, over the same picture.
+Colors can be changed separately: pop, retro, newspaper, late night, cream, ink and velvet. By default words drop in one by one as they are sung until the line is complete, with key words cut from the material of the thing itself: fur for a lion, petals for a rose. They can also be written on signs, ribbons and envelopes, sit at the bottom as subtitles, or run as two-line karaoke, over the same picture.
 
 <img src="docs/word.webp" width="100%" alt="Words drop in one by one as they are sung and stay until the line is complete">
 

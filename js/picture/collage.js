@@ -97,7 +97,8 @@ function cornersOf(o, q) {
     xs = wide ? 0.415 : 0.37,
     top = wide ? 0.15 : 0.07,
     low = wide ? 0.82 : 0.9,
-    box = q ? [...q.B.map(b => [b.x, b.y, b.w, b.h]), ...q.H.slice(0, o.pics.length).map((b, n) => [b.x, b.mid || (q.air && !n) ? b.y : b.y - b.h / 2, b.w, b.h])] : [],
+    tr_ = q && o.L?.tr ? lastOf(q.B) : null,
+    box = q ? [...q.B.map(b => [b.x, b.y, b.w, b.h]), ...(tr_ ? [[tr_.x, tr_.y + tr_.h / 2 + 0.06, tr_.w, 0.12]] : []), ...q.H.slice(0, o.pics.length).map((b, n) => [b.x, b.mid || (q.air && !n) ? b.y : b.y - b.h / 2, b.w, b.h])] : [],
     over = ([x, y]) => box.reduce((a, b) => a + Math.max(0, b[2] / 2 + 0.06 - Math.abs(x - b[0])) * Math.max(0, b[3] / 2 + 0.08 - Math.abs(y - b[1])), 0);
   return [
     [k * xs, top],
@@ -106,7 +107,7 @@ function cornersOf(o, q) {
     [-k * xs, low]
   ].sort((a, b) => over(a) - over(b));
 }
-/* 从头跟到尾的那一样：总在画面的一角，镜头去下一站，它就先飞过去等着 */
+/* 从头跟到尾的那一样：总在画面的一角，镜头去下一站，它就先飞过去等着。画在字的后面，飞过去也挡不住歌词 */
 function drawStar(t, C) {
   const p = world.star;
   if (!p || pen.bare) return;
@@ -642,7 +643,7 @@ function stopsNear(C, t) {
   return [...M.values()];
 }
 /* 镜头在 C 这里看到的画。里面的 x 都按没放大时算，放大在外面统一做 */
-function drawStrip(C, t) {
+function drawStrip(C, t, star) {
   const W = cv.width,
     H = cv.height,
     road = world.kind === 'road',
@@ -680,6 +681,15 @@ function drawStrip(C, t) {
     else if (s.kind === 'rest') drawRest(s, X(s), t);
   });
   each(s => drawSet(s, X(s), C.x, t, true));
+  if (star) {
+    /* 它按画面算，不跟着镜头放大 */
+    g.save();
+    g.translate(W / 2, H / 2);
+    g.scale(1 / C.z, 1 / C.z);
+    g.translate(-W / 2, -H / 2);
+    drawStar(t, C);
+    g.restore();
+  }
   each(
     Object.assign(
       s => {
@@ -736,7 +746,7 @@ function collage(t) {
   /* 唱到副歌，跟着鼓点轻轻顶一下 */
   if (s.L && s.L.cho) C.z *= 1 + 0.014 * (b.i % 4 ? 0.3 : 1) * b.p;
   if (world.kind === 'mural') drawWall(C.x, C.y, C.z);
-  through(C, () => drawStrip(C, t));
+  through(C, () => drawStrip(C, t, true));
   /* 拖动用的框要跟着镜头的放大算 */
   if (pen.box) {
     const q = pen.box,
@@ -745,7 +755,6 @@ function collage(t) {
     pen.box = { ...q, x: fx(q.x), y: fy(q.y), w: q.w * C.z, h: q.h * C.z, cx: fx(q.cx), cy: fy(q.cy) };
   }
   falls(t);
-  drawStar(t, C);
   if (s.kind === 'end') drawBye(t - s.t - 0.8);
   if (!inPic()) rows(t);
   bindAll();

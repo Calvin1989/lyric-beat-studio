@@ -25,7 +25,7 @@ $('demoBtn').onclick = async () => {
   const ok = await openDemo().catch(() => false);
   $('demoBtn').disabled = false;
   if (!ok) return;
-  openSide('list');
+  showDone();
   start(0);
 };
 /* 退出示例：回到首页，自己的歌原样放回来 */

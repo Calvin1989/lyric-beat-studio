@@ -4,9 +4,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>歌词剪贴簿</title>
-    <meta name="description" content="放一首歌，读懂歌词，拼成一幅连着的照片长画，做成歌词视频。每首歌的风格都不一样，自动对好每个字的时间，没有歌词也能听一遍写出来。免费，全部在自己电脑上完成。">
-    <meta property="og:title" content="歌词剪贴簿：把一首歌，拼成一幅长画">
-    <meta property="og:description" content="先读懂歌词，再挑地方、道具和颜色，每首歌都不一样。每个字都踩着歌声出来。免费，不用注册，歌不会上传。">
+    <meta name="description" content="放一首歌，自动做成照片拼贴的歌词视频。读懂歌词再配画面，每首歌都不一样；字跟着歌声一个个出来，没有歌词也能听一遍写出来。免费，全部在自己电脑上完成。">
+    <meta property="og:title" content="歌词剪贴簿：放一首歌，自动做成歌词视频">
+    <meta property="og:description" content="照片拼贴风，读懂歌词再配画面，每首歌都不一样。字跟着歌声一个个出来。免费，不用注册，歌不会上传。">
     <meta property="og:type" content="website">
     <meta property="og:image" content="https://calvin1989.github.io/lyric-beat-studio/docs/social.jpg">
     <link rel="icon" href="icon.svg">
@@ -17,12 +17,7 @@
           localStorage.getItem('lyric-skin') || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');
       } catch (e) {}
     </script>
-    <link rel="stylesheet" href="css/base.css">
-    <link rel="stylesheet" href="css/layout.css">
-    <link rel="stylesheet" href="css/pages.css">
-    <link rel="stylesheet" href="css/style.css">
-    <link rel="stylesheet" href="css/motion.css">
-    <link rel="stylesheet" href="css/fonts.css">
+    <link rel="stylesheet" href="dist/app.css">
   </head>
   <body>
     <div class="app" id="app" data-page="boot" data-side="list">
@@ -73,8 +68,8 @@
           </div>
           <div id="hero" class="hero" hidden>
             <div class="ht">
-              <h2>把一首歌，拼成一幅长画</h2>
-              <p>它先读歌词，再决定去哪里、带什么、用什么颜色，每首歌都不一样。整首歌是连着的一幅画，镜头跟着歌往前走，不切换、不跳场，每个字都踩着歌声出来。</p>
+              <h2>放一首歌，自动做成歌词视频</h2>
+              <p>它读懂歌词，把照片剪下来拼成一幅连着的画，唱到什么就贴上什么，字跟着歌声一个个掉进来。每首歌做出来都不一样，做好就能导出发出去。</p>
               <div id="mkA">
                 <div id="mk">
                   <button id="pickSong" class="main" data-i="add">选一首歌或视频</button>
@@ -85,7 +80,7 @@
             </div>
             <div class="hv" id="demoA">
               <video id="heroV" src="img/hero.mp4" poster="img/hero.webp" muted loop playsinline aria-label="做好的歌词视频"></video>
-              <button id="demoBtn" data-i="play">打开示例看看</button>
+              <button id="demoBtn" data-i="play">看一个示例</button>
             </div>
           </div>
           <div>
@@ -530,7 +525,8 @@
 
       <!-- 成片：做好以后先看这里。换样子、换尺寸、导出，别的都在“细调”里 -->
       <aside id="done" aria-label="成片">
-        <h2>做好了，看一遍</h2>
+        <h2 id="doneH"></h2>
+        <p id="demoP" class="dim" hidden>歌词、音乐是原创的，画面是它读完歌词自己拼的。点下面的风格，看看同一首歌换个样子。</p>
         <div id="doneJ" hidden role="status">
           <progress max="1" value="0"></progress>
           <span></span>
@@ -942,122 +938,9 @@
     <input type="file" id="fPrj" hidden accept=".zip,application/zip">
     <input type="file" id="fLyr" hidden accept=".lrc,.srt,.vtt,.txt,.yrc,.ttml">
 
-    <script src="lib/mp4-muxer.js"></script>
-    <script src="lib/cutouts.js"></script>
-    <script src="lib/places.js"></script>
-
-    <script src="js/core/util.js"></script>
-    <script src="js/core/bus.js"></script>
-    <script src="js/core/state.js"></script>
-    <script src="js/core/player.js"></script>
-    <script src="js/core/keep.js"></script>
-    <script src="js/core/store.js"></script>
-    <script src="js/core/past.js"></script>
-    <script src="js/core/files.js"></script>
-    <script src="js/core/awake.js"></script>
-    <script src="js/core/offline.js"></script>
-
-    <script src="js/song/lyrics.js"></script>
-    <script src="js/song/formats.js"></script>
-    <script src="js/song/beats.js"></script>
-    <script src="js/song/sections.js"></script>
-    <script src="js/song/part.js"></script>
-    <script src="js/song/timing.js"></script>
-    <script src="js/song/edit.js"></script>
-    <script src="js/song/aligner-worker.js"></script>
-    <script src="js/song/scribe.js"></script>
-    <script src="js/song/compare.js"></script>
-    <script src="js/song/align.js"></script>
-    <script src="js/song/vocals.js"></script>
-    <script src="js/song/online.js"></script>
-    <script src="js/song/merge.js"></script>
-    <script src="js/song/subs.js"></script>
-    <script src="js/song/check.js"></script>
-
-    <script src="js/picture/pen.js"></script>
-    <script src="js/picture/pool.js"></script>
-    <script src="js/picture/color.js"></script>
-    <script src="js/picture/skins.js"></script>
-    <script src="js/picture/fonts.js"></script>
-    <script src="js/picture/place.js"></script>
-    <script src="js/picture/meaning.js"></script>
-    <script src="js/picture/cutouts.js"></script>
-    <script src="js/picture/places.js"></script>
-    <script src="js/picture/land.js"></script>
-    <script src="js/picture/styles.js"></script>
-    <script src="js/picture/world.js"></script>
-    <script src="js/picture/weather.js"></script>
-    <script src="js/picture/letters.js"></script>
-    <script src="js/picture/spell.js"></script>
-    <script src="js/picture/walls.js"></script>
-    <script src="js/picture/doodle.js"></script>
-    <script src="js/picture/collage.js"></script>
-    <script src="js/picture/scroll.js"></script>
-    <script src="js/picture/reel.js"></script>
-    <script src="js/picture/media.js"></script>
-    <script src="js/picture/rows.js"></script>
-    <script src="js/picture/frame.js"></script>
-    <script src="js/picture/snip.js"></script>
-    <script src="js/picture/peek.js"></script>
-    <script src="js/picture/clip.js"></script>
-    <script src="js/picture/export.js"></script>
-
-    <script src="js/flow/demo.js"></script>
-    <script src="js/flow/look.js"></script>
-    <script src="js/flow/outs.js"></script>
-    <script src="js/flow/song.js"></script>
-    <script src="js/flow/zip.js"></script>
-    <script src="js/flow/clean.js"></script>
-    <script src="js/flow/pack.js"></script>
-    <script src="js/flow/project.js"></script>
-    <script src="js/flow/shelf.js"></script>
-    <script src="js/flow/swap.js"></script>
-
-    <script src="js/ui/dom.js"></script>
-    <script src="js/ui/skin.js"></script>
-    <script src="js/ui/icons.js"></script>
-    <script src="js/ui/motion.js"></script>
-    <script src="js/ui/shell.js"></script>
-    <script src="js/ui/pick.js"></script>
-    <script src="js/ui/player.js"></script>
-    <script src="js/ui/vocals.js"></script>
-    <script src="js/ui/home.js"></script>
-    <script src="js/ui/mine.js"></script>
-    <script src="js/ui/part.js"></script>
-    <script src="js/ui/song.js"></script>
-    <script src="js/ui/intake.js"></script>
-    <script src="js/ui/online.js"></script>
-    <script src="js/ui/words.js"></script>
-    <script src="js/ui/review.js"></script>
-    <script src="js/ui/list.js"></script>
-    <script src="js/ui/linemenu.js"></script>
-    <script src="js/ui/find.js"></script>
-    <script src="js/ui/line.js"></script>
-    <script src="js/ui/tap.js"></script>
-    <script src="js/ui/timeline.js"></script>
-    <script src="js/ui/shots.js"></script>
-    <script src="js/ui/split.js"></script>
-    <script src="js/ui/minimap.js"></script>
-    <script src="js/ui/own.js"></script>
-    <script src="js/ui/pic.js"></script>
-    <script src="js/ui/spot.js"></script>
-    <script src="js/ui/looks.js"></script>
-    <script src="js/ui/type.js"></script>
-    <script src="js/ui/track.js"></script>
-    <script src="js/ui/ratio.js"></script>
-    <script src="js/ui/proof.js"></script>
-    <script src="js/ui/miss.js"></script>
-    <script src="js/ui/done.js"></script>
-    <script src="js/ui/choose.js"></script>
-    <script src="js/ui/range.js"></script>
-    <script src="js/ui/outs.js"></script>
-    <script src="js/ui/cover.js"></script>
-    <script src="js/ui/export.js"></script>
-    <script src="js/ui/project.js"></script>
-    <script src="js/ui/past.js"></script>
-    <script src="js/ui/two.js"></script>
-    <script src="js/ui/swap.js"></script>
-    <script src="js/ui/keys.js"></script>
-    <script src="js/ui/boot.js"></script>
+    <!-- 字体大，放在最后，先让人看到页面 -->
+    <link rel="stylesheet" href="css/fonts.css">
+    <!-- js/ 里的脚本合在一起，改了以后运行 node pack.js -->
+    <script src="dist/app.js"></script>
   </body>
 </html>

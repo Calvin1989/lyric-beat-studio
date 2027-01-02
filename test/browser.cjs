@@ -67,7 +67,7 @@ async function run() {
     await p.click('#styles [data-v=memory]');
     await p.click('#skins [data-v=news]');
     await p.click('#modes [data-v=ktv]');
-    assert.deepEqual(await p.evaluate(() => [S.style,S.paper,S.mode,S.outs[0].look.style,S.outs[0].look.mode]),['memory','news','ktv','garden','']);
+    assert.deepEqual(await p.evaluate(() => [S.style,S.paper,S.mode,S.outs[0].look.style,S.outs[0].look.mode]),['memory','news','ktv','garden','word']);
     /* 项目存成文件，再打开 */
     const project = p.waitForEvent('download');
     await click('prjBtn');
