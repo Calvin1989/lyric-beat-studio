@@ -424,3 +424,6 @@
 | vase | 4 | https://commons.wikimedia.org/wiki/File:Portland_Vase,_Josiah_Wedgwood_%26_Sons,_c._1795,_No._9_of_a_limited_edition,_blue-black_and_white_jasperware,_view_1_-_Fogg_Art_Museum,_Harvard_University_-_DSC01276_resized_white-balanced_white_bg.png |
 | lemon | 1 | https://commons.wikimedia.org/wiki/File:Ripe_lemon,_sliced_in_half,_on_a_marble_table_(cropped).jpg |
 | heels | 1 | https://commons.wikimedia.org/wiki/File:Women%27s_shoes_by_Hoppe,_London_England,_1790-1805,_stencilled_kid_leather_-_Patricia_Harris_Gallery_of_Textiles_%26_Costume,_Royal_Ontario_Museum_-_DSC09457.JPG |
+| pistol | 1 | https://commons.wikimedia.org/wiki/File:Flintlock_Pistol_MET_LC-19_53_60-004.jpg |
+| pistol | 2 | https://commons.wikimedia.org/wiki/File:Snaphance_Flintlock_Pistol_Made_for_Wilhelm,_Duke_of_Kurland_MET_sfrl46.105_136719.jpg |
+| pistol | 3 | https://commons.wikimedia.org/wiki/File:Inverted_Flintlock_Pistol_MET_LC-19_53_49-037.jpg |

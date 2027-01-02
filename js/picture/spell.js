@@ -44,6 +44,15 @@ const SPELLS = {
       { x: -p.s * 0.33, y: p.gy + 0.05, w: 0.17, h: 0.2 },
       { x: p.s * 0.33, y: p.gy + 0.06, w: 0.16, h: 0.19 }
     ]
+  }),
+  /* 字绕着主角写一圈 */
+  orbit: p => ({
+    B: [{ x: 0, y: p.wide ? 0.53 : 0.47, w: 0.5, h: 0.5 }],
+    H: [
+      { x: 0, y: p.wide ? 0.53 : 0.47, w: p.wide ? 0.36 : 0.56, h: p.wide ? 0.44 : 0.3, mid: 1 },
+      { x: -p.s * 0.35, y: p.gy + 0.04, w: 0.2, h: 0.26 },
+      { x: p.s * 0.36, y: p.gy + 0.05, w: 0.18, h: 0.22 }
+    ]
   })
 };
 /* 一句分成几组词。认出了照片的那个词要整个在一组里，不能拆开，也不和旁边的并在一起；只有“的、了”能跟着它 */
@@ -66,22 +75,31 @@ function groupsOf(s) {
 }
 /* 这一句用哪种摆法 */
 function spellForm(s) {
-  const n = groupsOf(s).length;
+  const n = groupsOf(s).length,
+    act = actOf(s);
   if (!s.pics[0]) return 'top';
+  /* 主角自己当了字母，就不再单独站着；字占满画面 */
+  if (act?.own) return 'big';
+  if (act?.kind === 'orbit') return 'orbit';
+  /* 喷字的站一边，字在另一边，看得出是它喷的 */
+  if (act?.kind === 'shoot') return wideNow() ? 'side' : 'top';
   const A = wideNow() ? (n > 3 ? ['side', 'ring', 'flank', 'side'] : ['side', 'top']) : n > 3 ? ['top', 'ring'] : ['top'];
   return A[s.seed % A.length];
 }
 function spellPlan(q, s) {
-  const r = SPELLS[spellForm(s)](q);
-  if (!s.pics[0]) r.B = [{ x: 0, y: q.wide ? 0.44 : 0.4, w: 0.86, h: q.wide ? 0.62 : 0.4 }];
-  return { ...r, B: r.B.map((b, n) => ({ ...b, how: 'spell', n, of: r.B.length })) };
+  const f = spellForm(s),
+    r = SPELLS[f === 'big' ? 'top' : f](q);
+  if (!s.pics[0] || f === 'big') r.B = [{ x: 0, y: q.wide ? 0.44 : 0.4, w: 0.86, h: q.wide ? 0.62 : 0.4 }];
+  return { ...r, gone: f === 'big', B: r.B.map((b, n) => ({ ...b, how: f === 'orbit' ? 'orbit' : 'spell', n, of: r.B.length })) };
 }
 /* 哪几组是重点：先是唱到了照片的，再是这一句最要紧的那个词。最多两组，全是重点就等于没有重点 */
 function hotIn(s, A) {
   const has = (p, f) => p.some(f),
     [a, n] = s.key,
     K = s.L.W.slice(a, a + n),
-    pic_ = A.filter(p => has(p, w => s.pics.some(q => q.w === w.t))),
+    act = actOf(s),
+    key_ = act?.kind === 'swap' ? s.L.W[act.w] : null,
+    pic_ = A.filter(p => has(p, w => w === key_ || s.pics.some(q => q.w === w.t))).sort((p, q) => q.includes(key_) - p.includes(key_)),
     R = [...pic_, ...A.filter(p => !pic_.includes(p) && has(p, w => K.includes(w)))];
   return new Set(R.slice(0, A.length > 2 ? 2 : 1));
 }
@@ -90,8 +108,11 @@ function spellRows(s, b, mw, mh) {
   const key = ['SP', s.L.i, b.n, b.of, mw | 0, mh | 0, cv.width, cv.height, S.size, s.seed, fontKey()].join('|'),
     had = cache.get(key);
   if (had) return had;
-  const A = groupsOf(s),
-    hot = hotIn(s, A),
+  const act = actOf(s),
+    all_ = groupsOf(s),
+    /* 写在图上的那个词不排进来 */
+    A = act?.kind === 'face' ? all_.slice(0, -1) : all_,
+    hot = hotIn(s, all_),
     cx = s.L.W.some(w => isC(w.w)),
     u = Math.min(cv.width, cv.height),
     /* 分两块的：前一半、后一半，按字数分 */
@@ -105,6 +126,7 @@ function spellRows(s, b, mw, mh) {
   });
   g.save();
   g.font = font(100, cx);
+  g.textBaseline = 'middle';
   /* 一组词在字号 100 时，每个字母在哪 */
   const M = G.map(p => {
     let x = 0;
@@ -115,12 +137,32 @@ function spellRows(s, b, mw, mh) {
         nx = s.L.W[s.L.W.indexOf(w) + 1],
         /* 英文的字母跟着这个词唱的长短，一个个出来 */
         len = clamp((nx ? nx.t : s.L.end) - w.t, 0.1, 0.55) * 0.62;
+      const sw = act?.kind === 'swap' && s.L.W[act.w] === w ? act : null;
+      let more = 0;
       C.forEach((ch, k) => {
         const l = g.measureText(C.slice(0, k).join('')).width,
-          r = g.measureText(C.slice(0, k + 1).join('')).width;
-        L.push({ ch, x: x + (l + r) / 2, t: w.t + (len * k) / C.length });
+          r = g.measureText(C.slice(0, k + 1).join('')).width,
+          at = w.t + (len * k * (sw ? 0.7 : 1)) / C.length;
+        if (sw && k >= sw.at && k < sw.at + sw.n) {
+          if (k > sw.at) return;
+          /* 图和它顶替的字母差不多高，宽多少就让出多少 */
+          const r2 = g.measureText(C.slice(0, k + sw.n).join('')).width,
+            m = g.measureText(ch),
+            as = aspectOf(sw.p),
+            /* oo 用圆的东西顶，就放两个 */
+            two = sw.n > 1 && as < 1.7 ? 2 : 1,
+            tall = cx ? 104 : Math.max(m.actualBoundingBoxAscent + m.actualBoundingBoxDescent, 30),
+            h = as > 1.7 ? ((r2 - l) * 1.3) / as : tall * (as < 0.6 ? 1.5 : cx && as > 1.15 ? 1.08 : 1.3),
+            q = Math.max(h * as * 0.94, cx ? 0 : 20);
+          /* 等这个词别的字母都到了，它最后砸下来 */
+          for (let j = 0; j < two; j++)
+            L.push({ ch: '', pic: sw.p, of: s.L.i, h, x: x + l + q * (j + 0.5), dy: cx ? 0 : (m.actualBoundingBoxDescent - m.actualBoundingBoxAscent) / 2, t: (cx ? (nx?.gl ? nx.t : w.t) : w.t + len * 0.7) + 0.06 + j * 0.1 });
+          more = q * two - (r2 - l);
+          return;
+        }
+        L.push({ ch, x: x + more + (l + r) / 2, t: at });
       });
-      x += g.measureText(w.w).width + 3;
+      x += more + g.measureText(w.w).width + 3;
     });
     return { p, L, w: x, hot: hot.has(p) };
   });
@@ -128,7 +170,8 @@ function spellRows(s, b, mw, mh) {
   /* 排成行：地方高，重点词就自己一行；地方扁，大字小字排在同一行，底边对齐 */
   const gap = cx ? 16 : 30,
     big = M.some(m => m.hot && m.w > 620) ? 1.25 : 1.6,
-    k = m => (m.hot ? big : 1),
+    /* 主角当了字母的那个词最大 */
+    k = m => (act?.own && m.L.some(l => l.pic) ? (m.w > 620 ? 1.9 : 2.5) : m.hot ? big : 1),
     lay = (cap, mix) => {
       const R = [];
       for (const m of M) {
@@ -142,10 +185,10 @@ function spellRows(s, b, mw, mh) {
         } else R.push({ hot: m.hot, k: k(m), w, M: [[m, 0]] });
       }
       const tall = R.reduce((a, r) => a + r.k * 1.12, 0),
-        z = Math.min(mh / tall, u * 0.17 * S.size, ...R.map(r => (mw / r.w) * 100));
+        z = Math.min(mh / tall, u * (act?.own ? 0.2 : 0.17) * S.size, ...R.map(r => (mw / r.w) * 100));
       return { R, tall, z, v: z * (mix ? 0.82 : 1) };
     },
-    { R, tall, z } = [360, 520, 760, 1100].flatMap(c => [lay(c, false), lay(c, true)]).sort((a, c) => c.v - a.v)[0];
+    { R, tall, z } = [360, 520, 760, 1100].flatMap(c => [lay(c, false), ...(act?.own ? [] : [lay(c, true)])]).sort((a, c) => c.v - a.v)[0];
   let y = -tall / 2,
     n = b.n * 40;
   const out_ = [];
@@ -166,13 +209,16 @@ function spellRows(s, b, mw, mh) {
         y: (y - k(m) * 0.56 - (r.k - k(m)) * 0.1) * z,
         r: (rnd(s.seed + n * 5) - 0.5) * 0.05,
         word: m.p,
+        move: moveOf(m.p),
+        end: Math.max(...m.L.map(l => l.t)) + 0.2,
         L: m.L.map(l => {
           n++;
           return {
             ...l,
             n,
             x: ((l.x - m.w / 2) * q) / 100,
-            y: (Math.sin(n * 0.85 + s.seed) * 0.035 + (rnd(s.seed + n * 3) - 0.5) * 0.05) * q,
+            y: (Math.sin(n * 0.85 + s.seed) * 0.035 + (rnd(s.seed + n * 3) - 0.5) * 0.05 + (l.dy || 0) / 100) * q,
+            h: ((l.h || 0) * q) / 100,
             r: (rnd(s.seed + n * 9) - 0.5) * 0.13,
             k: 1 + (rnd(s.seed + n * 11) - 0.5) * 0.1
           };
@@ -357,6 +403,9 @@ function drawSpell(s, b, x, y, mw, mh, t) {
   if (on <= 0) return { w: c.w, h: c.h };
   const u = Math.min(cv.width, cv.height),
     m = g.getTransform(),
+    act = actOf(s),
+    X = x - b.x * cv.width,
+    gun = act?.kind === 'shoot' ? mouthAt(s, planOf(s), X) : null,
     plain = stuffOf(null, plainCol(), 'plaster'),
     /* 大画上再唱到同一句：上次的字先淡掉，再重新拼 */
     old = s.first ? 1 - clamp((t - s.t + s.lead) / 0.25) : 0,
@@ -366,32 +415,180 @@ function drawSpell(s, b, x, y, mw, mh, t) {
       const d = half + u * 0.04;
       return !pen.flat && t < s.t + s.tail && d * 2 * m.a < cv.width ? clamp(v, -m.e / m.a + d, (cv.width - m.e) / m.a - d) : v;
     };
+  g.save();
+  g.globalAlpha *= on;
+  if (gun && !b.n) for (const p of groupsOf(s)) drawFlash(gun.mx, gun.my, u, t - p[0].t, s.seed + p[0].t);
   c.R.forEach((r, j) => {
     const o = r.hot ? hotStuff(s, r, j) : plain && { key: plainCol(), c: plain, col: plainCol() };
     if (!o) return;
+    const rx = keep(x + r.x, r.w / 2),
+      ry = y + r.y,
+      row = () => r.L.forEach((l, i) => drawLetter(r, l, i, o, c.cx, t, old, gun && [gun.mx - rx, gun.my - ry]));
     g.save();
-    g.globalAlpha *= on;
-    g.translate(keep(x + r.x, r.w / 2), y + r.y);
+    g.translate(rx, ry);
     g.rotate(r.r + jig(s.seed + j, t, 0.006));
+    if (r.move === 'run') {
+      /* 往前倾着，一冲一冲的 */
+      g.translate(Math.sin(t * 7) * r.z * 0.03, 0);
+      g.transform(1, 0, -0.2 * ease(clamp((t - r.end) / 0.3)), 1, 0, 0);
+    }
     if (r.hot && sung) {
       const k = 1 + 0.035 * pen.beat.p;
       g.scale(k, k);
     }
-    for (const l of r.L) {
-      const late = t < l.t,
-        a = late ? 9 : t - l.t;
-      if (late && !old) continue;
-      const B = letterOf(l.ch, r.z, c.cx, o, l.n);
-      if (!B) continue;
-      /* 一个从上面掉下来，下一个从下面弹上来 */
-      const e = 1 - spring(a),
-        d = l.n % 3 ? -1 : 1;
-      g.save();
-      g.globalAlpha *= late ? old : clamp(a / 0.07);
-      putBit(B, r.z, l.x, l.y + d * e * r.z * 0.55, l.r + e * 0.7 * (l.n % 2 ? 1 : -1) + jig(l.n, t, 0.012), l.k * (1 - 0.5 * e));
-      g.restore();
-    }
+    const gap = r.move === 'cut' ? out(clamp((t - r.end - 0.1) / 0.22)) : 0;
+    if (gap > 0)
+      /* 斜着一刀，上下两半错开 */
+      for (const d of [-1, 1]) {
+        const w = r.w / 2 + r.z,
+          k = r.z * 0.12;
+        g.save();
+        g.translate(d * gap * r.z * 0.11, d * gap * r.z * 0.035);
+        g.beginPath();
+        g.moveTo(-w, k);
+        g.lineTo(w, -k);
+        g.lineTo(w, d * r.z * 2);
+        g.lineTo(-w, d * r.z * 2);
+        g.clip();
+        row();
+        g.restore();
+      }
+    else row();
     g.restore();
   });
+  if (act?.kind === 'face') drawFace(s, X, t, old);
+  g.restore();
   return { w: c.w, h: c.h };
+}
+/* 画一个字母，坐标以这组词的正中为准。gun 是喷字的口子在哪儿 */
+function drawLetter(r, l, i, o, cx, t, old, gun) {
+  const late = t < l.t,
+    a = late ? 9 : t - l.t;
+  if (late && !old) return;
+  g.save();
+  g.globalAlpha *= late ? old : clamp(a / 0.07);
+  if (l.pic) {
+    /* 当字母的图：从上面砸下来，压扁一下 */
+    const k = stickerOf(l.pic, l.h),
+      f = clamp(a / 0.2),
+      b = Math.max(0, a - 0.2),
+      q = a > 0.2 ? 0.16 * Math.exp(-b * 9) * Math.cos(b * 28) : 0;
+    if (k) {
+      g.translate(l.x, l.y - (1 - f * f) * r.z * 2.2);
+      g.rotate((1 - f) * 0.5 + l.r * 0.5 + jig(l.n, t, 0.02));
+      g.scale(1 + q, 1 - q);
+      stick(k, 0, 0);
+      noteHit(l.of, 'swap', 0, 0, l.h * aspectOf(l.pic), l.h);
+    }
+    g.restore();
+    return;
+  }
+  const B = letterOf(l.ch, r.z, cx, o, l.n);
+  if (B) {
+    /* 旁边砸下来一张图，被撞歪，再晃回来 */
+    const at = r.L.findIndex(q => q.pic),
+      b = at < 0 ? -1 : t - r.L[at].t - 0.18,
+      far = b > 0 ? (i < at ? -1 : 1) / (1 + Math.abs(i - at) * 0.5) : 0,
+      [mx, my, mr] = r.move ? moved(r.move, t - r.end, i, r.z, t) : [0, 0, 0],
+      X = l.x + mx + far * Math.exp(-b * 7) * r.z * 0.16,
+      Y = l.y + my,
+      R = l.r + mr + far * 0.5 * Math.exp(-b * 5) * Math.cos(b * 16) + jig(l.n, t, 0.012);
+    if (gun) {
+      const f = 1 - (1 - clamp(a / 0.24)) ** 3;
+      putBit(B, r.z, gun[0] + (X - gun[0]) * f, gun[1] + (Y - gun[1]) * f - Math.sin(Math.PI * f) * r.z * 0.3, R + (1 - f) * 1.8 * (l.n % 2 ? 1 : -1), l.k * (0.15 + 0.85 * f + 0.12 * Math.sin(Math.PI * clamp((a - 0.18) / 0.2))));
+    } else {
+      /* 一个从上面掉下来，下一个从下面弹上来 */
+      const e = 1 - spring(a);
+      putBit(B, r.z, X, Y + (l.n % 3 ? -1 : 1) * e * r.z * 0.55, R + e * 0.7 * (l.n % 2 ? 1 : -1), l.k * (1 - 0.5 * e));
+    }
+  }
+  g.restore();
+}
+/* 一串词里每个字、每个英文字母：[{ ch, x 在字号 100 时的位置, t 什么时候来, p 哪一组 }] */
+function oneRow(s, P, key) {
+  const id = [key, s.L.i, fontKey()].join('|'),
+    had = cache.get(id);
+  if (had) return had;
+  const cx = s.L.W.some(w => isC(w.w)),
+    L = [];
+  let x = 0;
+  g.save();
+  g.font = font(100, cx);
+  P.forEach((p, j) => {
+    if (j) x += cx ? 20 : 30;
+    p.forEach((w, i) => {
+      if (i && w.sp) x += 26;
+      const C = [...w.w];
+      C.forEach((ch, k) => {
+        const q = g.measureText(ch).width;
+        L.push({ ch, x: x + q / 2, t: w.t + (k / C.length) * 0.25, p, n: L.length });
+        x += q + 2;
+      });
+    });
+  });
+  g.restore();
+  const r = { L, w: x, cx };
+  cache.set(id, r);
+  return r;
+}
+/* 绕着主角写一圈，从左上往右上，越长绕得越多 */
+function drawOrbit(s, b, x, y, t) {
+  const on = pen.warm ? 1 : stillHere(s, t),
+    u = Math.min(cv.width, cv.height),
+    A = groupsOf(s),
+    hot = hotIn(s, A),
+    c = oneRow(s, A, 'OB'),
+    a = mainAt(s, planOf(s), x - b.x * cv.width),
+    r0 = Math.max(a.h, Math.min(a.w, a.h * 1.25)) / 2,
+    old = s.first ? 1 - clamp((t - s.t + s.lead) / 0.25) : 0;
+  let z = u * 0.15 * S.size;
+  /* 最多绕大半圈 */
+  while (z > u * 0.05 && (c.w * z) / 100 > (r0 + z * 0.72) * 5) z *= 0.94;
+  const R = r0 + z * 0.72,
+    plain = stuffOf(null, plainCol(), 'plaster'),
+    turn = Math.sin(t * 0.5 + s.seed) * 0.05;
+  g.save();
+  g.globalAlpha *= on;
+  if (on > 0)
+    for (const l of c.L) {
+      const late = t < l.t,
+        q = late ? 9 : t - l.t;
+      if (late && !old) continue;
+      const o = hot.has(l.p) ? hotStuff(s, { word: l.p }, 0) : plain && { key: plainCol(), c: plain, col: plainCol() },
+        B = o && letterOf(l.ch, z, c.cx, o, l.n);
+      if (!B) continue;
+      const v = ((l.x - c.w / 2) * z) / 100 / R + turn,
+        e = 1 - spring(q);
+      g.save();
+      g.globalAlpha *= late ? old : clamp(q / 0.07);
+      g.translate(a.x, a.y);
+      g.rotate(v);
+      putBit(B, z, 0, -R - e * z * 0.6, (rnd(s.seed + l.n * 9) - 0.5) * 0.1 + e * 0.5, 1 - 0.5 * e);
+      g.restore();
+    }
+  g.restore();
+  return { w: R * 2 + z, h: R * 2 + z };
+}
+/* 最后那个词写在主角身上 */
+function drawFace(s, X, t, old) {
+  const p = lastOf(groupsOf(s)),
+    a = mainAt(s, planOf(s), X),
+    /* 带底座的地球仪，球在上半截 */
+    f = s.pics[0].id === 'globe' && a.w < a.h * 0.85 ? [0, -0.18, 0.7] : FACES[s.pics[0].id],
+    c = oneRow(s, [p], 'FC'),
+    z = Math.min(((a.w * f[2]) / c.w) * 100, a.h * 0.36, Math.min(cv.width, cv.height) * 0.26),
+    o = hotStuff({ ...s, pics: [] }, { word: p }, 0);
+  if (!o) return;
+  for (const l of c.L) {
+    const late = t < l.t,
+      q = late ? 9 : t - l.t,
+      B = (!late || old) && letterOf(l.ch, z, c.cx, o, l.n);
+    if (!B) continue;
+    /* 像盖章一样按上去 */
+    const k = 1 + 0.9 * (1 - ease(clamp(q / 0.16)));
+    g.save();
+    g.globalAlpha *= late ? old : clamp(q / 0.07);
+    putBit(B, z, a.x + f[0] * a.w + ((l.x - c.w / 2) * z) / 100, a.y + f[1] * a.h + Math.sin(l.n * 1.3) * z * 0.03, (rnd(s.seed + l.n * 9) - 0.5) * 0.12, k);
+    g.restore();
+  }
 }

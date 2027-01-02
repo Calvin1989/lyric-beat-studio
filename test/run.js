@@ -538,7 +538,7 @@ const lib = f => fs.readFileSync(path.join(root, 'lib', f + '.js'), 'utf8'),
     $(`var addScript = () => {}, MEDIA = {}, pen = { peek: true }, FONTS = [1, 2, 3, 4, 5], SIZES = { h: 1, v: 1, p: 1, s: 1 };
       ${lib('cutouts')}
       ${lib('places')}
-      ${['pool', 'color', 'skins', 'cutouts', 'places', 'land', 'styles', 'world', 'weather', 'walls', 'doodle'].map(f => source('picture/' + f)).join('\n')}
+      ${['pool', 'color', 'skins', 'cutouts', 'places', 'land', 'styles', 'world', 'weather', 'walls', 'doodle', 'play'].map(f => source('picture/' + f)).join('\n')}
       ${['look', 'outs', 'clean'].map(f => source('flow/' + f)).join('\n')}
       var draw = (L, style) => { S.lines = L.map((text, i) => ({ text, tr: '', t: 6 + i * 3, sec: Math.floor(i / 6) })); putOn(S, style); build(); };
       draw(${JSON.stringify(L)}, ${JSON.stringify(style)})`);
@@ -592,6 +592,67 @@ test('逐词出现：中文按词、英文按单词；“的”“了”跟着�
   for (const [A, whole, order] of G) same([A.join(''), order], [whole, true]);
   same(G[2][0].slice(0, 1), ['狮子']);
 });
+test('字和图互动：英文换字母、中文换字、枪会喷字；不连着用同一种；关掉就没有；人指定的照着来', $ => {
+  scene($, SONG);
+  $(`var cache = new Map(); ${source('picture/letters')}; ${source('picture/spell')}`);
+  const A = L => {
+    $(`draw(${JSON.stringify(L)}, 'travel')`);
+    return $(`world.st.filter(s => s.kind === 'line').map(s => [swapAt(s)?.p.id, s.L.W[swapAt(s)?.w]?.w, actOf(s)?.kind])`);
+  };
+  const E = A(['I like your look', 'love me tonight', 'kill me with a knife', '月亮掉进海里', '我爱你', '随便说说的话', 'gun in my hand bang bang']);
+  same(E.map(x => x[0]), ['sunglasses', 'rose', 'sword', 'moon', 'rose', null, null].map(x => x ?? undefined));
+  same([E[0][1], E[1][1], E[3][1], E[4][1], E[6][2]], ['look', 'love', '月', '爱', 'shoot']);
+  const many = A(Array.from({ length: 30 }, (_, i) => ['love me now', '月亮出来了', 'look at me', '星星亮了'][i % 4] + ' '.repeat(i % 3) + 'abcdefghij'[i % 10]));
+  same(many.filter((x, i) => i > 1 && x[2] && x[2] === many[i - 1][2] && x[2] === many[i - 2][2]).length < 12, true);
+  same(A(['火车开过田野', '平常的日子里']).map(x => x[0]), [undefined, undefined]);
+  /* 换掉一个字母，别的字一个不少 */
+  same($(`(S.play = false, draw(['I like your look', '月亮'], 'travel'), world.st.filter(s => s.kind === 'line').map(s => actOf(s)))`), [null, null]);
+  same($(`(S.lines[0].act = 'swap', build(), actOf(world.st.find(s => s.kind === 'line')).kind)`), 'swap');
+});
+test('歌词贴整首、只做一段：听得出唱的是第几句到第几句；没人唱的说得出来', $ => {
+  const ws = 'one two three four five six seven eight nine ten'.split(' '),
+    tokens = [...ws.map(w => '▁' + w), '<blk>'],
+    lines = [['one', 'two'], ['three', 'four'], ['five', 'six'], ['seven'], ['three', 'four'], ['nine', 'ten']],
+    c = vm.createContext({ console, TextDecoder, TextEncoder, setTimeout, clearTimeout, self: {}, ort: { env: { wasm: {} } } }),
+    got = [];
+  c.self.postMessage = d => got.push(d);
+  vm.runInContext(source('song/aligner-worker') + ';eval(ALIGNER_SRC)', c);
+  const ask = data => (c.self.onmessage({ data }), got.pop()),
+    /* 这一段里唱的是第 3 到第 5 句 */
+    hits = ['five', 'six', 'seven', 'three', 'four'].map((w, i) => [20 + i * 18, { [ws.indexOf(w)]: 0.9 }]),
+    M = $(heardAs(tokens, 10, 125, hits));
+  ask({ type: 'init', tokens });
+  ask({ type: 'recall', key: 1, T: M.T, lp: Uint8Array.from(M.lp).buffer, langs: 'en' });
+  const q = ask({ type: 'where', key: 1, lines });
+  same([q.i, q.j, q.v > 2], [2, 4, true]);
+  const N = $(heardAs(tokens, 10, 125, []));
+  ask({ type: 'recall', key: 2, T: N.T, lp: Uint8Array.from(N.lp).buffer, langs: 'en' });
+  same(ask({ type: 'where', key: 2, lines }).v < 2, true);
+  $(`var canKeep = true, bits = () => {}, fft = () => {}, ENGINE = {}; ${source('song/align')}`);
+  same($(`(dur = 30, [[], [{ p: 0.1 }, { p: 0.4 }, { p: 0.4 }, { p: 0.4 }], Array(5).fill({ p: 0.45 }), Array(4).fill({ p: 0.9 })].map(noVoice))`), [true, true, false, false]);
+});
+test('自己换图：后面几样也能换、能去掉；哪个字换成哪张图照人的来；字改过就不算；存得住、坏的不要', $ => {
+  scene($, SONG);
+  $(`var cache = new Map(); ${source('picture/letters')}; ${source('picture/spell')}`);
+  $(`draw(['月亮掉进咖啡杯里', '我爱你像风一样', 'look at me'], 'night')`);
+  const st = i => `world.st.find(q => q.L === show[${i}])`,
+    pics = i => $(`${st(i)}.pics.map(p => [p.slot, p.id])`),
+    was = pics(0);
+  same([was.length > 1, was[1][0]], [true, 1]);
+  $(`S.lines[0].also = { 1: 'c:cat' }; build()`);
+  same([pics(0)[0], pics(0)[1]], [was[0], [1, 'cat']]);
+  $(`S.lines[0].also = { 1: 'none' }; build()`);
+  same(pics(0).some(p => p[0] === 1), false);
+  const act = i => $(`(a => a && [a.kind, a.p?.id, a.w, a.at, a.n])(actOf(${st(i)}))`);
+  $(`S.play = false; S.lines[1].swap = { w: 2, at: 0, n: 1, ch: '你', id: 'c:cat' }; S.lines[2].swap = { w: 0, at: 1, n: 2, ch: 'oo', id: 'c:moon' }; build()`);
+  same([act(1), act(2)], [['swap', 'cat', 2, 0, 1], ['swap', 'moon', 0, 1, 2]]);
+  const back = $(`cleanProject(JSON.parse(JSON.stringify(S))).lines.map(x => [x.also, x.swap])`);
+  same(back[1][1], { w: 2, at: 0, n: 1, ch: '你', id: 'c:cat' });
+  same(back[0][0], { 1: 'none' });
+  same($(`cleanProject({ lines: [{ text: '我爱你', swap: { w: 9, at: 0, n: 1, ch: '你', id: 'c:cat' }, also: { 7: 'c:cat', 1: 'xx' } }] }).lines.map(x => [x.also, x.swap])`), [[undefined, undefined]]);
+  $(`S.lines[1].text = '我爱她像风一样'; build()`);
+  same(act(1), null);
+});
 test('按歌词挑风格：说的事不一样，挑的就不一样', $ => {
   scene($, SONG);
   const T = {
@@ -613,7 +674,8 @@ test('每种风格都拼得出来，用的地方、照片、颜色、放法都�
   same($(`STYLES.filter(s => s.paper.split(' ').some(k => !SKINS[k]) || s.font.split(' ').some(k => !FONTS[k]) || (s.hour || 'day').split(' ').some(k => !HOURS[k]) || Object.keys(s.form).some(f => !FORMS[f])).map(s => s.id)`), []);
   same($(`STYLES.map(s => (draw(${JSON.stringify(SONG)}, s.id), world.st.filter(q => q.kind === 'line').length)).filter(n => n !== 8)`), []);
   const used = `new Set([...STYLES.flatMap(s => [s.props, s.flora, s.air, s.star].join(' ').split(' ')), ...Object.values(PLACES).flatMap(p => [p.near, p.mid, p.air].join(' ').split(' '))])`;
-  same($(`(u => Object.keys(CUTOUTS).filter(id => !u.has(id)))(${used})`), []);
+  /* 手枪只在唱到的时候才出来，不拿它凑画面 */
+  same($(`(u => Object.keys(CUTOUTS).filter(id => !u.has(id)))(${used})`), ['pistol']);
   same($(`Object.keys(PLACES).filter(id => !STYLES.some(s => s.places.split(' ').includes(id)))`), []);
   /* 从头跟到尾的那一样得会飞，不能是一只狗在天上跑 */
   same($(`STYLES.filter(s => s.plan === 'road').flatMap(s => s.star.split(' ')).filter(id => !floats(id) && !/parrot|bird|crane/.test(id))`), []);
@@ -714,7 +776,7 @@ test('早先版本做的项目：歌词、时间、分段、自己的背景都�
   const P = $(`cleanProject({ ttl: '老歌', tpl: 'retro', theme: 'x', font: 7, ink: { c: '#ff0000', s: 1.1 }, cover: 'mabcdef', logo: { t: '@我' }, outs: [{ ratio: 'v', safe: '', clip: null, look: { tpl: 'roll' } }],
     lines: [{ text: '下雪的冬天', tr: '', t: 1, wt: [1, 1.5, 2, 2.5, 3], sec: 0, cho: true, style: 4, cb: 'x', bg: 'mabcdef', em: { 0: 'big' } }, { text: '雪花落在北方', t: 5, sec: 1, seen: 'fast' }] })`);
   same([P.ttl, P.style, P.paper, P.mode, P.face, P.size], ['老歌', 'winter', 'retro', '', null, 1.1]);
-  same(P.outs[0].look, { style: 'winter', paper: '', mode: 'ktv', face: null, pen: true, size: 1 });
+  same(P.outs[0].look, { style: 'winter', paper: '', mode: 'ktv', face: null, pen: true, play: true, size: 1 });
   same(P.lines[0], { text: '下雪的冬天', tr: '', sec: 0, t: 1, wt: [1, 1.5, 2, 2.5, 3], cho: true, at: 'mabcdef' });
   same([P.lines[1].seen, 'theme' in P, 'logo' in P, 'cover' in P], ['fast', false, false, false]);
   same($(`(P => [P.style, P.paper, P.mode])(cleanProject({ style: 'sea', paper: 'news', mode: 'sub', lines: [{ text: '啊', t: 1 }] }))`), ['sea', 'news', 'sub']);
@@ -806,6 +868,9 @@ test('页面用的合成文件是最新的，每个脚本都合进去了', () =>
   const { jsFiles, pack } = require('../pack.js'),
     P = pack();
   new vm.Script(P['dist/app.js']);
+  /* 合在一起以后，两个文件里起了一样的名字，后一个会悄悄盖掉前一个 */
+  const names = [...CODE.map(f => f[1]).join('\n').matchAll(/^(?:async )?(?:function|const|let) (\w+)/gm)].map(m => m[1]);
+  same(names.filter((w, i) => names.indexOf(w) !== i), []);
   same(walk(path.join(root, 'js')).map(f => path.relative(root, f).split(path.sep).join('/')).filter(f => !jsFiles.includes(f)), []);
   const old = Object.keys(P).filter(f => !HTML.includes(`"${f}"`) || !fs.existsSync(path.join(root, f)) || fs.readFileSync(path.join(root, f), 'utf8').replace(/\r\n/g, '\n') !== P[f]);
   if (old.length) throw Error(old.join('、') + ' 过期了，运行 node pack.js');

@@ -221,7 +221,7 @@ function placesIn(l) {
     add = (id, v) => (V[id] = (V[id] || 0) + v);
   for (const w of toks(l)) {
     const b = bare(w.w);
-    if (b) for (const [id, p] of PLACE_LIST) if (p.en.has(b)) add(id, 3);
+    if (b) for (const [id, p] of PLACE_LIST) if (p.en.has(b)) add(id, SOFT.has(b) ? 1 : 3);
   }
   for (const h of zhFind(l, PLACE_BOOK)) add(PLACE_LIST[h.k][0], SOFT.has(h.w) ? 1 : 3);
   return V;
@@ -239,7 +239,7 @@ function pickPlace(T, used, seed) {
     home = K.places ? K.places.split(' ') : ['clouds', 'street', 'field'];
   for (const x of T) for (const [id, v] of Object.entries(likes(x))) V[id] = (V[id] || 0) + v;
   /* 先在这种风格常去的地方里挑；明明白白唱到别处的，也去 */
-  home.forEach((id, i) => (V[id] = (V[id] || 0) + 1.3 + 0.5 * rnd(seed + i * 7) - i * 0.03));
+  home.forEach((id, i) => (V[id] = (V[id] || 0) + 1.8 + 0.5 * rnd(seed + i * 7) - i * 0.03));
   let best = '',
     top = -1e9;
   for (const id in V) {
@@ -352,6 +352,17 @@ function planLine(x, c, seed0, take, last, mine, met) {
     if (pics.length === 1 && rnd(seed + 2) < 0.65) guest(3);
     if (pics.length === 2 && world.kind === 'mural' && rnd(seed + 4) < 0.5) guest(5);
   }
+  /* slot 原来是第几样。人把后面几样换成别的、去掉了，照人的来 */
+  pics.splice(
+    0,
+    9,
+    ...pics
+      .map((p, slot) => {
+        const v = slot && Ln.also?.[slot];
+        return { ...p, ...(v && (pickOf(v) || { id: v, n: 0 })), wi: p.wi, slot };
+      })
+      .filter(p => p.id !== 'none')
+  );
   const hits = hit.filter(h => !h.tr).flatMap(h => Array.from({ length: h.n }, (_, i) => h.wi + i)),
     n = unitsOf(Ln.text),
     key = keyWord(x.W, hits),
@@ -414,7 +425,7 @@ function planWorld() {
   for (const L of acts)
     L.forEach(x => {
       const Ln = S.lines[x.i],
-        k = [keyOf(Ln.text), Ln.icon, Ln.shot, L.sc.pl].join('|');
+        k = JSON.stringify([keyOf(Ln.text), Ln.icon, Ln.also, Ln.shot, Ln.act, Ln.swap, L.sc.pl]);
       let q = had.get(k);
       if (!q) had.set(k, (q = { k, ...planLine(x, L.sc, seed0, take, last, mine, met) }));
       last = q.form;

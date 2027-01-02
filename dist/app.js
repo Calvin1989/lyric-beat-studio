@@ -188,7 +188,8 @@ CUTOUTS = {
   hand: [[640, 478], [640, 611], [640, 326]],
   vase: [[291, 640], [311, 640], [351, 640], [400, 640]],
   lemon: [[621, 640]],
-  heels: [[466, 640]]
+  heels: [[466, 640]],
+  pistol: [[720, 311], [720, 219], [720, 240]]
 };
 ;
 /* lib/places/ 里有哪些地方：远景那张照片有多高（宽都是 1920），hy 是地平线在第几行。小图在 small.webp 里按同样的顺序排 */
@@ -2203,6 +2204,7 @@ const blank = () => ({
   endt: '谢谢收听',
   seg: null,
   full: '',
+  loose: false,
   off: 0,
   est: false,
   baked: false,
@@ -2216,6 +2218,7 @@ const blank = () => ({
   size: 1,
   trOn: true,
   pen: true,
+  play: true,
   seed: 0,
   mine: [],
   ratio: 'h',
@@ -4435,6 +4438,69 @@ const ALIGNER_SRC =
       }
       return { st, sc };
     }
+    const BONUS = { en: 7.5, zh: 6 },
+      WORST = -10;
+    function whereIn({ lp, T }, lines) {
+      const V = mem.V,
+        C = [],
+        up = [],
+        at = [],
+        end = [],
+        sets = new Map(),
+        no = Float64Array.from({ length: T }, (_, t) => -lp[t * V + mem.blk] / 8),
+        col = q => {
+          const k = q.join();
+          if (!sets.has(k)) sets.set(k, Float64Array.from({ length: T }, (_, t) => Math.max(WORST, -Math.min(...q.map(i => lp[t * V + i])) / 8)));
+          return sets.get(k);
+        };
+      lines.forEach((W, i) => {
+        const n = C.length;
+        for (const w of W) {
+          const { z, q } = tok(w);
+          for (const k of q) {
+            C.push(col(k));
+            up.push(z ? BONUS.zh : BONUS.en);
+          }
+        }
+        for (let j = n; j < C.length; j++) {
+          at.push(j === n ? i : -1);
+          end.push(j === C.length - 1 ? i : -1);
+        }
+      });
+      const n = C.length,
+        row = () => [new Float64Array(n * 2).fill(-1e9), new Int16Array(n * 2)];
+      let [D, from] = row(),
+        [E, next] = row(),
+        idle = 0,
+        last = [-1e9, 0, 0];
+      for (let t = 0; t < T; t++) {
+        const done = last;
+        let top = done;
+        for (let j = 0; j < n; j++) {
+          const k = j * 2;
+          let v = D[k],
+            f = from[k];
+          const go = (q, o) => {
+            if (q + up[j] > v) [v, f] = [q + up[j], o];
+          };
+          if (at[j] >= 0) go(idle, at[j]);
+          if (j) {
+            go(D[k - 1], from[k - 1]);
+            if (C[j] !== C[j - 1]) go(D[k - 2], from[k - 2]);
+          }
+          E[k] = v + C[j][t];
+          next[k] = f;
+          const sung = D[k] > D[k + 1];
+          E[k + 1] = (sung ? D[k] : D[k + 1]) + no[t];
+          next[k + 1] = from[sung ? k : k + 1];
+          if (end[j] >= 0 && Math.max(E[k], E[k + 1]) > top[0] + (top === done ? no[t] : 0)) top = [Math.max(E[k], E[k + 1]), E[k] > E[k + 1] ? f : next[k + 1], end[j]];
+        }
+        last = top === done ? [done[0] + no[t], done[1], done[2]] : top;
+        idle += no[t];
+        [D, E, from, next] = [E, D, next, from];
+      }
+      return { i: last[1], j: last[2], v: (last[0] - idle) / (T * 0.04) };
+    }
     function layout(langs) {
       const z = M.zh ? M.zh.tokens.length : 0,
         e = M.en.tokens.length;
@@ -4536,6 +4602,8 @@ const ALIGNER_SRC =
               en: has('en') ? { tokens: M.en.tokens, at: mem.en } : null
             })
           });
+        } else if (d.type === 'where') {
+          post('done', !mem || mem.key !== d.key ? { miss: true } : whereIn(mem, d.lines));
         } else if (d.type === 'vocals') {
           halt = false;
           post('done', { voc: small(await vocals(d.L, d.R, v => post('progress', { s: '正在分离人声', v }))) });
@@ -5088,7 +5156,8 @@ function langsOf(L = S.lines) {
   return r.join('+') || (z ? 'zh' : 'en');
 }
 const known = t => !/[\u3040-\u30ff\uac00-\ud7af]/.test(t) && (lat(t) > 2 || cjn(t) > 1);
-const canHear = () => S.lines.filter(x => known(x.text)).length >= S.lines.length * 0.5;
+const canHear = (L = S.lines) => L.filter(x => known(x.text)).length >= L.length * 0.5;
+const noVoice = W => W.length < 3 || (W.length / dur < 0.15 && W.reduce((a, w) => a + w.p, 0) / W.length < 0.5);
 let zhP = null;
 const got = {};
 function helper(langs = '') {
@@ -5118,20 +5187,24 @@ function helper(langs = '') {
       }))
   );
 }
+const ZH_PARTS = 12,
+  modelFiles = langs => {
+    const F = (a, b, k = 'part') => Array.from({ length: b - a }, (_, i) => `engine/${k}-${a + i}.js`);
+    return [...(got.sep ? [] : F(5, PARTS)), ...(langs.includes('en') && !got.en ? F(0, 5) : []), ...(langs.includes('zh') && !got.zh ? F(0, ZH_PARTS, 'zh') : [])];
+  };
+async function modelMB(langs) {
+  const F = modelFiles(langs),
+    had = await Promise.all(F.map(modelKept));
+  return Math.round(F.reduce((a, f, i) => a + (had[i] ? 0 : partSize(f)), 0) / 1e6);
+}
 let modelP = Promise.resolve();
 function engine(langs) {
   return (modelP = modelP
     .catch(() => {})
     .then(async () => {
       const w = await helper(langs),
-        F_ = [],
-        m = {},
-        part = (a, b, k = 'part') => {
-          for (let i = a; i < b; i++) F_.push(`engine/${k}-${i}.js`);
-        };
-      if (!got.sep) part(5, PARTS);
-      if (langs.includes('en') && !got.en) part(0, 5);
-      if (langs.includes('zh') && !got.zh) part(0, ENGINE.zh.parts, 'zh');
+        F_ = modelFiles(langs),
+        m = {};
       if (!F_.length) return w;
       const first = !(await modelKept(F_[F_.length - 1]));
       if (first) holdOn();
@@ -5459,10 +5532,37 @@ function endRun(me) {
   job('');
   refreshState();
 }
+async function findPart(me) {
+  const langs = langsOf(),
+    L = S.lines;
+  await hearWords(langs, telling(me));
+  if (me !== runNo || L !== S.lines) return null;
+  const q = await ask(await helper(langs), { type: 'where', key: songKey, lines: L.map(wordsOf) }, []);
+  if (me !== runNo || L !== S.lines) return null;
+  if (q.miss || q.v < 2) {
+    bus.emit('lost');
+    return null;
+  }
+  S.loose = false;
+  if (q.j - q.i + 1 === L.length) S.full = '';
+  S.lines = L.slice(q.i, q.j + 1);
+  return [q.i, q.j];
+}
 async function autoAlign(only, some, join, own) {
   flush();
-  const me = ++runNo,
-    L = S.lines,
+  const me = ++runNo;
+  let found = null;
+  if (S.loose && !only) {
+    beginRun();
+    try {
+      found = await findPart(me);
+    } catch (e) {
+      if (me === runNo) failed(e);
+    }
+    if (!found) return endRun(me);
+    some = null;
+  }
+  const L = S.lines,
     b0 = buf,
     free = i => (some ? some.has(i) : only ? i >= only[0] && i <= only[1] : !L[i].fix),
     spans = [];
@@ -5479,6 +5579,7 @@ async function autoAlign(only, some, join, own) {
   }
   if (!only && !some && L.some(x => x.t != null)) keepPast('重新对时间之前');
   beginRun();
+  let mute = false;
   try {
     const r = await listen(spanJobs(L, spans), { near: !!only, alive: () => me === runNo, on: telling(me) });
     if (me !== runNo || L !== S.lines || b0 !== buf) return;
@@ -5488,6 +5589,7 @@ async function autoAlign(only, some, join, own) {
       const W = await heardWords();
       if (me !== runNo || L !== S.lines || b0 !== buf) return;
       if (W) compareSung(W);
+      mute = !!W && noVoice(W);
     }
     if (!only && !some) S.est = false;
     if (!only && !some && new Set(L.map(l => l.sec)).size < 2) splitSections(L);
@@ -5496,7 +5598,7 @@ async function autoAlign(only, some, join, own) {
     else settle(false);
     refresh();
     commit(!!join);
-    bus.emit('aligned', { only, some, n: L.length, bad: L.filter(l => l.weak).length, kept: L.filter(l => l.fix).length });
+    bus.emit('aligned', { only, some, found, mute, n: L.length, bad: L.filter(l => l.weak).length, kept: L.filter(l => l.fix).length });
   } catch (e) {
     if (me === runNo) failed(e, only);
   } finally {
@@ -5980,7 +6082,13 @@ function checkUp(clip) {
 /* js/picture/pen.js */
 let cv = document.createElement('canvas'),
   g = cv.getContext('2d', { alpha: false });
-const pen = { beat: { i: 0, p: 0, x: 0, d: 1 }, box: null, at: null, bare: false, hush: false, flat: 0, peek: false, far: 1, warm: null };
+const pen = { beat: { i: 0, p: 0, x: 0, d: 1 }, box: null, hits: [], at: null, bare: false, hush: false, flat: 0, peek: false, far: 1, warm: null };
+function noteHit(i, slot, x, y, w, h) {
+  if (pen.warm || pen.peek) return;
+  const m = g.getTransform(),
+    k = Math.hypot(m.a, m.b);
+  pen.hits.push({ i, slot, x: m.a * x + m.c * y + m.e - (w * k) / 2, y: m.b * x + m.d * y + m.f - (h * k) / 2, w: w * k, h: h * k });
+}
 function onCanvas(c, fn, beat) {
   const a = cv,
     b = g,
@@ -6128,7 +6236,8 @@ function warmUp(ms, from, n) {
     const i = (from + k) % A.length,
       s = A[i];
     if (warmed.done.has(i)) continue;
-    const was = { cv, g, box: pen.box, at: pen.at };
+    const was = { cv, g, box: pen.box, hits: pen.hits, at: pen.at };
+    pen.hits = [];
     pen.warm = { end, left: false, dry: true };
     cv = { width: was.cv.width, height: was.cv.height };
     g = dryInk();
@@ -6149,7 +6258,7 @@ function warmUp(ms, from, n) {
       dryInk().restore();
       cv = was.cv;
       g = was.g;
-      Object.assign(pen, { box: was.box, at: was.at });
+      Object.assign(pen, { box: was.box, hits: was.hits, at: was.at });
     }
     if (!pen.warm.left) warmed.done.add(i);
     pen.warm = null;
@@ -6993,6 +7102,7 @@ const THINGS = [
   ['book', '书', '', /^(books?|novel|page|pages|diary|story|stories)$/, '书 日记 书本 诗集 小说 书页 故事'],
   ['scissors', '剪刀', 'a', /^scissors$/, '剪刀'],
   ['bell', '铃铛', 'a', /^bells?$/, '铃铛 铃声 钟楼 风铃'],
+  ['pistol', '手枪', 'a', /^(guns?|pistols?|shoot\w*|shot|shots|bang|bullets?|trigger)$/, '手枪 枪 子弹 开枪 扳机 枪声 枪口'],
   ['sword', '剑', 'a', /^(swords?|blade|knife)$/, '剑 刀 刀剑 宝剑'],
   ['skull', '骷髅', 'o', /^(skulls?|skeleton)$/, '骷髅'],
   ['eye', '眼睛', 'o', /^(eyes?|eyed|stare|staring)$/, '眼睛 眼 双眼 眼神 眼眸 目光 眼里 瞳孔'],
@@ -7288,7 +7398,7 @@ const PLACE_LIST = Object.entries(PLACES),
     3
   ),
   SOFT = new Set(
-    '远方 风 大风 下午 走过 散步 人海 家 回家 一路 出发 离开 流浪 远走 方向 前方 等待 等你 来不及 终点 平静 秘密 躲藏 迷失 沉没 沉入 窒息 青春 少年 英雄 天下 飞 飘 坠落 高处 自由落体 睡 睡着 醒来 唱 唱着 唱歌 歌 火 燃烧 热血 春 秋 浪漫'.split(' ')
+    '远方 风 大风 下午 走过 散步 人海 家 回家 一路 出发 离开 流浪 远走 方向 前方 等待 等你 来不及 终点 平静 秘密 躲藏 迷失 沉没 沉入 窒息 青春 少年 英雄 天下 飞 飘 坠落 高处 自由落体 睡 睡着 醒来 唱 唱着 唱歌 歌 火 燃烧 热血 春 秋 浪漫 sing singing sang song songs music dance dancing show home homes door fly flying flew high lost path wild earth wind fall leave leaving run running game lights tonight old deep cold burn burning fire flame flames drift calm read sleep inside space green yellow golden spring walk walking drive ride party'.split(' ')
   ),
   ids = s => (s || '').split(' ').filter(hasCut);
 ;
@@ -7694,7 +7804,7 @@ function needWorld() {
   return Promise.all([
     ...[...new Set([...world.sc, ...world.land].map(c => c.pl))].filter(id => PLACES[id]).map(needPlace),
     ...(world.kind === 'mural' ? [wallPart(), ...world.st.flatMap(s => (s.back?.kind === 'view' ? [s.back.pl, 'sky_' + viewSky(s.back.pl)] : []))].filter(Boolean).map(needPart) : [...new Set(world.sc.map(skyOf))].map(k => needPart('sky_' + k))),
-    ...[...things].filter(hasCut).map(needCut),
+    ...[...things, ...world.st.map(s => actOf(s)?.p?.id)].filter(hasCut).map(needCut),
     ...(S.mode === 'word' ? [WALL_PICS.plaster, WALL_PICS.damask].map(w => needPart(w[0])) : [])
   ]);
 }
@@ -8255,7 +8365,7 @@ function placesIn(l) {
     add = (id, v) => (V[id] = (V[id] || 0) + v);
   for (const w of toks(l)) {
     const b = bare(w.w);
-    if (b) for (const [id, p] of PLACE_LIST) if (p.en.has(b)) add(id, 3);
+    if (b) for (const [id, p] of PLACE_LIST) if (p.en.has(b)) add(id, SOFT.has(b) ? 1 : 3);
   }
   for (const h of zhFind(l, PLACE_BOOK)) add(PLACE_LIST[h.k][0], SOFT.has(h.w) ? 1 : 3);
   return V;
@@ -8270,7 +8380,7 @@ function pickPlace(T, used, seed) {
     K = styleNow(),
     home = K.places ? K.places.split(' ') : ['clouds', 'street', 'field'];
   for (const x of T) for (const [id, v] of Object.entries(likes(x))) V[id] = (V[id] || 0) + v;
-  home.forEach((id, i) => (V[id] = (V[id] || 0) + 1.3 + 0.5 * rnd(seed + i * 7) - i * 0.03));
+  home.forEach((id, i) => (V[id] = (V[id] || 0) + 1.8 + 0.5 * rnd(seed + i * 7) - i * 0.03));
   let best = '',
     top = -1e9;
   for (const id in V) {
@@ -8373,6 +8483,16 @@ function planLine(x, c, seed0, take, last, mine, met) {
     if (pics.length === 1 && rnd(seed + 2) < 0.65) guest(3);
     if (pics.length === 2 && world.kind === 'mural' && rnd(seed + 4) < 0.5) guest(5);
   }
+  pics.splice(
+    0,
+    9,
+    ...pics
+      .map((p, slot) => {
+        const v = slot && Ln.also?.[slot];
+        return { ...p, ...(v && (pickOf(v) || { id: v, n: 0 })), wi: p.wi, slot };
+      })
+      .filter(p => p.id !== 'none')
+  );
   const hits = hit.filter(h => !h.tr).flatMap(h => Array.from({ length: h.n }, (_, i) => h.wi + i)),
     n = unitsOf(Ln.text),
     key = keyWord(x.W, hits),
@@ -8432,7 +8552,7 @@ function planWorld() {
   for (const L of acts)
     L.forEach(x => {
       const Ln = S.lines[x.i],
-        k = [keyOf(Ln.text), Ln.icon, Ln.shot, L.sc.pl].join('|');
+        k = JSON.stringify([keyOf(Ln.text), Ln.icon, Ln.also, Ln.shot, Ln.act, Ln.swap, L.sc.pl]);
       let q = had.get(k);
       if (!q) had.set(k, (q = { k, ...planLine(x, L.sc, seed0, take, last, mine, met) }));
       last = q.form;
@@ -9150,6 +9270,234 @@ function letterShape(w, h, seed, u) {
   grainIn(P);
 }
 ;
+/* js/picture/play.js */
+const ACTS = { swap: '图当字母', shoot: '图把字喷出来', orbit: '绕着图写一圈', face: '写在图上', none: '不互动' };
+const MOUTHS = {
+  pistol: [0.5, -0.3, 1],
+  mic: [0, -0.34],
+  radio: [0, -0.05],
+  boombox: [0, 0.08],
+  gramophone: [0.1, -0.28],
+  sax: [0.36, 0.05, 1],
+  tv: [-0.12, 0.05],
+  telephone: [0, 0],
+  camera: [0.2, 0.16],
+  guitar: [0, 0.22],
+  lips: [-0.2, 0.18],
+  tophat: [0, -0.42],
+  bottle: [0, -0.48],
+  drum: [0, -0.4],
+  bell: [0, 0.3],
+  fire: [0, -0.3],
+  boxingglove: [0, 0]
+};
+const FACES = {
+  moon: [0, 0, 0.72],
+  sun: [0, 0, 0.72],
+  globe: [0, 0, 0.72],
+  book: [0, 0, 0.74],
+  drum: [0, 0.06, 0.74],
+  cloud: [0, 0.14, 0.72],
+  pumpkin: [0, 0.08, 0.74],
+  hotairballoon: [0, -0.2, 0.7]
+};
+const ROUND = new Set('moon sun globe record clock plate lemon rose sunflower daisy gerbera dahlia peony compass starfish football pizza star butterfly jellyfish eye pumpkin hotairballoon cosmos camellia'.split(' '));
+const SWAP_EN = [
+  [/^(look\w*|cool\w*)$/, 'oo', 'sunglasses', 6],
+  [/^moon\w*$/, 'oo', 'moon', 5],
+  [/^(good|food|mood|blood|soon|room|fool\w*|school|book\w*|took|shook|boots?|too|door|floor)$/, 'oo', 'coin', 3],
+  [/^(love[sdr]?|loving|lovers?|rose|roses)$/, 'o', 'rose', 5],
+  [/^(worlds?)$/, 'o', 'globe', 5],
+  [/^(clocks?|o'clock)$/, 'o', 'clock', 5],
+  [/^(songs?|records?|rock|rolling)$/, 'o', 'record', 5],
+  [/^(hot|morning|tomorrow|glow\w*)$/, 'o', 'sun', 4],
+  [/^(knife|knives|fight\w*|kill\w*|die[sd]?|blind|bitter)$/, 'i', 'sword', 5],
+  [/^(night|nights|light|lights|shine|shining|find|tonight)$/, 'i', 'lighthouse', 3],
+  [/^(oh|no|go|don't|know|hello|alone|gone|over|so|won't|home|slow|hold|stop|boy|boys|forever|for|you|your|nobody|lonely|show)$/, 'o', 'daisy lemon record plate sunflower dahlia globe', 2.4]
+];
+const SWAP_ZH = {
+  月: ['moon', 4.5],
+  日: ['sun', 3],
+  阳: ['sun', 4],
+  星: ['star', 4.5],
+  花: ['gerbera', 4],
+  爱: ['rose', 4],
+  心: ['rose', 2.6],
+  眼: ['eye', 4],
+  球: ['football', 4],
+  钱: ['coin', 3.5],
+  蝶: ['butterfly', 4],
+  叶: ['ginkgo', 4],
+  瑰: ['rose', 4],
+  唇: ['lips', 3],
+  灯: ['bulb', 3.5],
+  伞: ['umbrella', 3.5],
+  酒: ['wineglass', 3],
+  云: ['cloud', 4],
+  葵: ['sunflower', 4],
+  火: ['fire', 3],
+  钟: ['clock', 3.5]
+};
+const SOLO_ZH = '月星花爱心',
+  NOT_ZH = /^(火车|火箭|火锅|月台|月份|月光族|星期|日子|日记|日期|日常|日本|花费|花钱|云南|眼前|眼看|心思|酒店|钟情|爱好|球场)/;
+function swapSet(s) {
+  const q = S.lines[s.L.i]?.swap,
+    w = q && s.L.W[q.w],
+    p = q && (pickOf(q.id) || (MEDIA[q.id] && { id: q.id, n: 0 }));
+  return p && w && [...w.w].slice(q.at, q.at + q.n).join('') === q.ch ? { ...q, p, own: s.pics[0]?.id === p.id, v: 9 } : null;
+}
+function swapAt(s) {
+  const set = swapSet(s);
+  if (set) return set;
+  const W = s.L.W,
+    R = [],
+    main = s.pics[0],
+    add = (i, at, n, id, v) => {
+      if (!hasCut(id)) return;
+      const own = main?.id === id;
+      R.push({ w: i, at, n, p: id === 'globe' ? { id, n: 0 } : own ? main : { id, n: s.seed % 7 }, own, v: v + (own ? 1.5 : 0) });
+    };
+  W.forEach((w, i) => {
+    if (!isC(w.w)) {
+      const low = w.w.toLowerCase(),
+        b = low.replace(/[^a-z']/g, '');
+      for (const [re, ch, ids_, v] of SWAP_EN)
+        if (re.test(b)) {
+          const A = ids_.split(' ');
+          add(i, low.indexOf(ch), ch.length, A[s.seed % A.length], v);
+          break;
+        }
+      return;
+    }
+    const q = SWAP_ZH[w.w[0]];
+    if (!q || (skinNow().duo && main?.id !== q[0])) return;
+    const many = w.gl || W[i + 1]?.gl;
+    if (NOT_ZH.test(w.w + (W[i + 1]?.w || '') + (W[i + 2]?.w || ''))) return;
+    if (many || SOLO_ZH.includes(w.w[0])) add(i, 0, 1, q[0], q[1] - (many ? 0 : 1.2));
+  });
+  return R.sort((a, b) => b.v - a.v)[0] || null;
+}
+function actsFor(s, q = swapAt(s)) {
+  const p = s.pics[0],
+    n = unitsOf(s.L.W.map(w => w.w).join('')),
+    parts = clumps(s.L).length;
+  return {
+    swap: q ? 0.3 * q.v : 0,
+    shoot: p && MOUTHS[p.id] && parts > 1 ? (p.id === 'pistol' ? 4 : 1.2) : 0,
+    orbit: p && ROUND.has(p.id) && n >= 8 && n <= 30 ? 0.75 : 0,
+    face: p && FACES[p.id] && parts > 2 ? 0.8 : 0,
+    none: 0.7
+  };
+}
+function dealActs() {
+  const M = new Map();
+  let last = '';
+  for (const s of world.st) {
+    if (s.kind !== 'line') continue;
+    if (s.first) {
+      M.set(s, M.get(s.first) || null);
+      continue;
+    }
+    const own = S.lines[s.L.i]?.act,
+      q = swapAt(s),
+      can = actsFor(s, q);
+    let kind = '',
+      top = 0;
+    if (own && can[own]) kind = own;
+    else if (q && !own && S.lines[s.L.i]?.swap && swapSet(s)) kind = 'swap';
+    else if (S.play)
+      for (const k in can) {
+        const v = can[k] * (k === last && k !== 'none' ? 0.3 : 1) * (0.5 + rnd(s.seed + k.charCodeAt(0) * 3 + k.length));
+        if (v > top) {
+          top = v;
+          kind = k;
+        }
+      }
+    last = kind;
+    M.set(s, kind && kind !== 'none' ? { kind, ...(kind === 'swap' ? q : {}) } : null);
+  }
+  return M;
+}
+function actOf(s) {
+  if (S.mode !== 'word' || s.kind !== 'line') return null;
+  const k = skinNow().n + S.play;
+  if (world.actsKey !== k) Object.assign(world, { actsKey: k, acts: dealActs() });
+  return world.acts.get(s) || null;
+}
+function mainAt(s, q, X) {
+  const W = cv.width,
+    H = cv.height,
+    b = q.H[0],
+    p = s.pics[0],
+    h = Math.min(b.h * H, (b.w * W) / aspectOf(p)),
+    y = flatCut(p) && !q.nowhere ? H * 1.012 - h / 2 : q.air || b.mid ? b.y * H : Math.max(b.y, q.gy - 0.2) * H - h / 2;
+  return { x: X + b.x * W, y, w: h * aspectOf(p), h };
+}
+function mouthAt(s, q, X) {
+  const a = mainAt(s, q, X),
+    m = MOUTHS[s.pics[0].id],
+    back = !!m[2] && q.H[0].x > q.B[0].x;
+  return { ...a, flip: back, mx: a.x + m[0] * a.w * (back ? -1 : 1), my: a.y + m[1] * a.h };
+}
+function kickOf(s, q, t) {
+  if (actOf(s)?.kind !== 'shoot') return [0, 0];
+  const d = q.H[0].x < q.B[0].x ? -1 : 1;
+  let a = 9;
+  for (const p of groupsOf(s)) if (p[0].t <= t) a = t - p[0].t;
+  const k = Math.exp(-a * 9);
+  return Object.assign([0.07 * k * d, 0.16 * k * d * Math.cos(a * 16)], { flip: !!MOUTHS[s.pics[0].id][2] && d > 0 });
+}
+function drawFlash(x, y, u, a, sd) {
+  if (a < 0 || a > 0.16) return;
+  const k = a / 0.16;
+  g.save();
+  g.translate(x, y);
+  g.globalAlpha *= 1 - k * k;
+  g.strokeStyle = '#ffe9a8';
+  g.lineCap = 'round';
+  g.lineWidth = u * 0.012 * (1 - 0.5 * k);
+  for (let i = 0; i < 9; i++) {
+    const v = (i / 9) * 6.283 + rnd(sd + i) * 0.4,
+      r = u * (0.03 + 0.07 * k),
+      e = r + u * (0.02 + 0.03 * rnd(sd + i * 3));
+    g.beginPath();
+    g.moveTo(Math.cos(v) * r, Math.sin(v) * r);
+    g.lineTo(Math.cos(v) * e, Math.sin(v) * e);
+    g.stroke();
+  }
+  g.restore();
+}
+const MOVES = [
+  ['cut', /[碎裂断切剪砍]/, /^(cut\w*|break\w*|broken|broke|crack\w*|split|tear|torn|knife|heartbreak\w*)$/],
+  ['fall', /[掉落坠跌摔沉]/, /^(fall\w*|fell|drop\w*|down|sink\w*)$/],
+  ['fly', /[飞飘漂升浮]/, /^(fly\w*|flew|float\w*|high|higher|up|rise)$/],
+  ['jump', /[跳舞蹦]/, /^(danc\w*|jump\w*|bounc\w*|party|groove)$/],
+  ['shake', /[抖颤震冷怕疯]/, /^(shak\w*|cold|scared|crazy|tremble|shiver\w*)$/],
+  ['spin', /[转旋]/, /^(turn\w*|spin\w*|round|around|roll\w*)$/],
+  ['run', /[跑冲追奔]/, /^(run\w*|chas\w*|fast|faster|rush\w*|hurry)$/]
+];
+const moveOf = p => {
+  const t = p.map(w => w.w).join(' ');
+  return S.play ? MOVES.find(([, c, e]) => c.test(t) || p.some(w => e.test(w.w.toLowerCase().replace(/[^a-z]/g, ''))))?.[0] : undefined;
+};
+function moved(kind, a, i, z, t) {
+  if (a < 0) return [0, 0, 0];
+  const on = ease(clamp(a / 0.4));
+  if (kind === 'fall') {
+    const k = clamp((a - 0.12 - i * 0.06) / 0.5),
+      b = k < 0.55 ? (k / 0.55) ** 2 : 1 - 0.28 * Math.sin(((k - 0.55) / 0.45) * Math.PI);
+    return [0, z * 0.3 * b, 0.3 * b * (i % 2 ? 1 : -1) * (0.5 + rnd(i * 7))];
+  }
+  if (kind === 'fly') return [0, -z * on * (0.14 + 0.07 * Math.sin(t * 2.4 - i * 0.8)), on * 0.06 * Math.sin(t * 1.9 - i)];
+  if (kind === 'jump') return [0, -z * on * 0.2 * Math.abs(Math.sin((pen.beat.x + i * 0.18) * Math.PI)), 0];
+  if (kind === 'shake') {
+    const k = z * 0.022 * (0.35 + Math.exp(-a * 1.1));
+    return [k * Math.sin(t * 37 + i * 5), k * Math.sin(t * 43 + i * 9), 0.03 * Math.sin(t * 31 + i * 3)];
+  }
+  if (kind === 'spin') return [0, 0, 6.283 * ease(clamp((a - 0.1 - i * 0.07) / 0.6))];
+  return [0, 0, 0];
+}
+;
 /* js/picture/spell.js */
 const SPELLS = {
   side: p => ({
@@ -9191,6 +9539,14 @@ const SPELLS = {
       { x: -p.s * 0.33, y: p.gy + 0.05, w: 0.17, h: 0.2 },
       { x: p.s * 0.33, y: p.gy + 0.06, w: 0.16, h: 0.19 }
     ]
+  }),
+  orbit: p => ({
+    B: [{ x: 0, y: p.wide ? 0.53 : 0.47, w: 0.5, h: 0.5 }],
+    H: [
+      { x: 0, y: p.wide ? 0.53 : 0.47, w: p.wide ? 0.36 : 0.56, h: p.wide ? 0.44 : 0.3, mid: 1 },
+      { x: -p.s * 0.35, y: p.gy + 0.04, w: 0.2, h: 0.26 },
+      { x: p.s * 0.36, y: p.gy + 0.05, w: 0.18, h: 0.22 }
+    ]
   })
 };
 function groupsOf(s) {
@@ -9211,21 +9567,28 @@ function groupsOf(s) {
   return R;
 }
 function spellForm(s) {
-  const n = groupsOf(s).length;
+  const n = groupsOf(s).length,
+    act = actOf(s);
   if (!s.pics[0]) return 'top';
+  if (act?.own) return 'big';
+  if (act?.kind === 'orbit') return 'orbit';
+  if (act?.kind === 'shoot') return wideNow() ? 'side' : 'top';
   const A = wideNow() ? (n > 3 ? ['side', 'ring', 'flank', 'side'] : ['side', 'top']) : n > 3 ? ['top', 'ring'] : ['top'];
   return A[s.seed % A.length];
 }
 function spellPlan(q, s) {
-  const r = SPELLS[spellForm(s)](q);
-  if (!s.pics[0]) r.B = [{ x: 0, y: q.wide ? 0.44 : 0.4, w: 0.86, h: q.wide ? 0.62 : 0.4 }];
-  return { ...r, B: r.B.map((b, n) => ({ ...b, how: 'spell', n, of: r.B.length })) };
+  const f = spellForm(s),
+    r = SPELLS[f === 'big' ? 'top' : f](q);
+  if (!s.pics[0] || f === 'big') r.B = [{ x: 0, y: q.wide ? 0.44 : 0.4, w: 0.86, h: q.wide ? 0.62 : 0.4 }];
+  return { ...r, gone: f === 'big', B: r.B.map((b, n) => ({ ...b, how: f === 'orbit' ? 'orbit' : 'spell', n, of: r.B.length })) };
 }
 function hotIn(s, A) {
   const has = (p, f) => p.some(f),
     [a, n] = s.key,
     K = s.L.W.slice(a, a + n),
-    pic_ = A.filter(p => has(p, w => s.pics.some(q => q.w === w.t))),
+    act = actOf(s),
+    key_ = act?.kind === 'swap' ? s.L.W[act.w] : null,
+    pic_ = A.filter(p => has(p, w => w === key_ || s.pics.some(q => q.w === w.t))).sort((p, q) => q.includes(key_) - p.includes(key_)),
     R = [...pic_, ...A.filter(p => !pic_.includes(p) && has(p, w => K.includes(w)))];
   return new Set(R.slice(0, A.length > 2 ? 2 : 1));
 }
@@ -9233,8 +9596,10 @@ function spellRows(s, b, mw, mh) {
   const key = ['SP', s.L.i, b.n, b.of, mw | 0, mh | 0, cv.width, cv.height, S.size, s.seed, fontKey()].join('|'),
     had = cache.get(key);
   if (had) return had;
-  const A = groupsOf(s),
-    hot = hotIn(s, A),
+  const act = actOf(s),
+    all_ = groupsOf(s),
+    A = act?.kind === 'face' ? all_.slice(0, -1) : all_,
+    hot = hotIn(s, all_),
     cx = s.L.W.some(w => isC(w.w)),
     u = Math.min(cv.width, cv.height),
     all = A.reduce((a, p) => a + unitsOf(p.map(w => w.w).join('')), 0);
@@ -9247,6 +9612,7 @@ function spellRows(s, b, mw, mh) {
   });
   g.save();
   g.font = font(100, cx);
+  g.textBaseline = 'middle';
   const M = G.map(p => {
     let x = 0;
     const L = [];
@@ -9255,19 +9621,36 @@ function spellRows(s, b, mw, mh) {
       const C = [...w.w],
         nx = s.L.W[s.L.W.indexOf(w) + 1],
         len = clamp((nx ? nx.t : s.L.end) - w.t, 0.1, 0.55) * 0.62;
+      const sw = act?.kind === 'swap' && s.L.W[act.w] === w ? act : null;
+      let more = 0;
       C.forEach((ch, k) => {
         const l = g.measureText(C.slice(0, k).join('')).width,
-          r = g.measureText(C.slice(0, k + 1).join('')).width;
-        L.push({ ch, x: x + (l + r) / 2, t: w.t + (len * k) / C.length });
+          r = g.measureText(C.slice(0, k + 1).join('')).width,
+          at = w.t + (len * k * (sw ? 0.7 : 1)) / C.length;
+        if (sw && k >= sw.at && k < sw.at + sw.n) {
+          if (k > sw.at) return;
+          const r2 = g.measureText(C.slice(0, k + sw.n).join('')).width,
+            m = g.measureText(ch),
+            as = aspectOf(sw.p),
+            two = sw.n > 1 && as < 1.7 ? 2 : 1,
+            tall = cx ? 104 : Math.max(m.actualBoundingBoxAscent + m.actualBoundingBoxDescent, 30),
+            h = as > 1.7 ? ((r2 - l) * 1.3) / as : tall * (as < 0.6 ? 1.5 : cx && as > 1.15 ? 1.08 : 1.3),
+            q = Math.max(h * as * 0.94, cx ? 0 : 20);
+          for (let j = 0; j < two; j++)
+            L.push({ ch: '', pic: sw.p, of: s.L.i, h, x: x + l + q * (j + 0.5), dy: cx ? 0 : (m.actualBoundingBoxDescent - m.actualBoundingBoxAscent) / 2, t: (cx ? (nx?.gl ? nx.t : w.t) : w.t + len * 0.7) + 0.06 + j * 0.1 });
+          more = q * two - (r2 - l);
+          return;
+        }
+        L.push({ ch, x: x + more + (l + r) / 2, t: at });
       });
-      x += g.measureText(w.w).width + 3;
+      x += more + g.measureText(w.w).width + 3;
     });
     return { p, L, w: x, hot: hot.has(p) };
   });
   g.restore();
   const gap = cx ? 16 : 30,
     big = M.some(m => m.hot && m.w > 620) ? 1.25 : 1.6,
-    k = m => (m.hot ? big : 1),
+    k = m => (act?.own && m.L.some(l => l.pic) ? (m.w > 620 ? 1.9 : 2.5) : m.hot ? big : 1),
     lay = (cap, mix) => {
       const R = [];
       for (const m of M) {
@@ -9281,10 +9664,10 @@ function spellRows(s, b, mw, mh) {
         } else R.push({ hot: m.hot, k: k(m), w, M: [[m, 0]] });
       }
       const tall = R.reduce((a, r) => a + r.k * 1.12, 0),
-        z = Math.min(mh / tall, u * 0.17 * S.size, ...R.map(r => (mw / r.w) * 100));
+        z = Math.min(mh / tall, u * (act?.own ? 0.2 : 0.17) * S.size, ...R.map(r => (mw / r.w) * 100));
       return { R, tall, z, v: z * (mix ? 0.82 : 1) };
     },
-    { R, tall, z } = [360, 520, 760, 1100].flatMap(c => [lay(c, false), lay(c, true)]).sort((a, c) => c.v - a.v)[0];
+    { R, tall, z } = [360, 520, 760, 1100].flatMap(c => [lay(c, false), ...(act?.own ? [] : [lay(c, true)])]).sort((a, c) => c.v - a.v)[0];
   let y = -tall / 2,
     n = b.n * 40;
   const out_ = [];
@@ -9304,13 +9687,16 @@ function spellRows(s, b, mw, mh) {
         y: (y - k(m) * 0.56 - (r.k - k(m)) * 0.1) * z,
         r: (rnd(s.seed + n * 5) - 0.5) * 0.05,
         word: m.p,
+        move: moveOf(m.p),
+        end: Math.max(...m.L.map(l => l.t)) + 0.2,
         L: m.L.map(l => {
           n++;
           return {
             ...l,
             n,
             x: ((l.x - m.w / 2) * q) / 100,
-            y: (Math.sin(n * 0.85 + s.seed) * 0.035 + (rnd(s.seed + n * 3) - 0.5) * 0.05) * q,
+            y: (Math.sin(n * 0.85 + s.seed) * 0.035 + (rnd(s.seed + n * 3) - 0.5) * 0.05 + (l.dy || 0) / 100) * q,
+            h: ((l.h || 0) * q) / 100,
             r: (rnd(s.seed + n * 9) - 0.5) * 0.13,
             k: 1 + (rnd(s.seed + n * 11) - 0.5) * 0.1
           };
@@ -9482,6 +9868,9 @@ function drawSpell(s, b, x, y, mw, mh, t) {
   if (on <= 0) return { w: c.w, h: c.h };
   const u = Math.min(cv.width, cv.height),
     m = g.getTransform(),
+    act = actOf(s),
+    X = x - b.x * cv.width,
+    gun = act?.kind === 'shoot' ? mouthAt(s, planOf(s), X) : null,
     plain = stuffOf(null, plainCol(), 'plaster'),
     old = s.first ? 1 - clamp((t - s.t + s.lead) / 0.25) : 0,
     sung = t > s.t && t < s.L.end,
@@ -9489,33 +9878,170 @@ function drawSpell(s, b, x, y, mw, mh, t) {
       const d = half + u * 0.04;
       return !pen.flat && t < s.t + s.tail && d * 2 * m.a < cv.width ? clamp(v, -m.e / m.a + d, (cv.width - m.e) / m.a - d) : v;
     };
+  g.save();
+  g.globalAlpha *= on;
+  if (gun && !b.n) for (const p of groupsOf(s)) drawFlash(gun.mx, gun.my, u, t - p[0].t, s.seed + p[0].t);
   c.R.forEach((r, j) => {
     const o = r.hot ? hotStuff(s, r, j) : plain && { key: plainCol(), c: plain, col: plainCol() };
     if (!o) return;
+    const rx = keep(x + r.x, r.w / 2),
+      ry = y + r.y,
+      row = () => r.L.forEach((l, i) => drawLetter(r, l, i, o, c.cx, t, old, gun && [gun.mx - rx, gun.my - ry]));
     g.save();
-    g.globalAlpha *= on;
-    g.translate(keep(x + r.x, r.w / 2), y + r.y);
+    g.translate(rx, ry);
     g.rotate(r.r + jig(s.seed + j, t, 0.006));
+    if (r.move === 'run') {
+      g.translate(Math.sin(t * 7) * r.z * 0.03, 0);
+      g.transform(1, 0, -0.2 * ease(clamp((t - r.end) / 0.3)), 1, 0, 0);
+    }
     if (r.hot && sung) {
       const k = 1 + 0.035 * pen.beat.p;
       g.scale(k, k);
     }
-    for (const l of r.L) {
-      const late = t < l.t,
-        a = late ? 9 : t - l.t;
-      if (late && !old) continue;
-      const B = letterOf(l.ch, r.z, c.cx, o, l.n);
-      if (!B) continue;
-      const e = 1 - spring(a),
-        d = l.n % 3 ? -1 : 1;
-      g.save();
-      g.globalAlpha *= late ? old : clamp(a / 0.07);
-      putBit(B, r.z, l.x, l.y + d * e * r.z * 0.55, l.r + e * 0.7 * (l.n % 2 ? 1 : -1) + jig(l.n, t, 0.012), l.k * (1 - 0.5 * e));
-      g.restore();
-    }
+    const gap = r.move === 'cut' ? out(clamp((t - r.end - 0.1) / 0.22)) : 0;
+    if (gap > 0)
+      for (const d of [-1, 1]) {
+        const w = r.w / 2 + r.z,
+          k = r.z * 0.12;
+        g.save();
+        g.translate(d * gap * r.z * 0.11, d * gap * r.z * 0.035);
+        g.beginPath();
+        g.moveTo(-w, k);
+        g.lineTo(w, -k);
+        g.lineTo(w, d * r.z * 2);
+        g.lineTo(-w, d * r.z * 2);
+        g.clip();
+        row();
+        g.restore();
+      }
+    else row();
     g.restore();
   });
+  if (act?.kind === 'face') drawFace(s, X, t, old);
+  g.restore();
   return { w: c.w, h: c.h };
+}
+function drawLetter(r, l, i, o, cx, t, old, gun) {
+  const late = t < l.t,
+    a = late ? 9 : t - l.t;
+  if (late && !old) return;
+  g.save();
+  g.globalAlpha *= late ? old : clamp(a / 0.07);
+  if (l.pic) {
+    const k = stickerOf(l.pic, l.h),
+      f = clamp(a / 0.2),
+      b = Math.max(0, a - 0.2),
+      q = a > 0.2 ? 0.16 * Math.exp(-b * 9) * Math.cos(b * 28) : 0;
+    if (k) {
+      g.translate(l.x, l.y - (1 - f * f) * r.z * 2.2);
+      g.rotate((1 - f) * 0.5 + l.r * 0.5 + jig(l.n, t, 0.02));
+      g.scale(1 + q, 1 - q);
+      stick(k, 0, 0);
+      noteHit(l.of, 'swap', 0, 0, l.h * aspectOf(l.pic), l.h);
+    }
+    g.restore();
+    return;
+  }
+  const B = letterOf(l.ch, r.z, cx, o, l.n);
+  if (B) {
+    const at = r.L.findIndex(q => q.pic),
+      b = at < 0 ? -1 : t - r.L[at].t - 0.18,
+      far = b > 0 ? (i < at ? -1 : 1) / (1 + Math.abs(i - at) * 0.5) : 0,
+      [mx, my, mr] = r.move ? moved(r.move, t - r.end, i, r.z, t) : [0, 0, 0],
+      X = l.x + mx + far * Math.exp(-b * 7) * r.z * 0.16,
+      Y = l.y + my,
+      R = l.r + mr + far * 0.5 * Math.exp(-b * 5) * Math.cos(b * 16) + jig(l.n, t, 0.012);
+    if (gun) {
+      const f = 1 - (1 - clamp(a / 0.24)) ** 3;
+      putBit(B, r.z, gun[0] + (X - gun[0]) * f, gun[1] + (Y - gun[1]) * f - Math.sin(Math.PI * f) * r.z * 0.3, R + (1 - f) * 1.8 * (l.n % 2 ? 1 : -1), l.k * (0.15 + 0.85 * f + 0.12 * Math.sin(Math.PI * clamp((a - 0.18) / 0.2))));
+    } else {
+      const e = 1 - spring(a);
+      putBit(B, r.z, X, Y + (l.n % 3 ? -1 : 1) * e * r.z * 0.55, R + e * 0.7 * (l.n % 2 ? 1 : -1), l.k * (1 - 0.5 * e));
+    }
+  }
+  g.restore();
+}
+function oneRow(s, P, key) {
+  const id = [key, s.L.i, fontKey()].join('|'),
+    had = cache.get(id);
+  if (had) return had;
+  const cx = s.L.W.some(w => isC(w.w)),
+    L = [];
+  let x = 0;
+  g.save();
+  g.font = font(100, cx);
+  P.forEach((p, j) => {
+    if (j) x += cx ? 20 : 30;
+    p.forEach((w, i) => {
+      if (i && w.sp) x += 26;
+      const C = [...w.w];
+      C.forEach((ch, k) => {
+        const q = g.measureText(ch).width;
+        L.push({ ch, x: x + q / 2, t: w.t + (k / C.length) * 0.25, p, n: L.length });
+        x += q + 2;
+      });
+    });
+  });
+  g.restore();
+  const r = { L, w: x, cx };
+  cache.set(id, r);
+  return r;
+}
+function drawOrbit(s, b, x, y, t) {
+  const on = pen.warm ? 1 : stillHere(s, t),
+    u = Math.min(cv.width, cv.height),
+    A = groupsOf(s),
+    hot = hotIn(s, A),
+    c = oneRow(s, A, 'OB'),
+    a = mainAt(s, planOf(s), x - b.x * cv.width),
+    r0 = Math.max(a.h, Math.min(a.w, a.h * 1.25)) / 2,
+    old = s.first ? 1 - clamp((t - s.t + s.lead) / 0.25) : 0;
+  let z = u * 0.15 * S.size;
+  while (z > u * 0.05 && (c.w * z) / 100 > (r0 + z * 0.72) * 5) z *= 0.94;
+  const R = r0 + z * 0.72,
+    plain = stuffOf(null, plainCol(), 'plaster'),
+    turn = Math.sin(t * 0.5 + s.seed) * 0.05;
+  g.save();
+  g.globalAlpha *= on;
+  if (on > 0)
+    for (const l of c.L) {
+      const late = t < l.t,
+        q = late ? 9 : t - l.t;
+      if (late && !old) continue;
+      const o = hot.has(l.p) ? hotStuff(s, { word: l.p }, 0) : plain && { key: plainCol(), c: plain, col: plainCol() },
+        B = o && letterOf(l.ch, z, c.cx, o, l.n);
+      if (!B) continue;
+      const v = ((l.x - c.w / 2) * z) / 100 / R + turn,
+        e = 1 - spring(q);
+      g.save();
+      g.globalAlpha *= late ? old : clamp(q / 0.07);
+      g.translate(a.x, a.y);
+      g.rotate(v);
+      putBit(B, z, 0, -R - e * z * 0.6, (rnd(s.seed + l.n * 9) - 0.5) * 0.1 + e * 0.5, 1 - 0.5 * e);
+      g.restore();
+    }
+  g.restore();
+  return { w: R * 2 + z, h: R * 2 + z };
+}
+function drawFace(s, X, t, old) {
+  const p = lastOf(groupsOf(s)),
+    a = mainAt(s, planOf(s), X),
+    f = s.pics[0].id === 'globe' && a.w < a.h * 0.85 ? [0, -0.18, 0.7] : FACES[s.pics[0].id],
+    c = oneRow(s, [p], 'FC'),
+    z = Math.min(((a.w * f[2]) / c.w) * 100, a.h * 0.36, Math.min(cv.width, cv.height) * 0.26),
+    o = hotStuff({ ...s, pics: [] }, { word: p }, 0);
+  if (!o) return;
+  for (const l of c.L) {
+    const late = t < l.t,
+      q = late ? 9 : t - l.t,
+      B = (!late || old) && letterOf(l.ch, z, c.cx, o, l.n);
+    if (!B) continue;
+    const k = 1 + 0.9 * (1 - ease(clamp(q / 0.16)));
+    g.save();
+    g.globalAlpha *= late ? old : clamp(q / 0.07);
+    putBit(B, z, a.x + f[0] * a.w + ((l.x - c.w / 2) * z) / 100, a.y + f[1] * a.h + Math.sin(l.n * 1.3) * z * 0.03, (rnd(s.seed + l.n * 9) - 0.5) * 0.12, k);
+    g.restore();
+  }
 }
 ;
 /* js/picture/walls.js */
@@ -10031,7 +10557,7 @@ function dealMarks(L, sd) {
 const inkAt = s => Math.max(0, ...[...s.mark].map(w => w.t)) || s.t + Math.min(0.9, s.len * 0.3);
 function drawHalo(s, q, X, t) {
   const kind = s.ink;
-  if (!S.pen || !s.pics[0] || !['~ticks', '~ring'].includes(kind)) return;
+  if (!S.pen || !s.pics[0] || q.gone || actOf(s)?.kind === 'orbit' || !['~ticks', '~ring'].includes(kind)) return;
   const a = s.first ? 9 : t - inkAt(s),
     b = q.H[0],
     W = cv.width,
@@ -10250,7 +10776,7 @@ const COMES = {
   rise: a => [0, 0, 0, 1 + 0.25 * (1 - spring(a)), Math.max(0.02, spring(a))]
 };
 const comeOf = (foot, n) => (foot ? ['rise', 'slide', 'pop', 'fold'] : ['slap', 'swing', 'pop', 'slide', 'fold'])[n % (foot ? 4 : 5)];
-function putPic(p, x, y, bw, bh, { foot = false, a = 9, r = 0, seed = 0, t = 0, up = 0, flip = false, sung = 9, come = 'pop', side = 1 } = {}) {
+function putPic(p, x, y, bw, bh, { foot = false, a = 9, r = 0, seed = 0, t = 0, up = 0, flip = false, sung = 9, come = 'pop', side = 1, kick = [0, 0] } = {}) {
   if (a < 0) return null;
   const as = aspectOf(p),
     h = Math.min(bh, bw / as),
@@ -10275,8 +10801,8 @@ function putPic(p, x, y, bw, bh, { foot = false, a = 9, r = 0, seed = 0, t = 0, 
     g.restore();
   }
   g.save();
-  g.translate(x + dx * h * side, y - up + dy * h);
-  g.rotate(r + tilt * side + jig(seed, t, foot ? 0.004 : 0.012));
+  g.translate(x + (dx * side + kick[0]) * h, y - up + dy * h);
+  g.rotate(r + kick[1] + tilt * side + jig(seed, t, foot ? 0.004 : 0.012));
   g.scale(zx, zy);
   stick(s, 0, foot ? (-h / 2) * z : 0, z, flip);
   g.restore();
@@ -10303,7 +10829,8 @@ function planOf(s) {
 function drawPics(s, q, X, t, sky) {
   const W = cv.width,
     H = cv.height,
-    u = Math.min(W, H);
+    u = Math.min(W, H),
+    kick = kickOf(s, q, t);
   for (let k = Math.min(3, s.pics.length) - 1; k >= 0; k--) {
     const p = s.pics[k],
       b = q.H[k],
@@ -10311,24 +10838,29 @@ function drawPics(s, q, X, t, sky) {
       cutoff = flatCut(p),
       high = k > 0 && SKYLY.has(p.id),
       foot = !fly && !cutoff && !b.mid;
-    if (high !== sky) continue;
+    if (high !== sky || (q.gone && !k)) continue;
     let y = b.y * H;
     if (cutoff && formOf(s) !== 'band' && q.nowhere) y = b.y * H;
     else if (cutoff) y = H * (formOf(s) === 'band' ? q.B[0].y + 0.01 : 1.012) - Math.min(b.h * H, (b.w * W) / aspectOf(p)) / 2;
     else if (high) y = H * 0.2;
     else if (fly && !b.mid && !(k === 0 && q.air)) y = (b.y - b.h * 0.55) * H;
     else if (foot) y = Math.max(b.y, q.gy - 0.2) * H;
-    putPic(p, X + (high && ['side', 'plate', 'note', 'card', 'letter'].includes(formOf(s)) ? s.s * 0.4 : b.x) * W, y, b.w * W, b.h * H, {
+    const x = X + (high && ['side', 'plate', 'note', 'card', 'letter'].includes(formOf(s)) ? s.s * 0.4 : b.x) * W,
+      up = fly ? Math.sin(t * 1.7 + k * 2) * u * 0.012 : t - s.t < s.len ? pen.beat.p * u * 0.008 : 0,
+      z = putPic(p, x, y, b.w * W, b.h * H, {
       foot,
       a: s.first ? 9 : t - p.t,
       come: comeOf(foot, s.seed + k),
+      flip: !k && kick.flip,
+      kick: k ? [0, 0] : kick,
       side: b.x < 0 ? -1 : 1,
       sung: t - p.w,
       seed: s.seed + k * 9,
       t,
       r: (rnd(s.seed + k * 5) - 0.5) * (fly ? 0.16 : 0.05),
-      up: fly ? Math.sin(t * 1.7 + k * 2) * u * 0.012 : t - s.t < s.len ? pen.beat.p * u * 0.008 : 0
+      up
     });
+    if (z) noteHit(s.L.i, p.slot, x, y - up - (foot ? z.h / 2 : 0), z.w, z.h);
   }
 }
 function drawSet(s, X, cx, t, near) {
@@ -10412,6 +10944,7 @@ function drawBlock(s, b, x, y, t, k) {
     dim = w => (t < w.t ? old : 1),
     cols = K.cut[world.kind === 'mural' ? s.seed % 3 : s.sc.pal];
   if (b.how === 'spell') return drawSpell(s, b, x, y, mw, mh, t);
+  if (b.how === 'orbit') return drawOrbit(s, b, x, y, t);
   if (b.how === 'arc') return drawArc(s, words, x, y, b.w * Math.min(W, H * 1.25), cols, age, t, size);
   if (b.how === 'plate' || b.how === 'balloons') {
     const air = b.how === 'balloons',
@@ -11343,7 +11876,7 @@ function tidyMedia() {
   if (!S.demo) pruneKept(used);
 }
 const mediaIds = () =>
-  new Set([...S.mine, ...S.lines.flatMap(x => [x.at, x.icon])].filter(ownPic));
+  new Set([...S.mine, ...S.lines.flatMap(x => [x.at, x.icon, x.swap?.id, ...Object.values(x.also || {})])].filter(ownPic));
 const pic = m => m.now || m.v || m.b;
 function filmsAt(t) {
   const R = new Map();
@@ -11588,6 +12121,7 @@ const fadeAt = t => (lastOf(GAPS)?.kind === 'out' ? clamp(1 - (dur - t)) : 0);
 function frame(t) {
   pen.beat = beatAt(t);
   pen.box = pen.at = null;
+  pen.hits = [];
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.globalAlpha = 1;
   if (show.length) collage(t);
@@ -11774,19 +12308,30 @@ async function snipOut(file) {
 ;
 /* js/picture/peek.js */
 const twin = P => ({ ...P, lines: P.lines.map(x => ({ ...x })) });
-const sampleOf = () => {
-  const A = show.slice(0, 14),
+const sampleOf = had => {
+  const A = show.slice(0, 40),
     own = (styleNow().places || '').split(' '),
     v = s => {
       const q = world.st.find(q => q.L === s);
       if (!q) return -1;
       const n = own.indexOf(q.sc.pl);
-      return (n < 0 ? 0 : 2 - n * 0.06) + Math.min(1, q.pics.filter(p => p.wi >= 0).length) + (q.form === 'top' ? -0.3 : 0);
+      return (
+        (n < 0 ? 0 : 2 - n * 0.06) +
+        Math.min(1, q.pics.filter(p => p.wi >= 0).length) +
+        (q.form === 'top' ? -0.3 : 0) -
+        had.filter(o => o.i === s.i).length * 0.9 -
+        (world.kind === 'road' ? had.filter(o => o.pl === q.sc.pl).length * 1.6 : 0)
+      );
     };
   return A.reduce((a, s) => (v(s) > v(a) ? s : a), A[1] || A[0]);
 };
-function peek(change, c) {
-  staged(change, s => s && onCanvas(c, () => frame(goodAt(s))));
+function peek(change, c, had = []) {
+  return staged(change, () => {
+    const s = sampleOf(had);
+    if (!s) return null;
+    onCanvas(c, () => frame(goodAt(s)));
+    return { i: s.i, pl: world.st.find(q => q.L === s)?.sc.pl };
+  });
 }
 function staged(change, fn) {
   const keep = S;
@@ -11796,15 +12341,16 @@ function staged(change, fn) {
     if (S.lines.every(x => x.t == null)) S.lines.slice(0, 14).forEach((x, i) => (x.t = Math.min(4, dur / 16) * (i + 0.5)));
     change(S);
     build();
-    return fn(sampleOf());
+    return fn();
   } finally {
     setState(keep);
     pen.peek = false;
     build();
   }
 }
-function reelOf(change) {
-  return staged(change, s => {
+function reelOf(change, i) {
+  return staged(change, () => {
+    const s = show.find(q => q.i === i);
     if (!s) return null;
     const mine = [S, show, world, GAPS, SECS],
       swap = ([a, b, c, d, e]) => {
@@ -12184,7 +12730,7 @@ async function makeDemo() {
 }
 ;
 /* js/flow/look.js */
-const LOOK_KEYS = ['style', 'paper', 'mode', 'face', 'size', 'pen'];
+const LOOK_KEYS = ['style', 'paper', 'mode', 'face', 'size', 'pen', 'play'];
 const putOn = (P, id) => Object.assign(P, { style: id, paper: '' }),
   rankNow = () => rankStyles([S.ttl, ...S.lines.map(x => x.text + ' ' + (x.tr || ''))].join('\n')),
   firstLook = style => {
@@ -12362,8 +12908,10 @@ function loadLyrics(text, film, zhAs = S.zhAs, style = '', o = {}) {
   if (S.seg && L0.some(x => x.t != null) && tooLong(L0)) splitSections(L0);
   const L = partLines(L0, S.seg, o.from, o.to);
   if (!L.length) return L0.length ? 'out' : 'none';
+  if (o.loose) o.all = true;
+  S.loose = !!o.loose;
   if (S.lines.length && !o.all) keepPast('换歌词之前');
-  if (S.seg && L.length < L0.length) S.full = text;
+  if (S.seg && (S.loose || L.length < L0.length)) S.full = text;
   const kept_ = S.seg ? '' : text;
   cancelRun();
   stop();
@@ -12459,9 +13007,10 @@ async function writeDown(langs, cut, style) {
     b0 = buf;
   beginRun();
   try {
-    const L = cutLines(await hearWords(langs, telling(me)));
+    const W = await hearWords(langs, telling(me)),
+      L = cutLines(W);
     if (me !== runNo || b0 !== buf) return null;
-    if (!L.length) return 0;
+    if (!L.length || noVoice(W)) return 0;
     setSel(-1);
     S.lines = L.map(W => draftLine(W));
     S.miss = [];
@@ -12492,6 +13041,15 @@ function draftDone() {
   commit();
   bus.emit('words');
   return autoAlign(null, null, true, true);
+}
+function unplaced() {
+  S.text = S.full;
+  S.full = '';
+  S.loose = false;
+  S.lines = [];
+  setSel(-1);
+  refresh();
+  commit();
 }
 function closeSong() {
   stop();
@@ -12696,12 +13254,13 @@ function cleanProject(d) {
         mode: ['word', 'sub', 'ktv'].includes(m) ? m : '',
         face: FONTS[o.face] ? o.face : null,
         pen: o.pen !== false,
+        play: o.play !== false,
         size: num(o.size ?? o.ink?.s, 0.5, 1.5, 1)
       };
     };
   for (const [k, n] of Object.entries({ text: 2e5, full: 2e5, ttl: 120, sub: 160, file: 300, name: 60 })) R[k] = str(d[k], n);
   if (typeof d.endt === 'string') R.endt = str(d.endt, 60);
-  for (const k of ['draft', 'plain', 'est', 'baked']) R[k] = d[k] === true;
+  for (const k of ['draft', 'plain', 'est', 'baked', 'loose']) R[k] = d[k] === true;
   R.zhAs = ['tr', 'sung', 'body', 'translation'].includes(d.zhAs) ? d.zhAs : '';
   R.ratio = Object.hasOwn(SIZES, d.ratio || '') ? d.ratio : 'h';
   R.off = num(d.off, -1, 1, 0);
@@ -12739,8 +13298,14 @@ function cleanProject(d) {
       for (const k of ['cho', 'fix', 'weak', 'heard', 'wrote']) if (typeof x[k] === 'boolean') o[k] = x[k];
       put('hear', str(x.hear));
       if (/^[a-z0-9:,-]{1,200}$/.test(x.seen || '')) o.seen = x.seen;
-      if (x.icon === 'none' || own(x.icon) || pickOf(x.icon)) o.icon = x.icon;
+      const shot = v => own(v) || pickOf(v),
+        w = x.swap;
+      if (x.icon === 'none' || shot(x.icon)) o.icon = x.icon;
+      const also = Object.entries(x.also || {}).filter(([k, v]) => /^[12]$/.test(k) && (v === 'none' || shot(v)));
+      if (also.length) o.also = Object.fromEntries(also);
+      if (w && shot(w.id) && [w.w, w.at, w.n].every(Number.isInteger) && w.w >= 0 && w.w < n && w.at >= 0 && w.n > 0) o.swap = { w: w.w, at: w.at, n: w.n, ch: str(w.ch, 4), id: w.id };
       if (Object.hasOwn(FORMS, x.shot || '')) o.shot = x.shot;
+      if (Object.hasOwn(ACTS, x.act || '')) o.act = x.act;
       if (Object.hasOwn(PLACES, at || '') || own(at)) o.at = at;
       put('pin', words(x.pin, n, () => 1));
       put('br', words(x.br, n, () => 1));
@@ -13899,6 +14464,7 @@ bus.on('refresh', () => {
 });
 cv.onclick = e => {
   if (!onWork() || tap || busy) return;
+  if (picTap(e)) return;
   if (S.plain && onEdit() && !playing && !working && pen.box) {
     const r = cvRect(), b = pen.box,
       x = (e.offsetX + cv.offsetLeft - r.x) / r.k,
@@ -14087,8 +14653,11 @@ bus.on('step', p => {
 ;
 /* js/ui/part.js */
 let part = null /* { a, b } 选的是哪一段，空着就是整首 */,
+  partOwn = true /* 做多长是人定的。新放进来的歌，人还没动过的时候是假，由这里看着歌词来定 */,
+  partTime = false /* 贴的歌词自带时间 */,
+  partAsk = false /* 听过一遍没认出是哪几句，只能由人选 */,
   partA = 0,
-  partZ = -1 /* 没有时间的歌词，从第几句到第几句。-1 是还没选 */,
+  partZ = -1 /* 没有时间的歌词，从第几句到第几句。-1 是还没选，听的时候自己认 */,
   partKey = '',
   partL = [],
   partDrag = null;
@@ -14142,31 +14711,45 @@ function partRead() {
   partL = t.trim() ? parse(t, zhAs) : [];
   partA = 0;
   partZ = partL.length - 1;
-  if (part && !partSame() && !partTimed() && sylOf(partL) / (part.b - part.a) > 4.5) partA = partZ = -1;
+  if (part && !partSame() && !partTimed() && sylOf(partL) / (part.b - part.a) > (partOwn ? 3.2 : 2)) partA = partZ = -1;
 }
+const partHunt = () => !!part && !partSame() && !partTimed() && partA < 0 && partZ < 0 && !partAsk && canHear(partL);
 function partNow() {
   if (!part) return { cut: null };
-  if (partSame()) return { cut: { ...part } };
+  if (partSame() || !partL.length) return { cut: { ...part } };
   if (partTimed()) return inPart().length ? { cut: { ...part } } : '这一段里没有歌词，换个地方试试。';
-  if (partA < 0 || partZ < 0) return '歌词是整首的，选一下这一段从哪句唱到哪句。';
+  if (partHunt()) return { cut: { ...part }, loose: true };
+  if (partA < 0 || partZ < 0) return partA < 0 && partZ < 0 ? '歌词是整首的，选一下这一段从哪句唱到哪句。' : '再选一下另一头是哪句。';
   return { cut: { ...part }, from: partA, to: partZ };
 }
 function partOpts() {
-  const k = partKey;
+  const own = partAsk || !canHear(partL),
+    k = own + partKey;
   if ($('partI').dataset.k === k) return;
   for (const id of ['partI', 'partJ']) {
     $(id).dataset.k = k;
-    $(id).replaceChildren(new Option('选一句', -1), ...partL.map((x, i) => new Option(`${i + 1}. ${x.text}`, i)));
-    $(id).options[0].disabled = true;
+    $(id).replaceChildren(new Option(own ? '选一句' : '自动听出来', -1), ...partL.map((x, i) => new Option(`${i + 1}. ${x.text}`, i)));
+    $(id).options[0].disabled = own;
   }
+}
+let partSeen = '';
+function partAuto() {
+  const t = $('lyr').value;
+  if (partOwn || partSeen === t) return;
+  partSeen = t;
+  partTime = !!t.trim() && parse(t, zhAs).some(x => x.t != null);
+  if (partTime || S.film || songLen() <= 75) part = null;
+  else if (!part) quickPart(30);
 }
 function partForm() {
   const has = !!whole && songLen() > 45;
   $('partF').hidden = !has;
   if (!has) part = null;
+  else partAuto();
   $('partB').hidden = !part;
   for (const b of $('partS').children) press(b, !!part === !!b.dataset.v);
   $('partN').hidden = !has || !!part;
+  $('partN').textContent = (!partOwn && partTime ? '歌词自带时间，不用等它听歌，直接做整首。' : '') + '只发一小段时选“只做一段”，等得短，要核对的也少。';
   if (!part) return;
   partRead();
   const same = partSame(),
@@ -14182,7 +14765,7 @@ function partForm() {
     partOpts();
     $('partI').value = i;
     $('partJ').value = j;
-    [...$('partJ').options].forEach((o, n) => (o.disabled = !n || (i >= 0 && n - 1 < i)));
+    [...$('partJ').options].forEach((o, n) => (n && (o.disabled = i >= 0 && n - 1 < i)));
   }
   $('partT').textContent = `${listTime(part.a)} – ${listTime(part.b)}，共 ${Math.round(part.b - part.a)} 秒`;
   const P = partNow(),
@@ -14202,7 +14785,11 @@ function partForm() {
           ? `这一段 ${Math.round(part.b - part.a)} 秒，唱不完 ${n} 句，看看是不是选多了。`
           : timed
             ? `按歌词里的时间，这一段有 ${n} 句。`
-            : '';
+            : partHunt()
+              ? '歌词贴整首的就行，听完会认出这一段唱的是哪几句。'
+              : partOwn
+                ? ''
+                : '先做最响的半分钟，多半是副歌。做好以后随时能做成整首。';
   drawPart();
 }
 function drawPart() {
@@ -14287,6 +14874,7 @@ const setPart = (a, b) => {
 for (const b of $('partS').children)
   b.onclick = () => {
     partStop();
+    partOwn = true;
     if (!b.dataset.v) {
       part = null;
       if (S.seg && S.full && partSame()) $('lyr').value = S.full;
@@ -14305,13 +14893,19 @@ function quickPart(len) {
   partRead();
   if (!partTimed()) return;
   const T = partL.filter(x => x.t != null),
-    i = T.reduce((m, x, k) => (Math.abs(x.t - q.a) < Math.abs(T[m].t - q.a) ? k : m), 0),
+    N = T.map(x => keyOf(x.text)),
+    again = k => k >= 0 && N.indexOf(N[k]) !== N.lastIndexOf(N[k]),
+    full = T.map(x => T.filter(y => y.t >= x.t && y.t < x.t + len).length),
+    most = Math.max(...full),
+    far = k => Math.abs(T[k].t - q.a) - (again(k) && !again(k - 1) ? 12 : 0) + (full[k] < most * 0.6 ? 1e3 : 0),
+    i = T.reduce((m, _, k) => (far(k) < far(m) ? k : m), 0),
     j = T.findLastIndex((x, k) => k > i && x.t <= T[i].t + len);
   setPart(T[i].t - 0.6, j > i && T[j].t - T[i].t > len * 0.6 ? T[j].t - 0.2 : T[i].t - 0.6 + len);
 }
 for (const b of $('partL').children)
   b.onclick = () => {
     partStop();
+    partOwn = true;
     quickPart(+b.dataset.v);
     songForm();
   };
@@ -14319,6 +14913,8 @@ for (const id of ['partI', 'partJ'])
   $(id).onchange = () => {
     let i = +$('partI').value,
       j = +$('partJ').value;
+    partOwn = true;
+    if (+$(id).value < 0) i = j = -1;
     if (id === 'partI' && j >= 0 && j < i) j = i;
     if (partTimed()) {
       const x = partL[i],
@@ -14334,6 +14930,7 @@ cp.onpointerdown = e => {
   if (!part || e.button) return;
   cp.setPointerCapture(e.pointerId);
   partStop();
+  partOwn = true;
   const t = partT(e),
     r = (12 / cp.clientWidth) * songLen(),
     da = Math.abs(t - part.a),
@@ -14381,6 +14978,7 @@ cp.onkeydown = e => {
   const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
   if (!d || !part) return;
   e.preventDefault();
+  partOwn = true;
   const len = part.b - part.a;
   if (e.shiftKey) setPart(part.a, part.b + d * 0.5);
   else {
@@ -14390,10 +14988,21 @@ cp.onkeydown = e => {
   songForm();
 };
 new ResizeObserver(drawPart).observe(cp);
-function partOpen() {
+function partOpen(fresh_) {
   part = S.seg ? { ...S.seg } : null;
   partKey = '';
+  partOwn = !fresh_;
+  partAsk = false;
+  partSeen = null;
 }
+bus.on('lost', () => {
+  unplaced();
+  go('song');
+  partAsk = true;
+  partKey = '';
+  songForm();
+  say('没认出这一段唱的是哪几句，在“做多长”下面选一下从哪句到哪句。', 1);
+});
 bus.on('step', p => p !== 'song' && partStop());
 bus.on('skin', drawPart);
 ;
@@ -14432,17 +15041,24 @@ function songForm() {
   for (const b of $('scrL').children) press(b, b.dataset.v === scrLang());
   $('go').disabled = opening || writing || !has || !t || typeof P === 'string';
   $('go').textContent = same ? '继续' : move ? (part ? '换成这一段' : '改成整首歌') : old ? '更新歌词' : '开始';
-  $('filmF').hidden = !S.film || old;
-  $('draftNo').hidden = !(old && !!draftOf());
   const L = has && t && !same ? parse(t, zhAs) : [],
     n = L.filter(x => x.t != null).length;
   $('lyrN').textContent = !L.length ? '' : !n ? `读到 ${L.length} 句` : `读到 ${L.length} 句，${n < L.length ? `${n} 句` : ''}自带时间`;
+  needForm(!has || writing || same || opening ? '' : !t ? scrLang() : L.every(x => x.t == null) && canHear(L) ? langsOf(L) : '');
+  $('filmF').hidden = !S.film || old;
+  $('draftNo').hidden = !(old && !!draftOf());
   const as = has ? zhAsNow($('lyr').value, zhAs) : '';
   const multi = multiCue(t);
   $('multiRows').hidden = !multi;
   $('rowKind').value = ['body','translation'].includes(zhAs) ? zhAs : '';
   $('zhAsF').hidden = multi || !as;
   for (const b of $('zhAs').children) press(b, b.dataset.v === as);
+}
+let needNo = 0;
+async function needForm(langs) {
+  const me = ++needNo,
+    n = langs ? await modelMB(langs) : 0;
+  if (me === needNo) $('needN').textContent = n ? `第一次用，要先下载 ${n} MB 的识别模型，下过一次就不用再下` : '';
 }
 const multiCue = t => /-->[^\n]*\n[^\n]+\n[^\s]/.test(t.replace(/\r/g,''));
 $('rowKind').onchange = e => {
@@ -14474,7 +15090,7 @@ $('scrGo').onclick = async () => {
   let n = null;
   try {
     n = await writeDown(scrLang(), P, wantStyle);
-    if (n === 0) say('没有听出歌词。可能人声太小，或者选错了语言。', 1);
+    if (n === 0) say('几乎没听到人声，写不出歌词。可能是伴奏、纯音乐，或者选错了语言。有歌词的话直接贴上来。', 1);
   } catch (e) {
     failed(e);
   }
@@ -14524,7 +15140,7 @@ async function openSong(d, lyr, pics = []) {
   }
   zhAs = S.zhAs;
   scrPick = '';
-  partOpen();
+  partOpen(!r.again && !S.lines.length);
   if (!r.again && S.film && $('film').checked) setRatio(filmRatio());
   queuePics(pics);
   if (r.again) {
@@ -15217,7 +15833,7 @@ $('jobX').onclick = () => {
   refreshState();
   say('已取消。');
 };
-bus.on('aligned', ({ only, some, n, bad: bad_, kept }) => {
+bus.on('aligned', ({ only, some, n, bad: bad_, kept, found, mute }) => {
   if (only) {
     say(S.lines.slice(only[0], only[1] + 1).some(l => l.weak) ? '重新听了一遍，还是没听清，建议点“跟唱打点”。' : '重新对好了。');
     previewLine();
@@ -15228,10 +15844,14 @@ bus.on('aligned', ({ only, some, n, bad: bad_, kept }) => {
     say(`没改的句子都没有动，重新听了 ${some.size} 句${k ? `，其中 ${k} 句没听清，跟着点一遍就好` : ''}。`);
     return;
   }
+  if (mute) {
+    say('几乎没听到人声，每句的时间是估的。要是伴奏或者纯音乐，到“细调”里点“重新对时间”，再选“逐句打点”。', 1);
+    return;
+  }
   say(
     bad_ > n * 0.5
       ? '这首歌的人声不太清楚，很多句没听清，可以跟着点一遍。'
-      : `对好了 ${n} 句` + (kept ? `，你确认过的 ${kept} 句没有动。` : '。')
+      : (found ? `听出来了，这一段唱的是第 ${found[0] + 1} 到第 ${found[1] + 1} 句，` : '') + `对好了 ${n} 句` + (kept ? `，你确认过的 ${kept} 句没有动。` : '。')
   );
   if (!bad_ && onEdit()) start(0);
 });
@@ -16965,6 +17585,8 @@ function ownForm() {
 bus.on('step side edited refresh', ownForm);
 ;
 /* js/ui/pic.js */
+let picK = 0 /* 现在换的是这一句的第几样 */,
+  glyph = null; /* 正要换成图的是哪个字 { w 第几个词, at 第几个字母, n 几个, ch } */
 const picLines = () => picks().map(i => S.lines[i]),
   spotOf = (s = live_()) => s && world.st.find(q => q.L === s);
 function setLook(k, v) {
@@ -16972,26 +17594,61 @@ function setLook(k, v) {
   for (const x of picLines())
     if (v) x[k] = v;
     else delete x[k];
+  picDone();
+}
+function picDone() {
   after();
   tidyMedia();
-  showOff();
+  if (picking) paint();
+  else showOff();
+}
+function setPic(v) {
+  const x = cur();
+  if (!x) return;
+  if (!glyph && !picK) return setLook('icon', v);
+  melt(180);
+  if (!glyph) x.also = { ...x.also, [picK]: v };
+  else if (v === 'none') {
+    if (x.swap) delete x.swap;
+    else x.act = 'none';
+    glyph = null;
+    picking = null;
+  } else {
+    x.swap = { ...glyph, id: v };
+    if (x.act !== 'swap') delete x.act;
+  }
+  picDone();
 }
 fillSelect('shotS', FORMS, [['', '自动']]);
 $('shotS').onchange = e => setLook('shot', e.target.value);
+fillSelect('actS', Object.fromEntries(Object.entries(ACTS).map(([k, n]) => [k, { n }])), [['', '自动']]);
+$('actS').onchange = e => setLook('act', e.target.value);
 $('picMore').onclick = () => {
-  const p = spotOf().pics[0];
-  setLook('icon', `c:${p.id}:${(p.n + 1) % CUTOUTS[p.id].length}`);
+  const p = picNow();
+  setPic(`c:${p.id}:${(p.n + 1) % CUTOUTS[p.id].length}`);
 };
 $('picAuto').onclick = () => {
-  for (const x of picLines()) delete x.shot;
+  for (const x of picLines()) {
+    for (const k of ['shot', 'act', 'also', 'swap']) delete x[k];
+  }
+  glyph = null;
   setLook('icon', '');
 };
-$('picNo').onclick = () => setLook('icon', 'none');
+$('picNo').onclick = () => setPic('none');
 $('picOwn').onclick = () => $('fPic').click();
 onFiles('fPic', async ([f]) => {
   const [id] = await snipAll([f]);
-  if (id) setLook('icon', id);
+  if (id) setPic(id);
 });
+function actForm(x) {
+  const s = spotOf();
+  $('actL').hidden = S.mode !== 'word' || !s;
+  if ($('actL').hidden) return;
+  const can = actsFor(s);
+  for (const o of $('actS').options) o.disabled = !!o.value && o.value !== 'none' && !can[o.value];
+  $('actS').value = x.act || '';
+  $('actS').options[0].textContent = x.act ? '自动' : `自动（${ACTS[actOf(s)?.kind || 'none']}）`;
+}
 const thingKeys = Object.fromEntries(THINGS.map(r => ['c:' + r[0], r[1] + ' ' + r[0] + ' ' + r[4]]));
 function picGrid() {
   const q = $('picQ').value.trim().toLowerCase();
@@ -17003,7 +17660,7 @@ function picGrid() {
         b.dataset.v = 'c:' + id;
         b.setAttribute('aria-label', n);
         b.append(cutCell('c:' + id, 36));
-        b.onclick = () => setLook('icon', 'c:' + id);
+        b.onclick = () => setPic('c:' + id);
         return b;
       })
     );
@@ -17012,14 +17669,56 @@ function picGrid() {
 }
 $('picQ').oninput = picGrid;
 onEnter('picQ', () => [...$('picG').children].find(b => !b.hidden)?.click());
-$('picGo').onclick = () => {
-  const on = $('picP').hidden;
+function picShow(on) {
   $('picP').hidden = !on;
   press($('picGo'), on);
-  if (!on) return;
-  picGrid();
-  $('picQ').focus();
+  if (on) picGrid();
+  else glyph = null;
+}
+$('picGo').onclick = () => {
+  const on = $('picP').hidden || !!glyph;
+  glyph = null;
+  picShow(on);
+  picForm();
+  if (on) $('picQ').focus();
 };
+const picNow = () => {
+  const s = spotOf(),
+    a = glyph && s && actOf(s);
+  if (!glyph) return s?.pics.find(p => p.slot === picK);
+  return a?.kind === 'swap' && a.w === glyph.w && a.at === glyph.at ? a.p : null;
+};
+function glyphForm(s) {
+  $('swF').hidden = S.mode !== 'word' || !s || many();
+  if ($('swF').hidden) return;
+  const a = actOf(s),
+    now_ = a?.kind === 'swap' ? a : null;
+  $('swC').replaceChildren(
+    ...s.L.W.map((w, i) => {
+      const R = mk('span', i && w.sp ? 'gap' : '');
+      [...w.w].forEach((ch, k, C) => {
+        if (!/[\p{L}\p{N}]/u.test(ch) || (C[k - 1] === ch && !isC(ch))) return;
+        const n = !isC(ch) && C[k + 1] === ch ? 2 : 1,
+          b = mk('button', 'quiet', ch.repeat(n)),
+          on = now_ && now_.w === i && now_.at === k;
+        if (on) b.append(cutCell(hasCut(now_.p.id) ? `c:${now_.p.id}:${now_.p.n % CUTOUTS[now_.p.id].length}` : now_.p.id, 22));
+        press(b, glyph ? glyph.w === i && glyph.at === k : !!on);
+        b.onclick = () => {
+          glyph = { w: i, at: k, n, ch: ch.repeat(n) };
+          if (picking) {
+            picking.slot = 'swap';
+            pickingForm();
+          }
+          picShow(true);
+          picForm();
+          paint();
+        };
+        R.append(b);
+      });
+      return R;
+    })
+  );
+}
 function picMark(s, real = true) {
   const c = spotOf(s),
     p = c && (c.real || !real) && c.pics[0];
@@ -17043,18 +17742,31 @@ function picForm() {
     c = spotOf();
   $('picD').hidden = !c;
   if (!c) return;
-  const m = picMark(live_(), false),
-    p = m && pickOf(m.id);
-  $('v-pic').textContent = many() || !m ? '' : m.n;
+  const main = picMark(live_(), false),
+    p = picNow(),
+    cut = p && hasCut(p.id),
+    m = p && (cut ? { id: `c:${p.id}:${p.n % CUTOUTS[p.id].length}`, n: THING[p.id].n } : { id: p.id, n: '自己的照片' });
+  $('v-pic').textContent = many() || !main ? '' : main.n;
   $('picC').replaceChildren(...(m ? [cutCell(m.id, 48)] : []));
-  $('picW').textContent = !m ? '这一句没有照片' : c.real ? m.n : `${m.n}。没唱到具体的东西，配一样合这种风格的`;
-  $('picMore').hidden = !p || CUTOUTS[p.id].length < 2;
-  $('picAuto').hidden = !x.icon && !x.shot;
-  $('picNo').hidden = x.icon === 'none';
+  $('picW').textContent = m ? (c.real || glyph || picking ? m.n : `${m.n}。没唱到具体的东西，配一样合这种风格的`) : glyph ? '还没有换' : picK ? '去掉了' : '这一句没有照片';
+  $('picMore').hidden = !cut || CUTOUTS[p.id].length < 2;
+  $('picGo').hidden = !!picking;
+  $('picT').hidden = !glyph;
+  $('picT').textContent = glyph ? `挑一张图，当“${glyph.ch}”` : '';
+  $('picAuto').hidden = !x.icon && !x.shot && !x.act && !x.also && !x.swap;
+  $('picNo').hidden = glyph || picK ? !p : x.icon === 'none';
+  $('picNo').textContent = glyph ? '还用原来的字' : picK ? '去掉这一样' : '这一句不要照片';
+  glyphForm(c);
   $('shotL').hidden = !!S.mode;
+  actForm(x);
   $('shotS').value = x.shot || '';
   $('shotS').options[0].textContent = x.shot ? '自动' : `自动（${FORMS[c.form].n}）`;
 }
+bus.on('select', (i, { moved }) => {
+  if (!moved || picking) return;
+  picK = 0;
+  picShow(!$('picP').hidden && !glyph);
+});
 bus.on('step edited select picks', picForm);
 
 const sceneOf = () => {
@@ -17103,6 +17815,75 @@ function atForm() {
 }
 bus.on('step edited select picks', atForm);
 ;
+/* js/ui/swapin.js */
+let picking = null; /* 正在换哪一张 { i 第几句, slot 第几样，'swap' 是顶替了字的 } */
+function picAt(e) {
+  if (!S.plain || !onEdit() || playing || working || busy || grab) return null;
+  const r = cvRect(),
+    o = $('stage').getBoundingClientRect(),
+    x = (e.clientX - o.left - r.x) / r.k,
+    y = (e.clientY - o.top - r.y) / r.k;
+  return pen.hits.findLast(h => x > h.x + h.w * 0.08 && x < h.x + h.w * 0.92 && y > h.y + h.h * 0.06 && y < h.y + h.h * 0.94 && h.w < cv.width * 0.9) || null;
+}
+function picFrame(h) {
+  const b = $('pbox');
+  b.hidden = !h;
+  $('stage').classList.toggle('onpic', !!h);
+  if (!h) return;
+  const r = cvRect(),
+    x0 = Math.max(0, h.x),
+    y0 = Math.max(0, h.y),
+    x1 = Math.min(cv.width, h.x + h.w),
+    y1 = Math.min(cv.height, h.y + h.h);
+  b.style.left = r.x + x0 * r.k + 'px';
+  b.style.top = r.y + y0 * r.k + 'px';
+  b.style.width = (x1 - x0) * r.k + 'px';
+  b.style.height = (y1 - y0) * r.k + 'px';
+  b.classList.toggle('tiny', (y1 - y0) * r.k < 70 || (x1 - x0) * r.k < 80);
+}
+const picHeld = () => picking && !playing && pen.hits.findLast(h => h.i === picking.i && h.slot === picking.slot);
+$('stage').onpointermove = e => e.pointerType === 'mouse' && picFrame(picAt(e) || picHeld());
+$('stage').onpointerleave = () => picFrame(picHeld());
+bus.on('paint play step side', () => picFrame(S.plain && onEdit() ? picHeld() : null));
+function picTap(e) {
+  const h = picAt(e);
+  if (!h) return false;
+  picking = { i: h.i, slot: h.slot };
+  select(h.i, false);
+  const a = h.slot === 'swap' ? actOf(spotOf()) : null;
+  picK = a ? 0 : h.slot;
+  glyph = a && { w: a.w, at: a.at, n: a.n, ch: [...live_().W[a.w].w].slice(a.at, a.at + a.n).join('') };
+  $('picQ').value = '';
+  pickingForm();
+  picShow(true);
+  picForm();
+  picFrame(h);
+  $('done').scrollTop = 0;
+  return true;
+}
+function pickingForm() {
+  if (picking && !(S.plain && onEdit() && S.lines[picking.i])) picking = null;
+  const on = !!picking;
+  $('done').classList.toggle('picking', on);
+  if (on) {
+    $('doneP').append($('picD'));
+    $('picD').open = true;
+    $('donePT').textContent = picking.slot === 'swap' ? '换掉这个字上的图' : '换掉这张照片';
+    $('donePL').textContent = S.lines[picking.i].text;
+  } else if ($('picD').parentNode === $('doneP')) {
+    $('atD').before($('picD'));
+    picK = 0;
+    picShow(false);
+    picForm();
+  }
+}
+bus.on('step side edited', pickingForm);
+$('donePX').onclick = () => {
+  picking = null;
+  pickingForm();
+  picFrame(null);
+};
+;
 /* js/ui/spot.js */
 let grab = null,
   tapT = 0; /* 点了一下，等一小会儿看是不是连点两下 */
@@ -17122,6 +17903,7 @@ function showBox() {
       !tap &&
       !busy &&
       !working &&
+      !picking &&
       pen.box &&
       onEdit() &&
       (side === 'line' || !touchy.matches) &&
@@ -17211,7 +17993,8 @@ $('tbox').onpointerup = $('tbox').onpointercancel = e => {
   if (m) {
     commit();
     paint();
-  } else if (tapped && S.plain) openLine(sel);
+  } else if (tapped && picTap(e)) return;
+  else if (tapped && S.plain) openLine(sel);
   else if (tapped && tapT) {
     clearTimeout(tapT);
     tapT = 0;
@@ -17303,6 +18086,12 @@ $('penOn').onchange = e => {
   after();
   showOff();
 };
+$('playOn').onchange = e => {
+  melt();
+  S.play = e.target.checked;
+  after();
+  showOff();
+};
 const looksMove = () => $(page === 'pick' ? 'pickBox' : S.plain ? 'doneT' : 'looksAt').append($('looks')),
   looksOn = () => (page === 'pick' || sideOn('looks') || (S.plain && onEdit())) && S.lines.length > 0 && !!buf;
 let rankFor = '';
@@ -17325,11 +18114,13 @@ function looksForm() {
   for (const b of $('skins').children) press(b, b.dataset.v === S.paper);
   for (const b of $('modes').children) press(b, b.dataset.v === S.mode);
   $('penOn').checked = S.pen;
+  $('playOn').checked = S.play;
+  $('playL').hidden = S.mode !== 'word';
 }
 bus.on('step', p => ['pick', 'edit'].includes(p) && looksMove());
 let looksT = 0;
 const big3 = mk('canvas'),
-  looksKey = () => JSON.stringify([S.ratio, S.ttl, S.sub, S.trOn, S.pen, S.seed, S.mode, S.mine.length, show.length > 0].concat(S.lines.slice(0, 14).map(x => [withBreaks(x), x.tr, x.at, x.icon, x.shot])));
+  looksKey = () => JSON.stringify([S.ratio, S.ttl, S.sub, S.trOn, S.pen, S.play, S.seed, S.mode, S.mine.length, show.length > 0].concat(S.lines.slice(0, 14).map(x => [withBreaks(x), x.tr, x.at, x.icon, x.shot, x.act])));
 function looksSoon(ms = 200) {
   clearTimeout(looksT);
   if (looksOn()) looksT = setTimeout(() => later(looksDraw), ms);
@@ -17348,9 +18139,10 @@ async function looksDraw() {
   await Promise.all([font(40, false, FONTS[n]), font(40, true, FONTS[n])].map(f => document.fonts.load(f, tx).catch(() => {})));
   if (!still_()) return looksSoon();
   sizeCanvas(S.ratio, big3);
+  const had = styleBtns().flatMap(q => (q !== b && q.dataset.k === k && q.at ? [q.at] : []));
   for (let i = 0; i < 3; i++) {
     lacks.length = 0;
-    peek(P => putOn(P, id), big3);
+    b.at = peek(P => putOn(P, id), big3, had);
     if (!lacks.length) break;
     await Promise.all(lacks.splice(0));
     if (!still_()) return looksSoon();
@@ -17368,7 +18160,7 @@ function reelSoon(b) {
   reelStop();
   reel.wait = setTimeout(() => {
     if (playing || busy || calm.matches || !looksOn() || b.dataset.k !== looksKey()) return;
-    const R = reelOf(P => putOn(P, b.dataset.v));
+    const R = reelOf(P => putOn(P, b.dataset.v), b.at?.i);
     if (!R) return;
     sizeCanvas(S.ratio, reel.c);
     const me = (reel.on = { b, R });
@@ -17887,6 +18679,16 @@ function doneForm() {
       '看看补什么',
       () => openMiss()
     ]);
+  if (whole && S.seg && !S.demo)
+    A.push([
+      `现在做的是其中 ${Math.round(dur)} 秒`,
+      '做成整首',
+      () => {
+        go('song');
+        $('partS').lastElementChild.click();
+      },
+      1
+    ]);
   if (bad.size)
     A.push([
       `${bad.size} 句可能要改一下`,
@@ -17901,8 +18703,8 @@ function doneForm() {
       }
     ]);
   $('doneN').replaceChildren(
-    ...A.map(([t, b, fn]) => {
-      const d = mk('div'),
+    ...A.map(([t, b, fn, calm_]) => {
+      const d = mk('div', calm_ ? 'calm' : ''),
         e = mk('button', '', b);
       e.onclick = fn;
       d.append(mk('span', '', t), e);

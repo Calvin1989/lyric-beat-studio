@@ -19,6 +19,7 @@ function showBox() {
       !tap &&
       !busy &&
       !working &&
+      !picking &&
       pen.box &&
       onEdit() &&
       (side === 'line' || !touchy.matches) &&
@@ -108,7 +109,8 @@ $('tbox').onpointerup = $('tbox').onpointercancel = e => {
   if (m) {
     commit();
     paint();
-  } else if (tapped && S.plain) openLine(sel);
+  } else if (tapped && picTap(e)) return;
+  else if (tapped && S.plain) openLine(sel);
   else if (tapped && tapT) {
     clearTimeout(tapT);
     tapT = 0;

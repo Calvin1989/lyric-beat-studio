@@ -4,6 +4,7 @@ const fadeAt = t => (lastOf(GAPS)?.kind === 'out' ? clamp(1 - (dur - t)) : 0);
 function frame(t) {
   pen.beat = beatAt(t);
   pen.box = pen.at = null;
+  pen.hits = [];
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.globalAlpha = 1;
   if (show.length) collage(t);

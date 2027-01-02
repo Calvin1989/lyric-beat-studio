@@ -184,7 +184,7 @@ $('jobX').onclick = () => {
   refreshState();
   say('已取消。');
 };
-bus.on('aligned', ({ only, some, n, bad: bad_, kept }) => {
+bus.on('aligned', ({ only, some, n, bad: bad_, kept, found, mute }) => {
   if (only) {
     say(S.lines.slice(only[0], only[1] + 1).some(l => l.weak) ? '重新听了一遍，还是没听清，建议点“跟唱打点”。' : '重新对好了。');
     previewLine();
@@ -195,10 +195,14 @@ bus.on('aligned', ({ only, some, n, bad: bad_, kept }) => {
     say(`没改的句子都没有动，重新听了 ${some.size} 句${k ? `，其中 ${k} 句没听清，跟着点一遍就好` : ''}。`);
     return;
   }
+  if (mute) {
+    say('几乎没听到人声，每句的时间是估的。要是伴奏或者纯音乐，到“细调”里点“重新对时间”，再选“逐句打点”。', 1);
+    return;
+  }
   say(
     bad_ > n * 0.5
       ? '这首歌的人声不太清楚，很多句没听清，可以跟着点一遍。'
-      : `对好了 ${n} 句` + (kept ? `，你确认过的 ${kept} 句没有动。` : '。')
+      : (found ? `听出来了，这一段唱的是第 ${found[0] + 1} 到第 ${found[1] + 1} 句，` : '') + `对好了 ${n} 句` + (kept ? `，你确认过的 ${kept} 句没有动。` : '。')
   );
   if (!bad_ && onEdit()) start(0);
 });

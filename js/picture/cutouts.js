@@ -169,6 +169,7 @@ const THINGS = [
   ['book', '书', '', /^(books?|novel|page|pages|diary|story|stories)$/, '书 日记 书本 诗集 小说 书页 故事'],
   ['scissors', '剪刀', 'a', /^scissors$/, '剪刀'],
   ['bell', '铃铛', 'a', /^bells?$/, '铃铛 铃声 钟楼 风铃'],
+  ['pistol', '手枪', 'a', /^(guns?|pistols?|shoot\w*|shot|shots|bang|bullets?|trigger)$/, '手枪 枪 子弹 开枪 扳机 枪声 枪口'],
   ['sword', '剑', 'a', /^(swords?|blade|knife)$/, '剑 刀 刀剑 宝剑'],
   ['skull', '骷髅', 'o', /^(skulls?|skeleton)$/, '骷髅'],
   ['eye', '眼睛', 'o', /^(eyes?|eyed|stare|staring)$/, '眼睛 眼 双眼 眼神 眼眸 目光 眼里 瞳孔'],

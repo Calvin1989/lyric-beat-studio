@@ -1,10 +1,17 @@
 /* 画笔：现在往哪块画布上画，以及画这一帧时各处都要用到的几个值 */
 let cv = document.createElement('canvas'),
   g = cv.getContext('2d', { alpha: false });
-/* beat 现在是第几拍、刚过去多久；box 正在唱的这句占了哪一块，拖动框用；at 停在长卷的第几站；
+/* beat 现在是第几拍、刚过去多久；box 正在唱的这句占了哪一块，拖动框用；hits 每张照片在画面上占了哪一块，点照片用；at 停在长卷的第几站；
    bare 不画跟着走的那一样，hush 不写正在唱的这一句（都是做封面时用）；flat 远近不错开，整幅铺开时用；
    peek 正在一份抄出来的项目上画小图；far 镜头站远了看，东西缩到几成；warm 正在提前备料，见 pool.js */
-const pen = { beat: { i: 0, p: 0, x: 0, d: 1 }, box: null, at: null, bare: false, hush: false, flat: 0, peek: false, far: 1, warm: null };
+const pen = { beat: { i: 0, p: 0, x: 0, d: 1 }, box: null, hits: [], at: null, bare: false, hush: false, flat: 0, peek: false, far: 1, warm: null };
+/* 记下第 i 句的一张照片画在哪儿，正中在 x y。slot 是那一句的第几样，'swap' 是顶替了字的 */
+function noteHit(i, slot, x, y, w, h) {
+  if (pen.warm || pen.peek) return;
+  const m = g.getTransform(),
+    k = Math.hypot(m.a, m.b);
+  pen.hits.push({ i, slot, x: m.a * x + m.c * y + m.e - (w * k) / 2, y: m.b * x + m.d * y + m.f - (h * k) / 2, w: w * k, h: h * k });
+}
 /* 临时换一块小画布来画（缩略图用）。画完画布和画笔都恢复原样，不影响预览 */
 function onCanvas(c, fn, beat) {
   const a = cv,

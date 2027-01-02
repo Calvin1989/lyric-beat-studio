@@ -121,7 +121,7 @@ function addAround(all, inn, d) {
   return true;
 }
 /* 换成另一段，或者改回整首。歌词没动过就只挪时间，落在外面的去掉；歌词也换了，或者变长很多，就重新听。
-   o.from、o.to 是没有时间的歌词从第几句到第几句。返回值比 loadLyrics 多两种：'fit' 只挪了时间，null 中途换了歌 */
+   o.from、o.to 是没有时间的歌词从第几句到第几句，o.loose 是还不知道，要听。返回值比 loadLyrics 多两种：'fit' 只挪了时间，null 中途换了歌 */
 async function loadPart(text, film, zhAs, style, cut, o = {}) {
   flush();
   cancelRun();
@@ -162,7 +162,7 @@ async function loadPart(text, film, zhAs, style, cut, o = {}) {
   if (!had.length) commit();
   return loadLyrics(text, film, zhAs, style || S.style, { ...o, all: fresh_ });
 }
-/* o：from、to 见 partLines；all 为真时，对得上的句子只留样子，时间全部重新听 */
+/* o：from、to 见 partLines；loose 为真时先整份放进来，听完再挑；all 为真时，对得上的句子只留样子，时间全部重新听 */
 function loadLyrics(text, film, zhAs = S.zhAs, style = '', o = {}) {
   flush();
   S.draft = false;
@@ -175,9 +175,11 @@ function loadLyrics(text, film, zhAs = S.zhAs, style = '', o = {}) {
   if (S.seg && L0.some(x => x.t != null) && tooLong(L0)) splitSections(L0);
   const L = partLines(L0, S.seg, o.from, o.to);
   if (!L.length) return L0.length ? 'out' : 'none';
+  if (o.loose) o.all = true;
+  S.loose = !!o.loose;
   if (S.lines.length && !o.all) keepPast('换歌词之前');
   /* 只做一段时，留着整首的歌词，以后想补成整首不用再找 */
-  if (S.seg && L.length < L0.length) S.full = text;
+  if (S.seg && (S.loose || L.length < L0.length)) S.full = text;
   const kept_ = S.seg ? '' : text;
   cancelRun();
   stop();
@@ -264,7 +266,7 @@ async function pastPart(k) {
   return true;
 }
 /* 没有歌词：把歌听一遍，写出草稿。langs 是唱的哪种语言，cut 是只做哪一段，style 是事先选好的风格。
-   返回写出几句；没听出字是 0，中途取消或者换了歌是 null */
+   返回写出几句；没听到人声是 0，中途取消或者换了歌是 null */
 async function writeDown(langs, cut, style) {
   flush();
   cancelRun();
@@ -279,9 +281,10 @@ async function writeDown(langs, cut, style) {
     b0 = buf;
   beginRun();
   try {
-    const L = cutLines(await hearWords(langs, telling(me)));
+    const W = await hearWords(langs, telling(me)),
+      L = cutLines(W);
     if (me !== runNo || b0 !== buf) return null;
-    if (!L.length) return 0;
+    if (!L.length || noVoice(W)) return 0;
     setSel(-1);
     S.lines = L.map(W => draftLine(W));
     S.miss = [];
@@ -313,6 +316,16 @@ function draftDone() {
   commit();
   bus.emit('words');
   return autoAlign(null, null, true, true);
+}
+/* 没认出这一段唱的是哪几句：歌词放回去，等人来选 */
+function unplaced() {
+  S.text = S.full;
+  S.full = '';
+  S.loose = false;
+  S.lines = [];
+  setSel(-1);
+  refresh();
+  commit();
 }
 function closeSong() {
   stop();

@@ -1,8 +1,12 @@
 /* “歌曲和歌词”那一页的“只做一段”：在整首歌的波形上选一段，之后听歌、对时间、导出都只算这一段。
-   歌词自带时间的，选好声音就知道是哪几句；没有时间的，要人说一下从哪句唱到哪句 */
+   歌词自带时间的，选好声音就知道是哪几句；没有时间的，听的时候自己认，也可以由人指定。
+   新放进来的长歌先选好最响的半分钟，多半是副歌：听得快，也正好够发一条。歌词自带时间的不用听，就还是整首 */
 let part = null /* { a, b } 选的是哪一段，空着就是整首 */,
+  partOwn = true /* 做多长是人定的。新放进来的歌，人还没动过的时候是假，由这里看着歌词来定 */,
+  partTime = false /* 贴的歌词自带时间 */,
+  partAsk = false /* 听过一遍没认出是哪几句，只能由人选 */,
   partA = 0,
-  partZ = -1 /* 没有时间的歌词，从第几句到第几句。-1 是还没选 */,
+  partZ = -1 /* 没有时间的歌词，从第几句到第几句。-1 是还没选，听的时候自己认 */,
   partKey = '',
   partL = [],
   partDrag = null;
@@ -52,7 +56,7 @@ const sylOf = L => L.reduce((v, x) => v + toks(x.text).reduce((q, w) => q + syl(
   /* 歌词就是现在这一段的，没有动过：不用再挑 */
   partSame = () => !!S.seg && S.lines.length > 0 && $('lyr').value.trim() === lyricText().trim(),
   inPart = () => partL.flatMap((x, i) => (x.t != null && x.t >= part.a - 0.3 && x.t < part.b - 0.3 ? [i] : []));
-/* 歌词换了：重新数一遍。唱得完就当整份都是这一段的，唱不完就要人来选 */
+/* 歌词换了：重新数一遍。一看就唱不完的，多半是整首的，要从里面挑 */
 function partRead() {
   const t = $('lyr').value,
     k = t + '|' + zhAs;
@@ -61,32 +65,48 @@ function partRead() {
   partL = t.trim() ? parse(t, zhAs) : [];
   partA = 0;
   partZ = partL.length - 1;
-  if (part && !partSame() && !partTimed() && sylOf(partL) / (part.b - part.a) > 4.5) partA = partZ = -1;
+  if (part && !partSame() && !partTimed() && sylOf(partL) / (part.b - part.a) > (partOwn ? 3.2 : 2)) partA = partZ = -1;
 }
+/* 歌词比声音多，又没说是哪几句：能听懂的语言就听完自己认 */
+const partHunt = () => !!part && !partSame() && !partTimed() && partA < 0 && partZ < 0 && !partAsk && canHear(partL);
 /* 点“开始”时要的东西；还没选好返回字符串，说明差什么 */
 function partNow() {
   if (!part) return { cut: null };
-  if (partSame()) return { cut: { ...part } };
+  if (partSame() || !partL.length) return { cut: { ...part } };
   if (partTimed()) return inPart().length ? { cut: { ...part } } : '这一段里没有歌词，换个地方试试。';
-  if (partA < 0 || partZ < 0) return '歌词是整首的，选一下这一段从哪句唱到哪句。';
+  if (partHunt()) return { cut: { ...part }, loose: true };
+  if (partA < 0 || partZ < 0) return partA < 0 && partZ < 0 ? '歌词是整首的，选一下这一段从哪句唱到哪句。' : '再选一下另一头是哪句。';
   return { cut: { ...part }, from: partA, to: partZ };
 }
 function partOpts() {
-  const k = partKey;
+  const own = partAsk || !canHear(partL),
+    k = own + partKey;
   if ($('partI').dataset.k === k) return;
   for (const id of ['partI', 'partJ']) {
     $(id).dataset.k = k;
-    $(id).replaceChildren(new Option('选一句', -1), ...partL.map((x, i) => new Option(`${i + 1}. ${x.text}`, i)));
-    $(id).options[0].disabled = true;
+    $(id).replaceChildren(new Option(own ? '选一句' : '自动听出来', -1), ...partL.map((x, i) => new Option(`${i + 1}. ${x.text}`, i)));
+    $(id).options[0].disabled = own;
   }
+}
+/* 人还没动过时，看歌词定做多长 */
+let partSeen = '';
+function partAuto() {
+  const t = $('lyr').value;
+  if (partOwn || partSeen === t) return;
+  partSeen = t;
+  partTime = !!t.trim() && parse(t, zhAs).some(x => x.t != null);
+  if (partTime || S.film || songLen() <= 75) part = null;
+  else if (!part) quickPart(30);
 }
 function partForm() {
   const has = !!whole && songLen() > 45;
   $('partF').hidden = !has;
   if (!has) part = null;
+  else partAuto();
   $('partB').hidden = !part;
   for (const b of $('partS').children) press(b, !!part === !!b.dataset.v);
   $('partN').hidden = !has || !!part;
+  $('partN').textContent = (!partOwn && partTime ? '歌词自带时间，不用等它听歌，直接做整首。' : '') + '只发一小段时选“只做一段”，等得短，要核对的也少。';
   if (!part) return;
   partRead();
   const same = partSame(),
@@ -102,7 +122,7 @@ function partForm() {
     partOpts();
     $('partI').value = i;
     $('partJ').value = j;
-    [...$('partJ').options].forEach((o, n) => (o.disabled = !n || (i >= 0 && n - 1 < i)));
+    [...$('partJ').options].forEach((o, n) => (n && (o.disabled = i >= 0 && n - 1 < i)));
   }
   $('partT').textContent = `${listTime(part.a)} – ${listTime(part.b)}，共 ${Math.round(part.b - part.a)} 秒`;
   const P = partNow(),
@@ -122,7 +142,11 @@ function partForm() {
           ? `这一段 ${Math.round(part.b - part.a)} 秒，唱不完 ${n} 句，看看是不是选多了。`
           : timed
             ? `按歌词里的时间，这一段有 ${n} 句。`
-            : '';
+            : partHunt()
+              ? '歌词贴整首的就行，听完会认出这一段唱的是哪几句。'
+              : partOwn
+                ? ''
+                : '先做最响的半分钟，多半是副歌。做好以后随时能做成整首。';
   drawPart();
 }
 function drawPart() {
@@ -208,6 +232,7 @@ const setPart = (a, b) => {
 for (const b of $('partS').children)
   b.onclick = () => {
     partStop();
+    partOwn = true;
     if (!b.dataset.v) {
       part = null;
       /* 当初贴的整首歌词还留着，歌词没改过就填回来 */
@@ -220,7 +245,7 @@ for (const b of $('partS').children)
     partKey = '';
     songForm();
   };
-/* 约多少秒：找最响的一段。歌词带时间的，从一句的开头起，在一句的结尾收 */
+/* 约多少秒：找最响的一段。歌词带时间的，从一句的开头起，在一句的结尾收；附近有唱了不止一遍的，从那里起，那是副歌 */
 function quickPart(len) {
   const q = loudest(len);
   part = q;
@@ -228,13 +253,20 @@ function quickPart(len) {
   partRead();
   if (!partTimed()) return;
   const T = partL.filter(x => x.t != null),
-    i = T.reduce((m, x, k) => (Math.abs(x.t - q.a) < Math.abs(T[m].t - q.a) ? k : m), 0),
+    N = T.map(x => keyOf(x.text)),
+    again = k => k >= 0 && N.indexOf(N[k]) !== N.lastIndexOf(N[k]),
+    /* 从这一句起，能装下几句。太空的地方不要 */
+    full = T.map(x => T.filter(y => y.t >= x.t && y.t < x.t + len).length),
+    most = Math.max(...full),
+    far = k => Math.abs(T[k].t - q.a) - (again(k) && !again(k - 1) ? 12 : 0) + (full[k] < most * 0.6 ? 1e3 : 0),
+    i = T.reduce((m, _, k) => (far(k) < far(m) ? k : m), 0),
     j = T.findLastIndex((x, k) => k > i && x.t <= T[i].t + len);
   setPart(T[i].t - 0.6, j > i && T[j].t - T[i].t > len * 0.6 ? T[j].t - 0.2 : T[i].t - 0.6 + len);
 }
 for (const b of $('partL').children)
   b.onclick = () => {
     partStop();
+    partOwn = true;
     quickPart(+b.dataset.v);
     songForm();
   };
@@ -243,6 +275,9 @@ for (const id of ['partI', 'partJ'])
   $(id).onchange = () => {
     let i = +$('partI').value,
       j = +$('partJ').value;
+    partOwn = true;
+    /* 一头改回“自动听出来”，另一头也跟着 */
+    if (+$(id).value < 0) i = j = -1;
     if (id === 'partI' && j >= 0 && j < i) j = i;
     if (partTimed()) {
       const x = partL[i],
@@ -258,6 +293,7 @@ cp.onpointerdown = e => {
   if (!part || e.button) return;
   cp.setPointerCapture(e.pointerId);
   partStop();
+  partOwn = true;
   const t = partT(e),
     r = (12 / cp.clientWidth) * songLen(),
     da = Math.abs(t - part.a),
@@ -307,6 +343,7 @@ cp.onkeydown = e => {
   const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
   if (!d || !part) return;
   e.preventDefault();
+  partOwn = true;
   const len = part.b - part.a;
   if (e.shiftKey) setPart(part.a, part.b + d * 0.5);
   else {
@@ -316,10 +353,22 @@ cp.onkeydown = e => {
   songForm();
 };
 new ResizeObserver(drawPart).observe(cp);
-/* 打开这一页时，接着上次选的那一段；离开就不放了 */
-function partOpen() {
+/* 打开这一页时，接着上次选的那一段；离开就不放了。fresh_ 是刚放进来的一首新歌 */
+function partOpen(fresh_) {
   part = S.seg ? { ...S.seg } : null;
   partKey = '';
+  partOwn = !fresh_;
+  partAsk = false;
+  partSeen = null;
 }
+/* 听完没认出来：回到这一页，请人选 */
+bus.on('lost', () => {
+  unplaced();
+  go('song');
+  partAsk = true;
+  partKey = '';
+  songForm();
+  say('没认出这一段唱的是哪几句，在“做多长”下面选一下从哪句到哪句。', 1);
+});
 bus.on('step', p => p !== 'song' && partStop());
 bus.on('skin', drawPart);

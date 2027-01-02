@@ -21,11 +21,11 @@ Below is a whole song. It is one connected picture: a single sky turns from nigh
 
 Before it starts, it reads the lyrics and decides where this song should go, what to bring, which colors to use and how to write the words. A love song and a rap track do not come out looking the same.
 
-It comes with 54 real locations and 420 cut-out photos of 190 things, and works out when each word is sung. Everything runs in your browser: no account, and the song is never uploaded. The interface is in Chinese.
+It comes with 54 real locations and 423 cut-out photos of 191 things, and works out when each word is sung. Everything runs in your browser: no account, and the song is never uploaded. The interface is in Chinese.
 
 ## Three steps
 
-**1. Add a song and its lyrics.** No lyrics at hand? Search for them by title, or let it listen and write a draft. Only posting the chorus? Select those seconds on the waveform.
+**1. Add a song and its lyrics.** No lyrics at hand? Search for them by title, or let it listen and write a draft. For a long song it starts with the loudest half minute, usually the chorus. Paste the full lyrics anyway: it works out which lines are sung there. One click makes the whole song.
 
 **2. Pick a style.** Listening to the song takes a minute or two. Meanwhile, look at the style it recommends. The thumbnails show your own lyrics, and move when you point at them.
 
@@ -51,6 +51,10 @@ Two songs in the same style still look different. Every style has several sets o
 
 <img src="docs/same.webp" width="100%" alt="The street press style in six looks: gray brick, newspaper, red plaster, red brick, yellow stripes and kraft paper">
 
+Words and pictures play together: sunglasses become the oo in look, a rose the o in love, a pistol fires the words out, broken words split in half, and lines wrap around a record or land on the globe.
+
+<img src="docs/play.webp" width="100%" alt="Sunglasses as the oo in look, a pistol firing words, a globe with a word on it, a sword as the i in knife, a rose as the o in love">
+
 When a key word is sung, a marker draws on the picture: a circle around the subject, a line under the words, a star in the corner. Cutouts come in different ways too. They pop, slide, swing or unfold.
 
 Colors can be changed separately: pop, retro, newspaper, late night, cream, ink and velvet. By default words drop in one by one as they are sung until the line is complete, with key words cut from the material of the thing itself: fur for a lion, petals for a rose. They can also be written on signs, ribbons and envelopes, sit at the bottom as subtitles, or run as two-line karaoke, over the same picture.
@@ -61,7 +65,7 @@ Colors can be changed separately: pop, retro, newspaper, late night, cream, ink 
 
 Add photos of yourself, your friends or your cat. It cuts out the subject and puts it in the picture as a sticker. Your own landscape or video can be one of the places too. Photos stay on your computer.
 
-All bundled photos are CC0 or public domain, free for commercial use. You can change the photo, the place and the lettering of any line.
+All bundled photos are CC0 or public domain, free for commercial use. Click any photo in the picture to replace it. You can also change the place and the lettering of any line, or swap any letter for a photo.
 
 <img src="docs/editor.webp" width="100%" alt="The editor: lyrics with the photo used on each line, picture in the middle, text, timing, photo and place of the line on the right, timeline below">
 

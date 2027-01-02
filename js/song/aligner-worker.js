@@ -429,6 +429,74 @@ const ALIGNER_SRC =
       }
       return { st, sc };
     }
+    /* 只听了一段，歌词是整首的：这一段唱的是第几句到第几句。
+       和上面一样地对，只是可以从任何一句的开头起、在任何一句的结尾收。
+       每对上一截词加 BONUS 分，不然一个字都不唱最省事；没听见的最多扣到 WORST。两个数是拿几十首歌试出来的。
+       返回 i、j 第几句到第几句，v 平均每秒得几分，太低就是没认出来 */
+    const BONUS = { en: 7.5, zh: 6 },
+      WORST = -10;
+    function whereIn({ lp, T }, lines) {
+      const V = mem.V,
+        C = [],
+        up = [],
+        at = [],
+        end = [],
+        sets = new Map(),
+        no = Float64Array.from({ length: T }, (_, t) => -lp[t * V + mem.blk] / 8),
+        col = q => {
+          const k = q.join();
+          if (!sets.has(k)) sets.set(k, Float64Array.from({ length: T }, (_, t) => Math.max(WORST, -Math.min(...q.map(i => lp[t * V + i])) / 8)));
+          return sets.get(k);
+        };
+      lines.forEach((W, i) => {
+        const n = C.length;
+        for (const w of W) {
+          const { z, q } = tok(w);
+          for (const k of q) {
+            C.push(col(k));
+            up.push(z ? BONUS.zh : BONUS.en);
+          }
+        }
+        for (let j = n; j < C.length; j++) {
+          at.push(j === n ? i : -1);
+          end.push(j === C.length - 1 ? i : -1);
+        }
+      });
+      const n = C.length,
+        /* 每个词元两格：正唱着它，和唱完它以后停着。from 是这条路从第几句走来的 */
+        row = () => [new Float64Array(n * 2).fill(-1e9), new Int16Array(n * 2)];
+      let [D, from] = row(),
+        [E, next] = row(),
+        idle = 0,
+        last = [-1e9, 0, 0];
+      for (let t = 0; t < T; t++) {
+        const done = last;
+        let top = done;
+        for (let j = 0; j < n; j++) {
+          const k = j * 2;
+          let v = D[k],
+            f = from[k];
+          const go = (q, o) => {
+            if (q + up[j] > v) [v, f] = [q + up[j], o];
+          };
+          if (at[j] >= 0) go(idle, at[j]);
+          if (j) {
+            go(D[k - 1], from[k - 1]);
+            if (C[j] !== C[j - 1]) go(D[k - 2], from[k - 2]);
+          }
+          E[k] = v + C[j][t];
+          next[k] = f;
+          const sung = D[k] > D[k + 1];
+          E[k + 1] = (sung ? D[k] : D[k + 1]) + no[t];
+          next[k + 1] = from[sung ? k : k + 1];
+          if (end[j] >= 0 && Math.max(E[k], E[k + 1]) > top[0] + (top === done ? no[t] : 0)) top = [Math.max(E[k], E[k + 1]), E[k] > E[k + 1] ? f : next[k + 1], end[j]];
+        }
+        last = top === done ? [done[0] + no[t], done[1], done[2]] : top;
+        idle += no[t];
+        [D, E, from, next] = [E, D, next, from];
+      }
+      return { i: last[1], j: last[2], v: (last[0] - idle) / (T * 0.04) };
+    }
     /* 两种语言都听时，把两份结果并排放在一起：前面是中文词表，后面是英文词表，停顿取两者平均 */
     function layout(langs) {
       const z = M.zh ? M.zh.tokens.length : 0,
@@ -536,6 +604,8 @@ const ALIGNER_SRC =
               en: has('en') ? { tokens: M.en.tokens, at: mem.en } : null
             })
           });
+        } else if (d.type === 'where') {
+          post('done', !mem || mem.key !== d.key ? { miss: true } : whereIn(mem, d.lines));
         } else if (d.type === 'vocals') {
           halt = false;
           post('done', { voc: small(await vocals(d.L, d.R, v => post('progress', { s: '正在分离人声', v }))) });

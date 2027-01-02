@@ -150,7 +150,7 @@ const COMES = {
 /* 站在地上的和飘着的，各有各的进法 */
 const comeOf = (foot, n) => (foot ? ['rise', 'slide', 'pop', 'fold'] : ['slap', 'swing', 'pop', 'slide', 'fold'])[n % (foot ? 4 : 5)];
 /* 贴一张照片。x y 像素，bw bh 最多占多大；foot 脚踩在 y 上，不然中心在 y */
-function putPic(p, x, y, bw, bh, { foot = false, a = 9, r = 0, seed = 0, t = 0, up = 0, flip = false, sung = 9, come = 'pop', side = 1 } = {}) {
+function putPic(p, x, y, bw, bh, { foot = false, a = 9, r = 0, seed = 0, t = 0, up = 0, flip = false, sung = 9, come = 'pop', side = 1, kick = [0, 0] } = {}) {
   if (a < 0) return null;
   const as = aspectOf(p),
     h = Math.min(bh, bw / as),
@@ -176,8 +176,8 @@ function putPic(p, x, y, bw, bh, { foot = false, a = 9, r = 0, seed = 0, t = 0, 
     g.restore();
   }
   g.save();
-  g.translate(x + dx * h * side, y - up + dy * h);
-  g.rotate(r + tilt * side + jig(seed, t, foot ? 0.004 : 0.012));
+  g.translate(x + (dx * side + kick[0]) * h, y - up + dy * h);
+  g.rotate(r + kick[1] + tilt * side + jig(seed, t, foot ? 0.004 : 0.012));
   g.scale(zx, zy);
   stick(s, 0, foot ? (-h / 2) * z : 0, z, flip);
   g.restore();
@@ -208,7 +208,8 @@ function planOf(s) {
 function drawPics(s, q, X, t, sky) {
   const W = cv.width,
     H = cv.height,
-    u = Math.min(W, H);
+    u = Math.min(W, H),
+    kick = kickOf(s, q, t);
   for (let k = Math.min(3, s.pics.length) - 1; k >= 0; k--) {
     const p = s.pics[k],
       b = q.H[k],
@@ -216,7 +217,7 @@ function drawPics(s, q, X, t, sky) {
       cutoff = flatCut(p),
       high = k > 0 && SKYLY.has(p.id),
       foot = !fly && !cutoff && !b.mid;
-    if (high !== sky) continue;
+    if (high !== sky || (q.gone && !k)) continue;
     let y = b.y * H;
     /* 半身照要贴着画面底边，或者藏在缎带后面，看不到切断的地方；会飞的第二、第三样也飘起来 */
     if (cutoff && formOf(s) !== 'band' && q.nowhere) y = b.y * H;
@@ -226,17 +227,22 @@ function drawPics(s, q, X, t, sky) {
     /* 头一样在天上时，后面走路的还是站在地上 */
     else if (foot) y = Math.max(b.y, q.gy - 0.2) * H;
     /* 字占了半边天的，太阳月亮就挂到主角那边，不藏在字后面 */
-    putPic(p, X + (high && ['side', 'plate', 'note', 'card', 'letter'].includes(formOf(s)) ? s.s * 0.4 : b.x) * W, y, b.w * W, b.h * H, {
+    const x = X + (high && ['side', 'plate', 'note', 'card', 'letter'].includes(formOf(s)) ? s.s * 0.4 : b.x) * W,
+      up = fly ? Math.sin(t * 1.7 + k * 2) * u * 0.012 : t - s.t < s.len ? pen.beat.p * u * 0.008 : 0,
+      z = putPic(p, x, y, b.w * W, b.h * H, {
       foot,
       a: s.first ? 9 : t - p.t,
       come: comeOf(foot, s.seed + k),
+      flip: !k && kick.flip,
+      kick: k ? [0, 0] : kick,
       side: b.x < 0 ? -1 : 1,
       sung: t - p.w,
       seed: s.seed + k * 9,
       t,
       r: (rnd(s.seed + k * 5) - 0.5) * (fly ? 0.16 : 0.05),
-      up: fly ? Math.sin(t * 1.7 + k * 2) * u * 0.012 : t - s.t < s.len ? pen.beat.p * u * 0.008 : 0
+      up
     });
+    if (z) noteHit(s.L.i, p.slot, x, y - up - (foot ? z.h / 2 : 0), z.w, z.h);
   }
 }
 /* 周围的摆设。far 远处和天上的，near 长在镜头跟前的 */
@@ -326,6 +332,7 @@ function drawBlock(s, b, x, y, t, k) {
     dim = w => (t < w.t ? old : 1),
     cols = K.cut[world.kind === 'mural' ? s.seed % 3 : s.sc.pal];
   if (b.how === 'spell') return drawSpell(s, b, x, y, mw, mh, t);
+  if (b.how === 'orbit') return drawOrbit(s, b, x, y, t);
   if (b.how === 'arc') return drawArc(s, words, x, y, b.w * Math.min(W, H * 1.25), cols, age, t, size);
   if (b.how === 'plate' || b.how === 'balloons') {
     const air = b.how === 'balloons',

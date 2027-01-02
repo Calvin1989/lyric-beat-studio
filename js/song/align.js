@@ -116,7 +116,9 @@ function langsOf(L = S.lines) {
 }
 const known = t => !/[\u3040-\u30ff\uac00-\ud7af]/.test(t) && (lat(t) > 2 || cjn(t) > 1);
 /* 至少一半的句子是中文或英文才自动对；日文、韩文要自己跟着点 */
-const canHear = () => S.lines.filter(x => known(x.text)).length >= S.lines.length * 0.5;
+const canHear = (L = S.lines) => L.filter(x => known(x.text)).length >= L.length * 0.5;
+/* 有没有人声。没人唱的地方，几秒钟才冒出一个字，还很含糊；再难听清的歌也比这多 */
+const noVoice = W => W.length < 3 || (W.length / dur < 0.15 && W.reduce((a, w) => a + w.p, 0) / W.length < 0.5);
 /* 后台线程分两步准备：只对词不用模型，马上就能用；要重新听歌时才载入模型，而且只载入这首歌要用的 */
 let zhP = null;
 const got = {};
@@ -147,20 +149,26 @@ function helper(langs = '') {
       }))
   );
 }
+/* 这几种语言要用的模型文件，已经载入过的不算。分人声的哪种语言都要 */
+const ZH_PARTS = 12,
+  modelFiles = langs => {
+    const F = (a, b, k = 'part') => Array.from({ length: b - a }, (_, i) => `engine/${k}-${a + i}.js`);
+    return [...(got.sep ? [] : F(5, PARTS)), ...(langs.includes('en') && !got.en ? F(0, 5) : []), ...(langs.includes('zh') && !got.zh ? F(0, ZH_PARTS, 'zh') : [])];
+  };
+/* 开始之前告诉人还要下载多少 MB。下过的、不用下的是 0 */
+async function modelMB(langs) {
+  const F = modelFiles(langs),
+    had = await Promise.all(F.map(modelKept));
+  return Math.round(F.reduce((a, f, i) => a + (had[i] ? 0 : partSize(f)), 0) / 1e6);
+}
 let modelP = Promise.resolve();
 function engine(langs) {
   return (modelP = modelP
     .catch(() => {})
     .then(async () => {
       const w = await helper(langs),
-        F_ = [],
-        m = {},
-        part = (a, b, k = 'part') => {
-          for (let i = a; i < b; i++) F_.push(`engine/${k}-${i}.js`);
-        };
-      if (!got.sep) part(5, PARTS);
-      if (langs.includes('en') && !got.en) part(0, 5);
-      if (langs.includes('zh') && !got.zh) part(0, ENGINE.zh.parts, 'zh');
+        F_ = modelFiles(langs),
+        m = {};
       if (!F_.length) return w;
       const first = !(await modelKept(F_[F_.length - 1]));
       if (first) holdOn();
@@ -508,14 +516,42 @@ function endRun(me) {
   job('');
   refreshState();
 }
+/* 歌词是整首的，声音只有一段：听完看这一段唱的是哪几句，别的先收起来。返回 [头, 尾]，没认出来是 null */
+async function findPart(me) {
+  const langs = langsOf(),
+    L = S.lines;
+  await hearWords(langs, telling(me));
+  if (me !== runNo || L !== S.lines) return null;
+  const q = await ask(await helper(langs), { type: 'where', key: songKey, lines: L.map(wordsOf) }, []);
+  if (me !== runNo || L !== S.lines) return null;
+  if (q.miss || q.v < 2) {
+    bus.emit('lost');
+    return null;
+  }
+  S.loose = false;
+  if (q.j - q.i + 1 === L.length) S.full = '';
+  S.lines = L.slice(q.i, q.j + 1);
+  return [q.i, q.j];
+}
 /* only 为空时对整首歌，已确认的句子保持不动；给了 [头, 尾] 就只对这几句；
    给了 some（一组句子编号）就只对这些，别的一概不动。
    join 为真时和放歌词算作同一步，撤销一次就回到放歌词之前；
    own 为真时歌词是刚照着听的改出来的，不用再和听到的比 */
 async function autoAlign(only, some, join, own) {
   flush();
-  const me = ++runNo,
-    L = S.lines,
+  const me = ++runNo;
+  let found = null;
+  if (S.loose && !only) {
+    beginRun();
+    try {
+      found = await findPart(me);
+    } catch (e) {
+      if (me === runNo) failed(e);
+    }
+    if (!found) return endRun(me);
+    some = null;
+  }
+  const L = S.lines,
     b0 = buf,
     free = i => (some ? some.has(i) : only ? i >= only[0] && i <= only[1] : !L[i].fix),
     spans = [];
@@ -532,6 +568,7 @@ async function autoAlign(only, some, join, own) {
   }
   if (!only && !some && L.some(x => x.t != null)) keepPast('重新对时间之前');
   beginRun();
+  let mute = false;
   try {
     const r = await listen(spanJobs(L, spans), { near: !!only, alive: () => me === runNo, on: telling(me) });
     if (me !== runNo || L !== S.lines || b0 !== buf) return;
@@ -541,6 +578,7 @@ async function autoAlign(only, some, join, own) {
       const W = await heardWords();
       if (me !== runNo || L !== S.lines || b0 !== buf) return;
       if (W) compareSung(W);
+      mute = !!W && noVoice(W);
     }
     if (!only && !some) S.est = false;
     if (!only && !some && new Set(L.map(l => l.sec)).size < 2) splitSections(L);
@@ -549,7 +587,7 @@ async function autoAlign(only, some, join, own) {
     else settle(false);
     refresh();
     commit(!!join);
-    bus.emit('aligned', { only, some, n: L.length, bad: L.filter(l => l.weak).length, kept: L.filter(l => l.fix).length });
+    bus.emit('aligned', { only, some, found, mute, n: L.length, bad: L.filter(l => l.weak).length, kept: L.filter(l => l.fix).length });
   } catch (e) {
     if (me === runNo) failed(e, only);
   } finally {

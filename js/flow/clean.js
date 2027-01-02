@@ -19,12 +19,13 @@ function cleanProject(d) {
         mode: ['word', 'sub', 'ktv'].includes(m) ? m : '',
         face: FONTS[o.face] ? o.face : null,
         pen: o.pen !== false,
+        play: o.play !== false,
         size: num(o.size ?? o.ink?.s, 0.5, 1.5, 1)
       };
     };
   for (const [k, n] of Object.entries({ text: 2e5, full: 2e5, ttl: 120, sub: 160, file: 300, name: 60 })) R[k] = str(d[k], n);
   if (typeof d.endt === 'string') R.endt = str(d.endt, 60);
-  for (const k of ['draft', 'plain', 'est', 'baked']) R[k] = d[k] === true;
+  for (const k of ['draft', 'plain', 'est', 'baked', 'loose']) R[k] = d[k] === true;
   R.zhAs = ['tr', 'sung', 'body', 'translation'].includes(d.zhAs) ? d.zhAs : '';
   R.ratio = Object.hasOwn(SIZES, d.ratio || '') ? d.ratio : 'h';
   R.off = num(d.off, -1, 1, 0);
@@ -62,8 +63,14 @@ function cleanProject(d) {
       for (const k of ['cho', 'fix', 'weak', 'heard', 'wrote']) if (typeof x[k] === 'boolean') o[k] = x[k];
       put('hear', str(x.hear));
       if (/^[a-z0-9:,-]{1,200}$/.test(x.seen || '')) o.seen = x.seen;
-      if (x.icon === 'none' || own(x.icon) || pickOf(x.icon)) o.icon = x.icon;
+      const shot = v => own(v) || pickOf(v),
+        w = x.swap;
+      if (x.icon === 'none' || shot(x.icon)) o.icon = x.icon;
+      const also = Object.entries(x.also || {}).filter(([k, v]) => /^[12]$/.test(k) && (v === 'none' || shot(v)));
+      if (also.length) o.also = Object.fromEntries(also);
+      if (w && shot(w.id) && [w.w, w.at, w.n].every(Number.isInteger) && w.w >= 0 && w.w < n && w.at >= 0 && w.n > 0) o.swap = { w: w.w, at: w.at, n: w.n, ch: str(w.ch, 4), id: w.id };
       if (Object.hasOwn(FORMS, x.shot || '')) o.shot = x.shot;
+      if (Object.hasOwn(ACTS, x.act || '')) o.act = x.act;
       if (Object.hasOwn(PLACES, at || '') || own(at)) o.at = at;
       put('pin', words(x.pin, n, () => 1));
       put('br', words(x.br, n, () => 1));

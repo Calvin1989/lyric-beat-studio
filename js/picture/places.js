@@ -66,6 +66,6 @@ const PLACE_LIST = Object.entries(PLACES),
   ),
   /* 不是地名、只是让人想到那里的词。同一句里还有真的地方，听地方的 */
   SOFT = new Set(
-    '远方 风 大风 下午 走过 散步 人海 家 回家 一路 出发 离开 流浪 远走 方向 前方 等待 等你 来不及 终点 平静 秘密 躲藏 迷失 沉没 沉入 窒息 青春 少年 英雄 天下 飞 飘 坠落 高处 自由落体 睡 睡着 醒来 唱 唱着 唱歌 歌 火 燃烧 热血 春 秋 浪漫'.split(' ')
+    '远方 风 大风 下午 走过 散步 人海 家 回家 一路 出发 离开 流浪 远走 方向 前方 等待 等你 来不及 终点 平静 秘密 躲藏 迷失 沉没 沉入 窒息 青春 少年 英雄 天下 飞 飘 坠落 高处 自由落体 睡 睡着 醒来 唱 唱着 唱歌 歌 火 燃烧 热血 春 秋 浪漫 sing singing sang song songs music dance dancing show home homes door fly flying flew high lost path wild earth wind fall leave leaving run running game lights tonight old deep cold burn burning fire flame flames drift calm read sleep inside space green yellow golden spring walk walking drive ride party'.split(' ')
   ),
   ids = s => (s || '').split(' ').filter(hasCut);

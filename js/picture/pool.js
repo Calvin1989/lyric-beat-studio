@@ -91,7 +91,8 @@ function warmUp(ms, from, n) {
     const i = (from + k) % A.length,
       s = A[i];
     if (warmed.done.has(i)) continue;
-    const was = { cv, g, box: pen.box, at: pen.at };
+    const was = { cv, g, box: pen.box, hits: pen.hits, at: pen.at };
+    pen.hits = [];
     pen.warm = { end, left: false, dry: true };
     cv = { width: was.cv.width, height: was.cv.height };
     g = dryInk();
@@ -112,7 +113,7 @@ function warmUp(ms, from, n) {
       dryInk().restore();
       cv = was.cv;
       g = was.g;
-      Object.assign(pen, { box: was.box, at: was.at });
+      Object.assign(pen, { box: was.box, hits: was.hits, at: was.at });
     }
     if (!pen.warm.left) warmed.done.add(i);
     pen.warm = null;

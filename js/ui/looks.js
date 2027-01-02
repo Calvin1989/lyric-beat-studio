@@ -68,6 +68,12 @@ $('penOn').onchange = e => {
   after();
   showOff();
 };
+$('playOn').onchange = e => {
+  melt();
+  S.play = e.target.checked;
+  after();
+  showOff();
+};
 /* 放到看得见的那一边 */
 const looksMove = () => $(page === 'pick' ? 'pickBox' : S.plain ? 'doneT' : 'looksAt').append($('looks')),
   looksOn = () => (page === 'pick' || sideOn('looks') || (S.plain && onEdit())) && S.lines.length > 0 && !!buf;
@@ -92,12 +98,14 @@ function looksForm() {
   for (const b of $('skins').children) press(b, b.dataset.v === S.paper);
   for (const b of $('modes').children) press(b, b.dataset.v === S.mode);
   $('penOn').checked = S.pen;
+  $('playOn').checked = S.play;
+  $('playL').hidden = S.mode !== 'word';
 }
 bus.on('step', p => ['pick', 'edit'].includes(p) && looksMove());
 /* 小图趁空闲一张一张画：编辑器里放歌时不画，换了歌词、画幅、照片才重画 */
 let looksT = 0;
 const big3 = mk('canvas'),
-  looksKey = () => JSON.stringify([S.ratio, S.ttl, S.sub, S.trOn, S.pen, S.seed, S.mode, S.mine.length, show.length > 0].concat(S.lines.slice(0, 14).map(x => [withBreaks(x), x.tr, x.at, x.icon, x.shot])));
+  looksKey = () => JSON.stringify([S.ratio, S.ttl, S.sub, S.trOn, S.pen, S.play, S.seed, S.mode, S.mine.length, show.length > 0].concat(S.lines.slice(0, 14).map(x => [withBreaks(x), x.tr, x.at, x.icon, x.shot, x.act])));
 function looksSoon(ms = 200) {
   clearTimeout(looksT);
   if (looksOn()) looksT = setTimeout(() => later(looksDraw), ms);
@@ -117,10 +125,11 @@ async function looksDraw() {
   await Promise.all([font(40, false, FONTS[n]), font(40, true, FONTS[n])].map(f => document.fonts.load(f, tx).catch(() => {})));
   if (!still_()) return looksSoon();
   sizeCanvas(S.ratio, big3);
+  const had = styleBtns().flatMap(q => (q !== b && q.dataset.k === k && q.at ? [q.at] : []));
   /* 缺的照片和实景，等它们到了再画一遍 */
   for (let i = 0; i < 3; i++) {
     lacks.length = 0;
-    peek(P => putOn(P, id), big3);
+    b.at = peek(P => putOn(P, id), big3, had);
     if (!lacks.length) break;
     await Promise.all(lacks.splice(0));
     if (!still_()) return looksSoon();
@@ -139,7 +148,7 @@ function reelSoon(b) {
   reelStop();
   reel.wait = setTimeout(() => {
     if (playing || busy || calm.matches || !looksOn() || b.dataset.k !== looksKey()) return;
-    const R = reelOf(P => putOn(P, b.dataset.v));
+    const R = reelOf(P => putOn(P, b.dataset.v), b.at?.i);
     if (!R) return;
     sizeCanvas(S.ratio, reel.c);
     const me = (reel.on = { b, R });

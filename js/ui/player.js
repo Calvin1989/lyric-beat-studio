@@ -210,6 +210,7 @@ bus.on('refresh', () => {
 /* 点画面播放、暂停 */
 cv.onclick = e => {
   if (!onWork() || tap || busy) return;
+  if (picTap(e)) return;
   if (S.plain && onEdit() && !playing && !working && pen.box) {
     const r = cvRect(), b = pen.box,
       x = (e.offsetX + cv.offsetLeft - r.x) / r.k,

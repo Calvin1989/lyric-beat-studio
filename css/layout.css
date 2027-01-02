@@ -571,6 +571,40 @@ aside {
 #doneN button {
   background: var(--panel);
 }
+#doneN .calm {
+  background: var(--field);
+  color: var(--ink);
+}
+#doneTip {
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+/* 换照片的时候，这一栏只留换照片的 */
+#doneP,
+#done.picking > :not(#doneP) {
+  display: none;
+}
+#done.picking #doneP {
+  display: block;
+  padding-bottom: 20px;
+}
+/* 往下翻照片时，“好了”一直在上面 */
+#doneP > .row {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding-bottom: 6px;
+  background: var(--panel);
+}
+#doneP :is(summary, #shotL) {
+  display: none;
+}
+#doneP #picG {
+  max-height: 300px;
+}
+#donePL {
+  margin: 4px 0 14px;
+}
 #doneJ {
   background: var(--field);
   color: var(--ink);
@@ -759,7 +793,7 @@ aside {
     border: 0;
     border-top: 1px solid var(--line);
   }
-  #done h2 {
+  #doneH {
     display: none;
   }
   #done h3 {

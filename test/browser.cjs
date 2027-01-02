@@ -33,6 +33,22 @@ async function run() {
     if (await p.locator('#styles [data-v=garden]').isHidden()) await click('stylesMore');
     await p.click('#styles [data-v=garden]');
     assert.deepEqual(await p.evaluate(() => [S.style,world.kind]),['garden','road']);
+    /* 成片页上点画面里的照片，换成猫，再把一个字换成月亮 */
+    await p.evaluate(() => (stop(), seek(goodAt(show[0]))));
+    await p.waitForFunction(() => pen.hits.some(h => h.i === 0 && h.slot === 0),null,{timeout:30000});
+    const spot = await p.evaluate(() => {
+      const r = cvRect(), o = $('stage').getBoundingClientRect(), h = pen.hits.find(h => h.i === 0 && h.slot === 0);
+      return [o.left + r.x + (h.x + h.w / 2) * r.k, o.top + r.y + (h.y + h.h / 2) * r.k];
+    });
+    await p.touchscreen.tap(...spot);
+    await p.waitForFunction(() => picking?.i === 0);
+    await p.click('#picG [data-v="c:cat"]');
+    await p.click('#swC button >> text=句');
+    await p.click('#picG [data-v="c:moon"]');
+    assert.deepEqual(await p.evaluate(() => [S.lines[0].icon,S.lines[0].swap.ch,actOf(world.st.find(s => s.L === show[0])).p.id]),['c:cat','句','moon']);
+    await p.click('#picAuto');
+    await click('donePX');
+    assert.deepEqual(await p.evaluate(() => [S.lines[0].icon,S.lines[0].swap,picking].map(x => !x)),[true,true,true]);
     /* 细调里改一句，撤销、重做 */
     await click('doneE');
     await p.evaluate(() => { openSide('line'); select(0); });
@@ -100,7 +116,7 @@ async function run() {
       assert.ok(bytes.length > 1024 && bytes.readUInt32LE(0) !== 0x04034b50);
     }
     assert.deepEqual(errors,[]);
-    console.log('通过：混合导入、改字和撤销、换风格、换地方、整幅画、两个版本、片段字幕、刷新恢复、项目文件往返、一次导出两个版本');
+    console.log('通过：混合导入、点照片换照片、字换成图、改字和撤销、换风格、换地方、整幅画、两个版本、片段字幕、刷新恢复、项目文件往返、一次导出两个版本');
   } finally {
     await browser.close();
   }

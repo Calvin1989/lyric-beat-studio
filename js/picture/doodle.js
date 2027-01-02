@@ -71,7 +71,7 @@ const inkAt = s => Math.max(0, ...[...s.mark].map(w => w.t)) || s.t + Math.min(0
 /* 画在主角周围的：在主角后面，圈和短线都露在外面 */
 function drawHalo(s, q, X, t) {
   const kind = s.ink;
-  if (!S.pen || !s.pics[0] || !['~ticks', '~ring'].includes(kind)) return;
+  if (!S.pen || !s.pics[0] || q.gone || actOf(s)?.kind === 'orbit' || !['~ticks', '~ring'].includes(kind)) return;
   const a = s.first ? 9 : t - inkAt(s),
     b = q.H[0],
     W = cv.width,

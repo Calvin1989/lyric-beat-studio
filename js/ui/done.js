@@ -42,6 +42,16 @@ function doneForm() {
       '看看补什么',
       () => openMiss()
     ]);
+  if (whole && S.seg && !S.demo)
+    A.push([
+      `现在做的是其中 ${Math.round(dur)} 秒`,
+      '做成整首',
+      () => {
+        go('song');
+        $('partS').lastElementChild.click();
+      },
+      1
+    ]);
   if (bad.size)
     A.push([
       `${bad.size} 句可能要改一下`,
@@ -56,8 +66,8 @@ function doneForm() {
       }
     ]);
   $('doneN').replaceChildren(
-    ...A.map(([t, b, fn]) => {
-      const d = mk('div'),
+    ...A.map(([t, b, fn, calm_]) => {
+      const d = mk('div', calm_ ? 'calm' : ''),
         e = mk('button', '', b);
       e.onclick = fn;
       d.append(mk('span', '', t), e);

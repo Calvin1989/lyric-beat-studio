@@ -76,7 +76,7 @@
                   <button id="prjOpen">打开项目文件</button>
                 </div>
               </div>
-              <p class="dim">放视频会自动取出声音，翻唱、录屏的都行。歌和歌词文件可以一起拖进来。歌只在这台电脑上处理，不会上传。</p>
+              <p class="dim">放视频会自动取出声音，翻唱、录屏的都行。歌和歌词文件可以一起拖进来。歌只在你自己的设备上处理，不会上传。</p>
             </div>
             <div class="hv" id="demoA">
               <video id="heroV" src="img/hero.mp4" poster="img/hero.webp" muted loop playsinline aria-label="做好的歌词视频"></video>
@@ -126,11 +126,11 @@
                   <span>做多长</span>
                   <span class="sp"></span>
                   <div class="seg" id="partS" role="group" aria-label="做多长">
-                    <button data-v="">整首歌</button>
                     <button data-v="1">只做一段</button>
+                    <button data-v="">整首歌</button>
                   </div>
                 </div>
-                <p class="dim" id="partN">只发一小段时选“只做一段”，等得短，要核对的也少。</p>
+                <p class="dim" id="partN"></p>
                 <div id="partB" hidden>
                   <canvas id="partC" height="64" tabindex="0" aria-label="选哪一段。拖两头改长短，拖中间挪位置；左右键挪动，按住 Shift 改长短"></canvas>
                   <div class="row">
@@ -191,7 +191,7 @@
                   <span></span>
                   <button>取消</button>
                 </div>
-                <p class="dim">写出来的是草稿，会有错字，下一步边听边改。歌还是只在这台电脑上听，不会上传。</p>
+                <p class="dim">写出来的是草稿，会有错字，下一步边听边改。歌还是只在你自己的设备上听，不会上传。</p>
               </div>
               <textarea id="lyr" aria-label="歌词" placeholder="把歌词粘贴到这里，一句一行。&#10;纯文字、LRC、SRT 都可以，网易云的 YRC、Apple Music 的 TTML 也行，带中文翻译的可以一起贴。"></textarea>
               <label class="f" id="multiRows" hidden>同一时间的多行字幕
@@ -212,6 +212,8 @@
           </div>
           <div class="foot">
             <button id="songX"></button>
+            <span class="sp"></span>
+            <p class="dim" id="needN" role="status"></p>
             <button id="go" class="main big" disabled>开始</button>
           </div>
         </div>
@@ -261,6 +263,10 @@
               <label class="chk">
                 <input type="checkbox" id="penOn" checked>
                 手绘线条，唱到重点词时画上去
+              </label>
+              <label class="chk" id="playL">
+                <input type="checkbox" id="playOn" checked>
+                字和图互动，比如墨镜当 look 里的 oo
               </label>
             </div>
           </div>
@@ -346,6 +352,7 @@
           </div>
           <i id="gx" class="guide"></i>
           <i id="gy" class="guide"></i>
+          <i id="pbox" hidden><span>换图</span></i>
           <div id="tbox" hidden tabindex="0" role="group" aria-label="歌词位置，拖动或用方向键移动，连点两下改字"><i id="tgrip" title="拖动改大小"></i></div>
           <div id="tbar" class="cbar" hidden>
             <span id="tAll"></span>
@@ -499,6 +506,7 @@
             <button id="picGo" aria-pressed="false">换别的</button>
           </div>
           <div id="picP" hidden>
+            <p id="picT" hidden></p>
             <input type="text" id="picQ" placeholder="搜照片，比如 月亮" aria-label="搜照片">
             <div id="picG" role="group" aria-label="照片"></div>
             <p class="dim" id="picX" hidden>还没有这样东西的照片，可以放自己的。</p>
@@ -509,6 +517,14 @@
             字怎么放
             <select id="shotS"></select>
           </label>
+          <label class="f" id="actL">
+            字和图互动
+            <select id="actS"></select>
+          </label>
+          <div id="swF">
+            <span>自己挑：点一个字，换成图</span>
+            <div id="swC" role="group" aria-label="把哪个字换成图"></div>
+          </div>
           <button id="picAuto" class="wide" hidden>恢复自动</button>
         </details>
         <details id="atD">
@@ -526,6 +542,7 @@
       <!-- 成片：做好以后先看这里。换样子、换尺寸、导出，别的都在“细调”里 -->
       <aside id="done" aria-label="成片">
         <h2 id="doneH"></h2>
+        <p id="doneTip" class="dim">停下来的时候，点画面上的照片就能换，点字就能改。</p>
         <p id="demoP" class="dim" hidden>歌词、音乐是原创的，画面是它读完歌词自己拼的。点下面的风格，看看同一首歌换个样子。</p>
         <div id="doneJ" hidden role="status">
           <progress max="1" value="0"></progress>
@@ -533,6 +550,15 @@
           <button class="quiet">取消</button>
         </div>
         <div id="doneN"></div>
+        <!-- 在画面上点了一张照片，就在这里换。里面那一份和编辑器用的是同一份 -->
+        <div id="doneP">
+          <div class="row">
+            <h2 id="donePT"></h2>
+            <span class="sp"></span>
+            <button id="donePX" class="main">好了</button>
+          </div>
+          <p class="dim" id="donePL"></p>
+        </div>
         <div id="dOuts"></div>
         <h3>画面尺寸</h3>
         <div class="seg" id="dRatio" role="group" aria-label="画面尺寸"></div>
@@ -560,7 +586,7 @@
           <h3>自己的照片和视频</h3>
           <div id="mineP"></div>
           <button id="mineGo" class="wide" data-i="add">放进照片或视频</button>
-          <p class="dim">照片会抠出主角，贴到没唱到具体东西的句子里；视频整段当背景。只在这台电脑上处理，也可以直接拖进来。</p>
+          <p class="dim">照片会抠出主角，贴到没唱到具体东西的句子里；视频整段当背景。只在你自己的设备上处理，也可以直接拖进来。</p>
           <button id="filmGo" class="wide" hidden>用歌曲自带的画面当背景</button>
           <h3>字</h3>
           <label class="f">

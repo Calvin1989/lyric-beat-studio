@@ -35,12 +35,14 @@ function songForm() {
   for (const b of $('scrL').children) press(b, b.dataset.v === scrLang());
   $('go').disabled = opening || writing || !has || !t || typeof P === 'string';
   $('go').textContent = same ? '继续' : move ? (part ? '换成这一段' : '改成整首歌') : old ? '更新歌词' : '开始';
-  $('filmF').hidden = !S.film || old;
-  $('draftNo').hidden = !(old && !!draftOf());
   /* 读到几句、有没有时间，点之前就让人知道 */
   const L = has && t && !same ? parse(t, zhAs) : [],
     n = L.filter(x => x.t != null).length;
   $('lyrN').textContent = !L.length ? '' : !n ? `读到 ${L.length} 句` : `读到 ${L.length} 句，${n < L.length ? `${n} 句` : ''}自带时间`;
+  /* 要听歌才用得着模型：没有歌词的要听写，有歌词没时间的要对时间 */
+  needForm(!has || writing || same || opening ? '' : !t ? scrLang() : L.every(x => x.t == null) && canHear(L) ? langsOf(L) : '');
+  $('filmF').hidden = !S.film || old;
+  $('draftNo').hidden = !(old && !!draftOf());
   /* 一句英文一句中文的歌词，中文是译文还是也要唱，让人看一眼 */
   const as = has ? zhAsNow($('lyr').value, zhAs) : '';
   const multi = multiCue(t);
@@ -48,6 +50,13 @@ function songForm() {
   $('rowKind').value = ['body','translation'].includes(zhAs) ? zhAs : '';
   $('zhAsF').hidden = multi || !as;
   for (const b of $('zhAs').children) press(b, b.dataset.v === as);
+}
+/* 第一次用要下载模型，点之前就说清楚有多大 */
+let needNo = 0;
+async function needForm(langs) {
+  const me = ++needNo,
+    n = langs ? await modelMB(langs) : 0;
+  if (me === needNo) $('needN').textContent = n ? `第一次用，要先下载 ${n} MB 的识别模型，下过一次就不用再下` : '';
 }
 const multiCue = t => /-->[^\n]*\n[^\n]+\n[^\s]/.test(t.replace(/\r/g,''));
 $('rowKind').onchange = e => {
@@ -80,7 +89,7 @@ $('scrGo').onclick = async () => {
   let n = null;
   try {
     n = await writeDown(scrLang(), P, wantStyle);
-    if (n === 0) say('没有听出歌词。可能人声太小，或者选错了语言。', 1);
+    if (n === 0) say('几乎没听到人声，写不出歌词。可能是伴奏、纯音乐，或者选错了语言。有歌词的话直接贴上来。', 1);
   } catch (e) {
     failed(e);
   }
@@ -134,7 +143,7 @@ async function openSong(d, lyr, pics = []) {
   }
   zhAs = S.zhAs;
   scrPick = '';
-  partOpen();
+  partOpen(!r.again && !S.lines.length);
   if (!r.again && S.film && $('film').checked) setRatio(filmRatio());
   queuePics(pics);
   if (r.again) {

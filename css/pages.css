@@ -409,6 +409,10 @@ body.dropping::after {
   background: var(--bg);
   border-top: 1px solid var(--line);
 }
+#needN {
+  margin: 0 14px;
+  text-align: right;
+}
 
 /* 选风格 */
 #pick > .wrap {
