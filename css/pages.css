@@ -105,7 +105,7 @@ body.dropping::after {
 }
 .hv button {
   position: absolute;
-  left: 16px;
+  right: 16px;
   bottom: 16px;
   padding: 4px 14px 4px 8px;
   background: #12151bd9;
@@ -407,7 +407,7 @@ body.dropping::after {
   border-top: 1px solid var(--line);
 }
 
-/* 选模板 */
+/* 选风格 */
 #pick > .wrap {
   gap: 24px;
   padding-bottom: 0;
@@ -423,18 +423,15 @@ body.dropping::after {
 #pickJ progress {
   flex: 1;
 }
-#pick #tpls {
-  grid-template-columns: repeat(auto-fill, minmax(206px, 1fr));
+#pick #styles {
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
   gap: 22px 18px;
-  margin: 0;
 }
-#pick #tpls:is([data-r='v'], [data-r='p']) {
+#pick #styles:is([data-r='v'], [data-r='p']) {
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
 }
-
-/* 先挑一套整齐的；“每段不一样”放在编辑器的“模板”里 */
-#pick .tpl[data-v=''] {
-  display: none;
+#pick #modes {
+  max-width: 420px;
 }
 #pick .wrap > .row:last-child {
   position: sticky;
@@ -444,14 +441,6 @@ body.dropping::after {
   padding: 14px 40px;
   background: var(--bg);
   border-top: 1px solid var(--line);
-}
-#pick .tpl.best small {
-  font-size: 0;
-}
-#pick .tpl.best small::after {
-  content: '推荐给这首歌';
-  font-size: 12px;
-  color: var(--warn);
 }
 @media (max-width: 899px) {
   :is(#start, #song, #proof, #pick) > .wrap {
@@ -495,7 +484,7 @@ body.dropping::after {
   #pick h2 {
     font-size: 22px;
   }
-  #pick #tpls {
+  #pick #styles {
     grid-template-columns: 1fr 1fr;
   }
   #proof .row:first-child .sp {
@@ -643,3 +632,5 @@ body.dropping::after {
 #pfL .on .row button:hover {
   background: var(--panel);
 }
+
+/* 首页第二排：朴素的几种 */

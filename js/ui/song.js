@@ -24,10 +24,8 @@ function songForm() {
   if (has) {
     $('songN').textContent = S.ttl || S.file;
     $('songL').textContent = [S.sub, fmt(songLen())].filter(Boolean).join('，');
-    drawArt($('songC'));
   }
-  const T = !old && TEMPLATES.find(q => q.id === wantTpl);
-  $('tplN').textContent = T ? `会用“${T.n}”这套模板，之后随时能换。` : '';
+  $('styN').textContent = !old && wantStyle ? `会做成“${styleBy(wantStyle).n}”，之后随时能换。` : '';
   /* 没有歌词的，听一遍写出来。写过草稿的也能换一种语言重来 */
   $('scrF').hidden = !has || (!!t && !S.draft && !writing);
   $('scrA').hidden = writing;
@@ -81,7 +79,7 @@ $('scrGo').onclick = async () => {
   songForm();
   let n = null;
   try {
-    n = await writeDown(scrLang(), P, wantTpl);
+    n = await writeDown(scrLang(), P, wantStyle);
     if (n === 0) say('没有听出歌词。可能人声太小，或者选错了语言。', 1);
   } catch (e) {
     failed(e);
@@ -137,7 +135,7 @@ async function openSong(d, lyr, pics = []) {
   zhAs = S.zhAs;
   scrPick = '';
   partOpen();
-  if (!r.again && S.film && !wantTpl && $('film').checked) setRatio(filmRatio());
+  if (!r.again && S.film && $('film').checked) setRatio(filmRatio());
   queuePics(pics);
   if (r.again) {
     toEdit();
@@ -153,7 +151,7 @@ async function openSong(d, lyr, pics = []) {
   else if (lyr) begin();
   else
     say(
-      pics.length ? '已暂存 ' + pics.length + ' 张图片，歌词对好后用作背景。' : r.lyrics && !put.trim() ? '歌曲文件里带了歌词，已经填好。' : $('lyr').value.trim() ? '' : '把歌词贴进来，或者让它听一遍写出来。',
+      pics.length ? '已暂存 ' + pics.length + ' 张照片，歌词对好后贴进画里。' : r.lyrics && !put.trim() ? '歌曲文件里带了歌词，已经填好。' : $('lyr').value.trim() ? '' : '把歌词贴进来，或者让它听一遍写出来。',
       1
     );
 }
@@ -168,15 +166,15 @@ function begin() {
 async function putLyrics(t) {
   const had = S.lines.length > 0,
     P = page === 'song' ? partNow() : { cut: S.seg },
-    tpl = had ? '' : wantTpl;
+    style = had ? '' : wantStyle;
   if (typeof P === 'string') return;
   partStop();
   let r;
-  if (sameCut(P.cut, S.seg)) r = loadLyrics(t, $('film').checked, zhAs, tpl, P);
+  if (sameCut(P.cut, S.seg)) r = loadLyrics(t, $('film').checked, zhAs, style, P);
   else {
     say(P.cut ? '正在取出这一段……' : '正在换回整首歌……', 1);
     $('go').disabled = true;
-    r = await loadPart(t, $('film').checked, zhAs, tpl, P.cut, P);
+    r = await loadPart(t, $('film').checked, zhAs, style, P.cut, P);
     if (!r) return;
     say('');
   }
@@ -184,7 +182,7 @@ async function putLyrics(t) {
     say(r === 'out' ? '这份歌词的时间，没有一句落在现在做的这一段里。' : '没有读到歌词，请检查一下。', 1);
     return;
   }
-  /* 要听歌的，趁这会儿选模板；时间已经有了的，直接看成片 */
+  /* 要听歌的，趁这会儿选风格；时间已经有了的，直接看成片 */
   if (['auto', 'tap'].includes(r)) go('pick');
   else if (!had) showDone();
   else toEdit();

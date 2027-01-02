@@ -90,9 +90,8 @@ function stepWord(d) {
   seek(s.W[k].t + 0.001);
   bus.emit('see', s.W[k].t);
 }
-/* 挪时间时一起走的句子：选中了几句就是它们，开着“联动后移”就是这一句和后面所有的，都不是返回空 */
-const movers = () =>
-  many() ? groupShot(picks()) : S.ripple ? groupShot(show.slice(show.findIndex(q => q.i === sel)).map(q => q.i)) : null;
+/* 选中了好几句时，挪时间是一起走的 */
+const movers = () => (many() ? groupShot(picks()) : null);
 /* 试听一句。改完等手停下来再放，连续点几次不会反复打断 */
 let hearT = 0;
 const hush = () => clearTimeout(hearT);
@@ -111,10 +110,14 @@ function hearHead() {
   const s = show.find(q => q.i === sel);
   if (s) start(Math.max(0, s.t - 0.5), Math.min(s.end, s.t + 0.8), s.t + 0.001);
 }
-function previewLine(end, force) {
+function previewLine(end) {
   hush();
-  if (S.preview === false && !force) return;
   hearT = setTimeout(() => {
     if (!tap && !held && !busy && !working) hearLine(end);
   }, 420);
 }
+/* 换了画面，把这一句放给人看 */
+const showOff = () => {
+  const s = live_() || lineAt(now()) || show[0];
+  if (s && !playing && !busy) start(Math.max(0, s.t - 0.25), Math.min(dur, s.end), s.t + 0.001);
+};

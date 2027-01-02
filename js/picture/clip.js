@@ -42,29 +42,3 @@ function clipLines(c) {
   return [i, j];
 }
 
-/* 同一段只推荐一次。保留首、末两次副歌，另给播放头所在句。 */
-function clipStarts(t, len) {
-  const out = [], seen = new Set();
-  const add = (i, title) => {
-    const s = show[i];
-    if (!s || seen.has(s.t) || s.t >= dur - 0.1 || s.end <= 0) return;
-    seen.add(s.t);
-    out.push({ i, title });
-  };
-  const C = show.filter((s, i) => s.cho && (!i || !show[i-1].cho || show[i-1].sec !== s.sec));
-  if (C.length) {
-    add(show.indexOf(C[0]), C.length > 1 ? '第一次副歌' : '副歌');
-    if (C.length > 1) add(show.indexOf(lastOf(C)), '最后一次副歌');
-  } else if (show.length) {
-    const best = pickClip(len);
-    add(show.findIndex(s => s.t >= best.a), '推荐段落');
-  }
-  add(Math.max(0, show.indexOf(lineAt(t))), '当前句');
-  return out;
-}
-function lastInClip(i, len) {
-  let j = i;
-  const end = show[i].t + len;
-  while (j + 1 < show.length && show[j+1].t < dur && show[j+1].end <= end + 0.05) j++;
-  return j;
-}

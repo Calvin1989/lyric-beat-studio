@@ -206,42 +206,6 @@ aside {
   font-size: 12px;
 }
 
-/* 右边的两个标签 */
-.tabs2 {
-  position: sticky;
-  top: 0;
-  z-index: 3;
-  display: flex;
-  gap: 20px;
-  margin: 0 -16px 12px;
-  padding: 0 16px;
-  background: var(--panel);
-  border-bottom: 1px solid var(--line);
-}
-.tabs2 button {
-  min-height: 46px;
-  padding: 0;
-  border-radius: 0;
-  background: none;
-  color: var(--dim);
-  font-size: 14px;
-}
-.tabs2 button:hover {
-  color: var(--ink);
-}
-.tabs2 [aria-selected='true'] {
-  color: var(--ink);
-  font-weight: 700;
-  box-shadow: inset 0 -2px 0 var(--act);
-}
-#props[data-tab='line'] #pVideo,
-#props[data-tab='video'] :is(#pLine, #pMany, #picD, #inkD, #noLine) {
-  display: none;
-}
-#pVideo > details:first-child {
-  border-top: 0;
-}
-
 /* 导出：编辑器压暗，画面和设置拼成中间的一个大窗口 */
 #veil {
   position: fixed;
@@ -306,7 +270,7 @@ aside {
 #expMsg:empty {
   display: none;
 }
-.busy :is(#expGo, #tryGo, #allGo) {
+.busy :is(#expGo, #allGo) {
   display: none;
 }
 
@@ -617,7 +581,7 @@ aside {
 #doneN:not(:empty) {
   margin-bottom: 14px;
 }
-:is(#doneT, #eTpl) [data-v=''] {
+#doneT [data-v=''] {
   display: none;
 }
 #doneF {
@@ -640,9 +604,8 @@ aside {
     display: none;
   }
   /* 只留图标，名字在提示里 */
-  .tools .tg button,
   #followBtn,
-  .pb #fineBtn {
+.pb #fineBtn {
     font-size: 0;
     gap: 0;
   }
@@ -765,7 +728,6 @@ aside {
   .tools > * {
     flex: none;
   }
-  .tools .tg button,
   #followBtn {
     font-size: 13px;
     gap: 6px;
@@ -806,7 +768,7 @@ aside {
   #done h3 {
     margin: 14px 0 8px;
   }
-  #done h3:first-of-type {
+  #done > h3:first-of-type {
     margin-top: 0;
   }
   #doneF {
@@ -887,63 +849,17 @@ aside {
     display: none;
   }
 }
-
-.quickActions {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-  margin: 12px 0;
-}
-.quickActions button { padding-inline: 3px; min-height: 40px; }
-#partChoices { display: grid; gap: 6px; margin-bottom: 14px; }
-#partChoices button { text-align: left; display: block; overflow: hidden; text-overflow: ellipsis; }
-#partChoices small { display: block; font-weight: 400; }
-#dPart, #dFix, #dFiles, #dMiss { max-height: 90dvh; overflow: auto; }
-#dPart select, #dFiles select { width: 100%; min-width: 0; }
-#dPart .row { justify-content: space-between; margin-bottom: 12px; }
+#dFiles,
+#dMiss { max-height: 90dvh; overflow: auto; }
+#dFiles select { width: 100%; min-width: 0; }
 @media(max-width: 500px) {
-  #dPart, #dFix, #dFiles, #dMiss { padding: 16px; }
+  #dFiles,
+#dMiss { padding: 16px; }
   #toDone { padding-inline: 6px; }
-  .quickActions button { font-size: 13px; }
 }
 
-#fixText, #missX { width: 100%; font-size: 17px; resize: vertical; }
+#missX { width: 100%; font-size: 17px; resize: vertical; }
 #missX { line-height: 1.7; }
-#fixHear {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-  padding: 8px 8px 8px 12px;
-  border-radius: 8px;
-  background: var(--warnb);
-  color: var(--warn);
-}
-#fixHear[hidden] { display: none; }
-#fixHear span { flex: 1 1 200px; }
-#fixHear button { background: var(--panel); }
-#dFix .row, #dMiss .row { justify-content: flex-end; flex-wrap: wrap; }
-#dFix { margin-bottom: max(3vh, env(safe-area-inset-bottom)); }
-#dFix::backdrop { background: #12162238; }
-
-#presetList { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
-#presetList button { white-space:normal; padding: 8px 5px; }
-#publish { margin: 12px 0; }
+#dMiss .row { justify-content: flex-end; flex-wrap: wrap; }
 #subCopy + p { margin-top: 8px; }
-#publish p, #ktvSource, #subSample { margin: 8px 0; overflow-wrap:anywhere; }
-#ktvTools { margin-bottom:12px; }
-
-#dBatch { max-height: 90dvh; overflow:auto; }
-#batchList { max-height: 26vh; overflow:auto; margin: 12px 0; }
-#batchList div { display:flex; justify-content:space-between; padding:6px 0; gap:10px; border-bottom:1px solid var(--line); }
-#batchList span { overflow-wrap:anywhere; }
-#batchList small { flex-shrink:0; }
-#batchNote { margin-top: 12px; }
-#dBatch .row { justify-content: flex-end; }
-
-#partSizes [aria-pressed="true"], #partChoices [aria-pressed="true"] { background: var(--hot); color: var(--on); }
-#partChoices [aria-pressed="true"] small { color: inherit; }
-#partChoices small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tapping #toDone { display:none; }
-#dBatch select { min-width:0; width:100%; }

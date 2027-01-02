@@ -658,9 +658,8 @@ async function followWeak(i) {
   after(true);
   return n;
 }
-/* 拖完之后：头尾按你放的位置，中间的词重新听。没听过这首歌、或者选项里关掉时，保持按比例伸缩 */
+/* 拖完之后：头尾按你放的位置，中间的词重新听。没听过这首歌的，保持按比例伸缩 */
 async function settleDrag(i, kind, moved) {
-  if (S.ear === false) return false;
   const s = show.find(q => q.i === i),
     L = S.lines[i];
   if (!s || s.W.length < 2) return false;
@@ -690,58 +689,4 @@ async function settleDrag(i, kind, moved) {
     end: L.e == null ? null : s.end,
     keep: true
   });
-}
-/* 改过、但中间的词还是按比例拉伸的句子，一次全部重新听 */
-async function relistenEdited() {
-  const I = show.filter(s => S.lines[s.i].fix && s.W.length > 1 && known(S.lines[s.i].text)).map(s => s.i);
-  if (!I.length) {
-    say('没有手动改过的句子。');
-    return;
-  }
-  const me = ++runNo,
-    L = S.lines;
-  beginRun();
-  try {
-    const Q = I.map(i => {
-        const s = show.find(q => q.i === i),
-          W = s.W.map(w => w.t);
-        return {
-          i,
-          s,
-          was: JSON.stringify(L[i]),
-          job: {
-            words: wordsOf(L[i]),
-            a: Math.max(0, W[0] - 0.2),
-            b: Math.min(dur, Math.max(s.end, W[W.length - 1] + 0.4)),
-            prior: W.map(t => t + 0.03),
-            sg: 0.4
-          }
-        };
-      }),
-      r = await listen(
-        Q.map(q => q.job),
-        { on: telling(me) }
-      );
-    if (me !== runNo || L !== S.lines) return;
-    if (!r) throw Error('empty');
-    let n = 0;
-    Q.forEach((q, k) => {
-      if (JSON.stringify(L[q.i]) !== q.was) return;
-      const x = r[k];
-      if (!heardWell(x)) return;
-      const pin = L[q.i].pin || {},
-        W = apart(x.st.map((t, j) => (pin[j] || t == null ? q.s.W[j].t : t - 0.03)));
-      place(shot(q.i), W, L[q.i].e == null ? null : q.s.end);
-      build();
-      n++;
-    });
-    setWorking(false);
-    refresh();
-    commit();
-    say(`重新听了你改过的 ${I.length} 句，${n} 句的词已经贴回人声。`);
-  } catch (e) {
-    if (me === runNo) failed(e, true);
-  } finally {
-    endRun(me);
-  }
 }

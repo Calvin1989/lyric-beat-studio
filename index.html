@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>歌词卡点台</title>
-    <meta name="description" content="放一首歌，自动对好每个字的时间，做成歌词视频。没有歌词也能听一遍写出来。中文、英文都行，免费，全部在自己电脑上完成。">
-    <meta property="og:title" content="歌词卡点台：放一首歌，做成歌词视频">
-    <meta property="og:description" content="歌词自动对上歌声，没有歌词也能听一遍写出来。免费，不用注册，歌不会上传。">
+    <title>歌词剪贴簿</title>
+    <meta name="description" content="放一首歌，读懂歌词，拼成一幅连着的照片长画，做成歌词视频。每首歌的风格都不一样，自动对好每个字的时间，没有歌词也能听一遍写出来。免费，全部在自己电脑上完成。">
+    <meta property="og:title" content="歌词剪贴簿：把一首歌，拼成一幅长画">
+    <meta property="og:description" content="先读懂歌词，再挑地方、道具和颜色，每首歌都不一样。每个字都踩着歌声出来。免费，不用注册，歌不会上传。">
     <meta property="og:type" content="website">
     <meta property="og:image" content="https://calvin1989.github.io/lyric-beat-studio/docs/social.jpg">
     <link rel="icon" href="icon.svg">
@@ -31,7 +31,7 @@
           <h1>
             <button id="home" class="quiet">
               <img src="icon.svg" width="26" height="26" alt="">
-              <span class="hn">歌词卡点台</span>
+              <span class="hn">歌词剪贴簿</span>
               <span class="hb" data-i="back">我的项目</span>
             </button>
           </h1>
@@ -73,25 +73,24 @@
           </div>
           <div id="hero" class="hero" hidden>
             <div class="ht">
-              <h2>放一首歌，做成歌词视频</h2>
-              <p>歌词自动对上歌声，再选一套模板就能导出。没有歌词，它也能听一遍写出来。</p>
+              <h2>把一首歌，拼成一幅长画</h2>
+              <p>它先读歌词，再决定去哪里、带什么、用什么颜色，每首歌都不一样。整首歌是连着的一幅画，镜头跟着歌往前走，不切换、不跳场，每个字都踩着歌声出来。</p>
               <div id="mkA">
                 <div id="mk">
                   <button id="pickSong" class="main" data-i="add">选一首歌或视频</button>
                   <button id="prjOpen">打开项目文件</button>
-                  <button id="batchOpen" class="quiet">批量制作</button>
                 </div>
               </div>
               <p class="dim">放视频会自动取出声音，翻唱、录屏的都行。歌和歌词文件可以一起拖进来。歌只在这台电脑上处理，不会上传。</p>
             </div>
             <div class="hv" id="demoA">
-              <video id="heroV" src="img/hero.mp4" poster="img/hero.webp" muted loop playsinline aria-label="做好的歌词视频，四套模板轮流放"></video>
+              <video id="heroV" src="img/hero.mp4" poster="img/hero.webp" muted loop playsinline aria-label="做好的歌词视频"></video>
               <button id="demoBtn" data-i="play">打开示例看看</button>
             </div>
           </div>
           <div>
             <div class="row">
-              <h3>从模板开始</h3>
+              <h3>十四种风格，按歌词自动挑，也可以自己先选一种</h3>
               <span class="sp"></span>
               <div id="demoB"></div>
             </div>
@@ -118,7 +117,6 @@
               </button>
               <div id="songF" hidden>
                 <div class="sc">
-                  <canvas id="songC" width="112" height="112" aria-hidden="true"></canvas>
                   <div>
                     <b id="songN"></b>
                     <small id="songL"></small>
@@ -163,7 +161,7 @@
                   <p id="partH" class="dim" role="status"></p>
                 </div>
               </div>
-              <p class="dim" id="tplN" role="status"></p>
+              <p class="dim" id="styN" role="status"></p>
             </div>
             <div class="c2">
               <div class="row">
@@ -238,13 +236,13 @@
           <ol id="pfL"></ol>
           <div class="foot">
             <button id="pfX">返回</button>
-            <button id="pfOk" class="main big">改好了，选模板</button>
+            <button id="pfOk" class="main big">改好了，选风格</button>
           </div>
         </div>
       </section>
 
-      <!-- 选模板：趁它听歌的时候选 -->
-      <section id="pick" aria-label="选择模板">
+      <!-- 选风格：趁它听歌的时候选 -->
+      <section id="pick" aria-label="选择风格">
         <div class="wrap">
           <div id="pickJ" role="status">
             <span></span>
@@ -252,15 +250,25 @@
             <button class="quiet">取消</button>
           </div>
           <div class="row">
-            <h2 id="pickT">选择模板</h2>
+            <h2 id="pickT">选一种风格</h2>
             <span class="sp"></span>
             <div class="seg" id="pRatio" role="group" aria-label="画面尺寸"></div>
           </div>
-          <div id="pickBox"></div>
+          <div id="pickBox">
+            <!-- 风格、颜色、字怎么放。只有这一份，选风格、成片、编辑器三处轮着用 -->
+            <div id="looks">
+              <div id="styles" role="group" aria-label="风格"></div>
+              <button id="stylesMore" class="quiet"></button>
+              <h3>颜色</h3>
+              <div id="skins" role="group" aria-label="颜色"></div>
+              <h3>字怎么放</h3>
+              <div id="modes" class="seg" role="group" aria-label="字怎么放"></div>
+            </div>
+          </div>
           <div class="row">
             <span class="dim">小图里是你这首歌的歌词。之后随时能换。</span>
             <span class="sp"></span>
-            <button id="pickGo" class="main big">使用这套模板</button>
+            <button id="pickGo" class="main big">就用这个</button>
           </div>
         </div>
       </section>
@@ -270,10 +278,7 @@
       <nav id="tabs" role="tablist" aria-label="面板">
         <button role="tab" data-t="list" data-i="lyrics">歌词</button>
         <button role="tab" data-t="line" data-i="pen">调整</button>
-        <button role="tab" data-t="tpl" data-i="tpl">模板</button>
-        <button role="tab" data-t="fx" data-i="text">动画</button>
-        <button role="tab" data-t="bg" data-i="pic">背景</button>
-        <button role="tab" data-t="more" data-i="deco">装饰</button>
+        <button role="tab" data-t="looks" data-i="looks">样子</button>
         <button role="tab" data-t="track" data-i="note">歌曲</button>
       </nav>
 
@@ -340,28 +345,16 @@
             </div>
             <p id="tapHint"></p>
           </div>
-          <div id="safeG" hidden aria-hidden="true"></div>
           <i id="gx" class="guide"></i>
           <i id="gy" class="guide"></i>
           <div id="tbox" hidden tabindex="0" role="group" aria-label="歌词位置，拖动或用方向键移动，连点两下改字"><i id="tgrip" title="拖动改大小"></i></div>
-          <div id="pbox" hidden tabindex="0" role="group" aria-label="照片露出哪一部分，拖动或用方向键调整"></div>
-          <div id="pbar" class="cbar" hidden>
-            <span>拖动照片，选露出哪一部分</span>
-            <button id="preset" class="quiet">恢复</button>
-          </div>
           <div id="tbar" class="cbar" hidden>
-            <span>拖动</span>
-            <div class="seg" id="tFor" role="group" aria-label="在画面上拖的是谁">
-              <button data-v="line">本句</button>
-              <button data-v="sec">本段</button>
-              <button data-v="all">整首</button>
-            </div>
-            <b id="tAll">整首歌词</b>
+            <span id="tAll"></span>
             <button id="treset" class="quiet">恢复</button>
           </div>
           <div id="covV" hidden>
             <div>
-              <canvas id="cprev" width="1080" height="1920" aria-label="封面预览"></canvas>
+              <canvas id="cprev" width="1080" height="1920" aria-label="图片预览"></canvas>
               <i id="csafe" hidden></i>
             </div>
           </div>
@@ -394,7 +387,7 @@
               <option value="2.5">2.5×</option>
               <option value="3">3×</option>
             </select>
-            <button id="ratBtn" class="quiet" popovertarget="mRat" title="画面尺寸、平台按钮会挡住哪里">
+            <button id="ratBtn" class="quiet" popovertarget="mRat" title="画面尺寸">
               <i id="ratI" class="rh"></i>
               <span id="ratN">横屏</span>
             </button>
@@ -404,12 +397,8 @@
         </section>
       </main>
 
-      <!-- 右边两个标签：选中的歌词，改这一句的字、时间、重点词；整个视频，改整首共用的字体、颜色、显示方式 -->
-      <aside id="props" aria-label="调整" data-tab="line">
-        <div class="tabs2" id="right" role="tablist" aria-label="改什么">
-          <button role="tab" data-v="line">选中的歌词</button>
-          <button role="tab" data-v="video">整个视频</button>
-        </div>
+      <!-- 右边：选中的这一句，改字、改时间、换画面 -->
+      <aside id="props" aria-label="选中的歌词">
         <p class="dim" id="noLine">点一句歌词，在这里改文字和时间。</p>
         <div id="pLine">
           <div class="row lh">
@@ -465,15 +454,9 @@
               锁定，整首重新对齐时不动它
             </label>
           </details>
-          <details id="emF">
-            <summary>重点词</summary>
-            <p class="dim">点一个词，让它更突出。</p>
-            <div id="wchips" class="chips"></div>
-            <div id="ems" class="chips"></div>
-          </details>
           <details id="secD">
             <summary>
-              分段、副歌、谁唱
+              分段和副歌
               <small id="v-sec"></small>
             </summary>
             <label class="chk">
@@ -484,10 +467,6 @@
               <input type="checkbox" id="cho">
               这一段是副歌
             </label>
-            <h3>谁唱</h3>
-            <p class="dim">歌词里写了“男：”“女：”“合：”的会自动认出来。也可以在这里给这一句指定，按 1、2、3 更快。</p>
-            <div class="who" id="whoF" role="group" aria-label="谁唱"></div>
-            <div id="whoSet"></div>
           </details>
         </div>
         <div id="pMany" hidden>
@@ -507,137 +486,42 @@
             <button id="mCho"></button>
             <button id="mDel"></button>
           </div>
-          <h3>谁唱</h3>
-          <div class="who" id="mWho" role="group" aria-label="谁唱"></div>
         </div>
         <details id="picD">
           <summary>
-            小图案
+            这一句的画面
             <small id="v-pic"></small>
           </summary>
-          <p class="dim" id="picR">滚动、KTV 和底部字幕里只会出现天气，不出图案。</p>
           <div class="row">
-            <canvas id="picC" width="96" height="96" aria-hidden="true"></canvas>
+            <span id="picC" aria-hidden="true"></span>
             <span id="picW"></span>
             <span class="sp"></span>
-            <button id="picGo" aria-pressed="false">换一个</button>
+            <button id="picMore" title="同一样东西，换另一张照片">换一张</button>
+            <button id="picGo" aria-pressed="false">换别的</button>
           </div>
           <div id="picP" hidden>
-            <input type="text" id="picQ" placeholder="搜图案，或填一个 emoji" aria-label="搜图案，或填一个 emoji">
-            <div id="picG" role="group" aria-label="图案"></div>
-            <p class="dim" id="picX" hidden>没有这个图案，可以填一个 emoji，或者放自己的图片。</p>
-            <button id="picOwn" class="wide" data-i="add">放自己的图片</button>
+            <input type="text" id="picQ" placeholder="搜照片，比如 月亮" aria-label="搜照片">
+            <div id="picG" role="group" aria-label="照片"></div>
+            <p class="dim" id="picX" hidden>还没有这样东西的照片，可以放自己的。</p>
+            <button id="picOwn" class="wide" data-i="add">放自己的照片，自动抠图</button>
+            <button id="picNo" class="wide">这一句不要照片</button>
           </div>
           <label class="f">
-            怎么出现
-            <select id="picPut"></select>
+            字怎么放
+            <select id="shotS"></select>
           </label>
-          <div class="row">
-            <button id="picNo">不要图案</button>
-            <button id="picAuto" hidden>恢复自动</button>
-          </div>
+          <button id="picAuto" class="wide" hidden>恢复自动</button>
         </details>
-        <!-- 单独给一句、一段、副歌定颜色和字体。里面的控件和“整个视频”里的是同一组，打开哪边就搬到哪边 -->
-        <details id="inkD">
+        <details id="atD">
           <summary>
-            单独的颜色和字体
-            <small id="v-ink"></small>
+            在哪儿唱
+            <small id="v-at"></small>
           </summary>
-          <div class="seg" id="inkFor" role="group" aria-label="用到哪里">
-            <button data-v="line">本句</button>
-            <button data-v="sec">本段</button>
-            <button data-v="cho">全部副歌</button>
-          </div>
-          <div id="inkAt"></div>
-          <button id="inkOff" class="wide">改回和整首一样</button>
+          <p class="dim" id="atN"></p>
+          <div id="atG" role="group" aria-label="地方"></div>
+          <button id="atOwn" class="wide" data-i="add">用自己的照片或视频</button>
+          <button id="atAuto" class="wide" hidden>恢复自动</button>
         </details>
-        <div id="inkCol">
-            <div class="pick">
-              <span>字的颜色</span>
-              <button id="inkNo" class="quiet" hidden>恢复</button>
-              <input type="color" id="inkC" aria-label="字的颜色">
-            </div>
-            <div class="pick">
-              <span>描边</span>
-              <button id="rimNo" class="quiet" hidden>不要</button>
-              <input type="range" id="rimW" min="0.02" max="0.16" step="0.01" aria-label="描边粗细">
-              <input type="color" id="rimC" aria-label="描边颜色">
-            </div>
-            <div class="pick">
-              <span>底框</span>
-              <button id="padNo" class="quiet" hidden>不要</button>
-              <input type="range" id="padO" min="0.1" max="1" step="0.05" aria-label="底框多浓">
-              <input type="color" id="padC" aria-label="底框颜色">
-            </div>
-            <label class="f">
-              <span>
-                大小
-                <b id="inkSv">100%</b>
-              </span>
-              <input type="range" id="inkS" min="0.5" max="1.5" step="0.05">
-            </label>
-        </div>
-        <div id="inkFont">
-            <h3>中文字体</h3>
-            <div id="zhs" class="grid2"></div>
-            <h3>英文字体</h3>
-            <div id="fonts" class="grid2"></div>
-        </div>
-        <div id="pVideo">
-          <details open>
-            <summary>
-              显示方式
-              <small id="v-mode"></small>
-            </summary>
-            <div class="modes" id="modes" role="group" aria-label="显示方式"></div>
-            <p class="dim" id="modeN" hidden></p>
-          </details>
-          <details>
-            <summary>
-              颜色和大小
-              <small id="v-col"></small>
-            </summary>
-            <div id="colAt"></div>
-            <div class="row" id="inkOwn" hidden>
-              <span class="dim"></span>
-              <span class="sp"></span>
-              <button id="inkAll" class="quiet">全部改回</button>
-            </div>
-            <h3>配色</h3>
-            <div id="themes" class="grid2"></div>
-          </details>
-          <details>
-            <summary>
-              字体
-              <small id="v-font"></small>
-            </summary>
-            <div id="fontAt"></div>
-            <h3>自己的字体</h3>
-            <div class="row" id="ownF" hidden>
-              <b id="ownN"></b>
-              <span class="sp"></span>
-              <button id="ownNo" class="quiet">不用了</button>
-            </div>
-            <button id="ownGo" class="wide">导入字体文件</button>
-            <p class="dim">自带的字体都可以免费商用；自己导入的，请先确认能不能商用。</p>
-          </details>
-          <details id="trF">
-            <summary>译文</summary>
-            <label class="chk">
-              <input type="checkbox" id="trOn" checked>
-              显示译文
-            </label>
-            <label class="f">
-              译文大小
-              <input type="range" id="trS" min="0.6" max="1.8" step="0.05">
-            </label>
-            <div class="pick">
-              <span>译文颜色</span>
-              <button id="trCNo" class="quiet" hidden>和歌词一样</button>
-              <input type="color" id="trC" aria-label="译文颜色">
-            </div>
-          </details>
-        </div>
       </aside>
 
       <!-- 成片：做好以后先看这里。换样子、换尺寸、导出，别的都在“细调”里 -->
@@ -650,227 +534,53 @@
         </div>
         <div id="doneN"></div>
         <div id="dOuts"></div>
-        <div class="quickActions">
-          <button id="pickPart">选精彩片段</button>
-          <button id="fixNow">修这一句</button>
-          <button id="onlySubs">存歌词字幕</button>
-        </div>
-        <div id="ktvTools" hidden>
-          <p class="dim" id="ktvSource"></p>
-          <button id="ktvSwap">换自己的伴奏</button>
-          <button id="ktvSync">校准首尾</button>
-        </div>
-        <button id="listenPart" class="wide" hidden></button>
         <h3>画面尺寸</h3>
         <div class="seg" id="dRatio" role="group" aria-label="画面尺寸"></div>
-        <div class="row">
-          <h3>换个样子</h3>
-          <span class="sp"></span>
-          <button id="doneO" class="quiet" hidden>不用照片了</button>
-          <button id="doneP" class="quiet" data-i="pic">用自己的照片、视频</button>
-        </div>
+        <h3>换个风格</h3>
         <div id="doneT"></div>
+        <h3>画面</h3>
+        <div class="row two">
+          <button id="doneDice" data-i="redo1">换一批</button>
+          <button id="doneMine"></button>
+        </div>
         <div id="doneF">
           <button id="doneX" class="main big">导出视频</button>
-          <button id="doneE">细调<span>歌词、时间、动画</span></button>
+          <button id="doneE">细调<span>歌词、时间、照片</span></button>
         </div>
       </aside>
 
-      <!-- 左边这一栏：模板、动画、背景、装饰、歌曲 -->
-      <aside id="look" aria-label="模板、动画、背景、装饰、歌曲">
+      <!-- 左边这一栏：样子、歌曲 -->
+      <aside id="look" aria-label="样子、歌曲">
         <div class="phead">
-          <h2 id="lookT">模板</h2>
-          <small id="lookN"></small>
+          <h2 id="lookT">样子</h2>
         </div>
-        <div class="seg kind" id="bgKind" role="group" aria-label="用什么当背景">
-          <button data-v="bg">内置背景</button>
-          <button data-v="photo">我的素材</button>
-        </div>
-        <div class="pane" id="p-tpl">
-          <div id="tplBox"><div id="tpls"></div></div>
-          <div class="pick" id="dynF">
-            <span>动感</span>
-            <div class="seg" id="dyn" role="group" aria-label="动感">
-              <button data-v="calm">安静</button>
-              <button data-v="mid">适中</button>
-              <button data-v="hard">强烈</button>
-            </div>
-          </div>
-          <details>
-            <summary>
-              我的模板
-              <small id="v-mine"></small>
-            </summary>
-            <div id="styL"></div>
-            <div class="row" id="styF">
-              <input type="text" id="styN" maxlength="20" placeholder="给现在的样子起个名" aria-label="风格的名字">
-              <button id="styS">存下来</button>
-            </div>
-            <p class="dim">存下来的样子，下一首歌点一下就能用。照片不会存进去。</p>
-          </details>
-        </div>
-        <div class="aim">
-          <div class="seg" id="scope" role="group" aria-label="应用范围">
-            <button data-v="line">本句</button>
-            <button data-v="sec">本段</button>
-            <button data-v="all">整首</button>
-          </div>
-          <select id="scPick" aria-label="改哪一处" hidden></select>
-          <p id="scNote" role="status"></p>
-        </div>
-        <div class="pane" id="p-fx">
-          <p class="note" id="fxN" hidden>现在是滚动歌词、KTV 或底部字幕，没有逐句的动画。想用动画，在“整个视频”里把显示方式换成“一句一屏”。</p>
-          <div id="fxBox">
-            <div class="row two auto">
-              <button id="fxAuto" aria-pressed="false">每段自动</button>
-              <button id="fxDice" data-i="redo1">换一批</button>
-            </div>
-            <div id="combos" class="grid2"></div>
-            <details>
-              <summary>自定义搭配</summary>
-              <h3>出场方式</h3>
-              <div id="mos" class="grid3"></div>
-              <h3>字的效果</h3>
-              <div id="lks" class="grid3"></div>
-              <h3>排列</h3>
-              <div id="lys" class="grid3"></div>
-            </details>
-            <div id="aimBar" hidden>
-              <span></span>
-              <button id="aimSec">用到本段</button>
-              <button id="aimAll">用到整首</button>
-            </div>
-          </div>
-        </div>
-        <div class="pane" id="p-bg">
-          <div class="row two auto">
-            <button id="bgAuto" aria-pressed="false">每段自动</button>
-            <button id="shuffle" data-i="redo1">换一批</button>
-          </div>
-          <div id="styles" class="grid2"></div>
-          <p class="dim">“纯黑底”和“绿幕”用来在剪辑软件里叠加：在剪映里，黑底把混合模式选成“滤色”，绿幕用“色度抠图”。</p>
-        </div>
-        <div class="pane" id="p-more">
-          <details open>
-            <summary>
-              水印、进度条、频谱
-              <small id="v-mark"></small>
-            </summary>
-            <div id="deco">
-              <label class="f">
-                水印，比如你的账号名
-                <input type="text" id="logoT" maxlength="40" placeholder="@你的名字">
-              </label>
-              <div class="row" id="logoI">
-                <button id="logoGo">加一张图片</button>
-                <button id="logoNo" class="quiet" hidden>去掉图片</button>
-              </div>
-              <div id="logoF" hidden>
-                <label class="f">
-                  放在哪里
-                  <select id="logoAt"></select>
-                </label>
-                <label class="f">
-                  水印大小
-                  <input type="range" id="logoS" min="0.5" max="2.5" step="0.1">
-                </label>
-                <label class="f">
-                  水印深浅
-                  <input type="range" id="logoO" min="0.15" max="1" step="0.05">
-                </label>
-              </div>
-              <label class="f">
-                进度条
-                <select id="bar"></select>
-              </label>
-              <label class="f">
-                频谱，跟着音乐跳
-                <select id="spec"></select>
-              </label>
-              <div class="pick" id="decoF" hidden>
-                <span>进度条和频谱的颜色</span>
-                <input type="color" id="decoC" aria-label="进度条和频谱的颜色">
-              </div>
-            </div>
-          </details>
-          <details>
-            <summary>片头和片尾</summary>
-            <label class="f">
-              歌名
-              <input type="text" id="ttl" maxlength="60">
-            </label>
-            <label class="f">
-              小字
-              <input type="text" id="sub" maxlength="80">
-            </label>
-            <label class="f">
-              片头样子
-              <select id="card"></select>
-            </label>
-            <label class="f">
-              没有歌词的地方
-              <select id="gap"></select>
-            </label>
-            <label class="f">
-              片尾文字，留空就不显示
-              <input type="text" id="endt" maxlength="60">
-            </label>
-          </details>
-          <details>
-            <summary>画面特效</summary>
-            <label class="f">
-              副歌加强镜头和闪白
-              <select id="boost">
-                <option value="off">关闭</option>
-                <option value="soft">轻</option>
-                <option value="mid">适中</option>
-                <option value="hard">强</option>
-              </select>
-              <span class="dim" id="choNote"></span>
-            </label>
-            <label class="chk">
-              <input type="checkbox" id="blend">
-              歌词融进画面，从山后升起、映在水里
-            </label>
-            <label class="chk">
-              <input type="checkbox" id="burst">
-              副歌开头，上一句炸开拼成新的一句
-            </label>
-            <label class="f">
-              换段时的转场
-              <select id="cut"></select>
-            </label>
-            <label class="f">
-              字跟着唱法变，拖长音会拉长，唱得响会变大
-              <select id="voice">
-                <option value="off">关闭</option>
-                <option value="soft">适中</option>
-                <option value="hard">明显</option>
-              </select>
-            </label>
-            <label class="f">
-              印章上的字，留空用歌名
-              <input type="text" id="seal" maxlength="4" placeholder="最多四个汉字">
-            </label>
-          </details>
-          <details>
-            <summary>小图案</summary>
-            <label class="chk">
-              <input type="checkbox" id="icons" checked>
-              按词意出现小图案
-            </label>
-            <label class="chk">
-              <input type="checkbox" id="moves" checked>
-              按词意让文字动起来
-            </label>
-            <h3>画法</h3>
-            <div id="picS" role="group" aria-label="画法"></div>
-            <p class="dim">某一句想换图案、不要图案，在“选中的歌词”里改。</p>
-          </details>
+        <div class="pane" id="p-looks">
+          <div id="looksAt"></div>
+          <button id="dice" class="wide" data-i="redo1">换一批画面</button>
+          <h3>自己的照片和视频</h3>
+          <div id="mineP"></div>
+          <button id="mineGo" class="wide" data-i="add">放进照片或视频</button>
+          <p class="dim">照片会抠出主角，贴到没唱到具体东西的句子里；视频整段当背景。只在这台电脑上处理，也可以直接拖进来。</p>
+          <button id="filmGo" class="wide" hidden>用歌曲自带的画面当背景</button>
+          <h3>字</h3>
+          <label class="f">
+            字体
+            <select id="face"></select>
+          </label>
+          <label class="f">
+            <span>
+              大小
+              <b id="sizeV">100%</b>
+            </span>
+            <input type="range" id="size" min="0.5" max="1.5" step="0.05">
+          </label>
+          <label class="chk" id="trF">
+            <input type="checkbox" id="trOn" checked>
+            显示译文
+          </label>
         </div>
         <div class="pane" id="p-track">
           <div class="sc">
-            <canvas id="artC" width="112" height="112" aria-hidden="true"></canvas>
             <div>
               <b id="trkN"></b>
               <small id="trkT"></small>
@@ -882,74 +592,21 @@
           </button>
           <button id="swapBtn" class="lrow">
             <span>换一个音源</span>
-            <small>歌词和时间都留着</small>
+            <small>比如换成伴奏，歌词和时间都留着</small>
           </button>
-          <h3>专辑封面</h3>
-          <p class="dim">“专辑封面”模板会用到它。</p>
-          <div class="row two">
-            <button id="artGo"></button>
-            <button id="artNo">去掉</button>
-          </div>
-          <details>
-            <summary>画面的节拍</summary>
-            <p class="dim">画面跳动和音乐对不上时再调。</p>
-            <div class="row">
-              <label class="row">
-                每分钟
-                <input type="number" id="bpm" min="40" max="220">
-                拍
-              </label>
-              <button id="shift">错开半拍</button>
-            </div>
-            <p class="dim">副歌的镜头每四拍重一次。重的不在鼓点最重的那一拍上，就把播放头停在那一拍，点下面这个。</p>
-            <div class="row">
-              <button id="down">播放头这里是第一拍</button>
-              <button id="downNo" class="quiet" hidden>恢复自动</button>
-            </div>
-          </details>
-        </div>
-        <div class="pane" id="p-photo">
-          <button id="bgAll" class="wide" data-i="add">选择照片或视频，自动分到每一段</button>
-          <p class="dim">可以一次选很多，会跟着拍子换。也可以直接拖进来。</p>
-          <button id="bgFilm" class="wide" hidden>用歌曲自带的画面</button>
-          <h3>每一段</h3>
-          <div id="secs" role="group" aria-label="每一段"></div>
-          <div id="picF">
-            <div class="row">
-              <b id="picT"></b>
-              <span class="sp"></span>
-              <button id="bgOne">只放到这一段</button>
-            </div>
-            <div id="photoF" hidden>
-              <div id="phL" class="phs" role="list"></div>
-              <div id="vinL"></div>
-              <div class="row">
-                <span class="dim" id="phN"></span>
-                <span class="sp"></span>
-                <button id="bgMore">再加几张</button>
-              </div>
-              <div class="row" id="cutF">
-                <button id="cutAdd" title="边听边按 B 也行">在播放头换一张</button>
-                <button id="cutAuto" class="quiet">切换点恢复自动</button>
-              </div>
-              <label class="f">
-                照片怎么动
-                <select id="pan"></select>
-              </label>
-              <p class="dim" id="focN">停下来的时候，在预览上直接拖照片，选露出哪一部分。</p>
-              <label class="f">
-                压暗
-                <input type="range" id="dim" min="0" max="0.85" step="0.01">
-              </label>
-              <label class="f">
-                模糊
-                <input type="range" id="blur" min="0" max="1" step="0.02">
-              </label>
-              <button id="softAll" class="wide" hidden>压暗和模糊用到整首</button>
-              <button id="bgDel" class="wide">去掉这一段的照片</button>
-            </div>
-          </div>
-          <button id="bgNone" class="wide" hidden>全部去掉，用回原来的背景</button>
+          <h3>片头和片尾</h3>
+          <label class="f">
+            歌名
+            <input type="text" id="ttl" maxlength="60">
+          </label>
+          <label class="f">
+            歌手，或者别的小字
+            <input type="text" id="sub" maxlength="80">
+          </label>
+          <label class="f">
+            片尾文字，留空就不显示
+            <input type="text" id="endt" maxlength="60">
+          </label>
         </div>
       </aside>
 
@@ -963,11 +620,6 @@
           <button id="delL" class="quiet" data-i="del" title="删除选中的句子 Delete">删除</button>
           <span class="cut"></span>
           <button id="tapBtn" class="quiet" data-i="wand" title="重新对时间" popovertarget="mTap">重新对时间</button>
-          <button class="quiet" data-i="opt" title="选项" popovertarget="mOpt">选项</button>
-        </div>
-        <div class="tg" role="group" aria-label="拖动时">
-          <button id="snap" class="quiet" data-i="magnet" title="拖歌词时吸到鼓点上。照片的切换点一直会吸">吸附鼓点</button>
-          <button id="ripple" class="quiet" data-i="chain" title="拖一句时，后面的句子一起移动">联动后移</button>
         </div>
         <button id="voxBtn" data-i="mic" aria-pressed="false" title="去掉伴奏，只留人声，对时间时听得更清楚。不影响导出">只听人声</button>
         <div class="zm">
@@ -1004,23 +656,14 @@
         </div>
         <div id="eForm">
           <div id="expChk" class="note" hidden></div>
-          <div id="outs" data-for="video clear sub"></div>
+          <div id="outs" data-for="video sub"></div>
           <p class="dim" id="eNote"></p>
-          <div data-for="video clear">
+          <div data-for="video">
             <h3>画面尺寸</h3>
             <div class="opt four ratios" role="group" aria-label="画面尺寸"></div>
             <p class="dim" id="eSum"></p>
-            <details id="eLook">
-              <summary>
-                样子
-                <small id="v-look"></small>
-              </summary>
-              <p class="dim" id="eLookN"></p>
-              <div id="eTpl"></div>
-              <button id="eShare" class="wide">改回和别的版本一样</button>
-            </details>
           </div>
-          <div data-for="video clear sub">
+          <div data-for="video sub">
             <h3>做哪一段</h3>
             <div class="seg" role="group" aria-label="导出多长">
               <button id="rgAll">整首歌</button>
@@ -1048,25 +691,9 @@
               <p class="dim">会尽量在整句处开始和结束。也可以拖画面下面黄色的那一段。</p>
             </div>
           </div>
-          <div id="fadeF" class="fades">
-            <label class="f">
-              <span>
-                声音淡入
-                <b id="fadeAv"></b>
-              </span>
-              <input type="range" id="fadeA" min="0" max="3" step="0.02">
-            </label>
-            <label class="f">
-              <span>
-                声音淡出
-                <b id="fadeZv"></b>
-              </span>
-              <input type="range" id="fadeZ" min="0" max="5" step="0.1">
-            </label>
-          </div>
           <details data-for="video">
             <summary>
-              清晰度、打包、60 帧
+              清晰度、60 帧
               <small id="v-adv"></small>
             </summary>
             <label class="f">
@@ -1074,17 +701,9 @@
               <select id="outQ"></select>
             </label>
             <label class="chk">
-              <input type="checkbox" id="bundle">同时打包封面和 SRT 字幕（ZIP）
-            </label>
-            <label class="chk">
               <input type="checkbox" id="fps60">
               60 帧，更流畅，但要多等一倍时间
             </label>
-          </details>
-          <details data-for="video" id="publish">
-            <summary>按用途新建版本</summary>
-            <p class="dim">保留当前版本。已有片段沿用所选范围，整首则自动挑约 30 秒的短视频。</p>
-            <div id="presetList"></div>
           </details>
           <div data-for="sub">
             <label class="f">
@@ -1149,7 +768,6 @@
           <p id="expMsg" role="status"></p>
           <button id="allGo" class="wide" hidden></button>
           <div class="row">
-            <button id="tryGo">先试 5 秒</button>
             <button id="expSave" hidden>保存视频</button>
             <button id="expX" hidden>取消导出</button>
             <button id="expGo" class="main big"></button>
@@ -1165,8 +783,6 @@
         <button id="mlSec">选中这一整段</button>
         <button id="mlBrk"></button>
         <button id="mlCho"></button>
-        <hr>
-        <div class="who" id="mlWho" role="group" aria-label="谁唱"></div>
         <hr>
         <button id="mlJoin">和下一句合并</button>
         <button id="mlAdd">在后面加一句</button>
@@ -1201,10 +817,6 @@
           自动对齐整首歌
           <small>已确认的句子不动</small>
         </button>
-        <button id="alignMine">
-          把我改过的句子贴回人声
-          <small>头尾按你改的，中间的词重新听</small>
-        </button>
         <button id="twoBtn">
           整首歌一起校准
           <small>整体早了晚了，或者越到后面越不准</small>
@@ -1228,35 +840,9 @@
       </div>
       <div id="mRat" class="menu" popover>
         <div class="opt ratios" role="group" aria-label="画面尺寸"></div>
-        <label class="f" id="rSafeF" hidden>
-          平台按钮会挡住哪里
-          <select id="rSafe"></select>
-        </label>
-        <button id="fitAll" class="wide" hidden></button>
-      </div>
-      <div id="mOpt" class="menu" popover>
-        <label class="chk">
-          <input type="checkbox" id="ear" checked>
-          拖完后让中间的词重新贴准人声
-        </label>
-        <label class="chk">
-          <input type="checkbox" id="preview">
-          改完自动试听
-        </label>
       </div>
     </div>
 
-    <dialog id="dTry">
-      <h2>5 秒小样</h2>
-      <video id="tryV" controls loop playsinline></video>
-      <p id="tryT"></p>
-      <div class="row">
-        <button id="tryS">保存这 5 秒</button>
-        <span class="sp"></span>
-        <button data-close>关闭</button>
-        <button id="tryOk" class="main">就这样，导出</button>
-      </div>
-    </dialog>
     <dialog id="dHelp">
       <h2>快捷键</h2>
       <dl id="keys"></dl>
@@ -1296,34 +882,6 @@
         <button id="twoOk" class="main"></button>
       </div>
     </dialog>
-    <input type="file" multiple hidden id="batchFiles" accept="audio/*,.wav,.m4a,.flac,.lrc,.srt,.vtt,.ttml,.yrc">
-    <dialog id="dBatch" aria-labelledby="batchTitle">
-      <h2 id="batchTitle">批量制作</h2>
-      <p class="dim">一起选择歌曲和同名的带时间歌词，例如「旅行.wav」和「旅行.lrc」。每首歌会单独存入我的项目。</p>
-      <button id="batchChoose">选歌曲和歌词</button>
-      <div id="batchList"></div>
-      <label class="f">统一模板<select id="batchStyle"></select></label>
-      <label class="f">统一画幅<select id="batchRatio"></select></label>
-      <label class="chk"><input type="checkbox" id="batchRender">逐首导出视频（浏览器可能询问多文件下载权限）</label>
-      <p class="dim" id="batchNote" role="status"></p>
-      <div class="row"><button id="batchClose">关闭</button><button id="batchGo" class="main" disabled>开始制作</button></div>
-    </dialog>
-    <dialog id="dFix" aria-labelledby="fixTitle">
-      <h2 id="fixTitle">修这一句</h2>
-      <p id="fixStatus" class="dim" role="status"></p>
-      <textarea id="fixText" aria-label="当前歌词" rows="2"></textarea>
-      <div id="fixHear" hidden>
-        <span></span>
-        <button id="fixUse">换成听到的</button>
-        <button id="fixDel">没唱这句，删掉</button>
-      </div>
-      <div class="quickActions">
-        <button id="fixEarly">提前 0.1 秒</button><button id="fixPlay">重听</button><button id="fixLate">延后 0.1 秒</button>
-        <button id="fixUndo">恢复本句</button><button id="fixTap">逐字打点</button><button id="fixAll">整首校准</button>
-      </div>
-      <p class="dim">修改会同步到所有版本。整首校准可修正整体偏移或越唱越偏。</p>
-      <div class="row"><button id="fixCancel">取消</button><button id="fixNext">确认并继续</button><button id="fixSave" class="main">完成</button></div>
-    </dialog>
     <dialog id="dMiss" aria-labelledby="missTitle">
       <h2 id="missTitle">这里在唱，但没有歌词</h2>
       <p id="missWhen" class="dim"></p>
@@ -1336,19 +894,6 @@
         <button id="missNo">不是歌词</button>
         <button id="missYes" class="main">补上</button>
       </div>
-    </dialog>
-    <dialog id="dPart" aria-labelledby="partTitle">
-      <h2 id="partTitle">选一段做短视频</h2>
-      <p class="dim">选择起句，尽量在句尾收住。试听时会循环播放。</p>
-      <div class="quickActions" id="partSizes">
-        <button data-v="15">约 15 秒</button><button data-v="30">约 30 秒</button><button data-v="45">约 45 秒</button>
-      </div>
-      <div id="partChoices"></div>
-      <label class="f">从这一句开始<select id="partFirst"></select></label>
-      <label class="f">到这一句结束<select id="partLast"></select></label>
-      <div class="row"><button id="partListen">试听</button><span id="partInfo"></span></div>
-      <p class="dim">新建一个版本，保留当前版本。所有版本共用歌词和时间。</p>
-      <div class="row"><button id="partNo">取消</button><button id="partYes" class="main">生成竖屏片段</button></div>
     </dialog>
     <dialog id="dFiles" aria-labelledby="filesTitle">
       <h2 id="filesTitle">选择要一起导入的文件</h2>
@@ -1387,19 +932,16 @@
     </dialog>
     <input type="file" id="fSong" hidden multiple accept="audio/*,video/mp4,video/quicktime,video/webm,.flac,.m4a,.lrc,.srt,.txt,.yrc,.ttml">
     <input type="file" id="fSwap" hidden accept="audio/*,video/mp4,video/quicktime,video/webm,.flac,.m4a">
-    <input type="file" id="fBg" hidden multiple accept="image/*,video/*">
-    <input type="file" id="fBg1" hidden multiple accept="image/*,video/*">
-    <input type="file" id="fBg2" hidden multiple accept="image/*,video/*">
-    <input type="file" id="fLogo" hidden accept="image/*">
     <input type="file" id="fPic" hidden accept="image/*">
-    <input type="file" id="fArt" hidden accept="image/*">
-    <input type="file" id="fFont" hidden accept=".ttf,.otf,.woff,.woff2">
+    <input type="file" id="fMine" hidden multiple accept="image/*,video/*">
+    <input type="file" id="fAt" hidden accept="image/*,video/*">
     <input type="file" id="fPrj" hidden accept=".zip,application/zip">
     <input type="file" id="fLyr" hidden accept=".lrc,.srt,.vtt,.txt,.yrc,.ttml">
 
     <script src="lib/mp4-muxer.js"></script>
-    <script src="lib/pictures.js"></script>
-    <!-- core 数据和播放 → song 歌词和识别 → picture 画面 → flow 放歌、存项目 → ui 页面。左边的不依赖右边的 -->
+    <script src="lib/cutouts.js"></script>
+    <script src="lib/places.js"></script>
+
     <script src="js/core/util.js"></script>
     <script src="js/core/bus.js"></script>
     <script src="js/core/state.js"></script>
@@ -1410,13 +952,13 @@
     <script src="js/core/files.js"></script>
     <script src="js/core/awake.js"></script>
     <script src="js/core/offline.js"></script>
+
     <script src="js/song/lyrics.js"></script>
     <script src="js/song/formats.js"></script>
     <script src="js/song/beats.js"></script>
     <script src="js/song/sections.js"></script>
     <script src="js/song/part.js"></script>
     <script src="js/song/timing.js"></script>
-    <script src="js/song/voice.js"></script>
     <script src="js/song/edit.js"></script>
     <script src="js/song/aligner-worker.js"></script>
     <script src="js/song/scribe.js"></script>
@@ -1427,46 +969,34 @@
     <script src="js/song/merge.js"></script>
     <script src="js/song/subs.js"></script>
     <script src="js/song/check.js"></script>
+
     <script src="js/picture/pen.js"></script>
-    <script src="js/picture/strokes.js"></script>
-    <script src="js/picture/ink.js"></script>
+    <script src="js/picture/color.js"></script>
+    <script src="js/picture/skins.js"></script>
     <script src="js/picture/fonts.js"></script>
     <script src="js/picture/place.js"></script>
-    <script src="js/picture/seal.js"></script>
-    <script src="js/picture/looks.js"></script>
-    <script src="js/picture/motions.js"></script>
-    <script src="js/picture/layouts.js"></script>
-    <script src="js/picture/combos.js"></script>
-    <script src="js/picture/word.js"></script>
-    <script src="js/picture/text.js"></script>
-    <script src="js/picture/blend.js"></script>
-    <script src="js/picture/letter.js"></script>
-    <script src="js/picture/gaps.js"></script>
-    <script src="js/picture/cuts.js"></script>
-    <script src="js/picture/burst.js"></script>
-    <script src="js/picture/rows.js"></script>
-    <script src="js/picture/extras.js"></script>
-    <script src="js/picture/frame.js"></script>
-    <script src="js/picture/theme.js"></script>
-    <script src="js/picture/album.js"></script>
+    <script src="js/picture/meaning.js"></script>
+    <script src="js/picture/cutouts.js"></script>
+    <script src="js/picture/places.js"></script>
+    <script src="js/picture/land.js"></script>
+    <script src="js/picture/styles.js"></script>
+    <script src="js/picture/world.js"></script>
+    <script src="js/picture/weather.js"></script>
+    <script src="js/picture/letters.js"></script>
+    <script src="js/picture/collage.js"></script>
+    <script src="js/picture/scroll.js"></script>
     <script src="js/picture/reel.js"></script>
     <script src="js/picture/media.js"></script>
-    <script src="js/picture/cover.js"></script>
-    <script src="js/picture/meaning.js"></script>
-    <script src="js/picture/motifs.js"></script>
-    <script src="js/picture/weather.js"></script>
-    <script src="js/picture/scenes.js"></script>
-    <script src="js/picture/templates.js"></script>
-    <script src="js/picture/director.js"></script>
+    <script src="js/picture/rows.js"></script>
+    <script src="js/picture/frame.js"></script>
+    <script src="js/picture/snip.js"></script>
     <script src="js/picture/peek.js"></script>
     <script src="js/picture/clip.js"></script>
     <script src="js/picture/export.js"></script>
-    <script src="js/picture/mov.js"></script>
-    <script src="js/picture/safe.js"></script>
-    <script src="js/picture/fits.js"></script>
+
     <script src="js/flow/demo.js"></script>
     <script src="js/flow/look.js"></script>
-    <script src="js/flow/wear.js"></script>
+    <script src="js/flow/outs.js"></script>
     <script src="js/flow/song.js"></script>
     <script src="js/flow/zip.js"></script>
     <script src="js/flow/clean.js"></script>
@@ -1474,6 +1004,7 @@
     <script src="js/flow/project.js"></script>
     <script src="js/flow/shelf.js"></script>
     <script src="js/flow/swap.js"></script>
+
     <script src="js/ui/dom.js"></script>
     <script src="js/ui/skin.js"></script>
     <script src="js/ui/icons.js"></script>
@@ -1499,42 +1030,26 @@
     <script src="js/ui/shots.js"></script>
     <script src="js/ui/split.js"></script>
     <script src="js/ui/minimap.js"></script>
-    <script src="js/ui/place.js"></script>
-    <script src="js/ui/aim.js"></script>
-    <script src="js/ui/tiles.js"></script>
-    <script src="js/ui/style.js"></script>
-    <script src="js/ui/emphasis.js"></script>
-    <script src="js/ui/colors.js"></script>
-    <script src="js/ui/ink.js"></script>
-    <script src="js/ui/more.js"></script>
-    <script src="js/ui/motif.js"></script>
-    <script src="js/ui/photos.js"></script>
-    <script src="js/ui/crop.js"></script>
-    <script src="js/ui/myfont.js"></script>
-    <script src="js/ui/mode.js"></script>
-    <script src="js/ui/extras.js"></script>
+    <script src="js/ui/own.js"></script>
+    <script src="js/ui/pic.js"></script>
+    <script src="js/ui/spot.js"></script>
+    <script src="js/ui/looks.js"></script>
+    <script src="js/ui/type.js"></script>
+    <script src="js/ui/track.js"></script>
     <script src="js/ui/ratio.js"></script>
-    <script src="js/ui/safe.js"></script>
-    <script src="js/ui/sections.js"></script>
-    <script src="js/ui/templates.js"></script>
-    <script src="js/ui/art.js"></script>
     <script src="js/ui/proof.js"></script>
     <script src="js/ui/miss.js"></script>
     <script src="js/ui/done.js"></script>
     <script src="js/ui/choose.js"></script>
-    <script src="js/ui/mystyle.js"></script>
-    <script src="js/ui/looks.js"></script>
     <script src="js/ui/range.js"></script>
     <script src="js/ui/outs.js"></script>
     <script src="js/ui/cover.js"></script>
     <script src="js/ui/export.js"></script>
-    <script src="js/ui/tryout.js"></script>
     <script src="js/ui/project.js"></script>
     <script src="js/ui/past.js"></script>
     <script src="js/ui/two.js"></script>
     <script src="js/ui/swap.js"></script>
     <script src="js/ui/keys.js"></script>
-    <script src="js/ui/batch.js"></script>
     <script src="js/ui/boot.js"></script>
   </body>
 </html>

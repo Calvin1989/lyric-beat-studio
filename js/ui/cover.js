@@ -1,58 +1,29 @@
-/* 封面：停在哪一帧就用哪一帧，加上标题，存成图片。预览盖在平时的预览上，一放歌就让开 */
-let cov = null,
+/* 存成图片的两样：封面，停在哪一帧就用哪一帧，加上标题；整幅长画，把整首歌的画铺开。预览盖在平时的画面上，一放歌就让开 */
+let cov = null /* 正在做哪一样，封面还有标题那几项 */,
   covNo = 0,
   covFor = '';
-function drawTitle(w, h, x) {
-  const T = fk(x ? SCENES[x.st].font : 0),
-    W = toks(cov.ttl),
-    c = fit(
-      'C' + cov.ttl + cov.r + cov.size,
-      W.map(q => ({ ...q, t: -1 })),
-      T,
-      w * 0.86,
-      h * (w > h ? 0.5 : 0.36) * cov.size,
-      1.04,
-      420 * cov.size
-    ),
+/* 标题：和画面里一样的剪纸大字，小字写在纸条上 */
+function coverTitle(w, h) {
+  const u = Math.min(w, h),
+    k = cov.size,
+    c = fit('CV' + cov.ttl + k, toks(cov.ttl), w * 0.88, h * (w > h ? 0.5 : 0.36) * k, 1.1, u * 0.36 * k),
     sub = cov.sub.trim(),
-    sz = Math.min(w, h) * (w > h ? 0.05 : 0.06),
-    tot = c.h + (sub ? sz * 2.1 : 0),
-    cy = { top: h * (w > h ? 0.1 : 0.2) + tot / 2, mid: h / 2, low: h * (w > h ? 0.9 : 0.8) - tot / 2 }[cov.y],
-    s = g.createLinearGradient(0, cy - tot, 0, cy + tot);
-  s.addColorStop(0, 'rgba(10,6,12,0)');
-  s.addColorStop(0.3, 'rgba(10,6,12,.62)');
-  s.addColorStop(0.7, 'rgba(10,6,12,.62)');
-  s.addColorStop(1, 'rgba(10,6,12,0)');
-  g.fillStyle = s;
-  g.fillRect(0, cy - tot, w, tot * 2);
-  pen.shade = 1;
-  g.fillStyle = '#ffffff';
-  const y = cy - (sub ? sz * 1.05 : 0);
-  for (const o of c.items) {
-    g.save();
-    g.translate(w / 2 + o.x, y + o.y);
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.font = font(fk(T), c.z, o.c);
-    LOOKS.plain.paint(o.w.w, c.z, '#ffffff');
-    g.restore();
-  }
-  pen.shade = 0;
-  if (sub) {
-    g.font = trFont(sz);
-    const k = Math.min(1, (w * 0.84) / g.measureText(sub).width);
-    g.font = trFont(sz * k);
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillStyle = '#ffe2b8';
-    g.fillText(sub, w / 2, y + c.h / 2 + sz * 1.1);
-  }
+    tot = c.h + (sub ? u * 0.13 : 0),
+    y = { top: h * (w > h ? 0.06 : 0.16) + c.h / 2, mid: h / 2 - (tot - c.h) / 2, low: h * (w > h ? 0.94 : 0.82) - tot + c.h / 2 }[cov.y],
+    C = skinNow().cut[1];
+  c.items.forEach((o, i) => putBit(bitOf(o.w.w, c.z, o.c, 'cut', C[i % 3 === 1 ? 1 : 0]), c.z, w / 2 + o.x, y + o.y, (rnd(i * 3 + 5) - 0.5) * 0.09));
+  if (sub) drawTr({ L: { tr: sub }, seed: 5, t: -9 }, w / 2, y + c.h / 2 + u * 0.075, w * 0.8, 9);
 }
-async function drawCover() {
+async function drawStill() {
   if (!cov) return;
   const me = ++covNo,
-    P = $('cprev'),
-    t = still(now());
+    P = $('cprev');
+  if (cov.whole) {
+    $('csafe').hidden = true;
+    await wholePic(P, () => me === covNo);
+    return;
+  }
+  const t = still(now());
   await mediaAt(t);
   if (me !== covNo || !cov) return;
   [P.width, P.height] = SIZES[cov.r];
@@ -62,18 +33,9 @@ async function drawCover() {
     P,
     () => {
       pen.bare = true;
-      const x = lineAt(t) || show[0];
-      g.globalAlpha = 1;
-      if (cov.lyric) {
-        const c = S.boost;
-        S.boost = 'off';
-        frame(t);
-        S.boost = c;
-      } else {
-        x ? stage(x, null, t, b) : SCENES[0].draw(null, t, b);
-        finish(t);
-      }
-      if (cov.ttl.trim()) drawTitle(P.width, P.height, x);
+      pen.hush = !cov.lyric;
+      frame(t);
+      if (cov.ttl.trim()) coverTitle(P.width, P.height);
     },
     b
   );
@@ -83,21 +45,26 @@ async function drawCover() {
 let covT = 0;
 const covSoon = () => {
   clearTimeout(covT);
-  covT = setTimeout(drawCover, 40);
+  covT = setTimeout(drawStill, 40);
 };
 /* 预览框和平时的画面一样居中，留一样的边 */
 function covView() {
   $('covV').hidden = !cov || playing || busy;
-  if (cov && !playing && !busy) covSoon();
+  if (cov && !cov.whole && !playing && !busy) covSoon();
 }
 bus.on('kind', async k => {
-  if (k !== 'cover') {
-    cov = null;
-    covNo++;
+  cov = null;
+  covNo++;
+  covView();
+  if (!['cover', 'whole'].includes(k)) return;
+  stop();
+  if (k === 'whole') {
+    cov = { whole: 1 };
+    shrinkTo($('cprev'), cv, 90);
     covView();
+    drawStill();
     return;
   }
-  stop();
   /* 换了歌，标题重新填；同一首歌里改过的都留着 */
   if (covFor !== S.file + S.ttl + S.sub) {
     covFor = S.file + S.ttl + S.sub;
@@ -112,6 +79,7 @@ bus.on('kind', async k => {
   covRead();
   covView();
   await loadFonts();
+  await needWorld();
 });
 const covRead = () =>
   Object.assign(cov, {
@@ -124,32 +92,14 @@ const covRead = () =>
   });
 for (const id of ['cttl', 'csub', 'cr', 'cy', 'csize', 'clyr'])
   $(id).oninput = () => {
-    if (!cov) return;
+    if (!cov || cov.whole) return;
     covRead();
     covSoon();
   };
 bus.on('play paint', covView);
-async function saveCover() {
+async function saveStill() {
   stop();
-  await drawCover();
-  const b = await new Promise(ok => $('cprev').toBlob(ok, 'image/jpeg', 0.94));
-  return saveFile(fileName(' 封面.jpg'), b);
-}
-
-/* 发布包直接取片段内清晰的一帧，独立封面编辑的设置保持不动。 */
-async function posterAt(a,b) {
-  const s = show.find(x => x.end > a && x.t < b);
-  const t = clamp(s ? goodAt(s) : a, a, b - 0.001);
-  await mediaAt(t);
-  const c = mk_(S.ratio);
-  cache.clear();
-  try {
-    onCanvas(c, () => frame(t));
-    const blob = await new Promise(ok => c.toBlob(ok,'image/jpeg',0.94));
-    if (!blob) throw Error('cover');
-    return blob;
-  } finally {
-    cache.clear();
-    c.width = c.height = 1;
-  }
+  await drawStill();
+  const b = await new Promise(ok => $('cprev').toBlob(ok, 'image/jpeg', 0.92));
+  return saveFile(fileName(cov.whole ? ' 整幅画.jpg' : ' 封面.jpg'), b);
 }

@@ -488,6 +488,7 @@ const ALIGNER_SRC =
         .pipeThrough(new DecompressionStream('gzip'));
       return new Uint8Array(await new Response(st).arrayBuffer());
     }
+    let cutter = null;
     self.onmessage = async e => {
       const d = e.data;
       if (d.type === 'hold' || d.type === 'go' || d.type === 'stop') {
@@ -509,7 +510,12 @@ const ALIGNER_SRC =
           if (d.sep) sep = await load(d.sep);
           if (d.en) M.en.ses = await load(d.en);
           if (d.zh) M.zh.ses = await load(d.zh);
+          if (d.cut) cutter = await load(d.cut);
           post('ready');
+        } else if (d.type === 'cut') {
+          /* 抠图：给一张 320 见方的图，返回每个点像不像主角 */
+          const v = Object.values(await cutter.run({ [cutter.inputNames[0]]: new ort.Tensor('float32', d.x, [1, 3, 320, 320]) }))[0].data;
+          post('done', { m: v.slice() });
         } else if (d.type === 'recall') {
           mem = { key: d.key, langs: d.langs, lp: new Uint8Array(d.lp), T: d.T, ...layout(d.langs) };
           post('ready');

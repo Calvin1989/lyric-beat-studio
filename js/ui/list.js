@@ -37,41 +37,17 @@ const rowKey = (i, s, h) => {
     x.tr,
     s && listTime(s.t),
     h,
-    x.who != null && S.who[x.who],
     !!x.fix,
-    x.em,
-    shownPic(s),
-    S.pics,
+    picMark(s),
     badOf(i),
     onlyBad
   ]);
 };
-/* 一句的字，重点词下面画一道线 */
-function listText(x) {
-  const e = mk('span'),
-    v = withBreaks(x);
-  let p = 0;
-  toks(v).forEach((w, k) => {
-    if (!x.em || !x.em[k]) return;
-    const u = mk('u', '', w.w);
-    u.title = '重点词：' + EM[x.em[k]];
-    e.append(v.slice(p, w.at), u);
-    p = w.at + w.w.length;
-  });
-  e.append(v.slice(p));
-  return e;
-}
-/* 画面上真会出来的那个图案：滚动和底部字幕里只出天气 */
-const shownPic = s => (rowsOn() && !(s && s.m && SKIES[s.m.put]) ? null : picMark(s));
-/* 会出小图案的，后面跟着它的样子；天气写名字。点它去换 */
+/* 贴了照片的句子，后面跟着那张照片。点它去换 */
 function markBtn(m) {
   const b = mk('button', 'pm quiet');
-  if (m.id) {
-    const c = blankPic(40);
-    picTo(c, m.id, S.pics);
-    b.append(c);
-  } else b.append(m.n);
-  b.title = `小图案：${m.n}，点这里换`;
+  b.append(cutCell(m.id, 22));
+  b.title = `照片：${m.n}，点这里换`;
   b.setAttribute('aria-label', b.title);
   b.tabIndex = -1;
   return b;
@@ -80,16 +56,10 @@ function fillRow(li, i, s, h) {
   const x = S.lines[i],
     d = mk('div', 'x'),
     K = badOf(i),
-    pic = shownPic(s),
+    pic = picMark(s),
     P = [mk('time', '', s ? listTime(s.t) : '--'), d];
   li.dataset.h = h;
-  if (x.who != null && S.who[x.who]) {
-    const c = mk('em');
-    c.style.background = S.who[x.who].c;
-    c.title = S.who[x.who].n;
-    d.append(c);
-  }
-  d.append(listText(x));
+  d.append(mk('span', '', withBreaks(x)));
   if (x.tr) d.append(mk('small', '', x.tr));
   /* 有译文就跟在译文后面，不多占一行 */
   if (pic) d.lastChild.append(markBtn(pic));
@@ -103,7 +73,7 @@ function fillRow(li, i, s, h) {
     P.push(w);
   }
   const m = mk('button', 'lm quiet', '⋯');
-  m.title = '分段、副歌、谁唱……';
+  m.title = '分段、副歌……';
   m.setAttribute('aria-label', `第 ${i + 1} 句的更多操作`);
   m.tabIndex = -1;
   P.push(m);
@@ -217,7 +187,7 @@ $('jobX').onclick = () => {
 bus.on('aligned', ({ only, some, n, bad: bad_, kept }) => {
   if (only) {
     say(S.lines.slice(only[0], only[1] + 1).some(l => l.weak) ? '重新听了一遍，还是没听清，建议点“跟唱打点”。' : '重新对好了。');
-    previewLine(false, true);
+    previewLine();
     return;
   }
   if (some) {
@@ -240,7 +210,6 @@ $('list').onclick = e => {
   const li = e.target.closest('li');
   if (!li || e.target === edL) return;
   const i = +li.dataset.i;
-  openRight('line');
   if (e.shiftKey || e.ctrlKey || e.metaKey) pickMore(i, e.shiftKey);
   else if (i !== sel || many()) select(i);
   else openSide('line');

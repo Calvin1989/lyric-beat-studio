@@ -19,7 +19,7 @@ button:active:not(:disabled) {
   transform: scale(0.965);
   transition-duration: 0.05s;
 }
-:is(.tile, .seccard, .opt button, .lrow, #tapPad, .drop):active:not(:disabled) {
+:is(.tile, .opt button, .lrow, #tapPad, .drop):active:not(:disabled) {
   transform: scale(0.985);
 }
 .seg button:active {
@@ -147,11 +147,11 @@ details[open]::details-content {
   pointer-events: none;
 }
 /* 小样和卡片画好了再淡入，不闪黑块 */
-:is(.tile, .seccard) canvas {
+:is(.tile) canvas {
   opacity: 0;
   transition: opacity var(--mid);
 }
-:is(.tile, .seccard) canvas.ok {
+:is(.tile) canvas.ok {
   opacity: 1;
 }
 /* 开关滑过去 */

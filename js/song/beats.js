@@ -42,8 +42,6 @@ let beats = [],
   onsets = [],
   peaks = [];
 let EV = null;
-/* 每秒约 21 次，记下 24 条频带有多响，画间奏图形用 */
-let BANDS = null;
 function track(bl) {
   const { e, fr, n, lo, lag0, D: DU } = EV;
   const D = new Float32Array(n),
@@ -101,11 +99,6 @@ async function analyse(b, live) {
     lo = new Float32Array(n),
     win = Float32Array.from({ length: N }, (_, i) => 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / N));
   let pv = new Float32Array(N / 2);
-  const BN = 24,
-    BS = 4,
-    bn = Math.floor(n / BS) + 1,
-    bd = new Float32Array(bn * BN),
-    be = Array.from({ length: BN + 1 }, (_, k) => Math.max(k + 1, Math.round(2 * 170 ** (k / BN))));
   const re = new Float32Array(N),
     im = new Float32Array(N);
   if (!live()) return;
@@ -126,34 +119,10 @@ async function analyse(b, live) {
     }
     fl[i] = i ? f : 0;
     pv = m;
-    if (i % BS === 0) {
-      const r = (i / BS) * BN;
-      for (let k = 0; k < BN; k++) {
-        let v = 0;
-        for (let j = be[k]; j <= be[k + 1]; j++) v = Math.max(v, m[j]);
-        bd[r + k] = v;
-      }
-    }
     if (i % 3000 === 2999) {
       await new Promise(r => setTimeout(r));
       if (!live()) return;
     }
-  }
-  {
-    const d = new Uint8Array(bn * BN);
-    for (let k = 0; k < BN; k++) {
-      const c = [];
-      for (let i = 0; i < bn; i += 3) c.push(bd[i * BN + k]);
-      c.sort((a, b) => a - b);
-      const lo = c[(c.length * 0.2) | 0],
-        hi = c[(c.length * 0.985) | 0] || 1;
-      for (let i = 0; i < bn; i++) {
-        const v = Math.max(0, Math.min(1, (bd[i * BN + k] - lo) / (hi - lo || 1))),
-          p = i ? d[(i - 1) * BN + k] / 255 : 0;
-        d[i * BN + k] = 255 * Math.max(v, p * 0.78);
-      }
-    }
-    BANDS = { fps: fr / BS, n: bn, N: BN, d };
   }
   const w = Math.round(fr * 0.4),
     e = new Float32Array(n);
@@ -199,36 +168,7 @@ function peaksOf(x, R, len, step = 1) {
     return m;
   });
 }
-/* 手动改过速度、错开过半拍的，在这里生效 */
-function applyBeats() {
-  if (!EV) return;
-  track(S.bpm ? (60 * EV.fr) / S.bpm : EV.bl);
-  if (S.shift) halfShift();
-}
-const bpmNow = () => (beats.length > 1 ? (60 * (beats.length - 1)) / (beats[beats.length - 1] - beats[0]) : 0);
-function halfShift() {
-  beats = beats.map((b, i) => b + ((beats[i + 1] ?? b + 0.6) - b) / 2);
-  const s = beats[1] - beats[0];
-  if (beats[0] - s >= 0) beats.unshift(beats[0] - s);
-}
-bus.on('tempo', applyBeats);
-/* 四拍一小节，第 k 拍是小节里的第几拍（0 到 3，0 是第一拍）。人指定过第一拍的，照它往两头数；没指定就从最前面数起 */
-let downMemo = {};
-function barAt(k) {
-  if (downMemo.beats !== beats || downMemo.t !== S.down) downMemo = { beats, t: S.down, n: downNo() };
-  return (((k - downMemo.n) % 4) + 4) % 4;
-}
-/* 指定的第一拍是第几拍。落在歌外面的（换过一段）按平均速度往外数 */
-function downNo() {
-  const n = beats.length;
-  if (S.down == null || n < 2) return 0;
-  const st = (beats[n - 1] - beats[0]) / (n - 1);
-  if (S.down < beats[0] || S.down > beats[n - 1]) return Math.round((S.down - beats[0]) / st);
-  let k = 0;
-  for (let i = 1; i < n; i++) if (Math.abs(beats[i] - S.down) < Math.abs(beats[k] - S.down)) k = i;
-  return k;
-}
-/* 第 t 秒在第几拍。n 是 beats 里的第几个；i 是画面用的，凡是 4 的倍数都是小节的第一拍 */
+/* 第 t 秒在第几拍。i 第几拍，p 这一拍还剩多少劲（1 到 0），x 带小数的拍子，d 过去了几秒 */
 function beatAt(t) {
   let lo = 0,
     hi = beats.length;
@@ -236,9 +176,8 @@ function beatAt(t) {
     const m = (lo + hi) >> 1;
     beats[m] <= t ? (lo = m + 1) : (hi = m);
   }
-  const n = Math.max(0, lo - 1),
+  const i = Math.max(0, lo - 1),
     a = beats[lo - 1] ?? 0,
-    b = beats[lo] ?? a + 0.6,
-    i = n + barAt(0);
-  return { n, i, p: Math.exp(-(t - a) * 7), x: i + clamp((t - a) / (b - a || 1)), d: t - a };
+    b = beats[lo] ?? a + 0.6;
+  return { i, p: Math.exp(-(t - a) * 7), x: i + clamp((t - a) / (b - a || 1)), d: t - a };
 }

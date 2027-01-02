@@ -10,13 +10,9 @@ function lineForm() {
   $('zl').disabled = !s;
   for (const b of ['splitL', 'joinL', 'addL', 'delL'])
     $(b).disabled = !x || (b === 'splitL' && !s) || (b === 'joinL' && sel >= S.lines.length - 1);
-  press($('ripple'), S.ripple);
-  press($('snap'), S.snap);
-  $('preview').checked = S.preview !== false;
-  $('ear').checked = S.ear !== false;
   $('off').value = S.off;
   $('offv').textContent = (+S.off).toFixed(2) + ' 秒';
-  $('tapBtn').disabled = $('alignAll').disabled = $('alignMine').disabled = working || !S.lines.length || S.demo;
+  $('tapBtn').disabled = $('alignAll').disabled = working || !S.lines.length || S.demo;
   press($('loop'), loopSel);
   $('loop').disabled = !s;
   if (!x) return;
@@ -50,8 +46,8 @@ function lineForm() {
   $('fixF').hidden = !k;
   if (k) {
     $('fixF').firstChild.textContent = WHY[k][1];
-    $('fixGo').hidden = !['none', 'safe', 'wide'].includes(k);
-    $('fixGo').textContent = k === 'none' ? '放到播放头' : '自动挪开';
+    $('fixGo').hidden = k !== 'none';
+    $('fixGo').textContent = '放到播放头';
   }
   $('okLine').hidden = !k || k === 'none';
   $('okLine').textContent = bad.size > 1 ? '没问题，看下一处' : '没问题';
@@ -66,7 +62,7 @@ bus.on('select', (i, { moved }) => {
   nudge = null;
   $('push').textContent = '';
 });
-/* 选中了好几句：一起挪、标副歌、谁唱、删除 */
+/* 选中了好几句：一起挪、标副歌、删除 */
 function manyForm() {
   $('pMany').hidden = !many();
   if (!many()) return;
@@ -75,8 +71,6 @@ function manyForm() {
   $('mOff').textContent = (nudge && nudge.G ? (nudge.acc > 0 ? '+' : '') + nudge.acc.toFixed(2) : '0.00') + ' 秒';
   $('mCho').textContent = L.every(x => x.cho) ? '不是副歌' : '标成副歌';
   $('mDel').textContent = `删除这 ${L.length} 句`;
-  const w = L[0].who ?? null;
-  whoBtns($('mWho'), L.every(x => (x.who ?? null) === w) ? w : -1, '不分色', setWho);
 }
 holdBtn('mb', () => shiftLine(-0.05));
 holdBtn('mf', () => shiftLine(0.05));
@@ -96,7 +90,7 @@ function shiftLine(d, end) {
   const s = live_();
   if (!s || working) return;
   if (playing) stop();
-  const key = [sel, selW, !!end, !!S.ripple, ...also].join();
+  const key = [sel, selW, !!end, ...also].join();
   if (!nudge || nudge.key !== key || nudge.at !== hist[hi])
     nudge = { key, acc: 0, n: 0, B: shot(sel), G: selW < 0 && !end ? movers() : null };
   const N = nudge,
@@ -204,21 +198,7 @@ $('loop').onclick = () => {
   if (loopSel && s) start(Math.max(0, s.t - 0.4));
 };
 $('okLine').onclick = passLine;
-$('fixGo').onclick = () => {
-  if (badOf(sel)[0] === 'none') {
-    $('here').click();
-    return;
-  }
-  if (!dodge(sel)) {
-    say('没找到合适的位置，可以在“整个视频”里把字调小一点再拖开。');
-    return;
-  }
-  after();
-  measure(live_());
-  review();
-  paint();
-  say('只挪了这一句，不满意可以撤销。');
-};
+$('fixGo').onclick = () => $('here').click();
 $('here').onclick = () => {
   const s = live_(),
     t = now();
@@ -258,20 +238,6 @@ $('off').onchange = () => {
   bus.emit('times');
   commit();
 };
-/* 时间轴上面的两个开关：拖的时候开没开，看一眼就知道 */
-for (const k of ['ripple', 'snap'])
-  $(k).onclick = () => {
-    S[k] = !S[k];
-    press($(k), S[k]);
-    commit();
-    bus.emit('word');
-  };
-for (const k of ['preview', 'ear'])
-  $(k).onchange = e => {
-    S[k] = e.target.checked;
-    if (k === 'preview' && !S.preview) hush();
-    commit();
-  };
 /* 工具条 */
 $('splitL').onclick = () => {
   flush();
@@ -315,11 +281,6 @@ $('alignAll').onclick = () => {
   if (canHear()) autoAlign();
   else say('自动对齐只会中文和英文歌，请用“逐句打点”。', 1);
 };
-$('alignMine').onclick = () => {
-  $('mTap').hidePopover();
-  stop();
-  relistenEdited();
-};
 $('tapLine').onclick = () => {
   $('mTap').hidePopover();
   beginTap(false);
@@ -328,3 +289,22 @@ $('tapWord').onclick = () => {
   $('mTap').hidePopover();
   beginTap(true);
 };
+/* 分段和副歌。标副歌时，只选了一句就是这一整段，选了几句就是这几句 */
+function setCho(v) {
+  const c = cur().sec;
+  choLines(many() ? picks() : S.lines.flatMap((x, i) => (x.sec === c ? [i] : [])), v);
+  after();
+}
+$('cho').onchange = e => setCho(e.target.checked);
+$('brk').onchange = e => {
+  setBreak(e.target.checked);
+  after();
+};
+bus.on('step edited select', () => {
+  const x = cur();
+  if (!x) return;
+  $('cho').checked = !!x.cho;
+  $('brk').checked = !sel || x.sec !== S.lines[sel - 1].sec;
+  $('brk').disabled = !sel;
+  $('v-sec').textContent = `第 ${new Set(S.lines.slice(0, sel + 1).map(q => q.sec)).size} 段${x.cho ? '，副歌' : ''}`;
+});

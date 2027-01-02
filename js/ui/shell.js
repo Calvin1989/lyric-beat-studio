@@ -1,10 +1,9 @@
 /* 外壳：换页面、左边的栏、提示、菜单、撤销按钮。每一块的内容在各自的文件里。
-   page：boot 正在打开上次的项目，home 首页，song 歌曲和歌词，proof 校对听写的歌词，pick 选模板，edit 编辑器，export 导出（盖在编辑器上的一层）。
-   side：编辑器左边开着哪一栏。list 歌词，tpl 模板，fx 动画，bg 内置背景，photo 自己的素材，more 装饰，track 歌曲；
+   page：boot 正在打开上次的项目，home 首页，song 歌曲和歌词，proof 校对听写的歌词，pick 选风格，edit 编辑器，export 导出（盖在编辑器上的一层）。
+   side：编辑器左边开着哪一栏。list 歌词，looks 样子，track 歌曲；
    窄屏放不下右边那一栏，它也成了一个标签，叫 line */
 let page = 'boot',
   side = 'list',
-  bgSide = 'bg' /* “背景”上次看的是内置的还是自己的素材 */,
   toastT = 0;
 /* 手机和窄窗口。css/layout.css 里写的是同样的条件 */
 const narrow = matchMedia('(max-width:899px),(max-height:500px)'),
@@ -77,12 +76,8 @@ $('expQ').onclick = $('veil').onclick = () => go('edit');
 
 /* 左边的栏 */
 const SIDES = {
-  tpl: ['模板', '用到整首'],
-  fx: ['动画', ''],
-  bg: ['背景', ''],
-  photo: ['背景', ''],
-  more: ['装饰', '用到整首'],
-  track: ['歌曲', '']
+  looks: '样子',
+  track: '歌曲'
 };
 /* 画面的几栏要等每句都有了时间才打得开 */
 const canSide = k => canGo('edit') && (['list', 'line', 'track'].includes(k) || (ready() && !working));
@@ -97,41 +92,34 @@ function openSide(k) {
   if (side === k) return;
   flush();
   side = k;
-  if (k === 'bg' || k === 'photo') bgSide = k;
   $('look').scrollTop = 0;
   bus.emit('side');
-  reform();
   paint();
 }
 function sideForm() {
   $('app').dataset.side = side;
-  [$('lookT').textContent, $('lookN').textContent] = SIDES[side] || ['', ''];
+  $('lookT').textContent = SIDES[side] || '';
   for (const b of $('tabs').children) {
-    b.setAttribute('aria-selected', b.dataset.t === (side === 'photo' ? 'bg' : side));
+    b.setAttribute('aria-selected', b.dataset.t === side);
     b.disabled = busy || !canSide(b.dataset.t);
   }
-  for (const b of $('bgKind').children) press(b, b.dataset.v === side);
 }
-for (const b of $('tabs').children) b.onclick = () => openSide(b.dataset.t === 'bg' ? bgSide : b.dataset.t);
-for (const b of $('bgKind').children) b.onclick = () => openSide(b.dataset.v);
+for (const b of $('tabs').children) b.onclick = () => openSide(b.dataset.t);
 bus.on('step side state', sideForm);
-/* 要改某一句了：把歌词那一栏和右边的这一句都打开 */
+/* 要改某一句了：打开歌词那一栏，右边就是这一句 */
 function showLine() {
   setPlain(false);
   if (!sideOn('list', 'line')) openSide('list');
-  openRight('line');
 }
-/* 右边的两个标签：选中的歌词、整个视频 */
-function openRight(k) {
-  $('props').dataset.tab = k;
-  inkMove(k);
-  for (const b of $('right').children) b.setAttribute('aria-selected', b.dataset.v === k);
+/* 从成片页点了第 i 句：去编辑器里改它 */
+function openLine(i) {
+  openSide(narrow.matches ? 'line' : 'list');
+  select(i);
 }
-for (const b of $('right').children) b.onclick = () => openRight(b.dataset.v);
 /* 折起来的几组，记住人的选择 */
-for (const id of ['fineD', 'emF', 'secD', 'picD', 'inkD']) {
+for (const id of ['fineD', 'secD', 'picD', 'atD']) {
   const k = 'lyric-fold-' + id;
-  $(id).open = mem(k) === '1';
+  $(id).open = mem(k) ? mem(k) === '1' : id === 'picD';
   $(id).addEventListener('toggle', () => mem(k, $(id).open ? '1' : '0'));
 }
 narrow.onchange = () => {

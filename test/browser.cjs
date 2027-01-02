@@ -27,65 +27,48 @@ async function run() {
     await p.waitForFunction(() => page === 'home');
     const png = await p.evaluate(() => document.createElement('canvas').toDataURL().split(',')[1]);
     await p.setInputFiles('#fSong',[silent('test'),timed('test'),{name:'pic.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')}]);
-    await p.waitForFunction(() => page === 'edit' && S.lines.every(x => !!x.bg));
+    await p.waitForFunction(() => page === 'edit' && S.mine.length === 1,null,{timeout:60000});
     assert.equal(await p.evaluate(() => document.documentElement.scrollWidth),390);
-    await click('fixNow');
-    await p.fill('#fixText','改动');
-    await click('fixLate');
+    /* 换一种风格 */
+    if (await p.locator('#styles [data-v=garden]').isHidden()) await click('stylesMore');
+    await p.click('#styles [data-v=garden]');
+    assert.deepEqual(await p.evaluate(() => [S.style,world.kind]),['garden','road']);
+    /* 细调里改一句，撤销、重做 */
+    await click('doneE');
+    await p.evaluate(() => { openSide('line'); select(0); });
+    await p.fill('#edT','新内容');
+    await p.locator('#edT').blur();
     await p.evaluate(() => persist());
-    assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem(KEY)).lines[0].text),'第一句');
-    await p.keyboard.press('Escape');
-    assert.deepEqual(await p.evaluate(() => S.lines.map(x => [x.text,x.t])),[['第一句',1],['第二句',5]]);
-    await click('fixNow');
-    await p.fill('#fixText','新内容');
-    await click('fixLate');
-    await click('fixSave');
-    assert.equal(await p.evaluate(() => S.lines[0].t),1.1);
+    assert.deepEqual(await p.evaluate(() => S.lines.map(x => [x.text,x.t])),[['新内容',1],['第二句',5]]);
     await click('undo');
     assert.equal(await p.evaluate(() => S.lines[0].text),'第一句');
     await click('redo');
-    await click('doneE');
-    await click('toDone');
-    await click('pickPart');
-    await p.selectOption('#partFirst','1');
-    await click('partListen');
-    await p.waitForFunction(() => playing);
-    await click('partYes');
-    assert.deepEqual(await p.evaluate(() => [S.ratio,S.outs.length,S.outs[0].clip,S.clip.a]),['v',2,null,4.7]);
-    await click('onlySubs');
+    /* 换个地方唱 */
+    await p.click('#atD summary');
+    await p.click('#atG button[data-v=snow]');
+    assert.deepEqual(await p.evaluate(() => [S.lines[0].at,world.sc[0].pl]),['snow','snow']);
+    /* 再做一个竖屏片段，换成另一种样子，不影响头一个 */
+    await click('toExp');
+    await p.click('#outs > button');
+    await click('rgClip');
+    await p.selectOption('#cFrom','1');
+    assert.deepEqual(await p.evaluate(() => [S.outs.length,S.outs[0].clip,S.clip.a > 4]),[2,null,true]);
+    await p.click('#eMore button[data-k=sub]');
     await p.selectOption('#subOrigin','source');
     assert.match(await p.innerText('#subSample'),/0:05/);
     await click('expQ');
+    await p.evaluate(() => persist());
     await p.reload();
-    await p.waitForFunction(() => page === 'edit' && S.plain);
-    assert.deepEqual(await p.evaluate(() => [S.lines[0].text,S.outs.length,S.clip.a]),['新内容',2,4.7]);
+    await p.waitForFunction(() => page === 'edit');
+    assert.deepEqual(await p.evaluate(() => [S.lines[0].text,S.lines[0].at,S.outs.length,S.out]),['新内容','snow',2,1]);
     await p.setViewportSize({width:1366,height:768});
-    await click('doneX');
-    await p.click('#publish summary');
-    await p.click('#presetList button[data-tpl=ktv]');
-    assert.deepEqual(await p.evaluate(() => [S.mode,S.ratio,S.outs.length]),['ktv','h',3]);
-    await p.click('#v-adv');
-    await p.selectOption('#outQ',{index:2});
-    await p.check('#bundle');
-    const download = p.waitForEvent('download',{timeout:60000});
-    await click('expGo');
-    const d = await download, data = await fs.readFile(await d.path());
-    assert.match(d.suggestedFilename(),/\.zip$/);
-    assert.equal(data.readUInt32LE(0),0x04034b50);
-    for (const entry of ['video.','cover.jpg','lyrics.srt']) assert.ok(data.includes(entry));
-    await click('expQ');
-    await click('home');
-    await click('batchOpen');
-    await p.setInputFiles('#batchFiles',[silent('a'),timed('a'),silent('b'),timed('b'),silent('missing')]);
-    await p.selectOption('#batchStyle','ktv');
-    await click('batchGo');
-    await p.waitForFunction(() => !batchRunning && batchRows.filter(x => x.done).length === 2);
-    assert.equal(await p.evaluate(async () => (await projects()).length),3);
-    await click('batchClose');
-    const original = p.locator('#mineL .prj').filter({hasText:'test'}).locator('button.cd');
-    await original.click();
-    await p.waitForFunction(() => page === 'edit' && S.file === 'test.wav');
-    assert.deepEqual(await p.evaluate(() => [S.lines[0].text,S.outs.length,!!S.lines[0].bg]),['新内容',3,true]);
+    await p.evaluate(() => openSide('looks'));
+    await click('stylesMore');
+    await p.click('#styles [data-v=memory]');
+    await p.click('#skins [data-v=news]');
+    await p.click('#modes [data-v=ktv]');
+    assert.deepEqual(await p.evaluate(() => [S.style,S.paper,S.mode,S.outs[0].look.style,S.outs[0].look.mode]),['memory','news','ktv','garden','']);
+    /* 项目存成文件，再打开 */
     const project = p.waitForEvent('download');
     await click('prjBtn');
     await click('prjSave');
@@ -94,16 +77,30 @@ async function run() {
     await click('home');
     await p.setInputFiles('#fPrj', { name:'backup.zip', mimeType:'application/zip', buffer:await fs.readFile(await saved.path()) });
     await p.waitForFunction(() => page === 'edit' && S.file === 'test.wav');
-    assert.deepEqual(await p.evaluate(() => [S.outs.length,S.mode,!!MEDIA[S.lines[0].bg]]),[3,'ktv',true]);
-    await click('doneX');
-    assert.equal(await p.isChecked('#bundle'),false);
-    const video = p.waitForEvent('download',{timeout:60000});
+    assert.deepEqual(await p.evaluate(() => [S.outs.length,S.mode,!!MEDIA[S.mine[0]]]),[2,'ktv',true]);
+    /* 整幅画存成图片 */
+    await p.evaluate(() => go('export'));
+    await p.click('#eMore button[data-k=whole]');
+    const whole = p.waitForEvent('download', { timeout: 60000 });
     await click('expGo');
-    const movie = await video, bytes = await fs.readFile(await movie.path());
-    assert.match(movie.suggestedFilename(),/\.(mp4|webm)$/);
-    assert.ok(bytes.length > 1024 && bytes.readUInt32LE(0) !== 0x04034b50);
+    assert.match((await whole).suggestedFilename(),/整幅画\.jpg$/);
+    await click('expB');
+    /* 两个版本一次导出 */
+    await p.click('#v-adv');
+    await p.selectOption('#outQ','small');
+    const files = [];
+    p.on('download', d => files.push(d));
+    await click('allGo');
+    await p.waitForFunction(() => !busy,null,{timeout:120000});
+    await p.waitForTimeout(500);
+    assert.equal(files.length,2);
+    for (const d of files) {
+      const bytes = await fs.readFile(await d.path());
+      assert.match(d.suggestedFilename(),/\.(mp4|webm)$/);
+      assert.ok(bytes.length > 1024 && bytes.readUInt32LE(0) !== 0x04034b50);
+    }
     assert.deepEqual(errors,[]);
-    console.log('通过：混合导入、修改和撤销、成片切换、片段、原片时间、刷新恢复、用途预设、发布包、批量项目、项目文件往返、普通视频导出');
+    console.log('通过：混合导入、改字和撤销、换风格、换地方、整幅画、两个版本、片段字幕、刷新恢复、项目文件往返、一次导出两个版本');
   } finally {
     await browser.close();
   }

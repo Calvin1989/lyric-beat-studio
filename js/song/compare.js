@@ -185,16 +185,13 @@ function fillMiss(m, txt) {
     look = styleOf(from.find(Boolean) || p || n || {});
   /* 重复的那句是副歌，这一段也是副歌 */
   look.cho = from.filter(x => x?.cho).length * 2 > N.length;
-  delete look.pick;
-  delete look.fx;
   const split = own && p && n && p.sec === n.sec,
     sec = own ? (p ? p.sec + 1 : 0) : p.sec,
     push = own ? (split ? 2 : 1) : 0;
   S.lines.forEach((x, i) => i >= at && (x.sec += push));
-  N.forEach((x, k) => {
+  N.forEach(x => {
     if (own) Object.assign(x, look);
     else Object.assign(x, styleOf(p));
-    if (from[k]?.who != null) x.who = from[k].who;
     x.sec = sec;
   });
   S.lines.splice(at, 0, ...N);

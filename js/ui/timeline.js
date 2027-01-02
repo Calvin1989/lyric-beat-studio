@@ -108,7 +108,7 @@ function plumb(t) {
   c2.stroke();
   c2.setLineDash([]);
 }
-/* 拖的时候，把现在的时间写在手边；吸到鼓点上，那一根线亮起来 */
+/* 拖的时候，把现在的时间写在手边 */
 function dragTip() {
   if (!drag || !drag.moved || drag.k === 'seek') return;
   if (drag.k === 'box') {
@@ -122,16 +122,13 @@ function dragTip() {
     c2.strokeRect(a + 0.5, RU + 0.5, b - a, TH - RU - 1);
     return;
   }
-  const s = drag.k !== 'cut' && show.find(q => q.i === drag.i);
-  if (!s && drag.k !== 'cut') return;
+  const s = show.find(q => q.i === drag.i);
+  if (!s) return;
   const w = drag.k === 'word' ? s.W[drag.w] : null,
-    at = !s ? shotCut.t : w ? w.t : drag.k === 'r' ? s.end : s.t,
+    at = w ? w.t : drag.k === 'r' ? s.end : s.t,
     x = X(at),
-    t = !s || w ? `${w ? w.w + '  ' : ''}${stamp(at)}` : `${stamp(at)}  长 ${(s.end - s.t).toFixed(2)} 秒`;
-  if (drag.hit != null && Math.abs(drag.hit - at) < 0.006) {
-    c2.fillStyle = skin.clip;
-    c2.fillRect(x - 1, RU, 2, TH - RU);
-  } else plumb(at);
+    t = w ? `${w.w}  ${stamp(at)}` : `${stamp(at)}  长 ${(s.end - s.t).toFixed(2)} 秒`;
+  plumb(at);
   c2.font = '12px system-ui,"Microsoft YaHei",sans-serif';
   const z = c2.measureText(t).width + 16,
     a = clamp(x - z / 2, 2, Math.max(2, box.clientWidth - z - 2));
@@ -180,15 +177,12 @@ function drawTL() {
   c2.fillStyle = skin.waveb;
   c2.fillRect(X(0), WY, dur * pps, WH);
   if (pps > 14) {
-    c2.fillStyle = skin.beat;
-    /* 开着吸附时，画的就是会吸上去的那些鼓点；平时画拍子，每四拍的第一拍粗一点 */
-    const hits = (S.snap || (drag && drag.k === 'cut')) && pps > 40;
-    for (const [k, q] of (hits ? onsets : beats).entries()) {
-      if (q < a || q > b) continue;
-      const one = !hits && barAt(k) === 0;
-      c2.fillStyle = one ? skin.wave2 : skin.beat;
-      c2.fillRect(X(q), WY, one ? 2 : 1, WH);
-    }
+    /* 每一拍一根细线，每四拍粗一点 */
+    beats.forEach((q, k) => {
+      if (q < a || q > b) return;
+      c2.fillStyle = k % 4 ? skin.beat : skin.wave2;
+      c2.fillRect(X(q), WY, k % 4 ? 1 : 2, WH);
+    });
   }
   const pk = waveNow(),
     ink = solo ? [skin.act, skin.ly] : [skin.wave, skin.wave2];
@@ -245,10 +239,6 @@ function drawTL() {
         c2.restore();
       }
       c2.restore();
-    }
-    if (L.who != null && S.who[L.who]) {
-      c2.fillStyle = S.who[L.who].c;
-      c2.fillRect(x + 6, LY, Math.max(2, z - 12), 3);
     }
     if (on || too) {
       c2.strokeStyle = skin.act;
@@ -344,7 +334,7 @@ tl.onpointerdown = e => {
     h = hitTL(x, y);
   tl.setPointerCapture(e.pointerId);
   /* 从歌词那一行的空白处拖，或者按住 Shift 在哪里拖，都是框选。手指拖还是挪播放头 */
-  if (e.pointerType !== 'touch' && h.k !== 'cut' && (e.shiftKey || (h.k === 'seek' && y >= LY && y <= LY + LH))) {
+  if (e.pointerType !== 'touch' && (e.shiftKey || (h.k === 'seek' && y >= LY && y <= LY + LH))) {
     flush();
     drag = { k: 'box', x, t: T(x), t2: T(x), h, shift: e.shiftKey, moved: false };
     return;
@@ -355,20 +345,13 @@ tl.onpointerdown = e => {
     seek(T(x));
     return;
   }
-  if (h.k === 'cut') {
-    drag = grabCut(h);
-    setHeld('time');
-    drawTL();
-    return;
-  }
-  /* 点画面那一行：打开背景那一栏，改的就是这一段 */
+  /* 点画面那一行：去换这几句在哪儿唱 */
   if (h.k === 'pic') {
-    select(h.s.i, !playing);
-    setReach('look', 'sec');
-    openSide(mediaOf(h.s) ? 'photo' : 'bg');
+    openLine(h.s.i);
+    $('atD').open = true;
+    $('atD').scrollIntoView({ block: 'nearest' });
     return;
   }
-  openRight('line');
   if (e.ctrlKey || e.metaKey) {
     pickMore(h.s.i, false);
     return;
@@ -387,13 +370,13 @@ tl.onpointermove = e => {
   if (!drag) {
     const h = buf && hitTL(x, y),
       w = h && h.k === 'word' ? { i: h.s.i, k: h.w } : null,
-      t = !h || !h.s || h.k === 'pic' ? null : w ? h.s.W[w.k].t : h.k === 'r' ? h.s.end : h.k === 'cut' ? h.t : h.s.t;
+      t = !h || !h.s || h.k === 'pic' ? null : w ? h.s.W[w.k].t : h.k === 'r' ? h.s.end : h.s.t;
     if (t !== hotT || (w && w.i + '.' + w.k) !== (hotW && hotW.i + '.' + hotW.k)) {
       hotW = w;
       hotT = t;
       drawTL();
     }
-    tl.style.cursor = { l: 'ew-resize', r: 'ew-resize', cut: 'ew-resize', word: 'grab', move: 'grab' }[h && h.k] || 'pointer';
+    tl.style.cursor = { l: 'ew-resize', r: 'ew-resize', word: 'grab', move: 'grab' }[h && h.k] || 'pointer';
     return;
   }
   if (drag.k === 'seek') {
@@ -417,11 +400,6 @@ tl.onpointermove = e => {
     drawTL();
     return;
   }
-  if (drag.k === 'cut') {
-    drag.moved = true;
-    dragCut(drag, T(x), e.altKey);
-    return;
-  }
   if (!drag.moved && Math.abs(x - drag.x) < 3) return;
   if (drag.k === 'word') setWord(drag.w);
   /* 点一下接着放，真的拖起来才停声 */
@@ -429,17 +407,11 @@ tl.onpointermove = e => {
   drag.moved = true;
   drag.alt = e.altKey;
   const d = (x - drag.x) / pps,
-    B = drag.B,
-    sn = t => {
-      const q = S.snap && !e.altKey ? near(onsets, t, 5 / pps) : t;
-      drag.hit = q === t ? null : q;
-      return q;
-    };
-  drag.hit = null;
-  if (drag.k === 'move') drag.G ? groupTo(drag.G, sn(B.s.t + d) - B.s.t) : moveTo(B, sn(B.s.t + d) - B.s.t);
+    B = drag.B;
+  if (drag.k === 'move') drag.G ? groupTo(drag.G, d) : moveTo(B, d);
   else if (drag.k === 'r') endTo(B, B.s.end + d);
-  else if (drag.k === 'l') startTo(B, sn(B.s.t + d));
-  else wordTo(B, drag.w, sn(B.s.W[drag.w] + d));
+  else if (drag.k === 'l') startTo(B, B.s.t + d);
+  else wordTo(B, drag.w, B.s.W[drag.w] + d);
   build();
   paint();
   bus.emit('word');
@@ -454,16 +426,11 @@ tl.onpointerup = tl.onpointercancel = () => {
     return;
   }
   if (g_.k === 'box') {
-    if (g_.moved) openRight('line');
     /* 没拖动就是点了一下：按着 Shift 点一句，从选中的一直选到它；点空白是挪播放头 */
+    if (g_.moved);
     else if (g_.shift && g_.h.s && g_.h.k !== 'pic') pickMore(g_.h.s.i, true);
     else seek(g_.t);
     drawTL();
-    return;
-  }
-  if (g_.k === 'cut') {
-    if (g_.moved) after();
-    else seek(shotCut.t + 0.001);
     return;
   }
   if (g_.moved) {
@@ -500,10 +467,7 @@ function zoomLine(force) {
 }
 tl.ondblclick = e => {
   const h = hitTL(...xy(e));
-  if (h.k === 'pic') {
-    const m = addCut(T(xy(e)[0]));
-    if (m && mediaOf(h.s)) say(m);
-  } else if (h.s && h.k !== 'cut') start(Math.max(0, show.find(s => s.i === h.s.i).t - 0.3));
+  if (h.s && h.k !== 'pic') start(Math.max(0, show.find(s => s.i === h.s.i).t - 0.3));
 };
 box.addEventListener(
   'wheel',
@@ -545,9 +509,8 @@ tl.onpointerleave = () => {
 /* 在一句上点右键：和歌词列表里是同一个菜单 */
 tl.oncontextmenu = e => {
   const h = buf && canMenu() && hitTL(...xy(e));
-  if (!h || !h.s || h.k === 'cut' || h.k === 'pic') return;
+  if (!h || !h.s || h.k === 'pic') return;
   e.preventDefault();
-  openRight('line');
   lineMenu(h.s.i, e.clientX, e.clientY);
 };
 bus.on('select', (i, { go }) => {

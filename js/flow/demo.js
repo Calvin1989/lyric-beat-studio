@@ -1,13 +1,13 @@
 /* 内置示例：原创的文字和音乐 */
 const DEMO = [
-  ['Bring a song that you love', '带上一首你喜欢的歌', 0],
-  ['Drop it in and press play', '放进来，按下播放', 0],
-  ['Give each line its own row', '每一句单独占一行', 1],
-  ['Leave a gap for a new scene', '空一行，就换一个画面', 1],
-  ['Tap the space bar as it plays', '跟着音乐敲空格', 2],
-  ['Every word will find its beat', '每个词都会找到自己的拍子', 2],
-  ['Watch it once from the top', '从头再看一遍', 3],
-  ['Then take your video home', '然后把视频带走', 3]
+  ['The cat has taken my guitar', '猫拿走了我的吉他', 0],
+  ['The dog is driving in my car', '狗开着我的车出门了', 0],
+  ['A yellow bird is on the telephone', '黄色的小鸟在打电话', 1],
+  ['The lion rides the train alone', '狮子一个人坐火车', 1],
+  ['The moon fell in my coffee cup', '月亮掉进了我的咖啡杯', 2],
+  ['An elephant is waking up', '大象刚刚睡醒', 2],
+  ['So cut it out and paste it down', '剪下来，再贴上去', 3],
+  ['And send a flower to your town', '寄一朵花到你的城市', 3]
 ];
 async function makeDemo() {
   const B = 60 / 104,

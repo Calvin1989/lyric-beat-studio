@@ -184,7 +184,7 @@ async function live(O, FPS, on, a, z, q) {
       const t = c.currentTime - z0;
       if (quit || t >= len) return r();
       const p = a + clamp(t, 0, len);
-      syncMedia(lineAt(p) || show[0], p);
+      syncMedia(p);
       frame(p);
       if (part) dimEnd(len - t);
       O.draw();
@@ -204,26 +204,24 @@ async function live(O, FPS, on, a, z, q) {
   return new Blob(P, { type: ty });
 }
 
-/* 只导出一段时，声音开头淡入、结尾淡出，画面最后也渐暗。多长记在 S.fade，0 就是不要 */
+/* 只导出一段时，声音开头淡入、结尾淡出，画面最后也渐暗。*/
+const FADE_IN = 0.12,
+  FADE_OUT = 0.9;
 function fadeTo(c, to, t0, len, on) {
   const v = c.createGain();
   v.connect(to);
   if (on) {
-    const a = Math.min(S.fade.a, len / 2),
-      z = Math.min(S.fade.z, len / 2);
-    if (a) {
-      v.gain.setValueAtTime(0, t0);
-      v.gain.linearRampToValueAtTime(1, t0 + a);
-    }
-    if (z) {
-      v.gain.setValueAtTime(1, t0 + len - z);
-      v.gain.linearRampToValueAtTime(0, t0 + len);
-    }
+    const a = Math.min(FADE_IN, len / 2),
+      z = Math.min(FADE_OUT, len / 2);
+    v.gain.setValueAtTime(0, t0);
+    v.gain.linearRampToValueAtTime(1, t0 + a);
+    v.gain.setValueAtTime(1, t0 + len - z);
+    v.gain.linearRampToValueAtTime(0, t0 + len);
   }
   return v;
 }
 function dimEnd(left) {
-  const n = S.fade.z / 1.5;
+  const n = FADE_OUT / 1.5;
   if (left < n) {
     g.save();
     g.globalAlpha = 1 - Math.max(0, left) / n;

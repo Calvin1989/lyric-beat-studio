@@ -19,7 +19,6 @@ async function useBuffer(b) {
   putSong(b);
   await analyse(b, () => me === bufNo);
   if (me !== bufNo) return false;
-  applyBeats();
   bus.emit('song');
   return true;
 }
@@ -58,7 +57,6 @@ async function loadSong({ f, tg, b }) {
     savePast();
   }
   keepFile('song', f);
-  if (!again) await wearCover(tg.pic);
   /* 放进来的是视频：画面也留着，可以直接当背景 */
   if (!again || S.film) {
     const id = S.film || newId();
@@ -78,30 +76,6 @@ async function loadSong({ f, tg, b }) {
   say('');
   return { again, lyrics: tg.lyrics || '' };
 }
-/* 歌曲文件里带的封面，存成一张图。没有或者打不开就算了 */
-async function wearCover(pic) {
-  if (!pic) return false;
-  const id = newId(),
-    f = new File([pic], '封面');
-  try {
-    await addMedia(id, f);
-  } catch (e) {
-    return false;
-  }
-  if (!S.demo) keepFile(id, f);
-  S.cover = id;
-  return true;
-}
-/* 以前做的项目没存封面，要用的时候再到歌曲文件里找 */
-async function findCover() {
-  const n = S.file,
-    f = await keptFile('song');
-  if (!f || S.cover || S.file !== n) return false;
-  const pic = tags(await f.arrayBuffer()).pic;
-  return S.file === n && !S.cover && wearCover(pic);
-}
-/* 用歌曲自带的画面当背景 */
-const FILM_BG = () => ({ bg: S.film, pan: 'still' });
 const sameLines = (L, M) => L.length === M.length && L.every((x, i) => x.text === M[i].text && (x.tr || '') === (M[i].tr || ''));
 /* 旧版会漏掉没写时间的行。贴的那份里还有、现在的句子里没有，就是当时漏掉的 */
 const missedLines = () => {
@@ -117,7 +91,7 @@ function lyricText() {
 }
 /* 放歌词并开始对。返回 'none' 没读到，'timed' 歌词自带时间，'auto' 开始自动对齐，'tap' 这种语言要自己打点；
    在原来的基础上改的：'kept' 时间都不用动，'moved' 有几句换成了歌词里的新时间，'some' 正在重新听改过的几句，'guess' 改过的几句要跟着点。
-   zhAs 是双语歌词里的中文行算什么，不给就照原来的；tpl 是事先选好的模板，不给就按歌词推荐 */
+   zhAs 是双语歌词里的中文行算什么，不给就照原来的；style 是事先选好的风格，不给就按歌词挑 */
 let movedN = 0;
 /* 在做好的句子前后，添上整首歌词里有、这里还没有的。d 是做好的句子要挪多少秒。没有可添的返回 false */
 function addAround(all, inn, d) {
@@ -144,20 +118,11 @@ function addAround(all, inn, d) {
   settle(false);
   markChorus();
   if (cho.some(Boolean)) mine.forEach((x, k) => (x.cho = cho[k]));
-  /* 添上的句子也穿现在这套模板 */
-  const T = TEMPLATES.find(t => t.id === S.tpl),
-    W = twin(S);
-  if (T) {
-    dressUp(W, fullSet(T));
-    S.lines.forEach((x, k) => {
-      if (!mine.includes(x)) for (const q of LINE_KEYS) if (W.lines[k][q] != null) x[q] = W.lines[k][q];
-    });
-  }
   return true;
 }
 /* 换成另一段，或者改回整首。歌词没动过就只挪时间，落在外面的去掉；歌词也换了，或者变长很多，就重新听。
    o.from、o.to 是没有时间的歌词从第几句到第几句。返回值比 loadLyrics 多两种：'fit' 只挪了时间，null 中途换了歌 */
-async function loadPart(text, film, zhAs, tpl, cut, o = {}) {
+async function loadPart(text, film, zhAs, style, cut, o = {}) {
   flush();
   cancelRun();
   stop();
@@ -183,7 +148,7 @@ async function loadPart(text, film, zhAs, tpl, cut, o = {}) {
   if (!grow && !fresh_) {
     S.lines = inn;
     mapTimes(t => t + d);
-  } else if (!grow && S.down != null) S.down += d;
+  }
   if (!cut) S.full = '';
   else if (!old && same) S.full = text;
   if (grow || (same && !fresh_)) {
@@ -195,10 +160,10 @@ async function loadPart(text, film, zhAs, tpl, cut, o = {}) {
     return grow ? 'grow' : 'fit';
   }
   if (!had.length) commit();
-  return loadLyrics(text, film, zhAs, tpl || S.tpl, { ...o, all: fresh_ });
+  return loadLyrics(text, film, zhAs, style || S.style, { ...o, all: fresh_ });
 }
 /* o：from、to 见 partLines；all 为真时，对得上的句子只留样子，时间全部重新听 */
-function loadLyrics(text, film, zhAs = S.zhAs, tpl = '', o = {}) {
+function loadLyrics(text, film, zhAs = S.zhAs, style = '', o = {}) {
   flush();
   S.draft = false;
   const was = lyricText(),
@@ -259,7 +224,12 @@ function loadLyrics(text, film, zhAs = S.zhAs, tpl = '', o = {}) {
   S.text = kept_;
   S.lines = L;
   S.miss = [];
-  if (film && S.film) for (const x of L) Object.assign(x, FILM_BG());
+  /* 歌是从视频里来的，就用它的画面 */
+  if (film && S.film) {
+    for (const x of L) x.at = S.film;
+    /* 人家自己的画面，字老实待在底下 */
+    S.mode = 'sub';
+  }
   S.baked = false;
   setSel(-1);
   if (!S.ttl && head) S.ttl = head.split(/\s[-–—]\s/)[0];
@@ -267,7 +237,7 @@ function loadLyrics(text, film, zhAs = S.zhAs, tpl = '', o = {}) {
   /* 多数歌词文件只写了每句的时间，句子里每个字的时间是按长短估的 */
   S.est = L.some(x => x.t != null && !x.wt && toks(x.text).length > 1);
   for (const x of L) if (x.wt && x.wt.every(t => t != null)) x.heard = true;
-  putOn(tpl || suggestNow());
+  putOn(S, style || rankNow()[0]);
   if (timed) {
     if (tooLong(L)) splitSections(L);
     settle(false);
@@ -286,16 +256,16 @@ async function pastPart(k) {
   flush();
   cancelRun();
   keepPast('退回之前');
-  setState({ ...blank(), ...j, file: S.file, film: S.film, plain: S.plain });
+  setState({ ...cleanProject(j), file: S.file, film: S.film, plain: S.plain });
   setSel(-1);
   if (!(await useBuffer(whole))) return false;
   forgetSteps();
   turnedBack();
   return true;
 }
-/* 没有歌词：把歌听一遍，写出草稿。langs 是唱的哪种语言，cut 是只做哪一段，tpl 是事先选好的模板。
+/* 没有歌词：把歌听一遍，写出草稿。langs 是唱的哪种语言，cut 是只做哪一段，style 是事先选好的风格。
    返回写出几句；没听出字是 0，中途取消或者换了歌是 null */
-async function writeDown(langs, cut, tpl) {
+async function writeDown(langs, cut, style) {
   flush();
   cancelRun();
   stop();
@@ -319,7 +289,7 @@ async function writeDown(langs, cut, tpl) {
     S.draft = true;
     S.est = S.baked = false;
     splitSections(S.lines);
-    putOn(tpl || suggestNow());
+    putOn(S, style || rankNow()[0]);
     settle(false);
     refresh();
     commit();
@@ -335,12 +305,11 @@ async function writeDown(langs, cut, tpl) {
 /* 草稿校对完了。字改过，时间要重新对；歌刚听过，不用再等 */
 function draftDone() {
   flush();
-  for (const x of S.lines) for (const k of ['low', 'cho', 'pick', 'ai', 'fx', 'fix', 'pin', 'e']) delete x[k];
+  for (const x of S.lines) for (const k of ['low', 'cho', 'fix', 'pin', 'e']) delete x[k];
   for (const x of S.lines) x.sec = 0;
   S.draft = S.baked = false;
   setSel(-1);
-  const tpl = S.tpl;
-  putOn(tpl || suggestNow());
+  putOn(S, S.style || rankNow()[0]);
   commit();
   bus.emit('words');
   return autoAlign(null, null, true, true);
@@ -383,11 +352,11 @@ async function openDemo() {
   job('');
   closeSong();
   setPast(null);
-  setState({ ...blank(), demo: true, lines: d.lines, ttl: '把歌放进来', sub: '歌词会一个词一个词踩上节拍' });
+  setState({ ...blank(), demo: true, lines: d.lines, ttl: '猫拿走了我的吉他', sub: '' });
   setSel(-1);
   forgetSteps();
   if (!(await useBuffer(d.buffer))) return false;
-  putOn('dusk');
+  putOn(S, rankNow()[0]);
   settle(false);
   refresh();
   commit();
@@ -401,12 +370,11 @@ async function leaveDemo() {
   bus.emit('saved', '');
   await restore();
 }
-/* 旧项目没有的自动选择（副歌、画面、花样）补上并记住，以后改歌词不会牵动别的句子 */
+/* 还没认过副歌的，补上 */
 function keepLook() {
   if (!S.lines.length || !buf) return;
   build();
   if (S.lines.every(x => x.cho == null)) markChorus();
-  bus.emit('settled');
   build();
 }
 /* 把用到、但还没读进来的照片和视频从浏览器里拿出来 */
@@ -427,12 +395,7 @@ async function restore(d) {
       d = null;
     }
   if (d && d.lines && !d.demo) {
-    setState({ ...blank(), ...oldLook(d) });
-    if (d.ear == null) S.snap = false;
-  }
-  if (S.style !== 'auto') {
-    for (const x of S.lines) if (x.style == null) x.style = +S.style;
-    S.style = 'auto';
+    setState(cleanProject(d));
   }
   refresh();
   setPast(await keptFile('past'));

@@ -1,27 +1,37 @@
 /* 看一眼别的样子：在一份抄出来的项目上换好，画一帧，再把原来的排回去。原来的项目一点不动 */
 const twin = P => ({ ...P, lines: P.lines.map(x => ({ ...x })) });
-/* 拿哪一句来画：第一段的第二句。每套模板最有代表性的背景排在第一段，段尾那句又会赶上转场 */
-const sampleAt = L => clamp(L.filter(x => x.sec === L[0].sec).length - 2, 0, 1);
+/* 拿哪一句来画：前面十几句里，在这种风格自己的地方唱、又唱到了东西的那句，几种风格的小图才看得出不一样 */
+const sampleOf = () => {
+  const A = show.slice(0, 14),
+    own = (styleNow().places || '').split(' '),
+    v = s => {
+      const q = world.st.find(q => q.L === s);
+      if (!q) return -1;
+      const n = own.indexOf(q.sc.pl);
+      return (n < 0 ? 0 : 2 - n * 0.06) + Math.min(1, q.pics.filter(p => p.wi >= 0).length) + (q.form === 'top' ? -0.3 : 0);
+    };
+  return A.reduce((a, s) => (v(s) > v(a) ? s : a), A[1] || A[0]);
+};
 function peek(change, c) {
   const keep = S;
+  pen.peek = true;
   setState(twin(keep));
   try {
-    /* 还在听歌，时间没出来：先假装前几句四秒一句，只为画小图 */
-    if (S.lines.every(x => x.t == null)) S.lines.slice(0, 8).forEach((x, i) => (x.t = Math.min(4, dur / 10) * (i + 0.5)));
+    /* 还在听歌，时间没出来：先假装前面的四秒一句，只为画小图 */
+    if (S.lines.every(x => x.t == null)) S.lines.slice(0, 14).forEach((x, i) => (x.t = Math.min(4, dur / 16) * (i + 0.5)));
     change(S);
     build();
-    const s = show[Math.min(sampleAt(S.lines), show.length - 1)];
+    const s = sampleOf();
     if (s) onCanvas(c, () => frame(goodAt(s)));
   } finally {
     setState(keep);
+    pen.peek = false;
     build();
   }
 }
-/* 一整首歌现在的样子，用来比较改没改过 */
-const lookOf = P => JSON.stringify([LOOK_KEYS.map(k => P[k]), P.lines.map(x => [...LINE_KEYS, 'ink'].map(k => x[k] ?? null))]);
-/* 一句歌词最好看的那一刻：字都出来了，还没退场，也还没开始换段转场 */
+/* 一句歌词最好看的那一刻：字都出来了，镜头还没往下一句走 */
 function goodAt(s) {
   const q = show[show.indexOf(s) + 1],
-    cut = q && q.sec !== s.sec ? Math.min(cutAt(s, q).a, q.cho ? q.t - 0.7 : 1e9) - 0.05 : 1e9;
-  return Math.max(s.t, Math.min(s.end - 0.16, lastOf(s.W).t + 1.3, Math.max(cut, lastOf(s.W).t + 0.1)));
+    n = q && world.st.find(x => x.L === q);
+  return Math.max(s.t, Math.min(s.end - 0.16, lastOf(s.W).t + 1.3, n ? n.t - n.lead - 0.02 : 1e9));
 }

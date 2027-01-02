@@ -624,16 +624,6 @@ dd {
 }
 
 /* 小图片格子：模板、动画、背景都用它。选中的外面一圈蓝 */
-.grid2 {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px 10px;
-}
-.grid3 {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 10px 8px;
-}
 .tile {
   position: relative;
   display: block;
@@ -669,7 +659,7 @@ dd {
   color: var(--act);
   font-weight: 500;
 }
-.tile:is(.now, .mod)::after {
+.tile.now::after {
   content: '正在用';
   position: absolute;
   top: 6px;
@@ -681,15 +671,9 @@ dd {
   font-weight: 400;
   padding: 0 6px;
 }
-.tile.mod::after {
-  content: '改过';
-}
-.grid3 .tile {
-  font-size: 12px;
-}
 
 /* 没有小图的格子 */
-.tile:is(.txt, .ft) {
+.tile.txt {
   display: grid;
   place-items: center;
   align-content: center;
@@ -698,10 +682,10 @@ dd {
   min-height: 56px;
   background: var(--field);
 }
-.tile:is(.txt, .ft):hover {
+.tile.txt:hover {
   background: var(--softer);
 }
-.tile:is(.txt, .ft)[aria-pressed='true'] {
+.tile.txt[aria-pressed='true'] {
   box-shadow: inset 0 0 0 2px var(--act);
   background: var(--acs);
 }
@@ -713,13 +697,6 @@ dd {
 }
 .sw u {
   flex: 1;
-}
-.ft em {
-  display: block;
-  font-style: normal;
-  font-size: 24px;
-  line-height: 40px;
-  height: 42px;
 }
 .chips {
   display: flex;
@@ -734,10 +711,4 @@ dd {
 .chips [aria-pressed='true'] {
   background: var(--hot);
   color: var(--on);
-}
-.chips .em {
-  text-decoration: underline;
-  text-decoration-color: #e8a500;
-  text-decoration-thickness: 3px;
-  text-underline-offset: 4px;
 }

@@ -30,7 +30,7 @@ function takeBreaks(v) {
   }
   return { text, br };
 }
-/* 按词记的东西（重点词、换行）在第 k 个词那里分成两份 */
+/* 按词记的东西（换行、没把握的字）在第 k 个词那里分成两份 */
 const cutAtWord = (m, k) => {
   const a = {},
     b = {};
@@ -40,33 +40,8 @@ const cutAtWord = (m, k) => {
   return [a, b];
 };
 const joinWords = (a, b, n) => ({ ...a, ...Object.fromEntries(Object.entries(b || {}).map(([q, v]) => [+q + n, v])) });
-/* 复制一句的样子（画面、花样、位置）给新的一句 */
-const SEC_LOOK = [
-    'pick',
-    'bg',
-    'bgs',
-    'bgt',
-    'bgy',
-    'foc',
-    'pan',
-    'vin',
-    'dim',
-    'blur',
-    'ink',
-    'cho',
-    'style',
-    'fx',
-    'cb',
-    'mo',
-    'lk',
-    'ly'
-  ] /* 这些是一整段共用的 */,
-  styleOf = x => {
-    const o = {};
-    for (const k of ['sec', 'who', ...SEC_LOOK]) if (x[k] != null) o[k] = x[k];
-    if (x.pos) o.pos = JSON.parse(JSON.stringify(x.pos));
-    return o;
-  };
+/* 把一句所在的段落、地方和位置给新的一句 */
+const styleOf = x => structuredClone(Object.fromEntries(['sec', 'cho', 'at', 'pos'].filter(k => x[k] != null).map(k => [k, x[k]])));
 function splitLine(k) {
   const s = live_(),
     t = now();
@@ -85,14 +60,12 @@ function splitLine(k) {
       fix: true
     };
   delete x.pin;
-  [x.em, y.em] = cutAtWord(x.em, k);
   [x.br, y.br] = cutAtWord(x.br, k);
   if (x.low) [x.low, y.low] = cutAtWord(x.low, k);
   delete y.br[0];
   x.text = txt_(T.slice(0, k));
   x.wt = s.W.slice(0, k).map(w => w.t - S.off);
   x.e = null;
-  delete x.ai;
   mark(x);
   S.lines.splice(sel + 1, 0, y);
   build();
@@ -106,7 +79,6 @@ function joinLine() {
   if (!y) return;
   const n = toks(x.text).length;
   delete x.pin;
-  x.em = joinWords(x.em, y.em, n);
   x.br = joinWords(x.br, y.br, n);
   if (x.low || y.low) x.low = joinWords(x.low, y.low, n);
   if (a && b) {
@@ -115,7 +87,6 @@ function joinLine() {
   } else x.wt = null;
   x.text = glue(x.text, y.text);
   x.tr = [x.tr, y.tr].filter(Boolean).join(' ');
-  delete x.ai;
   mark(x);
   S.lines.splice(sel + 1, 1);
   if (!x.wt || x.wt.length !== toks(x.text).length) {
@@ -135,7 +106,6 @@ function addLine() {
     ...styleOf(cur()),
     text: '新的一句',
     tr: '',
-    ai: '',
     fix: true,
     t: Math.min(lo + (hi_ - lo) * 0.3, lo + 1) - S.off
   };
@@ -158,10 +128,6 @@ function choLines(I, v) {
     if (!cut || on.has(i) !== on.has(i - 1)) n++;
     x.sec = n;
     if (on.has(i)) {
-      if (was.some((s, j) => s === was[i] && !on.has(j))) {
-        delete x.pick;
-        delete x.fx;
-      }
       x.cho = v;
     }
   });
@@ -176,7 +142,6 @@ function freeze() {
   editBase = s
     ? {
         i: sel,
-        em: cur().em,
         pin: cur().pin,
         low: cur().low,
         T: s.W.map(w => ({ w: w.w })),
@@ -189,12 +154,11 @@ function setText(v, br) {
   const x = cur();
   if (!x || !v.trim()) return false;
   if (!editBase || editBase.i !== sel) freeze();
-  x.br = br || moveEm(toks(x.text), x.br, toks(v));
+  x.br = br || moveWords(toks(x.text), x.br, toks(v));
   x.text = v;
   if (editBase) {
     const T = toks(v);
-    x.em = moveEm(editBase.T, editBase.em, T);
-    x.pin = moveEm(editBase.T, editBase.pin, T);
+    x.pin = moveWords(editBase.T, editBase.pin, T);
     /* 听写时没把握的字：改过的就不再标了 */
     if (editBase.low) {
       x.low = {};
@@ -206,7 +170,7 @@ function setText(v, br) {
     x.wt = retime(editBase.T, editBase.W, T, editBase.cap);
     x.t = x.wt[0];
   }
-  for (const k of ['ai', 'seen', 'hear', 'wrote']) delete x[k];
+  for (const k of ['seen', 'hear', 'wrote']) delete x[k];
   build();
   return true;
 }
@@ -260,16 +224,7 @@ function setBreak(on) {
     d = on ? 1 : p.sec - old;
   for (let i = sel; i < S.lines.length; i++) {
     const x = S.lines[i];
-    if (x.sec === old) {
-      if (on) {
-        delete x.pick;
-        delete x.fx;
-      } else {
-        for (const k of SEC_LOOK)
-          if (p[k] != null) x[k] = p[k];
-          else delete x[k];
-      }
-    }
+    if (x.sec === old && !on) x.cho = !!p.cho;
     x.sec += d;
   }
   build();

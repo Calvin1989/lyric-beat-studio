@@ -1,10 +1,6 @@
 /* 小工具：不依赖任何别的文件 */
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)),
-  out = x => 1 - (1 - clamp(x)) ** 3,
-  back = x => {
-    x = clamp(x) - 1;
-    return 1 + 2.7 * x ** 3 + 1.7 * x ** 2;
-  };
+  out = x => 1 - (1 - clamp(x)) ** 3;
 const rnd = n => {
   const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return s - Math.floor(s);

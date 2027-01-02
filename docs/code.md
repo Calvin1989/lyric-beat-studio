@@ -16,8 +16,8 @@
 |---|---|---|
 | `core` | 项目数据、播放器、撤销、自动保存、存文件 | `state.js` 项目数据长什么样，`bus.js` 消息 |
 | `song` | 读歌词、找节拍、自动分段、听写、对时间、改歌词 | `lyrics.js` 读歌词，`formats.js` 读网易云和 Apple Music 的歌词，`align.js` 听歌对时间，`scribe.js` 没有歌词时听写，`compare.js` 拿听到的和歌词比，找漏掉的 |
-| `picture` | 画面和导出 | `frame.js` 画出第几秒的一帧，预览和导出都用它 |
-| `flow` | 放歌、示例、项目的打开和保存 | `song.js` 放歌、放歌词 |
+| `picture` | 画面和导出 | `styles.js` 十四种风格，`world.js` 整首歌排成一幅画，`collage.js` 把它画出来，`frame.js` 画出第几秒的一帧，预览和导出都用它 |
+| `flow` | 放歌、示例、项目的打开和保存、成片版本 | `song.js` 放歌、放歌词，`outs.js` 几个版本 |
 | `ui` | 界面 | `shell.js` 换页面、开左边的栏 |
 
 守住四条，就不会改一处坏一片：
@@ -34,12 +34,12 @@
 | `page` | 页面 | 文件 |
 |---|---|---|
 | `boot` | 正在打开上次的项目 | `boot.js` |
-| `home` | 首页 | `home.js` 选歌和模板、`mine.js` 我的项目 |
+| `home` | 首页 | `home.js` 选歌和风格、`mine.js` 我的项目 |
 | `song` | 歌曲和歌词 | `song.js`、`part.js` 只做一段、`online.js` 找歌词 |
 | `proof` | 边听边改听写的草稿。项目里 `draft` 为真就停在这一页 | `proof.js` |
-| `pick` | 选模板 | `choose.js` |
+| `pick` | 选风格 | `choose.js` |
 | `edit` | 编辑器 | 见下 |
-| `export` | 导出，盖在编辑器上的一层 | `export.js`、`range.js` 多长、`outs.js` 几个版本、`tryout.js` 先试 5 秒、`cover.js` 封面图 |
+| `export` | 导出，盖在编辑器上的一层 | `export.js`、`range.js` 多长、`outs.js` 几个版本、`cover.js` 封面和整幅长画 |
 
 成片和编辑器是同一页 `edit`：`S.plain` 为真时只看成片，旁边是 `done.js` 管的那几样（漏掉的歌词在 `miss.js`），编辑用的都收着。
 
@@ -48,17 +48,16 @@
 | 位置 | 文件 |
 |---|---|
 | 左边：歌词 | `list.js`，`linemenu.js` 右键菜单，`find.js` 查找替换，`review.js` 待核对的清单 |
-| 左边：模板、动画、背景 | `templates.js`、`mystyle.js`，`style.js`，`photos.js`、`sections.js` 自己的素材 |
-| 左边：装饰、歌曲 | `more.js`、`extras.js`、`motif.js` 小图案（右边“选中的歌词”里那一栏也归它），`art.js`、`swap.js` |
-| 中间 | `player.js`、`ratio.js` 尺寸、`place.js` 拖歌词、`crop.js` 拖照片、`safe.js` 平台按钮、`tap.js` 跟唱打点 |
-| 右边：选中的歌词 | `words.js` 改字、`line.js` 时间、`emphasis.js` 重点词、`ink.js` 单独的颜色和字体、`more.js` 分段和谁唱 |
-| 右边：整个视频 | `mode.js` 显示方式、`colors.js` 配色、`ink.js` 颜色大小和字体、`myfont.js` |
+| 左边：样子 | `looks.js` 风格、颜色、字怎么放，`type.js` 字体、大小、译文，`own.js` 自己的照片和视频 |
+| 左边：歌曲 | `track.js` 片头片尾，`swap.js` 换音源 |
+| 中间 | `player.js`、`ratio.js` 尺寸、`spot.js` 拖歌词、`tap.js` 跟唱打点 |
+| 右边：选中的这一句 | `words.js` 改字、`line.js` 时间和分段、`pic.js` 照片、字怎么放、在哪儿唱 |
 | 下面 | `timeline.js`、`split.js` 调高度、`shots.js` 画面那一行、`minimap.js` 全曲总览、`two.js` 整首校准、`vocals.js` 只听人声 |
 | 顶上 | `project.js` 项目菜单、`past.js` 以前的版本、`skin.js` 深浅色 |
 
-选进来、拖进来的文件都先到 `intake.js`，看是歌、歌词、照片还是项目，再交出去。“现在改的是整首、哪一段还是哪一句”只由 `aim.js` 决定：动画和背景、在画面上拖歌词、单独的颜色和字体，三处都问它。
+选进来、拖进来的文件都先到 `intake.js`，看是歌、歌词、照片还是项目，再交出去。
 
-样式也分开：`css/base.css` 是两套颜色和通用控件，想换界面的颜色只改它的开头；`layout.css` 是版面怎么分、手机上怎么摆；`pages.css` 是首页、歌曲和歌词、选模板；`style.css` 是编辑器里的每一块；`motion.css` 是界面动画。`fonts.css` 和 `zh-*.css` 是视频里用的字体。
+样式也分开：`css/base.css` 是两套颜色和通用控件，想换界面的颜色只改它的开头；`layout.css` 是版面怎么分、手机上怎么摆；`pages.css` 是首页、歌曲和歌词、选风格；`style.css` 是编辑器里的每一块；`motion.css` 是界面动画。`fonts.css` 和 `zh-*.css` 是视频里用的字体。
 
 ## 听歌和听写
 
@@ -70,39 +69,51 @@
 
 ## 画面
 
-一帧的画法是一层套一层：`frame.js` 画一帧，`text.js` 画一句，`word.js` 画一个词。某一句有自己的颜色、底框、字体、大小，记在这一句的 `ink` 里，由 `picture/ink.js` 换上。自己定的换行记在 `br` 里，`text` 里没有换行符，`song/edit.js` 的 `withBreaks`、`takeBreaks` 管来回换。花样都写成清单，照着任意一条写一条新的，界面里会自动出现：
+整首歌是连着的一幅画，分四步：
+
+1. **定风格**（`styles.js`）：`rankStyles` 看歌词里的词，从最合的排起。一种风格定下怎么排、去哪些地方、带什么东西、什么天色、字爱怎么写。
+2. **排**（`world.js`）：歌词一改就重排一次，不画东西。`road` 是长卷，几句连着的歌词合成一幕，一幕是一个地方，每句占一站，从左往右排；`mural` 是大画，一句占一格，绕着歌名一圈圈排开。每一站记下贴哪几张照片、字怎么放、周围摆什么。同样的歌词算出来的永远一样，换一批画面就是换 `S.seed`。
+3. **备料**（`land.js`、`cutouts.js`、`letters.js`）：实景和照片用到才载入，调好颜色、加好纸边存着；字写成一块块纸片存着。`collage.js` 的 `ahead` 趁空闲先把下一站的做好。
+4. **画**（`collage.js`）：给一个时间，`camAt` 算出镜头在哪儿，把看得见的那几站画出来。同一秒画出来的永远一样，所以预览和导出共用，拖到哪里都对。
+
+长卷的天地由 `land.js` 画：全曲共用一片天，`turnAt` 说画上某个位置有多少已经是新的天色，天和光都照它一路变过去；远景两头剪成山坡，到了以后几乎不动，要走了再跟着地面退出去；地面一条接一条。画里的横向位置以一屏宽为 1，`y` 是高低，0 在地面，-1 在云上，1 在水底。
+
+`scroll.js` 把整幅画铺开，片尾和“整幅长画”导出都用它。这时 `pen.flat` 为真，远近不错开，一格接一格才严丝合缝。
+
+人指定过的都记在这一句上：`at` 在哪儿唱，`icon` 贴哪张照片，`shot` 字怎么放，`pos` 拖到了哪里。
 
 | 文件 | 内容 |
 |---|---|
-| `motions.js` | 字怎么出场，24 种 |
-| `looks.js` | 字的样子，17 种 |
-| `layouts.js` | 一句话怎么排，15 种 |
-| `combos.js` | 把上面三样配成一套 |
-| `meaning.js` | 哪个词配哪个图案、哪个词怎么动。想多认一个词，在那一行加上就行 |
-| `motifs.js` | 小图案的画法 `STYLE`、怎么出现 `PUTS`。图案的形状在 `lib/pictures.js` |
-| `weather.js` | 雨、雪、花瓣、落叶、流星 |
-| `scenes.js` | 背景。新的写在最后面：旧项目记的是第几个，插在中间会乱 |
-| `rows.js` | 滚动、KTV 双行、底部字幕怎么放 |
-| `templates.js` | 整套模板。`set` 写整首的设置，`like` 写哪些歌词适合它，`ver`、`cho` 写主歌和副歌用哪种花样配哪张背景。再在 `img/` 里放一张同名的 `.webp` 小图，给首页用 |
+| `styles.js` | 十四种风格 `STYLES`。想加一种照着写一条，再在 `img/` 里放一张同名的 `.webp` 小图给首页用。`FEEL` 是唱到心情时能想到的东西 |
+| `places.js` | 实景：43 处地方 `PLACES`，写着唱到哪些词去那里、那里常有什么。想多认一个词，加在那一行 |
+| `cutouts.js` | 照片：哪个词用哪张 `THINGS`，没有正好的照片时借哪样 `BY_WORD`，加白边做成贴纸 |
+| `skins.js` | 七种颜色：实景和照片怎么调色，字用什么颜色 |
+| `world.js` | 上面说的排法，字的十一种放法 `FORMS` |
+| `land.js`、`scroll.js` | 天空、远景、地面；整幅铺开 |
+| `collage.js`、`letters.js` | 镜头、照片和字；把字做成剪纸、牌子、缎带、信封 |
+| `rows.js` | 底部字幕、KTV 双行 |
+| `meaning.js` | 从歌词里认出东西和天气的词表 |
+| `weather.js` | 雨、雪、花瓣、落叶 |
+| `snip.js` | 把自己照片里的主角抠出来，在后台线程里跑 |
+
+自己定的换行记在 `br` 里，`text` 里没有换行符，`song/edit.js` 的 `withBreaks`、`takeBreaks` 管来回换。
 
 ## 别的
 
 | 位置 | 内容 |
 |---|---|
-| `engine/` | 识别模型，不用改。`zh` 开头的是中文，歌词里有中文才载入 |
-| `lib/` | 生成 MP4 的库，9534 个汉字的笔顺，167 个小图案 |
-| `sw.js` | 让在线版断网也能用。换了 `engine/` 或 `lib/` 里的文件，要把里面 `BIG` 的编号加一，不然用过的人还是旧的 |
+| `engine/` | 识别模型，不用改。`cut.js` 是抠图的，放自己的照片时才载入。`zh` 开头的是中文，歌词里有中文才载入 |
+| `lib/mp4-muxer.js` | 生成 MP4 的库 |
+| `lib/cutouts/` | 照片素材。加一样东西：放一个同名的 `.js`（几张图的 data URL），在 `lib/cutouts.js` 写上每张的宽高，在 `cutouts.js` 的 `THINGS` 写上词，在 `SOURCES.md` 记下来源。只收放弃版权的（CC0、公版），不收认得出的人、商标和作品角色 |
+| `lib/places/` | 实景。一处地方一个文件，第一张是抠掉天空的远景，宽 1920，有第二张的是它跟前的地；高度、地平线写在 `lib/places.js`，`sky_` 开头的是天空，`walls.js`、`table.js` 是大画的底子。小图在 `small.webp` 里按同样的顺序排。来源记在 `SOURCES.md` |
+| `sw.js` | 让在线版断网也能用。照片和实景跟着页面更新，不用管；换了 `engine/` 或 `lib/` 里别的文件，要把里面 `BIG` 的编号加一，不然用过的人还是旧的 |
 | `img/`、`icon.svg` | 首页的样片和小图，图标 |
 | `THIRD_PARTY.md`、`licenses/` | 第三方内容清单和授权原文 |
 
-一首歌的几个版本各有各的样子，写在 `flow/wear.js`。放一份在线版到别的地方，看[放到国内](mirror.md)。
+一首歌的几个版本各有各的风格，写在 `flow/outs.js`。早先版本的项目由 `flow/clean.js` 换成现在的写法。放一份在线版到别的地方，看[放到国内](mirror.md)。
 
 ## 测试
 
-在项目根目录运行 `node test/run.js`，不用装东西。它查读歌词、改歌词、改时间、存字幕对不对，也查页面和代码对不对得上：按钮、消息名有没有写错，有没有没人用的文件、函数、按钮和图片。
+在项目根目录运行 `node test/run.js`，不用装东西。它查读歌词、改歌词、改时间、存字幕、排画面对不对，也查页面和代码对不对得上：按钮、消息名有没有写错，有没有没人用的文件、函数、按钮、样式和图片，素材的清单、文件、来源是不是一致，每样素材是不是都有风格会用，几首不同的歌是不是推荐了不同的风格。
 
-## 浏览器回归
-
-在项目根目录运行 `node test/run.js` 可执行无依赖的数据测试。另有可选的 `node test/browser.cjs`，需要 Chrome 和可由 Node 找到的 playwright-core。可以在独立工具目录安装该包，把 NODE_PATH 指向其 node_modules 后运行，不需要修改页面依赖。
-
-浏览器测试使用独立临时配置和生成的静音 WAV，覆盖手机尺寸下的素材混合导入、单句取消和撤销、片段版本、原片字幕时间、刷新恢复，以及桌面端的发布包与多项目制作。真实音源识别质量和真机性能需另测。
+另有可选的 `node test/browser.cjs`，在真的 Chrome 里从放歌走到导出。需要 Chrome 和 Node 能找到的 playwright-core；可以装在别的目录，把 `NODE_PATH` 指向它的 `node_modules`。它用临时配置和静音的 WAV，不碰你的项目。真歌识别得准不准、手机上快不快，要另外试。

@@ -1,7 +1,4 @@
 /* 撤销、重做、自动保存。歌曲、照片这些文件由 keep.js 存 */
-/* 单句试听的改动还没有确认，切换标签时也不要把预览写进工程。 */
-let previewingLine = false;
-const setLinePreview = on => (previewingLine = on);
 let hist = [],
   hi = -1,
   taken = false; /* 别的窗口接着做了，这个窗口不能再存 */
@@ -28,7 +25,6 @@ function travel(d) {
   /* 看的是成片还是编辑器，不算在撤销里 */
   setState({ ...JSON.parse(hist[hi]), plain: S.plain });
   if (sel >= S.lines.length) setSel(-1);
-  bus.emit('tempo');
   refresh();
   persist();
   bus.emit('history');
@@ -43,7 +39,7 @@ function saveSoon() {
 }
 function persist() {
   clearTimeout(soonT);
-  if (S.demo || taken || previewingLine) return;
+  if (S.demo || taken) return;
   try {
     localStorage.setItem(KEY, JSON.stringify(S));
     bus.emit('saved', !unkept.size ? '已自动保存' : unkept.has('song') ? '歌词已保存，歌没存下' : '歌词已保存，照片没存下');
@@ -53,7 +49,7 @@ function persist() {
 }
 /* 关网页之前，把还没记下来的都记下来。正在跟着点的时候时间是半截的，不能存 */
 const saveNow = () => {
-  if (previewingLine || tap || busy || S.demo || (!S.lines.length && !S.text)) return;
+  if (tap || busy || S.demo || (!S.lines.length && !S.text)) return;
   flush();
   commit();
 };

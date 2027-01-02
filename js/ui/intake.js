@@ -19,7 +19,7 @@ function applyPics() {
   if (!onEdit() || !ready() || working || busy || S.demo) return;
   const { files } = pendingPics;
   pendingPics = null;
-  spreadMedia(files);
+  addOwn(files);
 }
 bus.on('step state', applyPics);
 function chooseFiles(A, T, P, vid) {
@@ -27,7 +27,7 @@ function chooseFiles(A, T, P, vid) {
     $(id).parentElement.hidden = !list.length;
     $(id).replaceChildren(...list.map((f, n) => new Option(f.name, n)));
   }
-  $('filesNote').textContent = '只导入选中的文件。' + (P.length ? P.length + ' 张图片将用作背景。' : '');
+  $('filesNote').textContent = '只导入选中的文件。' + (P.length ? P.length + ' 张照片会贴进画里。' : '');
   $('filesCancel').onclick = () => $('dFiles').close();
   $('filesUse').onclick = () => {
     $('dFiles').close();
@@ -37,7 +37,7 @@ function chooseFiles(A, T, P, vid) {
 }
 async function takeFiles(fs, vid) {
   const demo = S.demo;
-  if (vid === undefined) vid = sideOn('bg', 'photo');
+  if (vid === undefined) vid = sideOn('looks');
   await leaveDemo();
   const z = fs.find(f => /\.zip$/i.test(f.name));
   if (z) {
@@ -92,12 +92,11 @@ async function takeFiles(fs, vid) {
     }
   } else if (P.length) {
     if (ready() && !demo) {
-      if (!S.plain) openSide('photo');
-      spreadMedia(P);
+      addOwn(P);
     } else if (page === 'song' && buf) {
       queuePics(P);
-      say('已暂存 ' + P.length + ' 张图片，歌词对好后用作背景。');
-    } else say('请先选歌，或把图片和歌曲一起拖进来。', 1);
+      say('已暂存 ' + P.length + ' 张照片，歌词对好后贴进画里。');
+    } else say('请先选歌，或把照片和歌曲一起拖进来。', 1);
   } else say(`“${fs[0].name}”用不上。这里可以放歌曲、视频、照片，还有 LRC、SRT、TXT、YRC、TTML 歌词。`, 1);
 }
 /* 做到一半拖进来一段视频：是新的歌，还是当背景 */

@@ -68,15 +68,13 @@ function mergeLines(A, B, keepBreaks, was = []) {
       const was = i > 0 && p >= 0 && i === p + 1 && A[i].sec !== A[p].sec;
       if (y.sec !== B[j - 1].sec || (keepBreaks && was)) sec++;
     }
-    const x = i >= 0 ? A[i] : null,
-      who = y.who ?? (x && x.who);
+    const x = i >= 0 ? A[i] : null;
     if (!x) {
       if (y.t == null) redo.add(j);
       else moved++;
       return { ...y, sec, new_: 1 };
     }
     const o = { ...x, text: y.text, tr: y.tr || '', sec };
-    if (who != null) o.who = who;
     /* 这次新标了副歌才跟着改，没动过标记的，保留人自己定的 */
     if (y.cho != null && y.cho !== was[Q[j]]?.cho) o.cho = y.cho;
     const T0 = toks(x.text),
@@ -91,9 +89,7 @@ function mergeLines(A, B, keepBreaks, was = []) {
     if (!newTime(y, j, x)) redo.add(j);
     const nx = A[i + 1];
     delete o.pin;
-    delete o.ai;
-    o.em = moveEm(T0, x.em, T1);
-    o.br = moveEm(T0, x.br, T1);
+    o.br = moveWords(T0, x.br, T1);
     if (x.wt && x.wt.length === T0.length) {
       o.wt = retime(T0, x.wt, T1, (nx && nx.t != null ? nx.t : dur) - 0.1);
       o.t = o.wt[0];
@@ -110,7 +106,7 @@ function mergeLines(A, B, keepBreaks, was = []) {
     if (!x.new_) return;
     delete x.new_;
     const by = [...lines.slice(0, j).reverse(), ...lines.slice(j + 1)].find(q => q.sec === x.sec && !redo.has(lines.indexOf(q)));
-    if (by) Object.assign(x, { ...styleOf(by), sec: x.sec, ...(x.who != null ? { who: x.who } : {}) });
+    if (by) Object.assign(x, { ...styleOf(by), sec: x.sec });
   });
   return { lines, redo, moved };
 }

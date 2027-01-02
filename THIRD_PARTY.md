@@ -10,28 +10,27 @@
 | 同音字表 | `engine/zh.js` | 用 [pypinyin](https://github.com/mozillazg/python-pinyin) 生成 | MIT（`pypinyin.txt`） | |
 | 识别运行库 | `engine/runtime.js`、`part-5` | [onnxruntime-web](https://github.com/microsoft/onnxruntime) 1.31.1 | MIT（`onnxruntime.txt`、`onnxruntime-third-party.txt`） | 压缩分块 |
 | 视频封装 | `lib/mp4-muxer.js` | [mp4-muxer](https://github.com/Vanilagy/mp4-muxer) 5.2.2 | MIT（`mp4-muxer.txt`） | |
-| 汉字笔顺 | `lib/strokes.js` | [hanzi-writer-data](https://github.com/chanind/hanzi-writer-data)，来自 [Make Me a Hanzi](https://github.com/skishore/makemeahanzi) 和文鼎楷体 | Arphic Public License（`ARPHICPL.TXT`） | 取整坐标、压缩重排，字形没有重画 |
-| 小图案 | `lib/pictures.js` | [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) 平面版，© Microsoft，经 [Iconify](https://github.com/iconify/icon-sets) 整理 | MIT（`fluent-emoji.txt`） | 挑了 167 个，坐标取到两位小数，三个太黑的换了颜色，咖啡杯是自己画的；跟配色、贴纸、线稿、套色的样子由程序现画 |
+| 抠图模型 | `engine/cut.js` | [U²-Net](https://github.com/xuebinqin/U-2-Net) 的小号版 u2netp | Apache 2.0（`apache-2.0.txt`） | 转成 ONNX、压缩 |
+| 照片素材 | `lib/cutouts/`、`lib/cutouts.js` | [iNaturalist](https://www.inaturalist.org) 和[维基共享资源](https://commons.wikimedia.org)上的照片，包括大都会艺术博物馆等公开的藏品照，每张的原图地址在 `lib/cutouts/SOURCES.md` | CC0 1.0 或公有领域，不用署名 | 抠图、调亮度、缩小；抠图用的是 [IS-Net](https://github.com/xuebinqin/DIS)，只在制作时用，没有放进项目 |
+| 实景照片 | `lib/places/`、`lib/places.js` | [维基共享资源](https://commons.wikimedia.org)，每张的原图地址在 `lib/places/SOURCES.md` | CC0 1.0 或公有领域，不用署名 | 抠天空、调亮度、缩小、拼接 |
 
 ## 字体
 
-英文字体都只保留了常用拉丁字符。协议要求：裁剪过的字体不能再用作者保留的名字，所以有四款换了名字，字形没有改。
+英文字体都只保留了常用拉丁字符。协议要求：裁剪过的字体不能再用作者保留的名字，所以有三款换了名字，字形没有改。
 
 | 字体 | 项目里的名字 | 授权 |
 |---|---|---|
 | Bowlby One | LK Poster Heavy | SIL OFL 1.1（`bowlby-one.txt`） |
 | Lilita One | LK Round Bold | SIL OFL 1.1（`lilita-one.txt`） |
 | Abril Fatface | LK Retro Serif | SIL OFL 1.1（`abril-fatface.txt`） |
-| Playfair Display | LK Classic Serif | SIL OFL 1.1（`playfair-display.txt`） |
-| Caveat Brush、DM Serif Display、Fredoka、Bebas Neue、Pacifico | 不变 | SIL OFL 1.1 |
-| Special Elite | 不变 | Apache 2.0（`special-elite.txt`） |
+| Caveat Brush、Bebas Neue | 不变 | SIL OFL 1.1 |
 | 思源黑体（Noto Sans SC）、思源宋体（Noto Serif SC）、站酷快乐体、马善政毛笔 | 不变 | SIL OFL 1.1 |
 
 OFL 字体可以免费用在商业视频里，也可以随软件一起分发，但不能把字体文件单独拿去卖。
 
 ## 自己做的
 
-代码、界面、图标、全部背景和动画、示例音乐都是这个项目原创的，没有用素材库。
+代码、界面、图标、示例音乐都是这个项目原创的。
 
 ## 不包括在内
 

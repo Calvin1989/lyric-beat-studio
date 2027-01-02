@@ -173,9 +173,8 @@ function mapTimes(f) {
     if (x.wt) x.wt = x.wt.map(m);
     if (x.e != null) x.e = m(x.e);
     if (x.end != null) x.end = m(x.end);
-    if (x.bgt) x.bgt = x.bgt.map(f);
   }
-  for (const q of S.miss || []) {
+  for (const q of S.miss) {
     [q.a, q.b] = [m(q.a), m(q.b)];
     for (const x of q.L) {
       x.t = m(x.t);
@@ -189,9 +188,7 @@ function mapTimes(f) {
     return b - a >= 3 ? { a, b } : null;
   };
   S.clip = cut(S.clip);
-  if (S.down != null) S.down = f(S.down);
-  for (const o of S.outs || []) o.clip = cut(o.clip);
-  for (const q of [S.base, ...(S.outs || []).map(o => o.look)]) for (const x of q?.lines || []) if (x.bgt) x.bgt = x.bgt.map(f);
+  for (const o of S.outs) o.clip = cut(o.clip);
 }
 /* 单独拖过的词记下来，之后重新听这句时不动它 */
 function pinWord(i, k) {
@@ -203,17 +200,3 @@ function pinWord(i, k) {
 }
 /* 没听清的句子 */
 const weakLines = () => show.filter(s => S.lines[s.i].weak).map(s => s.i);
-
-/* 简洁模式只动本句。不能完整移动时明确拒绝，避免联动改掉相邻歌词。 */
-function moveSingle(i, delta) {
-  const B = shot(i);
-  if (!B) return false;
-  const {s, p, n} = B, L = S.lines[i];
-  if (s.t + delta < (p ? Math.max(lastOf(p.W) + 0.1, p.e == null ? 0 : p.end) : 0) - 1e-6 ||
-      Math.max(lastOf(s.W) + 0.1, s.e == null ? 0 : s.end) + delta > (n ? n.t : dur) + 1e-6) return false;
-  L.t = s.t + delta - S.off;
-  L.wt = s.W.map(t => t + delta - S.off);
-  if (L.e != null) L.e += delta;
-  mark(L);
-  return true;
-}

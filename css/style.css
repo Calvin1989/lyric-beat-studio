@@ -19,36 +19,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* 应用范围：一直在“动画”“背景”最上面 */
-#scPick {
-  width: 100%;
-  margin-top: 8px;
-  text-overflow: ellipsis;
-}
-.aim {
-  position: sticky;
-  top: 48px;
-  z-index: 3;
-  margin: 0 -16px 14px;
-  padding: 0 16px 12px;
-  background: var(--panel);
-  border-bottom: 1px solid var(--line);
-}
-.app:not([data-side='fx'], [data-side='bg']) .aim,
-.app:not([data-side='bg'], [data-side='photo']) #bgKind {
-  display: none;
-}
-#scNote {
-  margin-top: 8px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--dim);
-  font-size: 12px;
-}
-.kind {
-  margin-bottom: 14px;
-}
 /* 左边：歌词列表 */
 #left {
   flex-direction: column;
@@ -167,16 +137,6 @@
   color: var(--dim);
   font-size: 13px;
   font-weight: 400;
-}
-#mLine .who {
-  margin: 2px 4px;
-}
-#mLine .who button {
-  display: flex;
-  text-align: center;
-}
-.vn {
-  overflow-wrap: anywhere;
 }
 #list time {
   color: var(--dim);
@@ -542,38 +502,9 @@
 .pane {
   display: none;
 }
-[data-side='tpl'] #p-tpl,
-[data-side='fx'] #p-fx,
-[data-side='bg'] #p-bg,
-[data-side='photo'] #p-photo,
-[data-side='more'] #p-more,
+[data-side='looks'] #p-looks,
 [data-side='track'] #p-track {
   display: block;
-}
-.who {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin: 10px 0;
-}
-.who button {
-  flex: 1 0 auto;
-  padding: 2px 4px;
-  font-size: 13px;
-  border: 0;
-}
-.who i {
-  flex: none;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-}
-#whoSet div {
-  display: grid;
-  gap: 8px;
-  margin-bottom: 8px;
-  grid-template-columns: 28px minmax(0, 1fr);
-  align-items: center;
 }
 #tbox {
   position: absolute;
@@ -583,15 +514,6 @@
   box-shadow:
     0 0 0 1px #14204d80,
     inset 0 0 0 1px #14204d40;
-}
-/* 照片整块都能拖 */
-#pbox {
-  position: absolute;
-  cursor: grab;
-  touch-action: none;
-}
-#pbox:active {
-  cursor: grabbing;
 }
 /* 画面下边的小条：拖歌词时选拖谁，拖照片时说怎么拖 */
 .cbar {
@@ -612,15 +534,8 @@
   opacity: 0;
   transition: opacity var(--mid, 0.2s);
 }
-#pbar {
-  padding-right: 12px;
-}
 .cbar > span {
   color: var(--dim);
-}
-#tFor button {
-  min-height: 26px;
-  padding: 0 10px;
 }
 #tgrip {
   position: absolute;
@@ -745,31 +660,18 @@
 }
 #csafe {
   position: absolute;
-  inset: 12.5% 0;
-  margin: auto;
+  top: 12.5%;
+  left: 50%;
+  height: 75%;
+  translate: -50%;
   aspect-ratio: 3/4;
   border: 1.5px dashed #ffffffb0;
   pointer-events: none;
 }
-#dTry {
-  width: min(640px, 94vw);
-}
-#tryV {
-  display: block;
-  width: 100%;
-  max-height: 56vh;
-  background: #000;
-  border-radius: 10px;
-  margin-bottom: 12px;
-}
 @media (max-width: 640px) {
-  .th #tapT,
-  #tbar > span {
+  .th #tapT {
     display: none;
   }
-}
-.modes + p {
-  margin-top: 10px;
 }
 #expChk {
   margin: 0 0 14px;
@@ -789,117 +691,71 @@
   gap: 10px;
   margin-bottom: 18px;
 }
-#bgAll {
-  min-height: 46px;
-  margin-top: 0;
-  background: var(--acs);
-  color: var(--act);
-  font-weight: 500;
-}
-#picF {
-  border-top: 1px solid var(--line);
-  padding-top: 12px;
-}
-.seccard {
-  display: block;
-  min-height: 0;
-  background: var(--field);
-  overflow: hidden;
-  font-size: 12px;
-  color: var(--dim);
-  text-align: left;
-  border: 0;
-  border-radius: 6px;
-  padding: 0 0 5px;
-}
-.seccard canvas {
-  display: block;
-  width: 100%;
-  height: 92px;
-  object-fit: contain;
-}
-.seccard span {
-  display: block;
-  padding: 3px 7px 0;
-}
-.seccard[aria-pressed='true'] {
-  box-shadow: inset 0 0 0 2px var(--act);
-  color: var(--ink);
-}
-.seccard.cho span::after {
-  content: ' 副歌';
-  color: var(--warn);
-}
-#styL > div {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-#styL button:first-child {
-  flex: 1;
-  display: flex;
-  justify-content: flex-start;
-  gap: 10px;
-}
-#styL button:last-child {
-  width: auto;
-}
-#styL i {
-  display: flex;
-  width: 44px;
-  height: 18px;
-  border-radius: 4px;
-  overflow: hidden;
-}
-#styL u {
-  flex: 1;
-}
-#styF {
-  flex-wrap: nowrap;
-  margin: 8px 0;
-}
-/* 整套模板的小图：跟着画幅变高矮 */
-#tpls {
+/* 风格的小图：跟着画幅变高矮 */
+#styles {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
-  margin: 0 0 4px;
 }
-.tpl canvas {
+.sty canvas {
   aspect-ratio: auto;
   height: auto;
   min-height: 60px;
   background: var(--field);
 }
-.tpl span {
+.sty span {
   display: block;
   padding: 0;
 }
-.tpl small {
+.sty small {
   display: block;
   color: var(--dim);
   font-size: 12px;
 }
-#tpls[data-r='v'],
-#tpls[data-r='p'] {
+.sty.best small {
+  font-size: 0;
+}
+.sty.best small::after {
+  content: '推荐给这首歌';
+  font-size: 12px;
+  color: var(--warn);
+}
+#styles:is([data-r='v'], [data-r='p']) {
   grid-template-columns: repeat(3, 1fr);
 }
-#tpls:is([data-r='v'], [data-r='p']) small {
-  display: none;
+#stylesMore {
+  display: block;
+  margin: 6px auto 0;
 }
-/* 只改一句、一段的时候，可以把它用到更多句 */
-#aimBar {
+/* 颜色：一种一个小圆点 */
+#skins {
   display: flex;
-  align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  padding: 12px 0;
-  border-top: 1px solid var(--line);
 }
-#aimBar span {
-  flex: 1 0 100%;
-  color: var(--dim);
+#skins button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 11px 0 7px;
   font-size: 13px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+}
+#skins i {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #0003;
+}
+#skins button:first-child i {
+  background: conic-gradient(#c8322b, #ffcf4a, #2f7a6a, #22305e, #c8322b);
+}
+#skins [aria-pressed='true'] {
+  border-color: var(--act);
+  background: var(--acs);
+  color: var(--act);
 }
 /* 自动挑：左边开关，右边换一批 */
 .auto {
@@ -910,110 +766,15 @@
   color: var(--act);
   font-weight: 500;
 }
-#dynF {
-  margin: 16px 0 12px;
-}
-#dynF .seg button {
-  padding: 3px 11px;
-}
-/* 这一段的照片 */
-.phs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 12px 0 8px;
-}
-.ph {
-  position: relative;
-  width: 92px;
-  height: 69px;
-  border-radius: 8px;
-  overflow: hidden;
-  background: var(--field);
-  cursor: grab;
-}
-.ph canvas {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-.ph b {
-  position: absolute;
-  left: 4px;
-  bottom: 4px;
-  font-size: 11px;
-  font-weight: 500;
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: #000a;
-  color: #fff;
-}
-.ph button {
-  position: absolute;
-  right: 2px;
-  top: 2px;
-  padding: 3px;
-  min-width: 26px;
-  min-height: 26px;
-  background: #000a;
-  border-radius: 6px;
-  color: #fff;
-}
-.ph.to {
-  outline: 2px solid var(--hot);
-}
-#ownN {
-  font-size: 18px;
-  font-weight: 400;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* 平台遮挡参考线 */
-#safeG {
-  position: absolute;
-  z-index: 1;
-  pointer-events: none;
-}
-#safeG i {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  text-align: center;
-  font-style: normal;
-  font-size: 11px;
-  line-height: 1.3;
-  color: #fff;
-  background: repeating-linear-gradient(-45deg, #ff3b3b59 0 8px, #ff3b3b33 8px 16px);
-  border: 1px dashed #ff8f8f;
-  box-sizing: border-box;
-  text-shadow: 0 1px 3px #000;
-}
 /* 歌词怎么放：四种，各画一个小样 */
-/* 小图案：画法的五个按钮，和挑选的格子 */
-#picS {
-  display: grid;
-  gap: 6px;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-}
-#picS + p {
-  margin-top: 10px;
-}
 /* 点歌词列表上的图案会滚到这里，上面的标签不能挡住标题 */
 #picD {
   scroll-margin-top: 48px;
 }
-.pst {
-  flex-direction: column;
-  gap: 4px;
-  padding: 7px 2px 6px;
-  font-size: 12px;
-}
-.pst canvas {
-  width: 34px;
-  height: 34px;
-}
 #picC {
+  display: grid;
+  place-items: center;
+  flex: none;
   width: 48px;
   height: 48px;
   border-radius: 8px;
@@ -1035,85 +796,70 @@
   padding: 5px;
   min-height: 0;
 }
-#picG canvas {
-  width: 32px;
-  height: 32px;
+#picG .cut1 {
+  margin: auto;
 }
-.modes {
-  display: grid;
-  gap: 8px;
-  margin-bottom: 14px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.cut1 {
+  display: block;
+  flex: none;
 }
-.mode {
-  flex-direction: column;
+.cut1 canvas {
+  width: 100%;
+  height: 100%;
+}
+/* 我的照片 */
+#mineP {
+  display: flex;
+  flex-wrap: wrap;
   gap: 6px;
-  padding: 7px 4px 6px;
-  font-size: 12px;
-  background: var(--field);
-  border: 0;
-  border-radius: 8px;
+  margin-bottom: 8px;
 }
-/* 一格一格挑的，选中的样子都一样：显示方式、画幅、图案画法、谁唱 */
-:is(.who, .opt) [aria-pressed='true'],
-:is(.pst, .mode)[aria-pressed='true'] {
+#mineP:empty {
+  display: none;
+}
+#mineP button {
+  padding: 4px;
+  min-height: 0;
+}
+#doneT {
+  margin-top: 10px;
+}
+/* 在哪儿唱：一格一处实景，小图都在一张大图里，7 格一行 */
+#atG {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+#atG button {
+  aspect-ratio: 16 / 9;
+  min-height: 0;
+  padding: 0;
+  border-radius: 6px;
+  display: flex;
+  align-items: end;
+  overflow: hidden;
+  background: url(../lib/places/small.webp) 0 0 / 700% 700%;
+}
+#atG span {
+  flex: 1;
+  padding: 8px 4px 2px;
+  font-size: 11px;
+  line-height: 1.3;
+  color: #fff;
+  background: linear-gradient(#0000, #000a);
+}
+#atG [aria-pressed='true'] {
+  outline: 3px solid var(--act);
+  outline-offset: -3px;
+}
+/* 一格一格挑的，选中的样子都一样 */
+.opt [aria-pressed='true'] {
   background: var(--acs);
   box-shadow: inset 0 0 0 2px var(--act);
 }
-.opt [aria-pressed='true'],
-:is(.pst, .mode)[aria-pressed='true'] {
+.opt [aria-pressed='true'] {
   color: var(--act);
-}
-.mode[aria-pressed='true'] {
-  font-weight: 500;
-}
-.mode i {
-  width: 100%;
-  height: 46px;
-  padding: 6px 9px;
-  border-radius: 6px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  gap: 4px;
-  background: var(--softer);
-}
-.mode b,
-.mode u {
-  height: 5px;
-  width: 78%;
-  border-radius: 3px;
-  background: var(--ink);
-}
-.mode u {
-  height: 3px;
-  width: 58%;
-  background: var(--dim);
-}
-.mode .l {
-  align-self: flex-start;
-}
-.m-one b {
-  height: 9px;
-}
-.m-one .s {
-  width: 46%;
-}
-.mode .f {
-  margin-top: auto;
-  height: 4px;
-  width: 66%;
-}
-.mode .k {
-  width: 58%;
-  align-self: flex-start;
-}
-.mode .r {
-  align-self: flex-end;
-}
-#modeN {
-  margin-bottom: 14px;
 }
 /* 一行里左边说明、右边挑颜色 */
 .pick {
@@ -1156,9 +902,6 @@
 }
 #mRat .f {
   margin: 12px 4px 4px;
-}
-#logoI {
-  margin-bottom: 4px;
 }
 #mPrj {
   width: 290px;
@@ -1255,9 +998,6 @@
   padding: 4px 6px;
   margin-left: -8px;
 }
-#eLookN {
-  margin-bottom: 10px;
-}
 #mTap {
   width: 300px;
 }
@@ -1276,9 +1016,6 @@
   }
   .stp input {
     min-height: 42px;
-  }
-  .modes {
-    grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
   }
 }
 #pSt {
@@ -1302,7 +1039,6 @@
 }
 #stage:hover .cbar,
 #tbox:focus ~ #tbar,
-#pbox:focus ~ #pbar,
 .cbar:focus-within {
   opacity: 1;
 }
@@ -1363,12 +1099,6 @@
 #eSum {
   margin-top: 8px;
 }
-.fades {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  margin-bottom: 16px;
-}
 .lh {
   justify-content: space-between;
   min-height: 24px;
@@ -1376,9 +1106,6 @@
 }
 .lh b {
   font-weight: 500;
-}
-#artGo:only-child {
-  flex: 1;
 }
 #p-track h3 {
   margin: 20px 0 4px;
@@ -1413,12 +1140,4 @@
 }
 #pMany .two {
   margin-top: 12px;
-}
-/* 单独的颜色、大小、字体 */
-#inkFor {
-  margin-bottom: 8px;
-}
-#inkOwn {
-  margin-top: 8px;
-  flex-wrap: nowrap;
 }

@@ -1,6 +1,6 @@
 /* 人看过、说没问题的，记在这一句的 seen 里，写成“哪种问题:当时的情况”。
-   情况变了要重新提：太短的又改得更短，被挡住、出画面的换了画幅或平台。早先的项目只写了哪种问题，照旧算看过 */
-const seenAs = (s, k) => `${k}:${{ fast: s && Math.round((s.end - s.t) * 100), safe: S.ratio + '-' + S.safe, wide: S.ratio }[k] ?? ''}`;
+   情况变了要重新提：太短的又改得更短。早先的项目只写了哪种问题，照旧算看过 */
+const seenAs = (s, k) => `${k}:${k === 'fast' && s ? Math.round((s.end - s.t) * 100) : ''}`;
 function passed(i, k) {
   const now_ = seenAs(
     show.find(q => q.i === i),

@@ -12,7 +12,6 @@ async function saveProject(id = NOW) {
       return { name: f.name, type: f.type, path };
     };
   if (P.song) meta.song = add('song/song' + extOf(P.song.name, '.mp3'), P.song);
-  if (P.font) meta.font = add(`media/${P.state.own.id}${extOf(P.font.name, '.ttf')}`, P.font);
   for (const id in P.media) meta.media.push({ id, ...add(`media/${id}${extOf(P.media[id].name, '')}`, P.media[id]) });
   if (P.heard) {
     const h = P.heard;
@@ -22,7 +21,7 @@ async function saveProject(id = NOW) {
   files.unshift({ path: 'project.json', blob: new Blob([JSON.stringify(meta)]) });
   const z = await zipUp(files);
   say(
-    `${await saveFile(fileName(' 歌词卡点台项目.zip', P.state), z)}${P.song ? '歌曲、歌词、时间点和照片都在里面。' : '这次没有找到歌曲文件，只存了歌词和时间点。'}`,
+    `${await saveFile(fileName(' 歌词剪贴簿项目.zip', P.state), z)}${P.song ? '歌曲、歌词、时间点和照片都在里面。' : '这次没有找到歌曲文件，只存了歌词和时间点。'}`,
     1
   );
 }
@@ -36,7 +35,7 @@ async function openProject(file) {
     state = cleanProject(meta.state);
   } catch (e) {
     console.warn(e);
-    say('这不是歌词卡点台的项目文件，或者文件已经损坏。当前项目没有改动。', 1);
+    say('这不是歌词剪贴簿的项目文件，或者文件已经损坏。当前项目没有改动。', 1);
     return;
   }
   const asFile = m =>
@@ -59,7 +58,6 @@ async function openProject(file) {
     r = await unpackTo({
       state,
       song: asFile(meta.song),
-      font: asFile(meta.font),
       media,
       draft: typeof meta.draft === 'string' ? meta.draft.slice(0, 2e5) : '',
       heard: good ? { file: String(h.file), dur: h.dur, cut: h.cut || null, T: h.T, langs, lp } : null

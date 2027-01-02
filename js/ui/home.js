@@ -1,6 +1,6 @@
-/* 首页：选一首歌、从模板开始、看示例。“我的项目”在 mine.js */
-let wantTpl = ''; /* 从哪套模板开始的。没选就按歌词推荐 */
-for (const T of TEMPLATES) {
+/* 首页：选一首歌、挑一种风格开始、看示例。“我的项目”在 mine.js */
+let wantStyle = ''; /* 从哪一种风格开始的。没选就按歌词挑 */
+for (const T of STYLES) {
   const b = mk('button', 'cd'),
     i = mk('img');
   i.src = `img/${T.id}.webp`;
@@ -10,13 +10,13 @@ for (const T of TEMPLATES) {
   i.loading = 'lazy';
   b.append(i, mk('b', '', T.n), mk('small', '', T.use));
   b.onclick = () => {
-    wantTpl = T.id;
+    wantStyle = T.id;
     $('fSong').click();
   };
   $('shots').append(b);
 }
 $('pickSong').onclick = () => {
-  wantTpl = '';
+  wantStyle = '';
   $('fSong').click();
 };
 /* 示例 */

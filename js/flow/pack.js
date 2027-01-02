@@ -1,4 +1,4 @@
-/* 一个项目的全部东西：数据、歌、照片视频、字体、听歌的结果。
+/* 一个项目的全部东西：数据、歌、照片视频、听歌的结果。
    存成文件（project.js）和换项目时收好（shelf.js）都从这里拿，打开时也都交给这里 */
 async function packUp() {
   flush();
@@ -12,7 +12,6 @@ async function packUp() {
   return {
     state: JSON.parse(JSON.stringify(S)),
     song: await keptFile('song'),
-    font: S.own && (await keptFile(S.own.id)),
     media,
     heard: h && h.file === S.file ? h : null,
     past,
@@ -20,7 +19,7 @@ async function packUp() {
   };
 }
 /* 换成另一个项目。返回 { ok 有没有歌, lost 有几个照片没读出来 }；中途又换了别的，返回 null */
-async function unpackTo({ state, song, font, media = {}, heard: h, voc: v, past: old, draft }) {
+async function unpackTo({ state, song, media = {}, heard: h, voc: v, past: old, draft }) {
   let b = null,
     lost = 0;
   if (song)
@@ -30,10 +29,6 @@ async function unpackTo({ state, song, font, media = {}, heard: h, voc: v, past:
   fresh();
   setState(state);
   await dropKept();
-  if (S.own && font) {
-    await keepFile(S.own.id, font);
-    await putFont(S.own.id, font).catch(() => {});
-  }
   if (S.film && song) await addMedia(S.film, song).catch(() => lost++);
   for (const id in media)
     try {

@@ -78,9 +78,7 @@ function takeLabels(L) {
   const N = [...new Set(R.map(r => r.x.sec))];
   return R.map(({ x }) => Object.assign(x, { sec: N.indexOf(x.sec) }));
 }
-/* 竖着写不带标点 */
 const hasWord = s => /[\p{L}\p{N}]/u.test(s);
-const noPunct = s => s.replace(/[^\p{L}\p{N}]/gu, '') || s;
 const cjn = s => (s.match(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/g) || []).length,
   lat = s => (s.match(/[a-z]/gi) || []).length;
 /* 英文句后面跟的中文，是译文还是也要唱的？几乎每句英文后面都有一句中文，而且中文句不比英文句多多少，才当成译文。
@@ -121,28 +119,9 @@ function tidy(L, how) {
   return R;
 }
 let head = '';
-/* 歌词里写了“男：”“女：”“合：”的，自动记成对唱，并去掉这几个字 */
-const WHO = [
-  /^[（(【[]?\s*(男声?|Male|Boy)\s*[）)】\]]?\s*[:：]\s*/i,
-  /^[（(【[]?\s*(女声?|Female|Girl)\s*[）)】\]]?\s*[:：]\s*/i,
-  /^[（(【[]?\s*(合唱?|齐|All|Both)\s*[）)】\]]?\s*[:：]\s*/i
-];
-function singers(L) {
-  let now_ = null;
-  const R = [];
-  for (const x of L) {
-    for (let i = 0; i < 3; i++)
-      if (WHO[i].test(x.text)) {
-        now_ = i;
-        x.text = x.text.replace(WHO[i], '');
-      }
-    if (!x.text.trim()) continue;
-    if (now_ != null) x.who = now_;
-    x.tr = WHO.reduce((s, r) => s.replace(r, ''), x.tr || '');
-    R.push(x);
-  }
-  return R;
-}
+/* 歌词里写了“男：”“女：”“合：”的，这几个字不是唱的，去掉 */
+const WHO = /^[（(【[]?\s*(男声?|女声?|合唱?|齐|Male|Boy|Female|Girl|All|Both)\s*[）)】\]]?\s*[:：]\s*/i,
+  singers = L => L.map(x => ({ ...x, text: x.text.replace(WHO, ''), tr: (x.tr || '').replace(WHO, '') })).filter(x => x.text.trim());
 const parse = (t, how = S.zhAs) => {
   head = '';
   let L = takeLabels(parse0(t.replace(/\\n/g, '\n').replace(/\\(['"’])/g, '$1'), how));
@@ -392,8 +371,8 @@ function settle(snap, from = 0, to = 1e9) {
   bus.emit('settled');
   build();
 }
-/* 改文字后，重点词、换行跟着原来的词走 */
-function moveEm(oldT, em, newT) {
+/* 改文字后，按词记的东西（换行、没把握的字）跟着原来的词走 */
+function moveWords(oldT, em, newT) {
   if (!em) return em;
   const r = {};
   let p = 0;
@@ -454,11 +433,6 @@ function tags(ab) {
     o = {},
     str = (a, b) => String.fromCharCode(...u.subarray(a, b)),
     utf = x => new TextDecoder().decode(x);
-  /* 文件里带的图：正面封面优先，没有就用第一张。k 是第几类，3 是正面封面 */
-  let art = null;
-  const pic_ = (k, a, b) => {
-    if (b - a > 100 && b <= u.length && (!art || (k === 3 && art.k !== 3))) art = { k, a, b };
-  };
   try {
     if (str(0, 3) === 'ID3') {
       const v = u[3],
@@ -498,11 +472,6 @@ function tags(ab) {
         if (/^(TIT2|TT2)$/.test(id)) o.title = dec(e, u.subarray(a + 1, b));
         if (/^(TPE1|TP1)$/.test(id)) o.artist = dec(e, u.subarray(a + 1, b));
         if (/^(USLT|ULT)$/.test(id)) o.lyrics = dec(e, u.subarray(cut(e, a + 4, b), b));
-        if (id === 'APIC') {
-          const q = cut(0, a + 1, b);
-          pic_(u[q], cut(e, q + 1, b), b);
-        }
-        if (id === 'PIC') pic_(u[a + 4], cut(e, a + 5, b), b);
         if (id === 'SYLT' && u[a + 4] === 2) {
           let q = cut(e, a + 6, b),
             L = [];
@@ -543,12 +512,6 @@ function tags(ab) {
             if (/^(LYRICS|UNSYNCEDLYRICS|SYNCEDLYRICS)$/.test(K)) o.lyrics = V;
           }
         }
-        if (t === 6) {
-          let q = p + 4;
-          q += 4 + d.getUint32(q);
-          q += 4 + d.getUint32(q) + 16;
-          pic_(d.getUint32(p), q + 4, q + 4 + d.getUint32(q));
-        }
         p += z;
       }
     } else if (str(4, 8) === 'ftyp') {
@@ -559,7 +522,6 @@ function tags(ab) {
           if (z < 8) break;
           if (/^(moov|udta|ilst)$/.test(k)) walk(a + 8, Math.min(b, a + z));
           else if (k === 'meta') walk(a + 12, Math.min(b, a + z));
-          else if (k === 'covr') pic_(3, a + 24, a + 8 + d.getUint32(a + 8));
           else if (/^\xa9(lyr|nam|ART)$/.test(k)) {
             const V = utf(u.subarray(a + 24, a + z));
             o[{ lyr: 'lyrics', nam: 'title', ART: 'artist' }[k.slice(1)]] = V;
@@ -571,7 +533,6 @@ function tags(ab) {
     }
   } catch (e) {}
   for (const k in o) o[k] = o[k].replace(/\0|\ufeff/g, '').trim();
-  if (art) o.pic = u.slice(art.a, art.b);
   return o;
 }
 async function readText(f) {

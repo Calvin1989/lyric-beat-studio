@@ -15,12 +15,10 @@ const KEYS = [
   ['[ ]', '选中的句子或一个词，提前、延后 0.05 秒，按住 Shift 是 0.01 秒'],
   ['I / O', '把这一句的开头、结尾放到播放头，边放边按也行'],
   ['Z', '时间轴放大到选中的句子'],
-  ['拖动时按住 Alt', '只按你放的位置，不重新听、不吸附'],
+  ['拖动时按住 Alt', '只按你放的位置，不重新听'],
   ['S / M', '在播放头拆开这一句、和下一句合并'],
-  ['B', '在播放头换一张照片，可以边听边按'],
-  ['Delete 或退格', '删除选中的句子，或者点中的照片切换点'],
+  ['Delete 或退格', '删除选中的句子'],
   ['+ −', '放大、缩小时间轴'],
-  ['1 2 3', '这一句由谁唱；0 取消'],
   ['Ctrl + F', '在歌词里查找、替换'],
   ['Ctrl + S', '把项目保存成文件'],
   ['Ctrl + Z / Y', '撤销、重做'],
@@ -32,7 +30,7 @@ const KEYS = [
 $('keys').innerHTML = KEYS.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('');
 /* 停下来，走到前一帧或后一帧。一帧多长跟着导出的选择 */
 function frameStep(d) {
-  const f = is60(kind) ? 60 : 30;
+  const f = is60() ? 60 : 30;
   if (playing) stop();
   seek((Math.round(now() * f) + d) / f);
 }
@@ -91,19 +89,13 @@ addEventListener('keydown', e => {
   /* 改句子的键，要看得见句子才管用。宽屏上选中的那句一直在右边；窄屏要开着歌词，或者时间轴 */
   const full = onEdit() && !S.plain,
     two = full && (!narrow.matches || sideOn('list', 'line') || fineOn);
-  if (two && sel >= 0 && /^(Digit|Numpad)[0-3]$/.test(c)) {
-    e.preventDefault();
-    const n = +c.slice(-1);
-    setWho(n ? n - 1 : null, true);
-    return;
-  }
   const up = () => step(-1, e.shiftKey && two),
     down = () => step(1, e.shiftKey && two),
     back = () => seek(now() - (e.shiftKey ? 0.1 : 1)),
     ahead = () => seek(now() + (e.shiftKey ? 0.1 : 1)),
     hear = () => sel >= 0 && hearLine(),
     fine = e.shiftKey ? 0.01 : 0.05,
-    drop = () => dropCut() || $('delL').click();
+    drop = () => $('delL').click();
   const f = {
     Space: () => $('play').click(),
     ArrowUp: up,
@@ -122,7 +114,7 @@ addEventListener('keydown', e => {
     Escape: () => (finding ? openFind(false) : page === 'export' ? go('edit') : many() && select(sel, false)),
     Comma: () => frameStep(-1),
     Period: () => frameStep(1),
-    ...(full ? { KeyT: () => tapOne(), KeyN: () => nextBad(), KeyV: soloVoice, KeyB: () => $('cutAdd').click() } : {}),
+    ...(full ? { KeyT: () => tapOne(), KeyN: () => nextBad(), KeyV: soloVoice } : {}),
     ...(two
       ? {
           F2: () => editNow(),

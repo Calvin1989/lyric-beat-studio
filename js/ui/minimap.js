@@ -21,11 +21,10 @@ function drawMini() {
   m3.fillRect(0, 0, w, MH);
   m3.font = '11px system-ui,"Microsoft YaHei",sans-serif';
   m3.textBaseline = 'middle';
-  (plan.secs || []).forEach((s, i) => {
-    if (!s.L.length) return;
-    const { s0, s1, cho } = s.L[0],
-      a = x_(s0),
-      z = Math.max(1, x_(s1) - a - 2);
+  SECS.forEach((s, i) => {
+    const cho = s.cho,
+      a = x_(s.a),
+      z = Math.max(1, x_(s.b) - a - 2);
     m3.fillStyle = cho ? skin.cho : i % 2 ? skin.secb : skin.seca;
     m3.fillRect(a, 3, z, MH - 6);
     if (cho && z > 30) {

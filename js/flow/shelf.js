@@ -90,7 +90,7 @@ async function park() {
 async function takeDown(id) {
   const P = await getRec(id);
   if (!P) return;
-  const r = await unpackTo({ ...P, state: { ...blank(), ...P.state } });
+  const r = await unpackTo({ ...P, state: cleanProject(P.state) });
   if (!r) return;
   mem(WHEN, P.at);
   /* 歌和素材全都放稳了，才从架子上去掉 */

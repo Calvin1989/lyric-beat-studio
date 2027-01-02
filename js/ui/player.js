@@ -19,7 +19,7 @@ bus.on('paint', () => {
   if (busy) return;
   const t = now();
   if (buf && onWork()) {
-    syncMedia(lineAt(t) || show[0], t);
+    syncMedia(t);
     frame(still(t));
   }
   $('clock').textContent = fmt(t) + '.' + pad(Math.floor((t % 1) * 100));
@@ -65,13 +65,10 @@ function drawSeek(t) {
   k2.beginPath();
   k2.roundRect(0, y, w, b, 4);
   k2.fill();
-  const secs = plan.secs || [];
-  secs.forEach((s, i) => {
-    const L = s.L;
-    if (!L.length) return;
-    const a = X_(L[0].s0),
-      z = X_(L[0].s1),
-      c = L[0].cho;
+  SECS.forEach((s, i) => {
+    const a = X_(s.a),
+      z = X_(s.b),
+      c = s.cho;
     k2.fillStyle = c ? skin.cho : i % 2 ? skin.secb : skin.seca;
     k2.fillRect(a, y, Math.max(1, z - a - 2), b);
     if (c && z - a > 30) {
@@ -217,7 +214,7 @@ cv.onclick = e => {
     const r = cvRect(), b = pen.box,
       x = (e.offsetX + cv.offsetLeft - r.x) / r.k,
       y = (e.offsetY + cv.offsetTop - r.y) / r.k;
-    if (x >= b.x && x <= b.x+b.w && y >= b.y && y <= b.y+b.h) return openFix(b.i);
+    if (x >= b.x && x <= b.x+b.w && y >= b.y && y <= b.y+b.h) return openLine(b.i);
   }
   $('play').click();
 };

@@ -1,4 +1,4 @@
-/* 歌词列表里一句的菜单：在这句上点右键，或者点它右边的“⋯”。分段、标副歌、谁唱都在看歌词的地方改 */
+/* 歌词列表里一句的菜单：在这句上点右键，或者点它右边的“⋯”。分段、标副歌都在看歌词的地方改 */
 let mlAt = -1;
 const canMenu = () => onEdit() && !working && !busy && !tap;
 function lineMenu(i, x, y) {
@@ -17,7 +17,6 @@ function lineMenu(i, x, y) {
   $('mlCho').textContent = `${N > 1 ? '这几句' : '这一段'}${L.cho ? '不是' : '标成'}副歌`;
   $('mlDel').textContent = N > 1 ? `删除这 ${N} 句` : '删除这一句';
   $('mlJoin').disabled = i >= S.lines.length - 1;
-  whoBtns($('mlWho'), L.who, '不分', k => mlDo(() => setWho(k)));
   opener = null;
   m.showPopover();
   const z = m.getBoundingClientRect();
@@ -54,7 +53,7 @@ $('list').addEventListener('contextmenu', e => {
     key = !e.target.closest('li');
   lineMenu(+li.dataset.i, key ? r.left + 40 : e.clientX, key ? r.bottom : e.clientY);
 });
-/* 点“⋯”只开菜单、点小图案只去换图案，不算点这一句 */
+/* 点“⋯”只开菜单、点照片只去换照片，不算点这一句 */
 $('list').addEventListener(
   'click',
   e => {

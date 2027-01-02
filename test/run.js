@@ -28,7 +28,7 @@ const source = f => fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8');
 function fresh() {
   const c = vm.createContext({ console, Intl, TextDecoder, structuredClone, setTimeout, clearTimeout });
   vm.runInContext(
-    `var window = globalThis, dur = 60, pos = 0, onsets = [], commit = () => {}, now = () => pos;
+    `var window = globalThis, dur = 60, buf = {}, peaks = [], pos = 0, onsets = [], commit = () => {}, now = () => pos;
      ${FILES.map(source).join('\n')}
      /* 和 flow/song.js 放歌词时一样：先读，再和原来的对照 */
      function put(t) { S.text = t; S.lines = parse(t); settle(false); }
@@ -62,7 +62,6 @@ test('SRT 同语多行保留正文和换行，关闭译文也不丢字', $ => {
   $('put(' + JSON.stringify(s) + ')');
   same($('S.lines[0].text'), '第一行第二行第三行');
   same($('SUBS.srt.make(subLines(null,false)).trim()'), s);
-  same($('SUBS.yrc.make(subLines(null,true)).includes("三")'), true);
 });
 test('VTT 同语换行、双语译文和显式分隔', $ => {
   const v = 'WEBVTT\n\n00:01.000 --> 00:03.000\n<b>first</b>\nnext\n\n00:04.000 --> 00:05.000\nHello\n你好\n\n00:06.000 --> 00:09.000\n原文 | 注释';
@@ -85,22 +84,6 @@ test('原片时间包含截取起点，字和句一起移动，短片仍从零�
   same($('subLines({a:10,b:19})[0].t'), 2);
   same($('subLines(null,true,true)[0].t'), 72);
   same($('subLines({a:13,b:14},true,true)[0].end'), 74);
-});
-test('临时挪一句不联动前后句，越界拒绝，保留整句结束时间', $ => {
-  $("put('[00:01]开始\\n[00:04]第二句\\n[00:08]结束'); S.lines[1].e=7; build(); var oldSides=JSON.stringify([S.lines[0],S.lines[2]])");
-  same($('moveSingle(1,0.1)'), true);
-  same($('times()'), [1,4.1,8]);
-  same($('S.lines[1].e'),7.1);
-  same($('build();moveSingle(1,1)'),false);
-  same($('moveSingle(1,-4)'),false);
-  same($('JSON.stringify([S.lines[0],S.lines[2]])===oldSides'),true);
-});
-test('副歌首尾可分别选择，当前句去重，自动结束不越过时长', $ => {
-  $("put('[00:01]开始\\n[00:04]第一次\\n[00:12]中段\\n[00:30]第二次'); show[1].cho=show[3].cho=true");
-  same($('clipStarts(13,15).map(x=>x.i)'),[1,3,2]);
-  same($('clipStarts(5,15).map(x=>x.i)'),[1,3]);
-  same($('lastInClip(1,15)'),2);
-  same($('lastInClip(3,15)'),3);
 });
 const LRC = '[00:03.00]清晨的风吹过山岗\\n[00:08.00]我把心事写在信纸上\\n[00:13.00]远方的你是否也一样\\n[00:18.00]等一场雨落在窗旁';
 
@@ -191,18 +174,17 @@ test('拖完重新听：开头定死，最后一个词不超过结尾，中间�
   same(f('[0.8, 2, 3], 1, 5'), [1, 2, 3]);
   same(f('[0.8, 2, 3], 1, null'), [1, 2, 3]);
 });
-test('存成 TTML、YRC 再读回来，字和时间都一样', $ => {
+test('存成逐字 LRC、TTML 再读回来，字和时间都一样', $ => {
   $(`put('[00:03.00]你说&明天会晴朗 | 第一句译文\\n[00:08.00]We sing it loud tonight\\n\\n[00:20.00]再见'); S.lines[1].who = 1; build()`);
   const W = $('S.lines.map(x => x.wt.map(t => +t.toFixed(2)))'),
     T = $('S.lines.map(x => x.text)');
   for (const [k, tr] of [
     ['ttml', '第一句译文'],
-    ['yrc', '']
+    ['wlrc', '第一句译文']
   ]) {
     const L = $(`parse(asLrc(SUBS.${k}.make(subLines(null))))`);
     same([L.map(x => x.text), L.map(x => x.wt.map(t => +t.toFixed(2))), L[0].tr], [T, W, tr]);
   }
-  same($(`(SUBS.ttml.make(subLines(null)).match(/ttm:agent="v2"/g) || []).length`), 1);
 });
 test('逐字字幕里最后一个词：定过结尾的唱到结尾，没定过的最多 0.9 秒', $ => {
   const last = () => $(`(L => +(wordEnd(L, L.W.length - 1) - lastOf(L.W).t).toFixed(2))(subLines(null)[0])`);
@@ -210,22 +192,6 @@ test('逐字字幕里最后一个词：定过结尾的唱到结尾，没定过�
   same(last(), 0.9);
   $('S.lines[0].e = lastOf(S.lines[0].wt) + 2; build()');
   same(last(), 2);
-});
-test('自动挑动画：响的段落比安静的段落强烈，响度对调结果也对调', $ => {
-  /* 画画要用到浏览器，这里只放空的 */
-  $(`var peaks = [], MOTIONS = {}, LOOKS = {}, LAYOUTS = {}, SKIES = {}, SCENES = [{ en: /^$/, zh: /^$/, mood: 0 }];
-    ${source('picture/combos')}
-    ${source('picture/director')}`);
-  $(`put('[00:01.00]窗外的灯还亮着\\n[00:05.00]我把杯子放桌上\\n\\n[00:20.00]列车开过第三站\\n[00:25.00]有人低头看手机')`);
-  /* 前 15 秒响度是 a，后面是 b，看两段挑到的有多强烈 */
-  const moods = (a, b) =>
-    $(`peaks = Array.from({ length: 6000 }, (_, k) => (k < 1500 ? ${a} : ${b}));
-      for (const x of S.lines) x.fx = null;
-      build();
-      [show[0], show[2]].map(x => COMBOS.find(c => c.id === x.fxa).mood)`);
-  const [q, l] = moods(0.1, 0.9),
-    [l2, q2] = moods(0.9, 0.1);
-  same([l > q, l2 > q2], [true, true]);
 });
 test('挤在一起的词往后让开', $ => {
   same($(`apart([1, 1, 2, 1.5]).map(t => +t.toFixed(2))`), [1, 1.07, 2, 2.07]);
@@ -246,29 +212,46 @@ test('小图案按整个词配，不按单个字', $ => {
   };
   same($(`${JSON.stringify(Object.keys(L))}.map(${picOf})`), Object.values(L));
 });
-test('中文的字按词意动，只动那个词', $ => {
-  const f = t => $(`((t, W) => movesIn(t, W).map((m, i) => (m ? W[i].w + m : '')).join(''))('${t}', toks('${t}'))`);
+test('剪贴拼贴：唱到什么配什么照片，没有照片的不配', $ => {
+  $(`var addScript = () => {}, SKIES = {};
+    ${fs.readFileSync(path.join(root, 'lib/cutouts.js'), 'utf8')}
+    ${source('picture/cutouts')}`);
+  const ids = t => $(`thingsIn(${JSON.stringify(t)}, '', toks(${JSON.stringify(t)})).map(q => q.id)`);
   same(
-    [f('流星坠落在海里'), f('转身离开'), f('我飞快地跑'), f('falling down')],
-    ['坠drop落drop', '转spin身spin离fade开fade', '跑dash', 'fallingdropdowndrop']
+    ['一只狐狸跑过雪地', '猫和狗在吵架', '老虎不发威', '马上就来', 'the lion sleeps tonight', '我相信你'].map(ids),
+    [['fox'], ['cat', 'dog'], ['tiger'], [], ['lion'], []]
   );
+  /* 中文整个词都算，才能把“狮子”两个字一起换颜色 */
+  same($(`thingsIn('一只狮子', '', toks('一只狮子')).map(q => [q.wi, q.n])`), [[2, 2]]);
+  same($(`[pickOf('c:cat:1'), pickOf('c:nothing'), pickOf('cat')]`), [{ id: 'cat', n: 1, wi: -1 }, null, null]);
 });
-test('词表里的图案都有图，出现的方式都有写法，同一个词不写两遍', $ => {
+test('照片素材：清单、文件、词表、来源对得上', $ => {
   const T = f => fs.readFileSync(path.join(root, f), 'utf8'),
-    pics = [...T('lib/pictures.js').matchAll(/^  (\w+): \['/gm)].map(m => m[1]),
-    puts = [...(T('js/picture/motifs.js').split('const PUTS')[1] + T('js/picture/weather.js')).matchAll(/^  (\w+): \{/gm)].map(m => m[1]),
+    list = vm.runInNewContext(T('lib/cutouts.js') + ';CUTOUTS'),
+    table = T('js/picture/cutouts.js'),
+    from = T('lib/cutouts/SOURCES.md'),
+    words = [...table.matchAll(/^  \['(\w+)', '[^']+', '[ao]?', \/.*\/, '([^']+)'\]/gm)].map(m => [m[1], m[2].split(' ')]),
+    all = words.flatMap(w => w[1]),
+    bad = [];
+  for (const id of Object.keys(list)) {
+    const w = { CUT_IN: {} };
+    vm.runInNewContext(T(`lib/cutouts/${id}.js`), { window: w });
+    if (w.CUT_IN[id].length !== list[id].length) bad.push(id + ' 张数');
+    if (!words.some(q => q[0] === id)) bad.push(id + ' 没有词');
+    if (from.split(`| ${id} |`).length - 1 !== list[id].length) bad.push(id + ' 来源');
+  }
+  same([bad, all.filter((w, i) => all.indexOf(w) !== i)], [[], []]);
+});
+test('词表：天气都有写法，同一个词不写两遍，借用的照片都写在词表里', $ => {
+  const T = f => fs.readFileSync(path.join(root, f), 'utf8'),
+    sky = [...T('js/picture/weather.js').matchAll(/^  (\w+): \{/gm)].map(m => m[1]),
     W = $('WORDS.map(w => [w[0], w[1], w[3]])'),
-    M = $('MOVES.map(m => m[2])'),
-    twice = A => A.filter((w, i) => A.indexOf(w) !== i);
+    all = W.flatMap(w => w[2].split(' ')),
+    table = T('js/picture/cutouts.js'),
+    by = [...table.split('const BY_WORD = {')[1].split('};')[0].matchAll(/^  (\w+): '/gm)].map(m => m[1]);
   same(
-    [
-      W.filter(w => !pics.includes(w[0])).map(w => w[0]),
-      pics.filter(p => !W.some(w => w[0] === p)),
-      W.flatMap(w => w[1].split(' ')).filter(p => p && !puts.includes(p)),
-      twice(W.flatMap(w => w[2].split(' '))),
-      twice(M.flatMap(m => m.split(' ')))
-    ],
-    [[], [], [], [], []]
+    [W.filter(w => w[1] && !sky.includes(w[1])).map(w => w[0]), all.filter((w, i) => all.indexOf(w) !== i), by.filter(k => !W.some(w => w[0] === k))],
+    [[], [], []]
   );
 });
 test('片段的字幕不会超出片段', $ => {
@@ -311,16 +294,16 @@ test('导出前能查出：没时间、没听清、排在歌外面、切断', $ 
   same($('checkUp().map(x => x.I)'), [[0], [1], [4]]);
   same($('checkUp({ a: 13.5, b: 30 }).some(x => x.k === "cut")'), true);
 });
-test('说过没问题的不再提；又改得更短、换了画幅或平台，重新提', $ => {
+test('说过没问题的不再提；又改得更短，重新提', $ => {
   $(`put('[00:03.00]你好\\n[00:08.00]everybody remembers melodies\\n[00:20.00]再见')`);
   const fast = len =>
     $(
       `(() => { const x = S.lines[1]; x.wt = x.wt.map((_, k) => x.t + k * 0.01); x.e = x.t + ${len}; build(); return checkUp().some(c => c.k === 'fast'); })()`
     );
   same(fast(0.5), true);
-  $(`S.lines[1].seen = seenAs(show[1], 'fast') + ',' + seenAs(show[1], 'safe')`);
+  $(`S.lines[1].seen = seenAs(show[1], 'fast')`);
   same([fast(0.5), fast(0.4)], [false, true]);
-  same($(`[passed(1, 'safe'), passed(1, 'wide'), (S.ratio = 'v', passed(1, 'safe'))]`), [true, false, false]);
+  same($(`passed(1, 'weak')`), false);
   /* 早先的项目只写了哪种问题 */
   $(`S.lines[1].seen = 'fast'`);
   same(fast(0.4), false);
@@ -362,20 +345,6 @@ test('只做一段：带时间的按时间挑、从头算起；没时间的按�
   same($(`partLines(parse('${LRC}'), { a: 40, b: 80 }).length`), 4);
   same($(`partLines(parse('${LRC}'), null).length`), 4);
 });
-test('读歌曲文件里的封面：有好几张时用正面的', $ => {
-  const B = s => [...s].map(c => c.charCodeAt(0)),
-    u32 = n => [n >>> 24, (n >> 16) & 255, (n >> 8) & 255, n & 255],
-    pic = (k, v) => [0, ...B('image/png'), 0, k, 0, ...Array(200).fill(v)],
-    tag = d => [...B('APIC'), ...u32(d.length), 0, 0, ...d],
-    body = [...tag(pic(0, 7)), ...tag(pic(3, 9))],
-    n = body.length;
-  const A = [...B('ID3'), 3, 0, 0, (n >> 21) & 127, (n >> 14) & 127, (n >> 7) & 127, n & 127, ...body],
-    r = $(`(() => { const p = tags(new Uint8Array(${JSON.stringify(A)}).buffer).pic; return [p.length, p[0], p[199]]; })()`);
-  same(r, [200, 9, 9]);
-  const F = [0, 0, 0, 3, ...u32(9), ...B('image/png'), ...u32(0), ...Array(16).fill(0), ...u32(150), ...Array(150).fill(5)],
-    f = [...B('fLaC'), 134, 0, 0, F.length, ...F];
-  same($(`(() => { const p = tags(new Uint8Array(${JSON.stringify(f)}).buffer).pic; return [p.length, p[0]]; })()`), [150, 5]);
-});
 test('网易云的 YRC：逐字时间、英文带空格的词、作词作曲那几行', $ => {
   const T = `{"t":0,"c":[{"tx":"作词: "},{"tx":"某人"}]}
 [1000,2000](1000,300,0)清(1300,300,0)晨(1600,400,0)的(2000,500,0)风
@@ -415,12 +384,12 @@ test('一次挪好几句：保持间隔，碰到没选中的句子就停', $ => 
 });
 test('只把一段里的几句标成副歌：单独分出一段，别的句子不动', $ => {
   $(`put('${LRC}')`);
-  $('S.lines.forEach(x => ((x.sec = 0), (x.pick = 3))); choLines([1, 2], true)');
-  same($('S.lines.map(x => [x.sec, !!x.cho, x.pick ?? null])'), [
-    [0, false, 3],
-    [1, true, null],
-    [1, true, null],
-    [2, false, 3]
+  $('S.lines.forEach(x => (x.sec = 0)); choLines([1, 2], true)');
+  same($('S.lines.map(x => [x.sec, !!x.cho])'), [
+    [0, false],
+    [1, true],
+    [1, true],
+    [2, false]
   ]);
   $('choLines([1, 2], false)');
   same($('S.lines.map(x => [x.sec, !!x.cho])'), [
@@ -562,19 +531,114 @@ test('听写时副歌几遍各错各的，找得出是同一句；不相干的�
   );
   same($('[nearLines(0), nearLines(3), nearLines(5)]'), [[1, 2], [], []]);
 });
-test('几个版本各有各的样子：换来换去互不影响，中间改了歌词也对得上，改回共用就和大家一样', $ => {
-  $(`${source('picture/templates')}
-    ${source('flow/wear')}`);
-  $(
-    `put('${LRC}'); S.outs = [{ ratio: 'h', safe: '', clip: null }, { ratio: 'v', safe: '', clip: { a: 8, b: 18 } }]; S.tpl = 'roll'; S.mode = 'roll'`
-  );
-  $(`turnOut(1); ownLook(); S.tpl = 'neon'; S.mode = ''; S.lines.forEach((x, i) => (x.style = i))`);
-  same($('(turnOut(0), [S.tpl, S.mode, S.ratio, S.lines[1].style ?? null, S.base])'), ['roll', 'roll', 'h', null, null]);
-  $(`S.lines.splice(1, 1); S.theme = 'x'; build()`);
-  same($('(turnOut(1), [S.tpl, S.mode, S.ratio, S.lines.map(x => x.style)])'), ['neon', '', 'v', [0, 2, 3]]);
-  same($('(shareLook(), [S.tpl, S.theme, S.lines[0].style ?? null, S.outs.map(o => !!o.look)])'), ['roll', 'x', null, [false, false]]);
+/* 排画面要用到的文件，画布不用 */
+const lib = f => fs.readFileSync(path.join(root, 'lib', f + '.js'), 'utf8'),
+  scene = ($, L, style = 'travel') =>
+    $(`var addScript = () => {}, MEDIA = {}, pen = { peek: true }, FONTS = [1, 2, 3, 4, 5], SIZES = { h: 1, v: 1, p: 1, s: 1 };
+      ${lib('cutouts')}
+      ${lib('places')}
+      ${['color', 'skins', 'cutouts', 'places', 'land', 'styles', 'world', 'weather'].map(f => source('picture/' + f)).join('\n')}
+      ${['look', 'outs', 'clean'].map(f => source('flow/' + f)).join('\n')}
+      var draw = (L, style) => { S.lines = L.map((text, i) => ({ text, tr: '', t: 6 + i * 3, sec: Math.floor(i / 6) })); putOn(S, style); build(); };
+      draw(${JSON.stringify(L)}, ${JSON.stringify(style)})`);
+const SONG = ['我坐在海边等你', '海风吹过灯塔', '狮子躺在草原上', '火车开往远方', '下雪了', '好想再见你一次', '我坐在海边等你', '海风吹过灯塔'];
+test('长卷：唱到的东西在画里；同样的歌词再唱一遍，还是同一个地方、同一张照片；一站接一站，中间不空', $ => {
+  scene($, SONG);
+  const at = $(`S.lines.map((_, i) => { const s = world.st.find(q => q.L === show[i]); return [s.sc.pl, s.pics[0]?.id]; })`);
+  same([at[0][0], at[1][1], at[2][1], at[3][1], at[4][0]], ['beach', 'lighthouse', 'lion', 'train', 'snow']);
+  same(at.slice(6), at.slice(0, 2));
+  same($('world.st.every((s, i, A) => !i || s.kind === "end" || (s.x > A[i - 1].x && s.x - A[i - 1].x < 1.3))'), true);
+  same($('world.st.map(s => s.kind).filter(k => k !== "line")'), ['title', 'end']);
+  same($('world.sc.every((c, i, A) => !i || c.x0 > A[i - 1].xb - 1e-9 && c.x0 < c.xa)'), true);
 });
-/* 下面三条查页面和代码对不对得上。改界面时删了按钮、写错消息名，浏览器里往往不报错，只是点了没反应 */
+test('大画：一句一格，再唱到同一句就回到老地方；没人唱时站远了看得到全部', $ => {
+  scene($, SONG, 'heart');
+  same($('[world.kind, world.st.filter(s => s.first).length]'), ['mural', 2]);
+  const P = $('world.st.filter(s => s.kind === "line").map(s => s.x + "," + s.y)');
+  same([P[6], P[7], new Set(P).size], [P[0], P[1], 6]);
+  same($('(e => world.st.every(s => Math.abs(s.x - e.x) * e.z <= 0.5 && Math.abs(s.y - e.y) * e.z <= 0.5))(world.st.at(-1))'), true);
+  /* 拿自己的照片、视频当背景时，走着看 */
+  same($('(S.lines.forEach(x => (x.at = "city")), build(), world.kind)'), 'road');
+});
+test('人指定的地方、照片、放法都照着来；换一批以后，指定过的不变；换成字幕，画还是那幅画', $ => {
+  scene($, SONG);
+  const at = i => $(`(s => [s.sc.pl, s.pics[0]?.id ?? '', s.form])(world.st.find(q => q.L === show[${i}]))`);
+  $(`Object.assign(S.lines[3], { at: 'city', icon: 'c:cat:1', shot: 'note' }); S.lines[5].icon = 'none'; S.seed = 3; build()`);
+  same([at(3), at(5)[1], at(2)[1]], [['city', 'cat', 'note'], '', 'lion']);
+  const was = $('world.st.map(s => [s.x, (s.pics || []).map(p => p.id)])');
+  same($(`(S.mode = 'sub', build(), world.st.map(s => [s.x, (s.pics || []).map(p => p.id)]))`), was);
+});
+test('按歌词挑风格：说的事不一样，挑的就不一样', $ => {
+  scene($, SONG);
+  const T = {
+    sea: '海风吹过我的帆船\n阳光洒在沙滩\n听见海浪\n鲸鱼跃出大海',
+    winter: '下雪了\n冬天的风很冷\n圣诞的雪花落在北方\n冰冷的手',
+    heart: '后来我们分手了\n眼泪掉下来\n心碎的声音\n放手也是一种爱\n谎言和背叛',
+    east: '烟雨江南\n一盏灯笼照着断桥\n琴声落入红尘\n故人西楼饮一杯酒\n山河万里不见君',
+    loud: '兄弟们跟我往前冲\n钱不是规则\n街头的火烧到天亮\n不服就来战一场\n疯狂',
+    dream: '昨晚我梦见你在月球上\n星星掉进银河\n我们飞过云海\n流星带走愿望',
+    city: 'the city never sleeps tonight\nneon lights on the street\nI am alone drunk at midnight\ntaxi downtown',
+    garden: '我喜欢你微笑的样子\n花开的下午牵手\n甜甜的告白\n亲爱的宝贝\n春天的花园'
+  };
+  same(Object.fromEntries(Object.entries(T).map(([k, t]) => [k, $(`rankStyles(${JSON.stringify(t)})[0]`)])), Object.fromEntries(Object.keys(T).map(k => [k, k])));
+});
+test('每种风格都拼得出来，用的地方、照片、颜色、放法都有；每样素材都至少有一种风格或一个地方会用', $ => {
+  scene($, SONG);
+  same($(`STYLES.flatMap(s => [s.props, s.flora, s.air, s.star].join(' ').split(' ')).concat(FEEL.flatMap(f => f[1])).filter(id => !hasCut(id))`), []);
+  same($(`STYLES.flatMap(s => s.places.split(' ')).filter(id => id && !PLACES[id])`), []);
+  same($(`STYLES.filter(s => !SKINS[s.paper] || (s.hour && !HOURS[s.hour]) || Object.keys(s.form).some(f => !FORMS[f])).map(s => s.id)`), []);
+  same($(`STYLES.map(s => (draw(${JSON.stringify(SONG)}, s.id), world.st.filter(q => q.kind === 'line').length)).filter(n => n !== 8)`), []);
+  const used = `new Set([...STYLES.flatMap(s => [s.props, s.flora, s.air, s.star].join(' ').split(' ')), ...Object.values(PLACES).flatMap(p => [p.near, p.mid, p.air].join(' ').split(' '))])`;
+  same($(`(u => Object.keys(CUTOUTS).filter(id => !u.has(id)))(${used})`), []);
+  same($(`Object.keys(PLACES).filter(id => !STYLES.some(s => s.places.split(' ').includes(id)))`), []);
+  /* 从头跟到尾的那一样得会飞，不能是一只狗在天上跑 */
+  same($(`STYLES.filter(s => s.plan === 'road').flatMap(s => s.star.split(' ')).filter(id => !floats(id) && !/parrot|bird|crane/.test(id))`), []);
+});
+test('实景素材：清单、文件、地方表、来源、小图对得上；提到的照片都有', $ => {
+  scene($, SONG);
+  const bad = [],
+    from = fs.readFileSync(path.join(root, 'lib/places/SOURCES.md'), 'utf8'),
+    P = $('Object.keys(PLACE_PICS)'),
+    load = f => {
+      const w = {};
+      vm.runInNewContext(lib('places/' + f), { window: w });
+      return w.PLACE_IN[f].length;
+    },
+    skies = $(`[...new Set([...Object.keys(HOURS), ...Object.values(SKY_OF).flat(), ...STYLES.map(s => s.sky).filter(Boolean)])]`).map(k => 'sky_' + k),
+    walls = ['walls', 'table'];
+  for (const id of [...P, ...skies, ...walls]) {
+    if (!load(id)) bad.push(id + ' 没有图');
+    if (!from.includes(`| ${id} |`)) bad.push(id + ' 来源');
+  }
+  same(bad, []);
+  same($(`STYLES.filter(s => s.plan === 'mural' && s.wall[0] !== 3).map(s => s.wall[0]).sort()`), [0, 1, 2]);
+  same(load('walls'), 3);
+  same($('Object.keys(PLACES).sort().join() === Object.keys(PLACE_PICS).sort().join()'), true);
+  same($(`Object.values(PLACES).flatMap(p => [p.near, p.mid, p.air].join(' ').split(' ')).filter(id => id && !hasCut(id))`), []);
+  same($(`Object.values(PLACES).map(p => p.front).filter(id => id && !PLACES[id])`), []);
+  /* 同一个词只去一个地方 */
+  same($(`PLACE_LIST.flatMap(r => r[1].zh.split(' ')).filter((w, i, A) => w && A.indexOf(w) !== i)`), []);
+  same(fs.readdirSync(path.join(root, 'lib/places')).filter(f => f.endsWith('.js')).length, P.length + skies.length + walls.length);
+});
+test('几个版本各有各的画幅、片段和样子，歌词共用一份', $ => {
+  scene($, SONG);
+  $(`put('${LRC}'); putOn(S, 'memory'); S.outs = [outNow(), outNow()]; turnOut(1); putOn(S, 'city'); S.mode = 'ktv'; S.ratio = 'v'; S.clip = { a: 8, b: 18 }`);
+  same($(`(turnOut(0), [S.style, S.mode, S.ratio, S.clip])`), ['memory', '', 'h', null]);
+  $(`S.lines.splice(1, 1); S.size = 1.2`);
+  same($(`(turnOut(1), [S.style, S.mode, S.ratio, S.clip, S.size, S.lines.length])`), ['city', 'ktv', 'v', { a: 8, b: 18 }, 1, 3]);
+  same($(`(turnOut(0), S.size)`), 1.2);
+});
+test('早先版本做的项目：歌词、时间、分段、自己的背景都留着，样子换成现在的', $ => {
+  scene($, SONG);
+  const P = $(`cleanProject({ ttl: '老歌', tpl: 'retro', theme: 'x', font: 7, ink: { c: '#ff0000', s: 1.1 }, cover: 'mabcdef', logo: { t: '@我' }, outs: [{ ratio: 'v', safe: '', clip: null, look: { tpl: 'roll' } }],
+    lines: [{ text: '下雪的冬天', tr: '', t: 1, wt: [1, 1.5, 2, 2.5, 3], sec: 0, cho: true, style: 4, cb: 'x', bg: 'mabcdef', em: { 0: 'big' } }, { text: '雪花落在北方', t: 5, sec: 1, seen: 'fast' }] })`);
+  same([P.ttl, P.style, P.paper, P.mode, P.face, P.size], ['老歌', 'winter', 'retro', '', null, 1.1]);
+  same(P.outs[0].look, { style: 'winter', paper: '', mode: 'ktv', face: null, size: 1 });
+  same(P.lines[0], { text: '下雪的冬天', tr: '', sec: 0, t: 1, wt: [1, 1.5, 2, 2.5, 3], cho: true, at: 'mabcdef' });
+  same([P.lines[1].seen, 'theme' in P, 'logo' in P, 'cover' in P], ['fast', false, false, false]);
+  same($(`(P => [P.style, P.paper, P.mode])(cleanProject({ style: 'sea', paper: 'news', mode: 'sub', lines: [{ text: '啊', t: 1 }] }))`), ['sea', 'news', 'sub']);
+});
+/* 下面几条查页面和代码对不对得上。改界面时删了按钮、写错消息名，浏览器里往往不报错，只是点了没反应 */
 const walk = d =>
     fs.readdirSync(d, { withFileTypes: true }).flatMap(f => (f.isDirectory() ? walk(path.join(d, f.name)) : [path.join(d, f.name)])),
   CODE = walk(path.join(root, 'js')).map(f => [path.basename(f), fs.readFileSync(f, 'utf8')]),
@@ -644,6 +708,13 @@ test('代码里用到的每个按钮、输入框，页面上都有，而且没�
     lost = CODE.flatMap(([f, t]) => [...t.matchAll(/\$\('([\w-]+)'\)/g)].filter(m => !ids.includes(m[1])).map(m => `${f}：${m[1]}`));
   same([twice, lost], [[], []]);
 });
+test('图标：用到的都画了，画了的都用到', () => {
+  const src = CODE.find(f => f[0] === 'icons.js')[1],
+    have = [...src.matchAll(/^  (\w+): '</gm)].map(m => m[1]),
+    rest = HTML + CODE.filter(f => f[0] !== 'icons.js').map(f => f[1]).join('\n'),
+    used = [...HTML.matchAll(/data-i="(\w+)"/g)].map(m => m[1]);
+  same([have.filter(k => !new RegExp(`data-i="${k}"|'${k}'`).test(rest)), used.filter(k => !have.includes(k))], [[], []]);
+});
 test('发出去的消息都有人听，听的消息都有人发', () => {
   const pick = re => new Set(CODE.flatMap(([, t]) => [...t.matchAll(re)].flatMap(m => m[1].split(' ')))),
     sent = pick(/\bemit\('([^']+)'/g),
@@ -666,16 +737,24 @@ test('没有闲着的东西：每个文件都用上了，起了名字的函数�
     ids = [...HTML.matchAll(/ id="([^"]+)"/g)].map(m => m[1]),
     count = (t, w) => t.split(new RegExp(`(?<![\\w$-])${w}(?![\\w-])`)).length - 1,
     pics = fs.readdirSync(path.join(root, 'img')),
-    tpl = [...fs.readFileSync(path.join(root, 'js/picture/templates.js'), 'utf8').matchAll(/^    id: '(\w+)'/gm)].map(m => m[1]);
+    styles = [...fs.readFileSync(path.join(root, 'js/picture/styles.js'), 'utf8').matchAll(/\bid: '(\w+)'/g)].map(m => m[1] + '.webp');
   same(
     [
       files.filter(f => !HTML.includes(`src="${f}"`)),
       names.filter(w => count(all, w) < 2),
       ids.filter(i => !i.startsWith('v-') && !count(all, i) && !css.includes('#' + i) && count(HTML, i) < 2),
-      pics.filter(f => !HTML.includes('img/' + f) && !tpl.includes(f.replace('.webp', '')))
+      pics.filter(f => !HTML.includes('img/' + f) && !styles.includes(f)),
+      styles.filter(f => !pics.includes(f))
     ],
-    [[], [], [], []]
+    [[], [], [], [], []]
   );
+});
+test('样式表里写的名字，页面或代码里都用得到', () => {
+  const all = HTML + CODE.map(([, t]) => t).join('\n'),
+    css = ['base', 'layout', 'pages', 'style', 'motion'].map(f => fs.readFileSync(path.join(root, 'css', f + '.css'), 'utf8').replace(/\/\*[^]*?\*\/|\{[^{}]*\}|url\([^)]*\)/g, ' ')).join('\n'),
+    names = new Set([...css.matchAll(/[#.]([a-zA-Z][\w-]*)/g)].map(m => m[1]));
+  /* 画幅的小方框是拼出来的名字：r 加上 h、v、p、s */
+  same([...names].filter(n => !new RegExp(`(?<![\\w-])${n}(?![\\w-])`).test(all) && !/^r[hvps]$/.test(n)), []);
 });
 console.log(bad ? `\n${n} 条里有 ${bad} 条没过` : `\n${n} 条全部通过`);
 process.exit(bad ? 1 : 0);

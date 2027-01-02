@@ -1,10 +1,9 @@
 /* 界面图标：统一 20 格、1.6 线宽的简单线条 */
 const LINES_ = {
   lyrics: '<path d="M3.500 5h13M3.500 9h7.500M3.500 13h5"/><path d="M13.500 15V8.800l3.200 1.400"/><circle cx="12" cy="15" r="1.600"/>',
-  tpl: '<rect x="3" y="3.500" width="8" height="6" rx="1.200"/><rect x="13" y="3.500" width="4" height="6" rx="1.200"/><rect x="3" y="11.500" width="4" height="5" rx="1.200"/><rect x="9" y="11.500" width="8" height="5" rx="1.200"/>',
+  looks: '<rect x="3" y="3.500" width="8" height="6" rx="1.200"/><rect x="13" y="3.500" width="4" height="6" rx="1.200"/><rect x="3" y="11.500" width="4" height="5" rx="1.200"/><rect x="9" y="11.500" width="8" height="5" rx="1.200"/>',
   text: '<path d="M4 6V4h12v2M10 4v12M7.500 16h5"/>',
   pic: '<rect x="3" y="4" width="14" height="12" rx="1.600"/><circle cx="7.200" cy="8" r="1.300"/><path d="M3.500 14l4-3.500 3 2.500 2.800-3L17 13.500"/>',
-  deco: '<circle cx="6.500" cy="6.500" r="3"/><rect x="11.500" y="3.500" width="5.500" height="5.500" rx="1"/><path d="M10 11.500l4 5.500H6z"/>',
   down: '<path d="M6.500 8.500L10 12l3.500-3.500"/>',
   keys: '<rect x="2.500" y="5" width="15" height="10" rx="1.600"/><path d="M5.500 8h.01M8.500 8h.01M11.500 8h.01M14.500 8h.01M7 12h6"/>',
   sun: '<circle cx="10" cy="10" r="3.200"/><path d="M10 2.800v1.700M10 15.500v1.700M2.800 10h1.700M15.500 10h1.700M4.900 4.900l1.200 1.200M13.900 13.900l1.200 1.200M4.900 15.100l1.200-1.200M13.900 6.100l1.200-1.200"/>',
@@ -29,7 +28,6 @@ const LINES_ = {
   add: '<path d="M10 4.5v11M4.5 10h11"/>',
   del: '<path d="M4 6h12M8 6V4h4v2M5.5 6l.8 10h7.4l.8-10M8.5 9v4.5M11.5 9v4.5"/>',
   wand: '<path d="M4 16l8-8M13.5 3.5v3M15 5h-3M16 9.5v2M17 10.5h-2M8 3.5v2M9 4.5H7"/>',
-  opt: '<path d="M4 6.5h7M15 6.5h1M4 13.5h1M9 13.5h7"/><circle cx="13" cy="6.5" r="1.8"/><circle cx="7" cy="13.5" r="1.8"/>',
   focus: '<path d="M4 7V4h3M13 4h3v3M16 13v3h-3M7 16H4v-3M7.5 10h5"/>',
   fit: '<path d="M3 10h14M6 7l-3 3 3 3M14 7l3 3-3 3"/>',
   full: '<path d="M4 7.5V4h3.5M12.5 4H16v3.5M16 12.5V16h-3.5M7.5 16H4v-3.5"/>',

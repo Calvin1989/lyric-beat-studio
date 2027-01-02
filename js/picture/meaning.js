@@ -1,10 +1,9 @@
-/* 从歌词里看出该配什么小图案、哪个字该怎么动。这里只有词表和找词，不画东西。
+/* 从歌词里看出唱到了什么。这里只有词表和找词，不画东西。
    中文按整个词找：先找长的，“火车”不会当成“火”；只有一个字的词，要它自己单独成词才算 */
-/* 图案：[哪个图案, 怎么出现, 英文, 中文]。怎么出现的名字在 motifs.js 的 PUTS 和 weather.js 的 SKIES 里，写了几个就轮着用，空着用 PUT_AUTO。
-   同一个图案可以写几行，词不同，出现的方式也不同。排在前面的优先 */
-const PUT_AUTO = 'pop sides hop pop row peek';
+/* 唱到了什么：[叫什么, 配什么天气, 英文, 中文]。天气的名字在 weather.js 的 SKIES 里，多数是空的。
+   用哪张照片由 cutouts.js 的 BY_WORD 定。同一样东西可以写几行，排在前面的优先 */
 const WORDS = [
-  ['crack', 'pop sides', /^(heartbreak\w*|heartbroken)$/, '心碎 伤心 破碎的心 碎了心 分手 失恋'],
+  ['crack', '', /^(heartbreak\w*|heartbroken)$/, '心碎 伤心 破碎的心 碎了心 分手 失恋'],
   [
     'drop',
     'rain',
@@ -24,30 +23,30 @@ const WORDS = [
     /^(autumn|leaf|leaves|september|october|november)$/,
     '落叶 枫叶 秋天 秋风 秋 树叶 深秋 秋叶 黄叶 叶子 秋日 秋色 晚秋 叶落'
   ],
-  ['meteor', 'stars', /^(starlight|stardust)$/, '流星 流星雨 星空 繁星 星河 银河 满天星 星光 星海 漫天星光 星辰 群星 星夜'],
-  ['star', 'burst sides hop', /^(stars?|shine|shining|sparkl\w*|glitter\w*|shimmer\w*)$/, '星星 星 星座 闪耀 闪烁 恒星 北极星 启明星'],
-  ['swan', 'cross', /^swans?$/, '天鹅'],
-  ['butterfly', 'cross', /^butterfl(y|ies)$/, '蝴蝶 化蝶 蝶'],
-  ['bee', 'cross', /^bees?$/, '蜜蜂'],
-  ['cat', 'peek pop', /^(cats?|kitt(y|en)\w*)$/, '猫 猫咪 小猫 黑猫 白猫 流浪猫 野猫'],
-  ['dog', 'peek pop', /^(dogs?|pupp(y|ies))$/, '狗 小狗 狗狗 流浪狗 忠犬'],
-  ['rabbit', 'peek pop', /^(rabbits?|bunny)$/, '兔子 小白兔 玉兔'],
-  ['bear', 'peek pop', /^(bears?|teddy)$/, '小熊 熊 布偶 娃娃 玩偶'],
-  ['fish', 'cross', /^fish(es)?$/, '鱼 小鱼 金鱼 鱼儿 游鱼'],
-  ['whale', 'cross', /^(whales?|dolphins?)$/, '鲸鱼 鲸 海豚 蓝鲸'],
-  ['wolf', 'peek pop', /^(wolf|wolves|fox\w*)$/, '狼 野狼 狼群 狐狸'],
-  ['lion', 'peek pop', /^(lions?|tigers?)$/, '狮子 老虎 猛兽'],
+  ['meteor', '', /^(starlight|stardust)$/, '流星 流星雨 星空 繁星 星河 银河 满天星 星光 星海 漫天星光 星辰 群星 星夜'],
+  ['star', '', /^(stars?|shine|shining|sparkl\w*|glitter\w*|shimmer\w*)$/, '星星 星 星座 闪耀 闪烁 恒星 北极星 启明星'],
+  ['swan', '', /^swans?$/, '天鹅'],
+  ['butterfly', '', /^butterfl(y|ies)$/, '蝴蝶 化蝶 蝶'],
+  ['bee', '', /^bees?$/, '蜜蜂'],
+  ['cat', '', /^(cats?|kitt(y|en)\w*)$/, '猫 猫咪 小猫 黑猫 白猫 流浪猫 野猫'],
+  ['dog', '', /^(dogs?|pupp(y|ies))$/, '狗 小狗 狗狗 流浪狗 忠犬'],
+  ['rabbit', '', /^(rabbits?|bunny)$/, '兔子 小白兔 玉兔'],
+  ['bear', '', /^(bears?|teddy)$/, '小熊 熊 布偶 娃娃 玩偶'],
+  ['fish', '', /^fish(es)?$/, '鱼 小鱼 金鱼 鱼儿 游鱼'],
+  ['whale', '', /^(whales?|dolphins?)$/, '鲸鱼 鲸 海豚 蓝鲸'],
+  ['wolf', '', /^(wolf|wolves|fox\w*)$/, '狼 野狼 狼群 狐狸'],
+  ['lion', '', /^(lions?|tigers?)$/, '狮子 老虎 猛兽'],
   [
     'heart',
-    'rise burst hop',
+    '',
     /^(love[sdr]?|loving|lovers?|hearts?|darling|sweethearts?|valentine|adore)$/,
     '爱 爱你 我爱你 爱情 爱人 相爱 恋爱 爱恋 心跳 心动 心脏 真爱 深爱 爱过 最爱 热恋 恋人 情人 爱意 心上人 爱上 爱着 告白 表白'
   ],
-  ['lips', 'pop burst', /^(kiss\w*|lips?)$/, '吻 亲吻 嘴唇 初吻 拥吻 热吻 唇 吻别 吻我 吻你'],
-  ['hug', 'pop', /^(hug\w*|embrac\w*|arms)$/, '拥抱 抱紧 怀抱 怀里 抱着 抱住 相拥 紧抱 抱抱 依偎'],
+  ['lips', '', /^(kiss\w*|lips?)$/, '吻 亲吻 嘴唇 初吻 拥吻 热吻 唇 吻别 吻我 吻你'],
+  ['hug', '', /^(hug\w*|embrac\w*|arms)$/, '拥抱 抱紧 怀抱 怀里 抱着 抱住 相拥 紧抱 抱抱 依偎'],
   [
     'cry',
-    'pop peek',
+    '',
     /^(cry|cries|cried|crying|tears?|weep\w*|sobb?\w*)$/,
     '哭 哭泣 眼泪 泪水 流泪 泪 泪流 泪光 泪痕 痛哭 哭了 落泪 含泪 哭着 哽咽 热泪'
   ],
@@ -64,22 +63,22 @@ const WORDS = [
     /^(flowers?|bloom\w*|daisy|daisies|lil(y|ies)|spring|garden\w*|lavender)$/,
     '花 花儿 花朵 鲜花 花开 春天 花园 花香 开花 野花 百花 春日 繁花 茉莉 栀子花 蔷薇 春风 花海 花季 油菜花 花田 春暖花开'
   ],
-  ['tree', 'pop peek', /^(trees?|forests?|woods|branches)$/, '树 大树 森林 树林 树下 树荫 梧桐 树梢 榕树 树影 枝头'],
-  ['mountain', 'back pop', /^(mountains?|hills?|peaks?)$/, '山 高山 山川 山顶 群山 山峰 雪山 山谷 青山 远山 山河 山岗 翻山 山丘 山脚'],
-  ['island', 'back pop', /^(islands?)$/, '小岛 岛屿 孤岛 海岛'],
-  ['rainbow', 'back pop', /^rainbows?$/, '彩虹'],
-  ['sunset', 'back pop', /^(sunsets?|dusk|twilight)$/, '夕阳 黄昏 日落 晚霞 落日 斜阳 余晖 残阳 傍晚'],
-  ['moon', 'back pop peek', /^(moon\w*|midnight)$/, '月亮 月光 明月 弯月 月色 圆月 月牙 新月 残月 月下 满月 月圆 明月光'],
+  ['tree', '', /^(trees?|forests?|woods|branches)$/, '树 大树 森林 树林 树下 树荫 梧桐 树梢 榕树 树影 枝头'],
+  ['mountain', '', /^(mountains?|hills?|peaks?)$/, '山 高山 山川 山顶 群山 山峰 雪山 山谷 青山 远山 山河 山岗 翻山 山丘 山脚'],
+  ['island', '', /^(islands?)$/, '小岛 岛屿 孤岛 海岛'],
+  ['rainbow', '', /^rainbows?$/, '彩虹'],
+  ['sunset', '', /^(sunsets?|dusk|twilight)$/, '夕阳 黄昏 日落 晚霞 落日 斜阳 余晖 残阳 傍晚'],
+  ['moon', '', /^(moon\w*|midnight)$/, '月亮 月光 明月 弯月 月色 圆月 月牙 新月 残月 月下 满月 月圆 明月光'],
   [
     'sun',
-    'back pop peek',
+    '',
     /^(sun\w*|summer\w*|daylight|dawn|august|july|june)$/,
     '太阳 阳光 夏天 清晨 黎明 日出 朝阳 晨光 盛夏 夏日 烈日 晴天 夏夜 早晨 晴朗 曙光 骄阳 破晓'
   ],
-  ['cloud', 'cross', /^(clouds?|sky|skies|heaven\w*)$/, '云 白云 云朵 乌云 云端 天空 蓝天 云海 云彩 浮云 天边 云层 云雾'],
-  ['wind', 'peek', /^(wind\w*|breeze)$/, '吹风 大风 狂风 风吹 晚风 微风 海风 起风 风中 清风 吹过 迎风 风起 凉风'],
+  ['cloud', '', /^(clouds?|sky|skies|heaven\w*)$/, '云 白云 云朵 乌云 云端 天空 蓝天 云海 云彩 浮云 天边 云层 云雾'],
+  ['wind', '', /^(wind\w*|breeze)$/, '吹风 大风 狂风 风吹 晚风 微风 海风 起风 风中 清风 吹过 迎风 风起 凉风'],
   ['bolt', '', /^(lightning|thunder|electric|shock\w*)$/, '闪电 雷声 打雷 雷电 触电'],
-  ['firework', 'burst pop', /^fireworks?$/, '烟火 烟花 花火'],
+  ['firework', '', /^fireworks?$/, '烟火 烟花 花火'],
   [
     'fire',
     '',
@@ -91,23 +90,23 @@ const WORDS = [
   ['bulb', '', /^(lamp|lights?|glow\w*|idea)$/, '灯 灯光 灯火 路灯 霓虹 开灯 关灯 台灯 一盏灯 街灯 灯塔 点亮'],
   [
     'bird',
-    'cross',
+    '',
     /^(birds?|wings?|freedom|ravens?|doves?)$/,
     '鸟 小鸟 飞鸟 鸽子 翅膀 燕子 候鸟 海鸥 大雁 雁 麻雀 飞翔 高飞 羽翼 白鸽 乌鸦 雄鹰'
   ],
-  ['turtle', 'cross', /^(turtles?|tortoise)$/, '乌龟 海龟 蜗牛'],
-  ['horse', 'cross', /^horses?$/, '马 骏马 骑马 白马 野马 战马 策马'],
-  ['metro', 'cross', /^(subways?|metro)$/, '地铁 地铁站 末班地铁'],
-  ['bus', 'cross', /^bus(es)?$/, '公交车 公交 末班车 巴士 班车 校车'],
-  ['bike', 'cross', /^(bikes?|bicycles?)$/, '自行车 单车 脚踏车 骑车'],
-  ['train', 'cross', /^(trains?|railroad|station)$/, '火车 列车 火车站 站台 月台 车站 铁轨 铁路 高铁 绿皮火车'],
-  ['plane', 'cross', /^(planes?|airplanes?|airport|flights?|jet)$/, '飞机 机场 航班 机票 登机 起飞 降落'],
-  ['boat', 'cross', /^(boats?|ships?|sail\w*)$/, '船 小船 帆船 航行 轮船 远航 帆 孤舟 小舟 扁舟 渡船 摆渡 船只 起航 扬帆'],
-  ['rocket', 'pop rise', /^(rockets?|astronaut)$/, '火箭 宇航员 太空'],
+  ['turtle', '', /^(turtles?|tortoise)$/, '乌龟 海龟 蜗牛'],
+  ['horse', '', /^horses?$/, '马 骏马 骑马 白马 野马 战马 策马'],
+  ['metro', '', /^(subways?|metro)$/, '地铁 地铁站 末班地铁'],
+  ['bus', '', /^bus(es)?$/, '公交车 公交 末班车 巴士 班车 校车'],
+  ['bike', '', /^(bikes?|bicycles?)$/, '自行车 单车 脚踏车 骑车'],
+  ['train', '', /^(trains?|railroad|station)$/, '火车 列车 火车站 站台 月台 车站 铁轨 铁路 高铁 绿皮火车'],
+  ['plane', '', /^(planes?|airplanes?|airport|flights?|jet)$/, '飞机 机场 航班 机票 登机 起飞 降落'],
+  ['boat', '', /^(boats?|ships?|sail\w*)$/, '船 小船 帆船 航行 轮船 远航 帆 孤舟 小舟 扁舟 渡船 摆渡 船只 起航 扬帆'],
+  ['rocket', '', /^(rockets?|astronaut)$/, '火箭 宇航员 太空'],
   ['road', '', /^(roads?|highway|freeway|streets?)$/, '公路 马路 高速 十字路口 路口 岔路'],
   [
     'car',
-    'cross',
+    '',
     /^(cars?|driv\w*|drove|truck|headlights?|wheel|ride|riding|backseat|passenger)$/,
     '车 开车 汽车 兜风 车窗 车流 出租车 跑车 后座 副驾驶 车里 赛车 车轮 车灯 坐车 上车 下车'
   ],
@@ -115,13 +114,13 @@ const WORDS = [
   ['map', '', /^maps?$/, '地图'],
   ['compass', '', /^compass$/, '指南针 方向 迷路 罗盘'],
   ['anchor', '', /^(anchor|harbou?r)$/, '港湾 靠岸 码头 海港 停泊 抛锚'],
-  ['bridge', 'back pop', /^bridges?$/, '桥 桥上 断桥 石桥 天桥 大桥'],
-  ['city', 'back pop', /^(city|cities|downtown|building\w*)$/, '城市 高楼 大厦 都市 楼顶 天台 大楼 座城'],
+  ['bridge', '', /^bridges?$/, '桥 桥上 断桥 石桥 天桥 大桥'],
+  ['city', '', /^(city|cities|downtown|building\w*)$/, '城市 高楼 大厦 都市 楼顶 天台 大楼 座城'],
   ['tent', '', /^(tents?|camping)$/, '帐篷 露营'],
-  ['wheel', 'back pop', /^(carnival|carousel|ferris)$/, '摩天轮 游乐园 旋转木马 游乐场'],
+  ['wheel', '', /^(carnival|carousel|ferris)$/, '摩天轮 游乐园 旋转木马 游乐场'],
   [
     'wave',
-    'pop peek',
+    '',
     /^(oceans?|seas?|waves?|beach\w*|shore|tide|swim\w*|rivers?|drown\w*)$/,
     '海 大海 海浪 沙滩 海边 海洋 海水 浪 浪花 河 江 潮水 浪潮 深海 海岸 河流 海底 海滩 潮汐 海上 江水 湖 湖水'
   ],
@@ -200,7 +199,7 @@ const WORDS = [
   ['melon', '', /^(watermelons?)$/, '西瓜'],
   [
     'note',
-    'rise hop burst',
+    '',
     /^(songs?|sing\w*|sang|music|melod(y|ies)|tune)$/,
     '歌 唱歌 音乐 旋律 歌声 歌谣 情歌 唱 歌曲 哼唱 乐章 老歌 哼着歌 高歌 音符 首歌'
   ],
@@ -234,15 +233,15 @@ const WORDS = [
     '王冠 国王 女王 公主 王子 城堡 王国 皇冠 称王 王者'
   ],
   ['money', '', /^(money|cash|rich|dollars?|million\w*)$/, '钱 金钱 富有 赚钱 财富 有钱 花钱 工资 百万'],
-  ['coin', 'burst pop', /^(coins?|gold|golden)$/, '硬币 金币 黄金'],
+  ['coin', '', /^(coins?|gold|golden)$/, '硬币 金币 黄金'],
   ['gift', '', /^(gifts?|presents?|surprise\w*)$/, '礼物 惊喜 圣诞礼物'],
-  ['balloon', 'rise', /^balloons?$/, '气球 告白气球'],
-  ['party', 'burst', /^(party|parties|celebrat\w*)$/, '派对 庆祝 狂欢 聚会 庆典 欢呼 节日'],
+  ['balloon', '', /^balloons?$/, '气球 告白气球'],
+  ['party', '', /^(party|parties|celebrat\w*)$/, '派对 庆祝 狂欢 聚会 庆典 欢呼 节日'],
   ['trophy', '', /^(win|winner|champion\w*|victory|trophy)$/, '冠军 胜利 赢 奖杯 赢了 荣耀 凯旋 夺冠 赢家'],
   ['flag', '', /^flags?$/, '旗帜 旗 红旗 国旗'],
   ['target', '', /^(goals?|target)$/, '目标 靶心 终点'],
-  ['ball', 'hop pop', /^(basketball|ball)$/, '篮球 打球 投篮 足球 皮球'],
-  ['kite', 'cross rise', /^kites?$/, '风筝 纸飞机 纸鸢'],
+  ['ball', '', /^(basketball|ball)$/, '篮球 打球 投篮 足球 皮球'],
+  ['kite', '', /^kites?$/, '风筝 纸飞机 纸鸢'],
   ['game', '', /^(games?|play\w*)$/, '游戏 通关 玩家 玩游戏 存档'],
   ['dice', '', /^(dice|gambl\w*|luck\w*|bet)$/, '骰子 赌注 赌 赌局 筹码'],
   ['chess', '', /^chess$/, '棋子 棋局 下棋 棋盘'],
@@ -268,10 +267,10 @@ const WORDS = [
   ['smile', '', /^(smil\w*|happy|happiness)$/, '笑 微笑 笑容 快乐 幸福 开心 笑脸 笑着 欢笑 高兴 笑颜 笑靥'],
   ['shy', '', /^(crush|blush\w*)$/, '喜欢 喜欢你 暗恋 害羞 脸红 迷恋 我喜欢你 喜欢上 羞涩'],
   ['angry', '', /^(angry|mad|hate\w*|rage)$/, '生气 愤怒 吵架 讨厌 争吵 怒火 恨'],
-  ['spark', 'burst sides', /^(magic\w*|miracle\w*|bright|sparks?)$/, '魔法 奇迹 光芒 发光 闪光 耀眼 灿烂 璀璨 光辉 绚烂 闪亮'],
-  ['planet', 'back pop', /^(universe|planets?|galaxy|space)$/, '宇宙 星球 行星'],
-  ['globe', 'back pop', /^(world|earth)$/, '世界 地球 全世界 环游世界'],
-  ['feather', 'rise pop', /^feathers?$/, '羽毛']
+  ['spark', '', /^(magic\w*|miracle\w*|bright|sparks?)$/, '魔法 奇迹 光芒 发光 闪光 耀眼 灿烂 璀璨 光辉 绚烂 闪亮'],
+  ['planet', '', /^(universe|planets?|galaxy|space)$/, '宇宙 星球 行星'],
+  ['globe', '', /^(world|earth)$/, '世界 地球 全世界 环游世界'],
+  ['feather', '', /^feathers?$/, '羽毛']
 ];
 /* 里面有上面的字，但说的不是那个意思。找到就跳过去，不配图案也不动 */
 const NOT_THAT =
@@ -283,63 +282,6 @@ const WEAK = new Set(
     '爱 爱你 时间 世界 全世界 回忆 眼睛 眼里 看见 天空 快乐 幸福 喜欢 喜欢你 笑 家 唱 歌 书 画 门 方向 日子 每一天 记忆 故事 梦 光芒 等待 房间 车 酒 答案 城市 流浪 岁月 时光'
   ).split(' ')
 );
-/* 字的动作：意思是“坠落”的就掉下来，“旋转”的就转一圈。画法在 word.js 的 senseMove */
-const MOVES = [
-  [
-    'split',
-    /^(broke|broken|break\w*|ruin\w*|tear|torn|crash\w*|shatter\w*|apart|split|crack\w*)$/,
-    '碎 破碎 心碎 撕裂 撕碎 崩溃 崩塌 裂开 粉碎 打破 决裂 破裂 打碎 碎裂 瓦解 支离破碎 划破 割裂'
-  ],
-  [
-    'drop',
-    /^(fall|falls|falling|fell|down|drop\w*|sink\w*|low|under|rain\w*)$/,
-    '落 掉 坠 沉 坠落 掉下 掉下来 落下 跌落 下坠 沉没 沉入 沉沦 坠入 跌倒 掉落 降落 倒下 滑落 跌进 陷落 沉下 滴落 垂下 掉进'
-  ],
-  [
-    'rise',
-    /^(up|rise|rising|rose|fly|flying|high|higher|above|climb\w*|lift\w*|over)$/,
-    '飞 升 飞翔 飞向 飞过 起飞 升起 上升 飘起 高飞 腾空 攀登 飞上 飞去 飞越 扬起 浮起 展翅 高空 爬上'
-  ],
-  [
-    'shake',
-    /^(shak\w*|trembl\w*|scared|afraid|fear|nervous|crazy|mad|cold|earthquake|scream\w*|loud)$/,
-    '抖 颤抖 发抖 害怕 疯狂 恐惧 震动 呐喊 尖叫 战栗 颤动 心跳 震撼 咆哮 嘶吼 慌张 惊慌 发疯 颤栗 紧张 寒冷 冰冷'
-  ],
-  [
-    'dash',
-    /^(run|running|ran|fast|faster|rush\w*|go|going|chas\w*|drive|driving|speed\w*|race\w*)$/,
-    '跑 冲 闯 追 奔跑 飞奔 狂奔 追逐 追赶 奔向 逃跑 冲破 疾驰 冲向 赶路 奔赴 冲刺 飞驰 穿越 逃离 追寻 奔波'
-  ],
-  [
-    'spin',
-    /^(turn|turns|turned|turning|spin\w*|around|round|dance|dancing|danced|twist\w*|dizzy)$/,
-    '转 旋转 转身 转圈 跳舞 打转 回头 翻转 颠倒 起舞 转动 眩晕 天旋地转 辗转反侧 回旋 舞动 轮回 兜圈'
-  ],
-  [
-    'grow',
-    /^(big|bigger|never|always|forever|all|every|everything|huge|now|love)$/,
-    '永远 巨大 放大 长大 盛开 绽放 爆发 永恒 怒放 全世界 辽阔 澎湃 沸腾 膨胀 盛大 浩瀚 最后一次 热爱'
-  ],
-  [
-    'shrink',
-    /^(small|little|tiny|quiet\w*|whisper\w*|alone|lonely|nothing)$/,
-    '渺小 微小 缩小 悄悄 沉默 寂静 孤单 孤独 安静 卑微 轻声 寂寞 一个人 悄然 静静 低语 小小 轻轻 微弱'
-  ],
-  [
-    'fade',
-    /^(gone|fade\w*|ghost\w*|leave|leaving|left|lost|lose|goodbye|disappear\w*|forget\w*|forgot\w*|vanish\w*|away)$/,
-    '消失 离开 忘记 遗忘 模糊 远去 褪色 消散 散去 告别 再见 淡去 失去 离去 熄灭 忘了 忘掉 凋零 凋谢 淡忘 走远 失散 散落 远走 不见 黯淡 逝去 冷却'
-  ],
-  [
-    'sway',
-    /^(sway\w*|slow|slowly|drift\w*|float\w*|breeze|wind|swing\w*|drunk|dream\w*)$/,
-    '飘 摇 醉 摇摆 摇曳 飘荡 漂泊 荡漾 微风 晃动 漂浮 流浪 飘摇 浮沉 飘散 摇晃 摇摇欲坠 徘徊 漂流 晚风 飘零 飘扬 飘落'
-  ]
-];
-/* 沉重的内容不放可爱的小图案，画面也选安静的 */
-const SOLEMN = /\b(die[sd]?|dead|death|dying|funeral|graves?|coffin|buried|suicide|kill\w*|cemetery|casket|passed away)\b/i,
-  SOLEMN_ZH = /死|葬|墓|自杀|去世|离世|逝去/;
-
 /* 英文词去掉大小写、标点和词尾，和词表对得上 */
 const bare = w =>
   w
@@ -356,8 +298,7 @@ function bookOf(list, z) {
   });
   return { B, most: Math.max(...[...B.keys()].map(w => w.length)), memo: new Map() };
 }
-const PIC_BOOK = bookOf(WORDS, 3),
-  MOVE_BOOK = bookOf(MOVES, 2);
+const PIC_BOOK = bookOf(WORDS, 3);
 /* 在一句中文里找词，返回 [{ w 哪个词, at 第几个字开始, k 词表第几行 }]。
    词的开头或结尾要正好落在分词的地方，“开心花怒放”里就不会找出“心花” */
 function zhFind(s, book) {
@@ -396,13 +337,6 @@ function picsIn(text, tr, W) {
   });
   for (const h of zhFind(text, PIC_BOOK)) add(h.k, wordAt(W, h.at), h.w);
   if (tr && !R.some(q => q.v > 2))
-    for (const h of zhFind(tr, PIC_BOOK)) R.push({ k: h.k, wi: Math.floor((h.at / tr.length) * W.length), v: 1.6 - h.k * 0.001 });
+    for (const h of zhFind(tr, PIC_BOOK)) R.push({ k: h.k, wi: Math.floor((h.at / tr.length) * W.length), v: 1.6 - h.k * 0.001, tr: 1 });
   return R.sort((a, b) => b.v - a.v);
-}
-/* 每个词该怎么动，没有的是空 */
-function movesIn(text, W) {
-  const R = W.map(w => MOVES.find(m => m[1].test(bare(w.w)))?.[0]);
-  for (const h of zhFind(text, MOVE_BOOK))
-    for (let i = wordAt(W, h.at); i < W.length && W[i].at < h.at + h.w.length; i++) R[i] = MOVES[h.k][0];
-  return R;
 }
